@@ -1,0 +1,771 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Scutum.Core;
+using Scutum.Data.Dtos;
+using Scutum.IIoT;
+using Scutum.IService;
+
+namespace Scutum.Api.Controllers
+{
+    /// <summary>
+    /// 系统字典接口
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]/[action]")]
+    [ApiExplorerSettings(GroupName = "SystemMgmt")]
+    public class SystemMgmtController : ControllerBase
+    {
+        private readonly ISystemMgmtService _Service;
+        private readonly DataSupervisor _DataSupervisor;
+
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="service"></param>
+        public SystemMgmtController(ISystemMgmtService service, DataSupervisor dataSupervisor)
+        {
+            _Service = service;
+            _DataSupervisor = dataSupervisor;
+        }
+
+        #region User
+
+        /// <summary>
+        /// 创建用户
+        /// </summary>
+        /// <param name="entity">用户实体</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateUser(UserDto entity)
+        {
+            var result = _Service.CreateUser(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 编辑用户
+        /// </summary>
+        /// <param name="entity">用户实体</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateUser(UserDto entity)
+        {
+            _Service.UpdateUser(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除用户
+        /// </summary>
+        /// <param name="id">用户ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteUserById(int id)
+        {
+            _Service.DeleteUserById(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 停用用户
+        /// </summary>
+        /// <param name="id">用户ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DisableUserById(int id)
+        {
+            _Service.DisableUser(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 启用用户
+        /// </summary>
+        /// <param name="id">用户ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult EnableUserById(int id)
+        {
+            _Service.EnableUser(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询用户
+        /// </summary>
+        /// <param name="id">用户ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetUserById(int id)
+        {
+            var result = _Service.GetUserById(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 根据编码查询用户
+        /// </summary>
+        /// <param name="code">用户编码</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetUserByCode(string code)
+        {
+            var result = _Service.GetUserByCode(code);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 条件查询用户
+        /// </summary>
+        /// <param name="queryCondition">过滤、排序、分页</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetUserList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetUserList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 用户登录
+        /// </summary>
+        /// <param name="userCode">支持用户编码/手机号码/邮箱</param>
+        /// <param name="password">密码</param>
+        /// <returns></returns>
+        [HttpGet]
+        [AllowAnonymous]
+        public ExecResult Login(string userCode, string password)
+        {
+            var result = _Service.Login(userCode, password);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 修改密码
+        /// </summary>
+        /// <param name="id">用户ID</param>
+        /// <param name="oldPwd">旧密码</param>
+        /// <param name="newPwd">新密码</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult ChangePassword(int id, string oldPwd, string newPwd)
+        {
+            _Service.ChangePassword(id, oldPwd, newPwd);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 重置密码
+        /// </summary>
+        /// <param name="id">用户ID</param>
+        /// <param name="defaultPwd">默认密码</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult ResetPassword(int id, string defaultPwd)
+        {
+            _Service.ResetPassword(id, defaultPwd);
+            return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region Role
+
+        /// <summary>
+        /// 创建角色
+        /// </summary>
+        /// <param name="entity">角色实体</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateRole(RoleDto entity)
+        {
+            var result = _Service.CreateRole(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 编辑角色
+        /// </summary>
+        /// <param name="entity">角色实体</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateRole(RoleDto entity)
+        {
+            _Service.UpdateRole(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除角色
+        /// </summary>
+        /// <param name="id">角色ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteRoleById(int id)
+        {
+            _Service.DeleteRoleByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询角色
+        /// </summary>
+        /// <param name="id">角色ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetRoleById(int id)
+        {
+            var result = _Service.GetRoleByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 条件查询角色
+        /// </summary>
+        /// <param name="queryCondition">过滤、排序、分页</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetRoleList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetRoleList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region Acl
+
+        /// <summary>
+        /// 获取所有系统访问者，包括用户和角色
+        /// </summary>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetVisitors()
+        {
+            var result = _Service.GetVisitors();
+            return ExecResult.Success(result);
+
+        }
+
+        /// <summary>
+        /// 设置访问者权限
+        /// </summary>
+        /// <param name="visitorType">访问类型</param>
+        /// <param name="visitorId">访问者ID</param>
+        /// <param name="rights">权限集合</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult SetSystemFunctionPermission(string visitorType, int visitorId, List<AclDto> rights)
+        {
+            _Service.SetSystemFunctionPermission(visitorType, visitorId, rights);
+            return ExecResult.Success();
+
+        }
+
+        /// <summary>
+        /// 获取访问者权限
+        /// </summary>
+        /// <param name="visitorType">访问类型</param>
+        /// <param name="visitorId">访问者ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetSystemFunctionPermission(string visitorType, int visitorId)
+        {
+            var result = _Service.GetSystemFunctionPermission(visitorType, visitorId);
+            return ExecResult.Success(result);
+
+        }
+
+        /// <summary>
+        /// 权限初始化
+        /// </summary>
+        /// <param name="language"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult InitPermission(string language)
+        {
+            _Service.InitPermission(language);
+            return ExecResult.Success();
+
+        }
+
+        #endregion
+
+        #region SystemDictionary
+
+        /// <summary>
+        /// 根据类型查询系统字典
+        /// </summary>
+        /// <param name="type"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetDictionaryByEnumType(string type)
+        {
+            var result = _Service.GetDictionaryByEnumType(type);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询ValueType列表
+        /// </summary>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetValueTypeList()
+        {
+            var result = _Service.GetValueTypeList();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询RwType列表
+        /// </summary>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetRwTypeList()
+        {
+            var result = _Service.GetRwTypeList();
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region SystemSetting
+
+        /// <summary>
+        /// �޸�
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult SetSystemSetting(SystemSettingDto entity)
+        {
+            _Service.SetSystemSetting(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// ����ID��ѯ
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetSystemSettingByID(int id)
+        {
+            var result = _Service.GetSystemSettingByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// ������ѯ
+        /// </summary>
+        /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetSystemSettingList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region SystemModule
+
+        /// <summary>
+        /// 获取系统模块
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetSystemModules(QueryCondition queryCondition)
+        {
+            var result = _Service.GetSystemModules(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region SystemFunction
+
+        /// <summary>
+        /// 获取系统功能
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetSystemFunctions(QueryCondition queryCondition)
+        {
+            var result = _Service.GetSystemFunctions(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region NavItem
+
+        /// <summary>
+        /// 创建菜单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateNavItem(NavItemDto entity)
+        {
+            _Service.CreateNavItem(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 编辑菜单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateNavItem(NavItemDto entity)
+        {
+            _Service.UpdateNavItem(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除菜单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteNavItemById(int id)
+        {
+            _Service.DeleteNavItemByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询菜单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetNavItemById(int id)
+        {
+            var result = _Service.GetNavItemByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 获取菜单列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult GetNavItemList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetNavItemList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 根据用户ID获取菜单列表
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="systemClient"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetNavItemListByUserId(int id, string systemClient)
+        {
+            var result = _Service.GetNavItemListByUserId(id, systemClient);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 根据父类ID获取菜单列表
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetNavItemListByParentId(int id)
+        {
+            var result = _Service.GetNavItemListByParentId(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 初始化菜单
+        /// </summary>
+        /// <param name="language"></param>
+        /// <param name="systemClient"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult InitNavItem(string language, string systemClient)
+        {
+            _Service.InitNavItem(language, systemClient);
+            return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region OrderNoCfg
+
+        [HttpPost]
+        public ExecResult GetOrderNoPeriodList()
+        {
+            var result = _Service.GetOrderNoPeriodList();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 创建编码规则
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateOrderNoCfg(OrderNoCfgDto entity)
+        {
+            _Service.CreateOrderNoCfg(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 编辑编码规则
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateOrderNoCfg(OrderNoCfgDto entity)
+        {
+            _Service.UpdateOrderNoCfg(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除编码规则
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteOrderNoCfgById(int id)
+        {
+            _Service.DeleteOrderNoCfgByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID获取编码规则
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetOrderNoCfgById(int id)
+        {
+            var result = _Service.GetOrderNoCfgByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询编码规则列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetOrderNoCfgList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetOrderNoCfgList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 生成编码
+        /// </summary>
+        /// <param name="orderType"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetOrderNo(int orderType)
+        {
+            var result = _Service.GetOrderNo(orderType);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 批量生成编码
+        /// </summary>
+        /// <param name="orderType"></param>
+        /// <param name="count"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetOrderNos(int orderType, int count)
+        {
+            var results = _Service.GetOrderNos(orderType, count);
+            return ExecResult.Success(results);
+        }
+        #endregion
+
+        #region Log
+
+        /// <summary>
+        /// 获取Log等级
+        /// </summary>
+        /// <returns></returns>
+        [HttpPost]
+        public async Task<ExecResult> GetLogLevel()
+        {
+            var result = await _Service.GetLogLevel();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 根据Log类型获取Log类别树
+        /// </summary>
+        /// <returns></returns>
+        [HttpGet]
+        public async Task<ExecResult> GetLogCategoryTree(string logType)
+        {
+            var result = await _Service.GetLogCategoryTree(logType);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询系统日志列表
+        /// </summary>
+        /// <param name="condition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public async Task<ExecResult> GetSystemLogList(QueryCondition condition)
+        {
+            var result = await _Service.GetSystemLogList(condition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询数采日志列表
+        /// </summary>
+        /// <param name="condition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public async Task<ExecResult> GetDataAcqLogList(QueryCondition condition)
+        {
+            var result = await _Service.GetDataAcqLogList(condition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 设置日志保存周期
+        /// </summary>
+        /// <returns></returns>
+        [HttpPost]
+        [AllowAnonymous]
+        public async Task<ExecResult> SetLogDeleteCycle([FromBody] int cycle)
+        {
+            await _Service.SetLogDeleteCycle(cycle);
+            return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region Version
+
+        /// <summary>
+        /// 备份当前版本
+        /// </summary>
+        /// <param name="version"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public async Task<ExecResult> FallbackVersion(string version)
+        {
+            await _Service.FallbackVersion(version);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 备份当前版本为压缩包
+        /// </summary>
+        /// <param name="updateFile"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public async Task<ExecResult> FallbackVersionByZip(IFormFile updateFile)
+        {
+            var result = await _Service.FallbackVersionByZip(updateFile);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 更新版本
+        /// </summary>
+        /// <param name="updateFile"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public async Task<ExecResult> UpdateVersion(IFormFile updateFile)
+        {
+            var result = await _Service.UpdateVersion(updateFile);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region Weather
+
+        /// <summary>
+        /// 根据经度、纬度获取当前天气
+        /// </summary>
+        /// <param name="longitude">经度</param>
+        /// <param name="latitude">纬度</param>
+        [HttpGet]
+        public async Task<ExecResult> GetWeather(double longitude, double latitude)
+        {
+            var result = await _Service.GetWeather(longitude, latitude);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region DataDaqMonitor
+
+        /// <summary>
+        /// 获取数据监控
+        /// </summary>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetDataDaqMonitor()
+        {
+            var result = DataPool.Instance.DaqMonitor;
+            result.PendingTagCount = DataPool.Instance.PendingTagQueue.Count;
+            result.BufferTagCount = DataPool.Instance.BufferTagQueue.Count();
+            result.OriginalTagCount_IO = DataPool.Instance.OriginalTagList.Where(m => m.TagType == 1100).Count();
+            result.OriginalTagCount_Sys = DataPool.Instance.OriginalTagList.Where(m => m.TagType == 1110).Count();
+            result.OriginalTagCount_User = DataPool.Instance.OriginalTagList.Where(m => m.TagType == 1120).Count();
+            result.OriginalTagCount_Cal = DataPool.Instance.OriginalTagList.Where(m => m.TagType == 1130).Count();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 重启数据监控
+        /// </summary>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult RestartDataDaqService()
+        {
+            _DataSupervisor.Shutdown();
+            _DataSupervisor.Startup();
+            return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region 系统升级
+        /// <summary>
+        /// 系统升级(数据库初始化)
+        /// </summary>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult SystemUpgrade()
+        {
+            _Service.SystemUpgrade();
+            return ExecResult.Success();
+        }
+        #endregion
+    }
+}

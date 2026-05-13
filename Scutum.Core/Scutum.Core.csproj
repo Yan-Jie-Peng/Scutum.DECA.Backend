@@ -1,0 +1,122 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Globals">
+    <SccProjectName>
+    </SccProjectName>
+    <SccProvider>
+    </SccProvider>
+    <SccAuxPath>
+    </SccAuxPath>
+    <SccLocalPath>
+    </SccLocalPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Attribute\**" />
+    <Compile Remove="CodeGenerator\**" />
+    <Compile Remove="Entities\**" />
+    <Compile Remove="Log\**" />
+    <Compile Remove="Route\**" />
+    <EmbeddedResource Remove="Attribute\**" />
+    <EmbeddedResource Remove="CodeGenerator\**" />
+    <EmbeddedResource Remove="Entities\**" />
+    <EmbeddedResource Remove="Log\**" />
+    <EmbeddedResource Remove="Route\**" />
+    <None Remove="Attribute\**" />
+    <None Remove="CodeGenerator\**" />
+    <None Remove="Entities\**" />
+    <None Remove="Log\**" />
+    <None Remove="Route\**" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="AutoMapExtension.cs" />
+    <Compile Remove="CollectionExtension.cs" />
+    <Compile Remove="ComparableExtension.cs" />
+    <Compile Remove="ConfigHelper.cs" />
+    <Compile Remove="EntityFrameworkCoreExtension.cs" />
+    <Compile Remove="EnumerableExtension.cs" />
+    <Compile Remove="IntExtension.cs" />
+    <Compile Remove="IpBrowserUtil.cs" />
+    <Compile Remove="LanguageHelper.cs" />
+    <Compile Remove="LogHelper.cs" />
+    <Compile Remove="ObjectExtension.cs" />
+    <Compile Remove="PaginationExtensions.cs" />
+    <Compile Remove="QueryableExtension.cs" />
+    <Compile Remove="RequestUtil.cs" />
+    <Compile Remove="RSAHelper.cs" />
+    <Compile Remove="ServiceExtension.cs" />
+    <Compile Remove="StringUtility.cs" />
+    <Compile Remove="TreeHelper.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="en\EquipmentParamTemplate.json" />
+    <None Remove="Permissions.json" />
+    <None Remove="PublicKey.xml" />
+    <None Remove="Scutum.Common.Core.csproj.vspscc" />
+    <None Remove="zh-CN\DatabaseStorageStrategy.json" />
+    <None Remove="zh-CN\DeviceTagTemplate.json" />
+    <None Remove="zh-CN\EnergyManagement.json" />
+    <None Remove="zh-CN\EquipmentParamTemplate.json" />
+    <None Remove="zh-CN\EquipmentParamTemplate.json~RF1c769d0.TMP" />
+    <None Remove="zh-CN\FunctionItems.json" />
+    <None Remove="zh-CN\Products.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="en\EquipmentParamTemplate.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="zh-CN\Information.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="PublicKey.xml" />
+    <EmbeddedResource Include="zh-CN\DatabaseStorageStrategy.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="zh-CN\DeviceTagTemplate.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="zh-CN\EquipmentParamTemplate.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="zh-CN\Products.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+    <EmbeddedResource Include="zh-CN\EnergyManagement.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.23" />
+    <PackageReference Include="NCalcSync" Version="5.3.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="zh-CN\SystemFunctionRight.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="zh-CN\SystemFunction.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="en\SystemModule.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="zh-CN\NavigationItem.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+    <None Update="zh-CN\SystemModule.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <ProjectExtensions>
+    <VisualStudio>
+      <UserProperties />
+    </VisualStudio>
+  </ProjectExtensions>
+</Project>

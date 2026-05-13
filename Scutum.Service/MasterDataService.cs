@@ -1,0 +1,1086 @@
+using System;
+using System.Linq;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Scutum.Core;
+using Scutum.Data.Models;
+using Scutum.Data.Dtos;
+using Scutum.IService;
+using Scutum.Exceptions;
+using System.Collections.Generic;
+
+namespace Scutum.Service
+{
+    public class MasterDataService : IMasterDataService
+    {
+        private readonly ScutumContext _DbContext;
+        private readonly IOptions<AppSettingArgs> _Appsetting;
+
+        public MasterDataService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        {
+            _DbContext = context;
+            _Appsetting = settings;
+        }
+
+        #region InventoryClass
+
+        public void CreateInventoryClass(InventoryClassDto entity)
+        {
+            try
+            {
+                // 物料编码重复性检查
+                if (_DbContext.InventoryClass.Any(m => m.InventoryClassCode == entity.InventoryClassCode))
+                    throw new BusinessException("物料分类编码已存在，请检查。");
+
+                var model = new InventoryClass
+                {
+                    InventoryClassId = 0,
+                    InventoryClassCode = entity.InventoryClassCode,
+                    InventoryClassName = entity.InventoryClassName,
+                    ParentId = entity.ParentId,
+                    Memo = entity.Memo ?? ""
+                };
+
+                _DbContext.InventoryClass.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateInventoryClass(InventoryClassDto entity)
+        {
+            try
+            {
+                // 存在性检查
+                var model = _DbContext.InventoryClass.Find(entity.InventoryClassId);
+                if (model == null)
+                    throw new BusinessException("物料分类不存在，请检查。");
+
+                // 物料编码重复性检查
+                if (_DbContext.InventoryClass.Any(m => m.InventoryClassCode == entity.InventoryClassCode && m.InventoryClassId != entity.InventoryClassId))
+                    throw new BusinessException("物料分类编码已存在，请检查。");
+
+                model.InventoryClassCode = entity.InventoryClassCode;
+                model.InventoryClassName = entity.InventoryClassName;
+                model.ParentId = entity.ParentId;
+                model.Memo = entity.Memo ?? "";
+
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteInventoryClassByID(int id)
+        {
+            try
+            {
+                // 存在性检查
+                var model = _DbContext.InventoryClass.Find(id);
+                if (model == null)
+                    throw new BusinessException("物料分类不存在，请检查。");
+
+                // 查看该分类下是否存在物料
+                var inv = _DbContext.Inventory.AsNoTracking().Count(i => i.InventoryClassId == id);
+                if (inv > 0)
+                    throw new BusinessException("物料分类下已存在物料信息，请检查。");
+
+                _DbContext.InventoryClass.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public InventoryClassDto GetInventoryClassByID(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.InventoryClass.AsNoTracking()
+                            where a.InventoryClassId == id
+                            select new InventoryClassDto
+                            {
+                                InventoryClassId = a.InventoryClassId,
+                                InventoryClassCode = a.InventoryClassCode,
+                                InventoryClassName = a.InventoryClassName,
+                                ParentId = a.ParentId,
+                                Memo = a.Memo
+                            };
+
+                // 存在性检查
+                var model = query.FirstOrDefault();
+                if (model == null)
+                    throw new BusinessException("物料分类不存在，请检查。");
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<InventoryClassDto> GetInventoryClassList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.InventoryClass.AsNoTracking()
+                            select new InventoryClassDto
+                            {
+                                InventoryClassId = a.InventoryClassId,
+                                InventoryClassCode = a.InventoryClassCode,
+                                InventoryClassName = a.InventoryClassName,
+                                ParentId = a.ParentId,
+                                Memo = a.Memo
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region Inventory
+
+        public QueryResult<InventoryTypeDto> GetInventoryTypeList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.InventoryType.AsNoTracking()
+                            select new InventoryTypeDto
+                            {
+                                InventoryTypeId = a.InventoryTypeId,
+                                InventoryTypeCode = a.InventoryTypeCode,
+                                InventoryTypeIcon = a.InventoryTypeIcon,
+                                InventoryTypeName = a.InventoryTypeName,
+                                Memo = a.Memo
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void CreateInventory(InventoryDto entity)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    // 物料分类存在性检查
+                    InventoryClass inventoryClass = _DbContext.InventoryClass.Find(entity.InventoryClassId);
+                    if (inventoryClass == null)
+                        throw new BusinessException("物料分类不存在，请检查。");
+
+                    // 物料编码重复性检查
+                    if (_DbContext.Inventory.Any(m => m.InventoryCode == entity.InventoryCode))
+                        throw new BusinessException("物料编码已存在，请检查。");
+
+                    var model = new Inventory()
+                    {
+                        InventoryId = 0,
+                        InventoryClassId = entity.InventoryClassId,
+                        InventoryTypeId = entity.InventoryTypeId,
+                        InventoryCode = entity.InventoryCode,
+                        InventoryName = entity.InventoryName,
+                        InventoryModelNo = entity.InventoryModelNo,
+                        InventoryExtCode = entity.InventoryExtCode,
+                        InventoryBrand = entity.InventoryBrand,
+                        InventoryOrigin = entity.InventoryOrigin,
+                        UnitGroupId = entity.UnitGroupId,
+                        MainUnitId = entity.MainUnitId,
+                        StockUnitId = entity.StockUnitId,
+                        StartDate = entity.StartDate,
+                        EndDate = entity.EndDate,
+                        HasBatch = entity.HasBatch,
+                        BatchMode = entity.BatchMode,
+                        HasSN = entity.HasSN,
+                        HasShelfLife = entity.HasShelfLife,
+                        ShelfLifeDays = entity.ShelfLifeDays,
+                        IsSelf = entity.IsSelf,
+                        IsPurchase = entity.IsPurchase,
+                        IsOutsourcing = entity.IsOutsourcing,
+                        IsSale = entity.IsSale,
+                        IsParts = entity.IsParts,
+                        Memo = entity.Memo ?? ""
+                    };
+                    _DbContext.Inventory.Add(model);
+                    _DbContext.SaveChanges();
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateInventory(InventoryDto entity)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    // 存在性检查
+                    var model = _DbContext.Inventory.Find(entity.InventoryId);
+                    if (model == null)
+                        throw new BusinessException("当前选择的物料不存在，请检查。");
+
+                    // 物料编码重复性检查
+                    if (_DbContext.Inventory.Any(m => m.InventoryCode == entity.InventoryCode && m.InventoryId != entity.InventoryId))
+                        throw new BusinessException("物料编码已存在，请检查。");
+
+                    InventoryClass inventoryClass = _DbContext.InventoryClass.Find(entity.InventoryClassId);
+                    if (inventoryClass == null)
+                        throw new BusinessException("物料分类不存在，请检查。");
+
+                    model.InventoryClassId = entity.InventoryClassId;
+                    model.InventoryTypeId = entity.InventoryTypeId;
+                    model.InventoryCode = entity.InventoryCode;
+                    model.InventoryName = entity.InventoryName;
+                    model.InventoryModelNo = entity.InventoryModelNo;
+                    model.InventoryExtCode = entity.InventoryExtCode;
+                    model.InventoryBrand = entity.InventoryBrand;
+                    model.InventoryOrigin = entity.InventoryOrigin;
+                    model.UnitGroupId = entity.UnitGroupId;
+                    model.MainUnitId = entity.MainUnitId;
+                    model.StockUnitId = entity.StockUnitId;
+                    model.StartDate = entity.StartDate;
+                    model.EndDate = entity.EndDate;
+                    model.HasBatch = entity.HasBatch;
+                    model.BatchMode = entity.BatchMode;
+                    model.HasSN = entity.HasSN;
+                    model.HasShelfLife = entity.HasShelfLife;
+                    model.ShelfLifeDays = entity.ShelfLifeDays;
+                    model.IsSelf = entity.IsSelf;
+                    model.IsPurchase = entity.IsPurchase;
+                    model.IsOutsourcing = entity.IsOutsourcing;
+                    model.IsSale = entity.IsSale;
+                    model.IsParts = entity.IsParts;
+                    model.Memo = entity.Memo;
+                    _DbContext.SaveChanges();
+
+                    // 附件是同步修改还是单独修改？待确认后调整
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteInventoryByID(int id)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var model = _DbContext.Inventory.Find(id);
+                    if (model == null)
+                        throw new BusinessException("当前选择的物料不存在，请检查。");
+
+                    _DbContext.Attachment.RemoveRange(_DbContext.Attachment.Where(a => a.SourceType == "Inventory" && a.SourceId == model.InventoryId));
+                    _DbContext.SaveChanges();
+
+                    _DbContext.Inventory.Remove(model);
+                    _DbContext.SaveChanges();
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public InventoryDto GetInventoryByID(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.Inventory.AsNoTracking()
+                            .Include(a => a.InventoryClass)
+                            .Include(a => a.InventoryType)
+                            .Include(a => a.MainUnit)
+                            .Include(a => a.StockUnit)
+                            where a.InventoryId == id
+                            select new InventoryDto
+                            {
+                                InventoryId = a.InventoryId,
+                                InventoryClassId = a.InventoryClassId,
+                                InventoryTypeId = a.InventoryTypeId,
+                                InventoryCode = a.InventoryCode,
+                                InventoryName = a.InventoryName,
+                                InventoryModelNo = a.InventoryModelNo,
+                                InventoryExtCode = a.InventoryExtCode,
+                                InventoryBrand = a.InventoryBrand,
+                                InventoryOrigin = a.InventoryOrigin,
+                                UnitGroupId = a.UnitGroupId,
+                                MainUnitId = a.MainUnitId,
+                                MainUnitName = a.MainUnit.UnitName,
+                                StockUnitId = a.StockUnitId,
+                                StockUnitName = a.StockUnit.UnitName,
+                                StartDate = a.StartDate,
+                                EndDate = a.EndDate,
+                                HasBatch = a.HasBatch,
+                                BatchMode = a.BatchMode,
+                                HasSN = a.HasSN,
+                                HasShelfLife = a.HasShelfLife,
+                                ShelfLifeDays = a.ShelfLifeDays,
+                                IsSelf = a.IsSelf,
+                                IsPurchase = a.IsPurchase,
+                                IsOutsourcing = a.IsOutsourcing,
+                                IsSale = a.IsSale,
+                                IsParts = a.IsParts,
+                                Memo = a.Memo,
+                            };
+
+                var model = query.FirstOrDefault();
+                if (model == null)
+                    throw new BusinessException("当前选择的物料不存在，请检查。");
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<InventoryDto> GetInventoryList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.Inventory.AsNoTracking()
+                            .Include(a => a.InventoryClass)
+                            .Include(a => a.InventoryType)
+                            .Include(a => a.MainUnit)
+                            .Include(a => a.StockUnit)
+                            select new InventoryDto
+                            {
+                                InventoryId = a.InventoryId,
+                                InventoryClassId = a.InventoryClassId,
+                                InventoryTypeId = a.InventoryTypeId,
+                                InventoryCode = a.InventoryCode,
+                                InventoryName = a.InventoryName,
+                                InventoryModelNo = a.InventoryModelNo,
+                                InventoryExtCode = a.InventoryExtCode,
+                                InventoryBrand = a.InventoryBrand,
+                                InventoryOrigin = a.InventoryOrigin,
+                                UnitGroupId = a.UnitGroupId,
+                                MainUnitId = a.MainUnitId,
+                                MainUnitName = a.MainUnit.UnitName,
+                                StockUnitId = a.StockUnitId,
+                                StockUnitName = a.StockUnit.UnitName,
+                                StartDate = a.StartDate,
+                                EndDate = a.EndDate,
+                                HasBatch = a.HasBatch,
+                                BatchMode = a.BatchMode,
+                                HasSN = a.HasSN,
+                                HasShelfLife = a.HasShelfLife,
+                                ShelfLifeDays = a.ShelfLifeDays,
+                                IsSelf = a.IsSelf,
+                                IsPurchase = a.IsPurchase,
+                                IsOutsourcing = a.IsOutsourcing,
+                                IsSale = a.IsSale,
+                                IsParts = a.IsParts,
+                                Memo = a.Memo,
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region UnitGroup
+
+        public void CreateUnitGroup(UnitGroupDto entity)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    if (_DbContext.UnitGroup.Any(m => m.UnitGroupCode == entity.UnitGroupCode))
+                        throw new BusinessException($"�ظ��ĵ�λ����롾{entity.UnitGroupCode}��");
+
+                    var model = new UnitGroup
+                    {
+                        UnitGroupId = 0,
+                        UnitGroupCode = entity.UnitGroupCode,
+                        UnitGroupName = entity.UnitGroupName,
+                        IsFixedExchangeRate = entity.IsFixedExchangeRate,
+                        Memo = entity.Memo ?? ""
+                    };
+                    _DbContext.UnitGroup.Add(model);
+                    _DbContext.SaveChanges();
+
+                    if (entity.Unit != null && entity.Unit.Count > 0)
+                    {
+                        //��λ�����ظ����
+                        var repeat = entity.Unit.GroupBy(p => p.UnitCode).Where(g => g.Count() > 1).Select(m => m.Key).ToList();
+                        if (repeat.Count > 0)
+                        {
+                            throw new BusinessException($"�ظ��ĵ�λ���롾{repeat[0]}��");
+                        }
+
+                        foreach (var item in entity.Unit)
+                        {
+                            var modelUnit = new Unit
+                            {
+                                UnitId = 0,
+                                UnitGroupId = model.UnitGroupId,
+                                UnitCode = item.UnitCode,
+                                UnitName = item.UnitName,
+                                IsBasicUnit = item.IsBasicUnit,
+                                ExchangeRate = item.ExchangeRate,
+                                Memo = item.Memo ?? ""
+                            };
+                            _DbContext.Unit.Add(modelUnit);
+                            _DbContext.SaveChanges();
+                        }
+                    }
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateUnitGroup(UnitGroupDto entity)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var model = _DbContext.UnitGroup.Find(entity.UnitGroupId);
+                    if (model == null)
+                    {
+                        throw new BusinessException("��λ�鲻����");
+                    }
+
+                    if (_DbContext.UnitGroup.Any(m => m.UnitGroupCode == entity.UnitGroupCode && entity.UnitGroupId != m.UnitGroupId))
+                    {
+                        throw new BusinessException($"�ظ��ĵ�λ����롾{entity.UnitGroupCode}��");
+                    }
+
+
+                    model.UnitGroupCode = entity.UnitGroupCode;
+                    model.UnitGroupName = entity.UnitGroupName;
+                    model.IsFixedExchangeRate = entity.IsFixedExchangeRate;
+                    model.Memo = entity.Memo ?? "";
+                    _DbContext.SaveChanges();
+
+                    // 删除����λ���µ�λ
+                    var deleteUnitList = new List<Unit>();
+                    foreach (var item in model.Unit)
+                    {
+                        if (!entity.Unit.Any(p => p.UnitId == item.UnitId))
+                        {
+                            deleteUnitList.Add(item);
+                        }
+                    }
+                    _DbContext.Unit.RemoveRange(deleteUnitList);
+                    _DbContext.SaveChanges();
+
+                    if (entity.Unit != null && entity.Unit.Count > 0)
+                    {
+                        //��λ�����ظ����
+                        var repeat = entity.Unit.GroupBy(p => p.UnitCode).Where(g => g.Count() > 1).Select(m => m.Key).ToList();
+                        if (repeat.Count > 0)
+                        {
+                            throw new BusinessException($"�ظ��ĵ�λ���롾{repeat[0]}��");
+                        }
+
+                        foreach (var item in entity.Unit)
+                        {
+                            var updateItem = _DbContext.Unit.Find(item.UnitId);
+
+                            if (updateItem != null)
+                            {
+                                updateItem.UnitCode = item.UnitCode;
+                                updateItem.UnitName = item.UnitName;
+                                updateItem.IsBasicUnit = item.IsBasicUnit;
+                                updateItem.ExchangeRate = item.ExchangeRate;
+                                updateItem.Memo = item.Memo;
+                                _DbContext.SaveChanges();
+                            }
+                            else
+                            {
+                                updateItem = new Unit
+                                {
+                                    UnitId = 0,
+                                    UnitGroupId = model.UnitGroupId,
+                                    UnitCode = item.UnitCode,
+                                    UnitName = item.UnitName,
+                                    IsBasicUnit = item.IsBasicUnit,
+                                    ExchangeRate = item.ExchangeRate,
+                                    Memo = item.Memo ?? ""
+                                };
+                                _DbContext.Unit.Add(updateItem);
+                                _DbContext.SaveChanges();
+                            }
+                        }
+                    }
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteUnitGroupByID(int id)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var model = _DbContext.UnitGroup.Find(id);
+                    if (model == null)
+                    {
+                        throw new BusinessException("��λ�鲻����");
+                    }
+
+                    // 删除����λ���µ�λ
+                    _DbContext.Unit.RemoveRange(_DbContext.Unit.Where(p => p.UnitGroupId == model.UnitGroupId));
+                    _DbContext.SaveChanges();
+
+                    // 删除����λ��
+                    _DbContext.UnitGroup.Remove(model);
+                    _DbContext.SaveChanges();
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public UnitGroupDto GetUnitGroupByID(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.UnitGroup.AsNoTracking()
+                            where a.UnitGroupId == id
+                            select new UnitGroupDto
+                            {
+                                UnitGroupId = a.UnitGroupId,
+                                UnitGroupCode = a.UnitGroupCode,
+                                UnitGroupName = a.UnitGroupName,
+                                IsFixedExchangeRate = a.IsFixedExchangeRate,
+                                Memo = a.Memo,
+                                Unit = (from aa in _DbContext.Unit.AsNoTracking()
+                                        where aa.UnitGroupId == a.UnitGroupId
+                                        select new UnitDto
+                                        {
+                                            UnitId = aa.UnitId,
+                                            UnitGroupId = aa.UnitGroupId,
+                                            UnitCode = aa.UnitCode,
+                                            UnitName = aa.UnitName,
+                                            IsBasicUnit = aa.IsBasicUnit,
+                                            ExchangeRate = aa.ExchangeRate,
+                                            Memo = aa.Memo
+                                        }).ToList()
+                            };
+
+                var model = query.FirstOrDefault();
+                if (model == null)
+                    throw new BusinessException("Service.UnitGroup_RecordNotExist");
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<UnitGroupDto> GetUnitGroupList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.UnitGroup.AsNoTracking()
+                            select new UnitGroupDto
+                            {
+                                UnitGroupId = a.UnitGroupId,
+                                UnitGroupCode = a.UnitGroupCode,
+                                UnitGroupName = a.UnitGroupName,
+                                IsFixedExchangeRate = a.IsFixedExchangeRate,
+                                Memo = a.Memo,
+                                Unit = (from aa in _DbContext.Unit.AsNoTracking()
+                                        where aa.UnitGroupId == a.UnitGroupId
+                                        select new UnitDto
+                                        {
+                                            UnitId = aa.UnitId,
+                                            UnitGroupId = aa.UnitGroupId,
+                                            UnitCode = aa.UnitCode,
+                                            UnitName = aa.UnitName,
+                                            IsBasicUnit = aa.IsBasicUnit,
+                                            ExchangeRate = aa.ExchangeRate,
+                                            Memo = aa.Memo
+                                        }).ToList()
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region Unit
+
+        public void CreateUnit(UnitDto entity)
+        {
+            try
+            {
+                //Retrieve UnitGroupDto By ID
+                UnitGroup mUnitGroup = _DbContext.UnitGroup.Find(entity.UnitGroupId);
+                if (mUnitGroup == null)
+                    throw new BusinessException("Service.Unit_UnitGroupRecordNotExist");
+
+                //Check Code is Already Exist
+                if (_DbContext.Unit.Any(m => m.UnitCode == entity.UnitCode))
+                    throw new BusinessException("Service.Unit_DuplicateCode");
+
+                //Check if any BasicUnit exist already for this UnitGroup
+                if (mUnitGroup.IsFixedExchangeRate)
+                {
+                    if (entity.IsBasicUnit)
+                    {
+                        if (_DbContext.Unit.Any(m => m.UnitGroupId == entity.UnitGroupId && m.IsBasicUnit == true))
+                            throw new BusinessException("Service.Unit_BasicUnitExist");
+                    }
+                }
+                else
+                {
+                    if (entity.IsBasicUnit)
+                        throw new BusinessException("Service.Unit_NoFixedExchangeRate");
+                }
+
+                var model = new Unit()
+                {
+                    UnitId = 0,
+                    UnitCode = entity.UnitCode,
+                    UnitName = entity.UnitName,
+                    UnitGroupId = mUnitGroup.UnitGroupId,
+                    ExchangeRate = entity.ExchangeRate,
+                    IsBasicUnit = entity.IsBasicUnit,
+                    Memo = entity.Memo ?? ""
+                };
+                _DbContext.Unit.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateUnit(UnitDto entity)
+        {
+            try
+            {
+                Unit mUnit = _DbContext.Unit.Find(entity.UnitId);
+                if (mUnit == null)
+                    throw new BusinessException("Service.Unit_RecordNotExist");
+
+                if (_DbContext.Unit.Any(m => m.UnitCode == entity.UnitCode && m.UnitId != mUnit.UnitId))
+                    throw new BusinessException("Service.Unit_DuplicateCode");
+
+                UnitGroup mUnitGroup = _DbContext.UnitGroup.Find(entity.UnitGroupId);
+                if (mUnitGroup == null)
+                    throw new BusinessException("Service.Unit_UnitGroupRecordNotExist");
+
+                //Check if Basic Unit exist already for this UnitGroup
+                if (mUnitGroup.IsFixedExchangeRate)
+                {
+                    if (entity.IsBasicUnit)
+                    {
+                        if (_DbContext.Unit.Any(m => m.IsBasicUnit == entity.IsBasicUnit && m.UnitGroupId == mUnitGroup.UnitGroupId && m.UnitId != mUnit.UnitId))
+                            throw new BusinessException("Service.Unit_BasicUnitExist");
+                    }
+                }
+                else
+                {
+                    if (entity.IsBasicUnit)
+                        throw new BusinessException("Service.Unit_NoFixedExchangeRate");
+                }
+
+                mUnit.UnitCode = entity.UnitCode;
+                mUnit.UnitName = entity.UnitName;
+                mUnit.IsBasicUnit = entity.IsBasicUnit;
+                mUnit.ExchangeRate = entity.ExchangeRate;
+                mUnit.UnitGroupId = mUnitGroup.UnitGroupId;
+                mUnit.Memo = entity.Memo;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteUnitByID(int id)
+        {
+            try
+            {
+                var mEntity = _DbContext.Unit.Find(id);
+
+                if (mEntity == null)
+                    throw new BusinessException("Service.Unit_RecordNotExist");
+
+                _DbContext.Unit.Remove(mEntity);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public UnitDto GetUnitByID(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.Unit.AsNoTracking()
+                            .Include(a => a.UnitGroup)
+                            .Where(a => a.UnitId == id)
+                            select new UnitDto
+                            {
+                                UnitId = a.UnitId,
+                                UnitCode = a.UnitCode,
+                                UnitName = a.UnitName,
+                                ExchangeRate = a.ExchangeRate,
+                                IsBasicUnit = a.IsBasicUnit,
+                                UnitGroupId = a.UnitGroupId,
+                                Memo = a.Memo
+                            };
+
+                return query.FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<UnitDto> GetUnitList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.Unit.AsNoTracking()
+                             .Include(a => a.UnitGroup)
+                            select new UnitDto
+                            {
+                                UnitId = a.UnitId,
+                                UnitCode = a.UnitCode,
+                                UnitName = a.UnitName,
+                                ExchangeRate = a.ExchangeRate,
+                                IsBasicUnit = a.IsBasicUnit,
+                                UnitGroupId = a.UnitGroupId,
+                                Memo = a.Memo
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region Supplier
+
+        public void CreateSupplier(SupplierDto entity)
+        {
+            try
+            {
+                if (_DbContext.Supplier.Any(m => m.SupplierCode == entity.SupplierCode && m.SupplierType == entity.SupplierType))
+                    throw new BusinessException("当前供应商编码已存在，请检查。");
+
+                if (_DbContext.Supplier.Any(m => m.SupplierShortName == entity.SupplierShortName && m.SupplierType == entity.SupplierType))
+                    throw new BusinessException("当前供应商简称已存在，请检查。");
+
+                var model = new Supplier()
+                {
+                    SupplierId = 0,
+                    SupplierCode = entity.SupplierCode,
+                    SupplierName = entity.SupplierName,
+                    SupplierShortName = entity.SupplierShortName,
+                    SupplierType = entity.SupplierType,
+                    Memo = entity.Memo ?? ""
+                };
+                _DbContext.Supplier.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateSupplier(SupplierDto entity)
+        {
+            try
+            {
+                var model = _DbContext.Supplier.Find(entity.SupplierId);
+                if (model == null)
+                    throw new BusinessException("当前供应商不存在，请检查。");
+
+                if (_DbContext.Supplier.Any(m => m.SupplierCode == entity.SupplierCode && m.SupplierType == entity.SupplierType && m.SupplierId != entity.SupplierId))
+                    throw new BusinessException("当前供应商编码已存在，请检查。");
+
+                if (_DbContext.Supplier.Any(m => m.SupplierShortName == entity.SupplierShortName && m.SupplierType == entity.SupplierType && m.SupplierId != entity.SupplierId))
+                    throw new BusinessException("当前供应商简称已存在，请检查。");
+
+                model.SupplierCode = entity.SupplierCode;
+                model.SupplierName = entity.SupplierName;
+                model.SupplierShortName = entity.SupplierShortName;
+                model.SupplierType = entity.SupplierType;
+                model.Memo = entity.Memo;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteSupplierByID(int id)
+        {
+            try
+            {
+                var model = _DbContext.Supplier.Find(id);
+                if (model == null)
+                    throw new BusinessException("当前供应商不存在，请检查。");
+
+                _DbContext.Supplier.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public SupplierDto GetSupplierByID(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.Supplier.AsNoTracking()
+                            where a.SupplierId == id
+                            select new SupplierDto
+                            {
+                                SupplierId = a.SupplierId,
+                                SupplierCode = a.SupplierCode,
+                                SupplierName = a.SupplierName,
+                                SupplierShortName = a.SupplierShortName,
+                                SupplierType = a.SupplierType,
+                                Memo = a.Memo,
+                            };
+
+                var model = query.FirstOrDefault();
+                if (model == null)
+                    throw new BusinessException("当前供应商不存在，请检查。");
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<SupplierDto> GetSupplierList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.Supplier.AsNoTracking()
+                            select new SupplierDto
+                            {
+                                SupplierId = a.SupplierId,
+                                SupplierCode = a.SupplierCode,
+                                SupplierName = a.SupplierName,
+                                SupplierShortName = a.SupplierShortName,
+                                SupplierType = a.SupplierType,
+                                Memo = a.Memo,
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        #endregion
+
+        #region WorkShift
+
+        public void CreateWorkShift(WorkShiftDto entity)
+        {
+            try
+            {
+                // 班次编码重复性检查
+                if (_DbContext.WorkShift.Any(m => m.WorkShiftCode == entity.WorkShiftCode))
+                    throw new BusinessException("班次编码已存在，请检查。");
+
+                var model = new WorkShift()
+                {
+                    WorkShiftId = 0,
+                    WorkShiftCode = entity.WorkShiftCode,
+                    WorkShiftName = entity.WorkShiftName,
+                    StartTime = entity.StartTime,
+                    EndTime = entity.EndTime,
+                    IsCrossDay = entity.IsCrossDay,
+                    Memo = entity.Memo ?? ""
+                };
+
+                _DbContext.WorkShift.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateWorkShift(WorkShiftDto entity)
+        {
+            try
+            {
+                // 存在性检查
+                var model = _DbContext.WorkShift.Find(entity.WorkShiftId);
+                if (model == null)
+                    throw new BusinessException("当前选择的班次信息不存在，请检查。");
+
+                // 班次编码重复性检查
+                if (_DbContext.WorkShift.Any(m => m.WorkShiftCode == entity.WorkShiftCode && m.WorkShiftId != entity.WorkShiftId))
+                    throw new BusinessException("班次编码已存在，请检查。");
+
+                // 执行编辑操作
+                model.WorkShiftCode = entity.WorkShiftCode;
+                model.WorkShiftName = entity.WorkShiftName;
+                model.StartTime = entity.StartTime;
+                model.EndTime = entity.EndTime;
+                model.IsCrossDay = entity.IsCrossDay;
+                model.Memo = entity.Memo;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteWorkShiftByID(int id)
+        {
+            try
+            {
+                // 存在性检查
+                var model = _DbContext.WorkShift.Find(id);
+                if (model == null)
+                    throw new BusinessException("选择的班次信息不存在，请检查。");
+
+                // 执行删除操作
+                _DbContext.WorkShift.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public WorkShiftDto GetWorkShiftByID(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.WorkShift.AsNoTracking()
+                            where a.WorkShiftId == id
+                            select new WorkShiftDto
+                            {
+                                WorkShiftId = a.WorkShiftId,
+                                WorkShiftCode = a.WorkShiftCode,
+                                WorkShiftName = a.WorkShiftName,
+                                StartTime = a.StartTime,
+                                EndTime = a.EndTime,
+                                IsCrossDay = a.IsCrossDay,
+                                Memo = a.Memo
+                            };
+
+                var model = query.FirstOrDefault();
+                if (model == null)
+                    throw new BusinessException("选择的班次信息不存在，请检查。");
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<WorkShiftDto> GetWorkShiftList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.WorkShift.AsNoTracking()
+                            select new WorkShiftDto
+                            {
+                                WorkShiftId = a.WorkShiftId,
+                                WorkShiftCode = a.WorkShiftCode,
+                                WorkShiftName = a.WorkShiftName,
+                                StartTime = a.StartTime,
+                                EndTime = a.EndTime,
+                                IsCrossDay = a.IsCrossDay,
+                                Memo = a.Memo
+                            };
+
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        #endregion
+    }
+}

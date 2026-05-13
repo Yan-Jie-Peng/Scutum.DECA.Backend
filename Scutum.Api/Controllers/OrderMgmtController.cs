@@ -1,0 +1,533 @@
+using System.Collections.Generic;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Scutum.Core;
+using Scutum.Data.Dtos;
+using Scutum.IService;
+
+namespace Scutum.Api.Controllers
+{
+    /// <summary>
+    /// 生产订单
+    /// </summary>
+    [ApiController]
+    [Route("api/[controller]/[action]")]
+    [ApiExplorerSettings(GroupName = "OrderMgmt")]
+    public class OrderMgmtController : ControllerBase
+    {
+        private readonly IOrderMgmtService _Service;
+
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="service"></param>
+        public OrderMgmtController(IOrderMgmtService service)
+        {
+            _Service = service;
+        }
+
+        [HttpPost]
+        public ExecResult GetOrderTypeList()
+        {
+            var result = _Service.GetOrderTypeList();
+            return ExecResult.Success(result);
+        }
+
+        #region MfgOrderType
+
+        /// <summary>
+        /// 创建生产订单类型
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateMfgOrderType(MfgOrderTypeDto entity)
+        {
+            _Service.CreateMfgOrderType(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 修改生产订单类型
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateMfgOrderType(MfgOrderTypeDto entity)
+        {
+            _Service.UpdateMfgOrderType(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID删除生产订单类型
+        /// </summary>
+        /// <param name="id">�豸ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteMfgOrderTypeById(int id)
+        {
+            _Service.DeleteMfgOrderTypeByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询生产订单类型
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetMfgOrderTypeById(int id)
+        {
+            var result = _Service.GetMfgOrderTypeByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 获取生产订单类型列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetMfgOrderTypeList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetMfgOrderTypeList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region MfgOrder
+
+        /// <summary>
+        /// 创建生产订单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateMfgOrder(MfgOrderDto entity)
+        {
+            _Service.CreateMfgOrder(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 修改生产订单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateMfgOrder(MfgOrderDto entity)
+        {
+            _Service.UpdateMfgOrder(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID删除生产订单
+        /// </summary>
+        /// <param name="id">生产订单ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteMfgOrderById(int id)
+        {
+            _Service.DeleteMfgOrderByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID获取生产订单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetMfgOrderById(int id)
+        {
+            var result = _Service.GetMfgOrderByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 获取生产订单列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetMfgOrderList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetMfgOrderList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 审核订单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CheckMfgOrder(int id, int userId)
+        {
+            _Service.CheckMfgOrder(id, userId);
+            return ExecResult.Success();
+        }
+        /// <summary>
+        /// 撤审订单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult UnCheckMfgOrder(int id, int userId)
+        {
+            _Service.UnCheckMfgOrder(id, userId);
+            return ExecResult.Success();
+        }
+        /// <summary>
+        /// 关闭订单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CloseMfgOrder(int id, int userId)
+        {
+            _Service.CloseMfgOrder(id, userId);
+            return ExecResult.Success();
+        }
+        /// <summary>
+        /// 订单完工
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CpltMfgOrder(int id, int userId)
+        {
+            _Service.CpltMfgOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region WorkOrderType
+
+        [HttpPost]
+        public ExecResult GetWorkOrderTypeList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetWorkOrderTypeList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region WorkOrder
+
+        /// <summary>
+        /// 创建工单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateWorkOrder(WorkOrderDto entity)
+        {
+            _Service.CreateWorkOrder(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 修改工单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateWorkOrder(WorkOrderDto entity)
+        {
+            _Service.UpdateWorkOrder(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除工单
+        /// </summary>
+        /// <param name="id">工单ID</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteWorkOrderById(int id)
+        {
+            _Service.DeleteWorkOrderByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单发布
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CheckWorkOrder(int id, int userId)
+        {
+            _Service.CheckWorkOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单取消发布
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult UnCheckWorkOrder(int id, int userId)
+        {
+            _Service.UnCheckWorkOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单批量取消发布
+        /// </summary>
+        /// <param name="ids"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UnCheckWorkOrders(List<int> ids, int userId)
+        {
+            _Service.UnCheckWorkOrders(ids, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单批量发布
+        /// </summary>
+        /// <param name="ids"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CheckWorkOrders(List<int> ids, int userId)
+        {
+            _Service.CheckWorkOrders(ids, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单拆分
+        /// </summary>
+        /// <param name="entities"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult SplitWorkOrder(List<WorkOrderDto> entities)
+        {
+            _Service.SplitWorkOrder(entities);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单保存
+        /// </summary>
+        /// <param name="entities"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult SaveWorkOrder(List<WorkOrderDto> entities)
+        {
+            _Service.SaveWorkOrder(entities);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单启动
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [AllowAnonymous]
+        [HttpGet]
+        public ExecResult StartWorkOrder(int id, int userId)
+        {
+            _Service.StartWorkOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单挂起
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <param name="isRelease"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult SuspendWorkOrder(int id, int userId, bool isRelease)
+        {
+            _Service.SuspendWorkOrder(id, userId, isRelease);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单完成
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CpltWorkOrder(int id, int userId)
+        {
+            _Service.CpltWorkOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工单关闭
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CloseWorkOrder(int id, int userId)
+        {
+            _Service.CloseWorkOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询工单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetWorkOrderById(int id)
+        {
+            var result = _Service.GetWorkOrderByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询工单列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetWorkOrderList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetWorkOrderList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 创建简易工单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateSimpleWorkOrderForApp(WorkOrderDto entity)
+        {
+            _Service.CreateSimpleWorkOrderForApp(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 简易工单完成
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CpltSimpleWorkOrderForApp(int id, int userId)
+        {
+            _Service.CpltSimpleWorkOrderForApp(id, userId);
+            return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region WorkCpltOrder
+
+        /// <summary>
+        /// 创建完工单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateWorkCpltOrder(WorkCpltOrderDto entity)
+        {
+            _Service.CreateWorkCpltOrder(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 修改完工单
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult UpdateWorkCpltOrder(WorkCpltOrderDto entity)
+        {
+            _Service.UpdateWorkCpltOrder(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除完工单
+        /// </summary>
+        /// <param name="id">id</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteWorkCpltOrderById(int id)
+        {
+            _Service.DeleteWorkCpltOrderByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 完工单发布
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CheckWorkCpltOrder(int id, int userId)
+        {
+            _Service.CheckWorkCpltOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 完工单取消发布
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult UnCheckWorkCpltOrder(int id, int userId)
+        {
+            _Service.UnCheckWorkCpltOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 查询完工单
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult GetWorkCpltOrderById(int id)
+        {
+            var result = _Service.GetWorkCpltOrderByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询完工单列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetWorkCpltOrderList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetWorkCpltOrderList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+    }
+}

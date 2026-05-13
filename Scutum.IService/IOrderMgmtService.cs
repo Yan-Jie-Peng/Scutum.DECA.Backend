@@ -1,0 +1,111 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
+using Scutum.Core;
+using Scutum.Data.Dtos;
+using Scutum.Data.Models;
+
+namespace Scutum.IService
+{
+    /// <summary>
+    /// 订单管理服务：订单的维护（创建、修改、删除）及资源分配；工单的维护（创建、修改、删除）、调度、完工及资源分配等等
+    /// </summary>
+    public interface IOrderMgmtService
+    {
+        List<Core.EnumEntry<Core.OrderType, int>> GetOrderTypeList();
+
+        #region MfgOrderType
+
+        void CreateMfgOrderType(MfgOrderTypeDto entity);
+
+        void UpdateMfgOrderType(MfgOrderTypeDto entity);
+
+        void DeleteMfgOrderTypeByID(int id);
+
+        MfgOrderTypeDto GetMfgOrderTypeByID(int id);
+
+        QueryResult<MfgOrderTypeDto> GetMfgOrderTypeList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region MfgOrder
+
+        void CreateMfgOrder(MfgOrderDto entity);
+
+        void UpdateMfgOrder(MfgOrderDto entity);
+
+        void DeleteMfgOrderByID(int id);
+
+        void CheckMfgOrder(int id, int userId);
+
+        void UnCheckMfgOrder(int id, int userId);
+
+        void CloseMfgOrder(int id, int userId);
+
+        void CpltMfgOrder(int id, int userId);
+
+        MfgOrderDto GetMfgOrderByID(int id);
+
+        QueryResult<MfgOrderDto> GetMfgOrderList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region WorkOrder
+
+        QueryResult<WorkOrderTypeDto> GetWorkOrderTypeList(QueryCondition queryCondition);
+
+        void CreateWorkOrder(WorkOrderDto entity);
+
+        void UpdateWorkOrder(WorkOrderDto entity);
+
+        void DeleteWorkOrderByID(int id);
+
+        void CheckWorkOrder(int id, int userId);
+
+        void UnCheckWorkOrder(int id, int userId);
+
+        void CheckWorkOrders(List<int> id, int userId);
+
+        void UnCheckWorkOrders(List<int> id, int userId);
+
+        void SplitWorkOrder(List<WorkOrderDto> entities);
+
+        void SaveWorkOrder(List<WorkOrderDto> entities);
+
+        void StartWorkOrder(int id, int userId);
+
+        void CpltWorkOrder(int id, int userId);
+
+        void CloseWorkOrder(int id, int userId);
+
+        void SuspendWorkOrder(int id, int userId, bool isRelease);
+
+        WorkOrderDto GetWorkOrderByID(int id);
+
+        QueryResult<WorkOrderDto> GetWorkOrderList(QueryCondition queryCondition);
+
+        void CreateSimpleWorkOrderForApp(WorkOrderDto entity);
+
+        void CpltSimpleWorkOrderForApp(int id, int userId);
+
+        #endregion
+
+        #region WorkCpltOrder
+
+        void CreateWorkCpltOrder(WorkCpltOrderDto entity);
+
+        void UpdateWorkCpltOrder(WorkCpltOrderDto entity);
+
+        void DeleteWorkCpltOrderByID(int id);
+
+        void CheckWorkCpltOrder(int id, int userId);
+
+        void UnCheckWorkCpltOrder(int id, int userId);
+
+        WorkCpltOrderDto GetWorkCpltOrderByID(int id);
+
+        QueryResult<WorkCpltOrderDto> GetWorkCpltOrderList(QueryCondition queryCondition);
+
+        #endregion
+    }
+}

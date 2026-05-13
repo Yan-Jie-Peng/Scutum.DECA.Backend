@@ -1,0 +1,80 @@
+[
+  {
+    "SystemModuleID": 150,
+    "SystemModuleCode": "BAS",
+    "SystemModuleName": "BasicInformation",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 200,
+    "SystemModuleCode": "PRC",
+    "SystemModuleName": "ProcessManagement",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 250,
+    "SystemModuleCode": "APS",
+    "SystemModuleName": "PlanningAndScheduling",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 300,
+    "SystemModuleCode": "WOM",
+    "SystemModuleName": "ManufacturingOrder",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 350,
+    "SystemModuleCode": "EQP",
+    "SystemModuleName": "EquipmentManagement",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 400,
+    "SystemModuleCode": "QCM",
+    "SystemModuleName": "QualityControl",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 450,
+    "SystemModuleCode": "MLD",
+    "SystemModuleName": "MoldManagement",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 500,
+    "SystemModuleCode": "ENM",
+    "SystemModuleName": "EnergyManagement",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 550,
+    "SystemModuleCode": "WHM",
+    "SystemModuleName": "WarehouseManagement",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 600,
+    "SystemModuleCode": "OPM",
+    "SystemModuleName": "OperatorManagement",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 650,
+    "SystemModuleCode": "ADN",
+    "SystemModuleName": "Andon",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 700,
+    "SystemModuleCode": "IOT",
+    "SystemModuleName": "IIOT",
+    "Description": ""
+  },
+  {
+    "SystemModuleID": 750,
+    "SystemModuleCode": "SYS",
+    "SystemModuleName": "SystemManagement",
+    "Description": ""
+  }
+]

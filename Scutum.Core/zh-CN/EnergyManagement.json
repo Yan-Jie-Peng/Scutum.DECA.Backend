@@ -1,0 +1,96 @@
+/*
+产品：数腾 Scutum™
+版本：1.2.1
+更新时间：2024年6月19日
+说明：能源管理预置项
+备注：
+*/
+{
+  // 仪表类型
+  "MeterType": [
+    {
+      "MeterTypeID": 10001,
+      "MeterTypeName": "电表",
+      "MeterTypeCode": "ElectricityMeter",
+      "Memo": ""
+    },
+    {
+      "MeterTypeID": 10002,
+      "MeterTypeName": "流量计",
+      "MeterTypeCode": "FlowMeter",
+      "Memo": ""
+    }
+  ],
+  // 仪表属性
+  "MeterProp": [
+    {
+      "MeterPropID": 10001,
+      "MeterPropCode": "TESTCODE",
+      "MeterPropName": "测试属性",
+      "MeterPropTypeID": 0
+    }
+  ],
+  // 仪表参数
+  "MeterParam": [
+    {
+      "MeterParamID": 10001,
+      "MeterParamCode": "TESTCODE",
+      "MeterParamName": "测试参数",
+      "MeterParamValue": 0
+    }
+  ],
+  // 电表类型
+  "ElectricityMeterType": [
+    {
+      "ElectricityMeterTypeID": 10001,
+      "ElectricityMeterTypeName": "",
+      "ElectricityMeterTypeCode": "",
+      "Memo": ""
+    }
+  ],
+  // 耗能类型
+  "PowerSourceType": [
+    {
+      "PowerSourceTypeID": 10001,
+      "PowerSourceTypeName": "",
+      "PowerSourceTypeCode": "",
+      "Memo": ""
+    }
+  ],
+  // 设备连接类型
+  "DeviceConnectionType": [
+    {
+      "DeviceConnectionTypeID": 10001,
+      "DeviceConnectionTypeName": "",
+      "DeviceConnectionTypeCode": "",
+      "Memo": ""
+    }
+  ],
+  // 流量计类型
+  "FlowMeterType": [
+    {
+      "FlowMeterTypeID": 10001,
+      "FlowMeterTypeName": "",
+      "FlowMeterTypeCode": "",
+      "Memo": ""
+    }
+  ],
+  // 介质类型
+  "MediatorType": [
+    {
+      "MediatorTypeID": 10001,
+      "MediatorTypeName": "",
+      "MediatorTypeCode": "",
+      "Memo": ""
+    }
+  ],
+  //准度等级
+  "LevelOfAccuracy": [
+    {
+      "LevelOfAccuracyID": 10001,
+      "LevelOfAccuracyName": "",
+      "LevelOfAccuracyCode": "",
+      "Memo": ""
+    }
+  ]
+}

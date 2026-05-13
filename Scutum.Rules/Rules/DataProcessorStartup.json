@@ -1,0 +1,15 @@
+[
+  {
+    "WorkflowName": "DataProcessorStartup",
+    "Rules": [
+      {
+        "RuleName": "OnDataProcessorStarted",
+        "SuccessEvent": "DataProcessorStarted",
+        "ErrorMessage": "DataProcessor startup rule failed.",
+        "ErrorType": "Error",
+        "RuleExpressionType": "LambdaExpression",
+        "Expression": "input1.Source == \"DataProcessor\" AND input1.Event == \"Startup\""
+      }
+    ]
+  }
+]

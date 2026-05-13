@@ -1,0 +1,95 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.4.33213.308
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Data.Models", "Scutum.Data.Models\Scutum.Data.Models.csproj", "{E5651E1C-FD63-4EA8-93DF-8DA451C1529E}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Core", "Scutum.Core\Scutum.Core.csproj", "{9706B118-1254-4D75-B477-C6581FB6E74E}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Data.Dtos", "Scutum.Data.Dtos\Scutum.Data.Dtos.csproj", "{0777CBF5-83FC-48DD-AC03-0AF135FB1BB7}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Api", "Scutum.Api\Scutum.Api.csproj", "{4E112C4B-C17C-4F5D-881E-446A799011AD}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.IService", "Scutum.IService\Scutum.IService.csproj", "{1B264EAC-EF6D-461D-98A1-0A4F6C5ADAE7}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Service", "Scutum.Service\Scutum.Service.csproj", "{15165570-12A0-4ECE-9B5D-E8B235BE5B7B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Scutum.Document", "Scutum.Document", "{72A50596-A526-4E2F-9835-460290337CDE}"
+	ProjectSection(SolutionItems) = preProject
+		Scutum.Document\GenerateModels.txt = Scutum.Document\GenerateModels.txt
+		Scutum.Document\SeverInstallationGuide.md = Scutum.Document\SeverInstallationGuide.md
+		报警管理.md = 报警管理.md
+		报警管理New.md = 报警管理New.md
+		排产排程.md = 排产排程.md
+		质量管理.md = 质量管理.md
+	EndProjectSection
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.IIoT", "Scutum.IIoT\Scutum.IIoT.csproj", "{43BDD649-30D0-4560-9E46-9F367CE6D289}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Events", "Scutum.Events\Scutum.Events.csproj", "{74BEBADA-412F-4F33-8BE3-71FE1AB5DDF8}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Exceptions", "Scutum.Exceptions\Scutum.Exceptions.csproj", "{C2E54792-5F35-49C4-8C86-BA9D87257B39}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Rules", "Scutum.Rules\Scutum.Rules.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Alarming", "Scutum.Alarming\Scutum.Alarming.csproj", "{139EAE7B-1776-4642-9129-A65C39C3BF81}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E5651E1C-FD63-4EA8-93DF-8DA451C1529E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E5651E1C-FD63-4EA8-93DF-8DA451C1529E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E5651E1C-FD63-4EA8-93DF-8DA451C1529E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E5651E1C-FD63-4EA8-93DF-8DA451C1529E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9706B118-1254-4D75-B477-C6581FB6E74E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9706B118-1254-4D75-B477-C6581FB6E74E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9706B118-1254-4D75-B477-C6581FB6E74E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9706B118-1254-4D75-B477-C6581FB6E74E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0777CBF5-83FC-48DD-AC03-0AF135FB1BB7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0777CBF5-83FC-48DD-AC03-0AF135FB1BB7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0777CBF5-83FC-48DD-AC03-0AF135FB1BB7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0777CBF5-83FC-48DD-AC03-0AF135FB1BB7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4E112C4B-C17C-4F5D-881E-446A799011AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4E112C4B-C17C-4F5D-881E-446A799011AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4E112C4B-C17C-4F5D-881E-446A799011AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4E112C4B-C17C-4F5D-881E-446A799011AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1B264EAC-EF6D-461D-98A1-0A4F6C5ADAE7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1B264EAC-EF6D-461D-98A1-0A4F6C5ADAE7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1B264EAC-EF6D-461D-98A1-0A4F6C5ADAE7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1B264EAC-EF6D-461D-98A1-0A4F6C5ADAE7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{15165570-12A0-4ECE-9B5D-E8B235BE5B7B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15165570-12A0-4ECE-9B5D-E8B235BE5B7B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15165570-12A0-4ECE-9B5D-E8B235BE5B7B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15165570-12A0-4ECE-9B5D-E8B235BE5B7B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43BDD649-30D0-4560-9E46-9F367CE6D289}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43BDD649-30D0-4560-9E46-9F367CE6D289}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43BDD649-30D0-4560-9E46-9F367CE6D289}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43BDD649-30D0-4560-9E46-9F367CE6D289}.Release|Any CPU.Build.0 = Release|Any CPU
+		{74BEBADA-412F-4F33-8BE3-71FE1AB5DDF8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{74BEBADA-412F-4F33-8BE3-71FE1AB5DDF8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{74BEBADA-412F-4F33-8BE3-71FE1AB5DDF8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{74BEBADA-412F-4F33-8BE3-71FE1AB5DDF8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.Build.0 = Release|Any CPU
+		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {D153BDF2-6B32-4C31-B607-4CF5A04B1347}
+	EndGlobalSection
+EndGlobal

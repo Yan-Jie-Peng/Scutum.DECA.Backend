@@ -1,0 +1,32 @@
+# Scutum2.Backend - 编辑器与编码规范
+# https://editorconfig.org
+
+root = true
+
+# 所有文本文件默认 UTF-8，无 BOM（与 .NET / dotnet format 一致，跨平台友好）
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# C# 项目
+[*.{cs,csproj}]
+charset = utf-8
+indent_style = space
+indent_size = 4
+
+# JSON / 配置
+[*.{json,config}]
+charset = utf-8
+indent_size = 2
+
+# 脚本
+[*.{ps1,sh}]
+charset = utf-8
+indent_size = 4
+
+# Markdown
+[*.md]
+charset = utf-8
+trim_trailing_whitespace = false

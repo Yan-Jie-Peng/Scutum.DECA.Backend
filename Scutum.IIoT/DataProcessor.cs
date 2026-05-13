@@ -1,0 +1,382 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using NCalc.Handlers;
+using Scutum.Core;
+using Scutum.Data.Dtos;
+
+namespace Scutum.IIoT
+{
+    /// <summary>
+    /// </summary>
+    public class DataProcessor
+    {
+        private Task _Task = null;
+        private int _Interval = 1000;
+        private static DataProcessor _Instance = null;
+
+        private volatile bool _isRunning;
+        public bool IsRunning { get => _isRunning; set => _isRunning = value; }
+        public int Interval { get => _Interval; set => _Interval = value; }
+
+        // TagFullName -> TagDto 索引，避免在高频计算/更新里做 O(N) FirstOrDefault 扫描
+        private Dictionary<string, TagDto> _tagByFullName = new(StringComparer.Ordinal);
+
+        public static DataProcessor Instance
+        {
+            get
+            {
+                if (_Instance == null)
+                    _Instance = new DataProcessor();
+                return _Instance;
+            }
+        }
+
+        private DataProcessor()
+        {
+        }
+
+        public void Startup()
+        {
+            if (_Task == null || _Task.IsCompleted)
+                _Task = new Task(DoWork);
+            //构建Tag索引
+            BuildTagIndex();
+            IsRunning = true;
+            _Task.Start();
+            DataAcqLogger.Logger.Info("DataProcessor Start");
+        }
+
+        public void Shutdown()
+        {
+            IsRunning = false;
+            try
+            {
+                if (_Task != null && !_Task.IsCompleted)
+                    _Task.Wait(TimeSpan.FromSeconds(30));
+            }
+            catch (Exception ex)
+            {
+                DataAcqLogger.Logger.Error("DataProcessor Shutdown 等待后台任务异常: " + ex.Message);
+            }
+
+            DataAcqLogger.Logger.Info("DataProcessor Stop");
+        }
+
+        /// <summary>
+        /// 1，先处理完Buffer，Buffer仅包含IO点及User点可以被主动变化，将变化更新到Newest
+        /// 2，依据Newest执行Calculate计算点
+        /// 3，统计点Statistics-Todo
+        /// 4，最后执行System点-Todo
+        /// </summary>
+        private void DoWork()
+        {
+            while (IsRunning)
+            {
+                Thread.Sleep(Interval);
+                try
+                {
+                    lock (DataPool.LockObject)
+                    {
+                        //处理完Buffer，将变化更新到Newest
+                        while (DataPool.Instance.BufferTagQueue.TryDequeue(out var tagBuffer))
+                        {
+                            if (tagBuffer == null) continue;
+                            _tagByFullName.TryGetValue(tagBuffer.TagFullName, out var tagNewest);
+                            if (tagNewest == null) continue;
+                            //非用户点与IO点不处理
+                            if (tagNewest.TagType != (int)TagType.IO && tagNewest.TagType != (int)TagType.User) continue;
+                            //处理变化上传情况,
+                            if (tagNewest.UploadMethod == (int)Core.UploadMethod.OnChange)
+                            {
+                                if (tagNewest.RealtimeValue == null || tagNewest.RealtimeValue != tagBuffer.RealtimeValue)
+                                {
+                                    //更新Newest
+                                    tagNewest.RealtimeValue = tagBuffer.RealtimeValue;
+                                    tagNewest.LastUpdateTime = tagBuffer.LastUpdateTime;
+                                    tagNewest.Status = tagBuffer.Status;
+                                    //提交入库队列
+                                    TagDto tagObject_0 = tagBuffer.Clone() as TagDto;
+                                    if (tagObject_0 != null)
+                                        DataPool.Instance.PendingTagQueue.Enqueue(tagObject_0);
+                                }
+                            }
+                            //不管是否变化，都需要上传
+                            else
+                            {
+                                if (tagNewest.RealtimeValue != null)
+                                {
+                                    //更新Newest
+                                    tagNewest.RealtimeValue = tagBuffer.RealtimeValue;
+                                    tagNewest.LastUpdateTime = tagBuffer.LastUpdateTime;
+                                    tagNewest.Status = tagBuffer.Status;
+                                    //提交入库队列
+                                    TagDto tagObject_1 = tagBuffer.Clone() as TagDto;
+                                    if (tagObject_1 != null)
+                                        DataPool.Instance.PendingTagQueue.Enqueue(tagObject_1);
+                                }
+                            }
+                        }
+                        //处理Newest的计算点
+                        HandleCalcTag();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    DataAcqLogger.Logger.Error("DataProcessor SaveLatestTag Exception:" + ex.Message);
+                }
+            }
+        }
+
+        private void HandleCalcTag()
+        {
+            foreach (var tagNewest in DataPool.Instance.NewestTagList)
+            {
+                if (tagNewest != null && tagNewest.TagType != (int)TagType.Calculation) continue;
+                var tagOldValue = tagNewest.RealtimeValue;
+                //计算Tag
+                CalculateTag(tagNewest);
+                //变化上传处理
+                if (tagNewest.UploadMethod == (int)Core.UploadMethod.OnChange)
+                {
+                    if (tagOldValue == null || tagOldValue != tagNewest.RealtimeValue)
+                    {
+                        TagDto tagObject_0 = tagNewest.Clone() as TagDto;
+                        if (tagObject_0 != null)
+                            DataPool.Instance.PendingTagQueue.Enqueue(tagObject_0);
+                    }
+                }
+                else
+                {
+                    TagDto tagObject_1 = tagNewest.Clone() as TagDto;
+                    if (tagObject_1 != null)
+                        DataPool.Instance.PendingTagQueue.Enqueue(tagObject_1);
+                }
+            }
+        }
+
+        private void CalculateTag(TagDto tagItem)
+        {
+            try
+            {
+                DateTime dtTimestamp = DateTime.Now;
+                if (tagItem == null) return;
+
+                // 表达式示例：
+                // 1) [点.RealtimeValue]*0.1
+                // 2) [A.RealtimeValue]*N+[B.RealtimeValue]
+                // 3) if([A.RealtimeValue]==K||[B.RealtimeValue]==K,1,0) — NCalc 5.x 已内置 if 与 ||
+                // 4) 字符串：若 RealtimeValue 非数字，按字符串参与比较，表达式中字面量用单引号，如 if([M.RealtimeValue]=='Run',1,0)
+                // 5) 与当前时间差（秒）：LastUpdateTime 为 Unix 毫秒。
+                //    可用 (nowMs() - [A.LastUpdateTime]) / 1000.0
+                //    或简写 ageSeconds([A.LastUpdateTime]) 表示「当前时间 − 点上次更新时间」的秒数
+                // 同时支持 [对象]（无属性时默认 RealtimeValue）
+                if (!string.IsNullOrEmpty(tagItem.CalcExpression))
+                {
+                    // 表达式是否错误
+                    bool hasError = false;
+                    // NCalc 参数名不适合直接使用“对象.属性”，先做别名映射
+                    var placeholderMap = new Dictionary<string, (string ObjectName, string PropertyName)>(StringComparer.Ordinal);
+                    string normalizedExpression = tagItem.CalcExpression;
+
+                    // 解析表达式中的 [对象] / [对象.属性] 变量
+                    var pattern = @"\[\s*([^\[\]\.\s]+)\s*(?:\.\s*([^\[\]\.\s]+)\s*)?\]";
+                    var matches = Regex.Matches(tagItem.CalcExpression, pattern);
+
+                    int placeholderIndex = 0;
+                    var fullVariableToPlaceholder = new Dictionary<string, string>(StringComparer.Ordinal);
+                    normalizedExpression = Regex.Replace(tagItem.CalcExpression, pattern, m =>
+                    {
+                        if (!m.Success || m.Groups.Count < 2) return m.Value;
+                        var fullVariable = m.Groups[0].Value;
+                        if (!fullVariableToPlaceholder.TryGetValue(fullVariable, out var existingPlaceholder))
+                        {
+                            existingPlaceholder = $"_p{placeholderIndex++}";
+                            fullVariableToPlaceholder[fullVariable] = existingPlaceholder;
+                            var objectName = m.Groups[1].Value;
+                            var propertyName = (m.Groups.Count >= 3 && m.Groups[2].Success && !string.IsNullOrWhiteSpace(m.Groups[2].Value))
+                                ? m.Groups[2].Value
+                                : "RealtimeValue";
+                            placeholderMap[existingPlaceholder] = (objectName, propertyName);
+                        }
+                        return existingPlaceholder;
+                    });
+
+                    // 创建NCalc表达式
+                    NCalc.Expression expr = new NCalc.Expression(normalizedExpression);
+                    var evalAt = dtTimestamp;
+                    expr.EvaluateFunction += (string name, FunctionArgs args) =>
+                    {
+                        if (string.Equals(name, "nowMs", StringComparison.OrdinalIgnoreCase) && (args?.Parameters == null || args.Parameters.Length == 0))
+                        {
+                            // 与 GetTagPropertyValue(LastUpdateTime) 一致：本地时间 → Unix 毫秒；与本轮计算使用的 evalAt 对齐
+                            args.Result = (double)new DateTimeOffset(evalAt).ToUnixTimeMilliseconds();
+                            return;
+                        }
+                        if (string.Equals(name, "ageSeconds", StringComparison.OrdinalIgnoreCase) && args?.Parameters != null && args.Parameters.Length == 1)
+                        {
+                            var lastMs = Convert.ToDouble(args.Parameters[0].Evaluate());
+                            var nowMs = (double)new DateTimeOffset(evalAt).ToUnixTimeMilliseconds();
+                            args.Result = (nowMs - lastMs) / 1000.0;
+                            return;
+                        }
+                    };
+                    expr.EvaluateParameter += (string name, ParameterArgs args) =>
+                    {
+                        if (!placeholderMap.TryGetValue(name, out var variableInfo))
+                        {
+                            args.Result = 0;
+                            hasError = true;
+                            DataAcqLogger.Logger.Debug($"参数未映射: {name}，表达式: {tagItem.CalcExpression}");
+                            return;
+                        }
+
+                        string objectName = variableInfo.ObjectName;
+                        string propertyName = variableInfo.PropertyName;
+
+                        // 组合全名
+                        var fullTagName = string.IsNullOrEmpty(tagItem.TagTopic) ?  $"{tagItem.ChannelName}.{tagItem.DeviceName}.{objectName}" : $"{tagItem.ChannelName}.{tagItem.DeviceName}.{tagItem.TagTopic}.{objectName}";
+
+                        _tagByFullName.TryGetValue(fullTagName, out var realTag);
+
+                        // 获取属性值（数字可走算术；非数字字符串可走 NCalc 的字符串比较，如 [点.RealtimeValue]=='Run'）
+                        object propertyValue = GetTagPropertyValue(realTag, propertyName, out var paramError);
+                        if (paramError)
+                        {
+                            hasError = true;
+                            args.Result = 0;
+                            DataAcqLogger.Logger.Debug($"属性不存在或获取失败: {propertyName}，对象: {objectName}");
+                            return;
+                        }
+
+                        if (propertyValue is double d)
+                            args.Result = d;
+                        else if (propertyValue is float f)
+                            args.Result = f;
+                        else if (propertyValue is int i)
+                            args.Result = i;
+                        else if (propertyValue is long l)
+                            args.Result = l;
+                        else if (propertyValue is string str)
+                            args.Result = str;
+                        else
+                            args.Result = propertyValue;
+                    };
+
+                    //计算结果
+                    try
+                    {
+                        var calcResult = expr.Evaluate();
+                        if (calcResult != null)
+                        {
+                            tagItem.RealtimeValue = calcResult.ToString();
+                            tagItem.Status = "Good";
+                            tagItem.LastUpdateTime = dtTimestamp;
+                        }
+                        else
+                            hasError = true;
+
+                    }
+                    catch
+                    {
+                        hasError = true;
+                    }
+
+                    if (hasError)
+                    {
+                        tagItem.RealtimeValue = "";
+                        tagItem.Status = "Bad";
+                        tagItem.LastUpdateTime = dtTimestamp;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                DataAcqLogger.Logger.Info("DataProcessor CalculateTag Fail:" + tagItem.TagFullName +
+                                          ",Expression:" + tagItem.CalcExpression + "," + "Message:" + ex.Message);
+            }
+        }
+
+        // 统一的获取属性值方法
+        private object GetTagPropertyValue(TagDto tag, string propertyName, out bool hasError)
+        {
+            hasError = false;
+
+            if (tag == null)
+            {
+                hasError = true;
+                return 0;
+            }
+
+            // 原始点未正确取到值时不参与计算，避免用陈旧或占位值算出「Good」结果
+            if (string.Equals(tag.Status, "Bad", StringComparison.OrdinalIgnoreCase))
+            {
+                hasError = true;
+                return 0;
+            }
+
+            try
+            {
+                switch (propertyName.ToLower())
+                {
+                    case "realtimevalue":
+                        if (tag.RealtimeValue == null)
+                        {
+                            hasError = true;
+                            return 0;
+                        }
+                        var raw = tag.RealtimeValue.Trim();
+                        // 全空：仍可作为空字符串参与比较，例如 if([X.RealtimeValue]=='',1,0)
+                        if (raw.Length == 0)
+                        {
+                            return string.Empty;
+                        }
+                        // 字符型：始终按字符串交给 NCalc（如 'AAA'、'123' 均不转为数字）
+                        if (tag.ValueType == (int)Scutum.Core.ValueType.String)
+                        {
+                            return raw;
+                        }
+                        // 非字符型：能解析为数字时按数值参与运算/与数字比较
+                        if (double.TryParse(
+                                raw,
+                                NumberStyles.Float | NumberStyles.AllowThousands,
+                                CultureInfo.InvariantCulture,
+                                out var realtimeVal))
+                        {
+                            return realtimeVal;
+                        }
+                        // 无类型标记或数据异常时仍回退为字符串，便于 if([X.RealtimeValue]=='Run',1,0)
+                        return raw;
+                    case "lastupdatetime":
+                        // NCalc 计算统一使用数值，时间按 Unix 毫秒时间戳参与运算
+                        if (tag.LastUpdateTime == default)
+                        {
+                            hasError = true;
+                            return 0;
+                        }
+                        return new DateTimeOffset(tag.LastUpdateTime).ToUnixTimeMilliseconds();
+                    default:
+                        hasError = true;
+                        return 0;
+                }
+            }
+            catch
+            {
+                hasError = true;
+                return 0;
+            }
+        }
+
+        private void BuildTagIndex()
+        {
+            // 只有在 DataSupervisor 初始化/重建完成后才会调用 Startup，所以此处直接基于当前 NewestTagList 构建即可
+            var dict = new Dictionary<string, TagDto>(StringComparer.Ordinal);
+            foreach (var tag in DataPool.Instance.NewestTagList)
+            {
+                if (tag == null) continue;
+                if (string.IsNullOrEmpty(tag.TagFullName)) continue;
+                dict[tag.TagFullName] = tag;
+            }
+            _tagByFullName = dict;
+        }
+    }
+}

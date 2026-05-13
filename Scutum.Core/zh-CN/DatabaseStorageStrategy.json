@@ -1,0 +1,24 @@
+/*
+产品：数腾 Scutum™
+版本：1.2.1
+更新时间：2024年3月28日
+参数说明：
+  BackupStrategy：备份策略
+  PreservationStrategy：保存策略
+*/
+[
+  {
+    "BackupStrategy": {
+      "BackupStrategyName": "默认备份策略",
+      "StartDateTime": "2024-01-01",
+      "EndDateTime": "",
+      "IntervalDays": 7,
+      "BackupFilePath": "",
+      "LastBackupDateTime": ""
+    },
+    "PreservationStrategy": {
+      "PreservationStrategyName": "默认保存策略",
+      "RetentionDays": 15
+    }
+  }
+]

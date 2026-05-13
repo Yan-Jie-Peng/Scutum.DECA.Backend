@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="SouthboundInterface\Dlt645_2007MasterSbi.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="HslCommunication" Version="12.6.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
+    <PackageReference Include="MQTTnet" Version="4.3.7.1207" />
+    <PackageReference Include="NLog" Version="5.4.0" />
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.374.158" />
+    <PackageReference Include="S7netplus" Version="0.20.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />
+    <ProjectReference Include="..\Scutum.Data.Dtos\Scutum.Data.Dtos.csproj" />
+    <ProjectReference Include="..\Scutum.Data.Models\Scutum.Data.Models.csproj" />
+    <ProjectReference Include="..\Scutum.Events\Scutum.Events.csproj" />
+    <ProjectReference Include="..\Scutum.Rules\Scutum.Rules.csproj" />
+  </ItemGroup>
+</Project>

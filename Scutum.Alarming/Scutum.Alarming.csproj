@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="AlarmSupervisor备份.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />
+    <ProjectReference Include="..\Scutum.Data.Dtos\Scutum.Data.Dtos.csproj" />
+    <ProjectReference Include="..\Scutum.Data.Models\Scutum.Data.Models.csproj" />
+    <ProjectReference Include="..\Scutum.IIoT\Scutum.IIoT.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.23" />
+    <PackageReference Include="Npgsql" Version="8.0.5" />
+    <PackageReference Include="NLog" Version="5.4.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,89 @@
+using System;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Scutum.IService;
+
+namespace Scutum.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]/[action]")]
+    [ApiExplorerSettings(GroupName = "PerfAnalysis")]
+    public class PerfAnalysisController : ControllerBase
+    {
+        private IPerfAnalysisService _Service;
+
+        /// <summary>
+        /// 构造函数
+        /// </summary>
+        /// <param name="service"></param>
+        public PerfAnalysisController(IPerfAnalysisService service)
+        {
+            _Service = service;
+        }
+
+        #region 设备相关
+
+        [HttpPost]
+        public ExecResult GetWorkCenterOeeRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetWorkCenterOeeRate(workCenterId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetEqOeeRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetEqOeeRate(eqId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetWorkCenterOutputAndCtRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetWorkCenterOutputAndCtRate(workCenterId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetEqOutputAndCtRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetEqOutputAndCtRate(eqId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetEqCrossSectionalDataList(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetEqCrossSectionalDataList(eqId, eqParamTypeId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetEqOutputStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetEqOutputStatistic(eqId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetEqOeeStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetEqOeeStatistic(eqId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region 订单相关
+
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult GetWoOutputById(int workOrderId)
+        {
+            var result = _Service.GetWoOutputById(workOrderId);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+    }
+}

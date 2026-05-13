@@ -1,0 +1,468 @@
+/*
+产品：数腾 Scutum™
+版本：1.2.1
+更新时间：2024年3月28日
+参数说明：
+  SystemModuleID：模块编号
+  SystemFunctionID：功能编号
+  SystemFunctioSN：功能序号
+  SystemFunctionName：功能名称
+备注：
+  不同的语言采用不同的语言包对ProductName进行翻译
+*/
+[
+  {
+    "SystemModuleID": 150,
+    "SystemModuleCode": "Equipment",
+    "SystemModuleName": "设备",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 150110,
+        "SystemFunctionCode": "Equipment.Monitor",
+        "SystemFunctionName": "设备监控",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 150120,
+        "SystemFunctionCode": "Equipment.Debug",
+        "SystemFunctionName": "设备调机",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 150130,
+        "SystemFunctionCode": "Equipment.Health",
+        "SystemFunctionName": "设备健康",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 150140,
+        "SystemFunctionCode": "Equipment.StartRate",
+        "SystemFunctionName": "设备稼动率",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 150150,
+        "SystemFunctionCode": "Equipment.Production",
+        "SystemFunctionName": "设备产量",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 200,
+    "SystemModuleCode": "WorkOrder",
+    "SystemModuleName": "工单",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 200110,
+        "SystemFunctionCode": "WorkOrder.OrderManagement",
+        "SystemFunctionName": "工单管理",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 200120,
+        "SystemFunctionCode": "WorkOrder.DayProductionReport",
+        "SystemFunctionName": "产量日报",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 200130,
+        "SystemFunctionCode": "WorkOrder.CompletionRate",
+        "SystemFunctionName": "工单达成率",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 200140,
+        "SystemFunctionCode": "WorkOrder.MyOrder",
+        "SystemFunctionName": "我的工单",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 250,
+    "SystemModuleCode": "Mold",
+    "SystemModuleName": "模具",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 250110,
+        "SystemFunctionCode": "Mold.Monitor",
+        "SystemFunctionName": "模具监控",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250120,
+        "SystemFunctionCode": "Mold.Inspection",
+        "SystemFunctionName": "模具检查",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250130,
+        "SystemFunctionCode": "Mold.StockIn",
+        "SystemFunctionName": "模具入库",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250140,
+        "SystemFunctionCode": "Mold.StockOut",
+        "SystemFunctionName": "模具出库",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250150,
+        "SystemFunctionCode": "Mold.FailureDeclare",
+        "SystemFunctionName": "故障申报",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250160,
+        "SystemFunctionCode": "Mold.RepairRequisition",
+        "SystemFunctionName": "维修申请",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250170,
+        "SystemFunctionCode": "Mold.Repairs",
+        "SystemFunctionName": "模具维修",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250180,
+        "SystemFunctionCode": "Mold.Maintenance",
+        "SystemFunctionName": "模具保养",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      },
+      {
+        "SystemFunctionID": 250190,
+        "SystemFunctionCode": "Mold.Ledgers",
+        "SystemFunctionName": "模具台账",
+        "SystemFunctionIcon": null,
+        "SystemFunctionAddress": null
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 300,
+    "SystemModuleCode": "Personnel",
+    "SystemModuleName": "人员",
+    "SystemFunction": [
+      //{
+      //  "SystemFunctionID": 300110,
+      //  "SystemFunctionCode": "StaffManagement.StaffInformation",
+      //  "SystemFunctionName": "人员信息"
+      //},
+      {
+        "SystemFunctionID": 300110,
+        "SystemFunctionCode": "StaffManagement.StaffScheduling",
+        "SystemFunctionName": "人员排班"
+      },
+      {
+        "SystemFunctionID": 300120,
+        "SystemFunctionCode": "StaffManagement.StaffAttendance",
+        "SystemFunctionName": "计时计件"
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 350,
+    "SystemModuleCode": "MoldManagement",
+    "SystemModuleName": "模具管理",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 350110,
+        "SystemFunctionCode": "MoldManagement.StaffInformation",
+        "SystemFunctionName": "人员信息"
+      },
+      {
+        "SystemFunctionID": 350120,
+        "SystemFunctionCode": "MoldManagement.Position",
+        "SystemFunctionName": "区位"
+      },
+      {
+        "SystemFunctionID": 350130,
+        "SystemFunctionCode": "MoldManagement.Plan",
+        "SystemFunctionName": "模具计划"
+      },
+      {
+        "SystemFunctionID": 350140,
+        "SystemFunctionCode": "MoldManagement.Inspection",
+        "SystemFunctionName": "模具检查",
+        "SystemFunction": [
+          {
+            "SystemFunctionID": 350141,
+            "SystemFunctionCode": "MoldManagement.Inspection.Item",
+            "SystemFunctionName": "检查项目"
+          },
+          {
+            "SystemFunctionID": 350142,
+            "SystemFunctionCode": "MoldManagement.Inspection.Spec",
+            "SystemFunctionName": "检查规程"
+          },
+          {
+            "SystemFunctionID": 350143,
+            "SystemFunctionCode": "MoldManagement.Inspection.Order",
+            "SystemFunctionName": "检查单"
+          }
+        ]
+      },
+      {
+        "SystemFunctionID": 350150,
+        "SystemFunctionCode": "MoldManagement.MoldOutOrInStock",
+        "SystemFunctionName": "模具出入库",
+        "SystemFunction": [
+          {
+            "SystemFunctionID": 350151,
+            "SystemFunctionCode": "MoldManagement.MoldOutOrInStock.Initial",
+            "SystemFunctionName": "初始化"
+          },
+          {
+            "SystemFunctionID": 350152,
+            "SystemFunctionCode": "MoldManagement.MoldOutOrInStock.StockIn",
+            "SystemFunctionName": "入库"
+          },
+          {
+            "SystemFunctionID": 35013,
+            "SystemFunctionCode": "MoldManagement.MoldOutOrInStock.StockOut",
+            "SystemFunctionName": "出库"
+          }
+        ]
+      },
+      {
+        "SystemFunctionID": 350160,
+        "SystemFunctionCode": "MoldManagement.Repairs",
+        "SystemFunctionName": "模具维修",
+        "SystemFunction": [
+          {
+            "SystemFunctionID": 350161,
+            "SystemFunctionCode": "MoldManagement.Repairs.MoldFailureCode",
+            "SystemFunctionName": "故障代码"
+          },
+          {
+            "SystemFunctionID": 350162,
+            "SystemFunctionCode": "MoldManagement.Repairs.MoldFailureDeclare",
+            "SystemFunctionName": "故障申报"
+          },
+          {
+            "SystemFunctionID": 350163,
+            "SystemFunctionCode": "MoldManagement.Repairs.MoldRepairRequisition",
+            "SystemFunctionName": "维修申请"
+          },
+          {
+            "SystemFunctionID": 350164,
+            "SystemFunctionCode": "MoldManagement.Repairs.MoldRepairOrder",
+            "SystemFunctionName": "维修单"
+          }
+        ]
+      },
+      {
+        "SystemFunctionID": 350170,
+        "SystemFunctionCode": "MoldManagement.Maintenance",
+        "SystemFunctionName": "模具保养",
+        "SystemFunction": [
+          {
+            "SystemFunctionID": 350171,
+            "SystemFunctionCode": "MoldManagement.Maintenance.Item",
+            "SystemFunctionName": "保养项目"
+          },
+          {
+            "SystemFunctionID": 350162,
+            "SystemFunctionCode": "MoldManagement.Maintenance.Spec",
+            "SystemFunctionName": "保养规程"
+          },
+          {
+            "SystemFunctionID": 350163,
+            "SystemFunctionCode": "MoldManagement.Maintenance.Order",
+            "SystemFunctionName": "保养单"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 400,
+    "SystemModuleCode": "AndonCall",
+    "SystemModuleName": "安灯呼叫",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 400110,
+        "SystemFunctionCode": "AndonCall.Policy",
+        "SystemFunctionName": "呼叫策略"
+      },
+      {
+        "SystemFunctionID": 400120,
+        "SystemFunctionCode": "AndonCall.Record",
+        "SystemFunctionName": "呼叫记录"
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 450,
+    "SystemModuleCode": "ReportManagement",
+    "SystemModuleName": "报告管理",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 450110,
+        "SystemFunctionCode": "ReportManagement.Template",
+        "SystemFunctionName": "报告模板"
+      },
+      {
+        "SystemFunctionID": 450120,
+        "SystemFunctionCode": "ReportManagement.Policy",
+        "SystemFunctionName": "报告策略"
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 500,
+    "SystemModuleCode": "DataAcquisitionManagement",
+    "SystemModuleName": "数采管理",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 500110,
+        "SystemFunctionCode": "DataAcquisitionManagement.CommunicationConnection",
+        "SystemFunctionName": "通讯连接"
+      },
+      {
+        "SystemFunctionID": 500120,
+        "SystemFunctionCode": "DataAcquisitionManagement.DataMonitor",
+        "SystemFunctionName": "在线监控"
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 550,
+    "SystemModuleCode": "WarehouseManagement",
+    "SystemModuleName": "仓库管理",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 550110,
+        "SystemFunctionCode": "WarehouseManagement.StockOpeningOrder",
+        "SystemFunctionName": "期初单"
+      },
+      {
+        "SystemFunctionID": 550120,
+        "SystemFunctionCode": "WarehouseManagement.PurchaseStockInOrder",
+        "SystemFunctionName": "采购入库单"
+      },
+      {
+        "SystemFunctionID": 550130,
+        "SystemFunctionCode": "WarehouseManagement.ProductStockInOrder",
+        "SystemFunctionName": "产品入库单"
+      },
+      {
+        "SystemFunctionID": 550140,
+        "SystemFunctionCode": "WarehouseManagement.OtherStockInOrder",
+        "SystemFunctionName": "其他入库单"
+      },
+      {
+        "SystemFunctionID": 550150,
+        "SystemFunctionCode": "WarehouseManagement.MaterialStockOutOrder",
+        "SystemFunctionName": "原料出库单"
+      },
+      {
+        "SystemFunctionID": 550160,
+        "SystemFunctionCode": "WarehouseManagement.SalesStockOutOrder",
+        "SystemFunctionName": "销售出库单"
+      },
+      {
+        "SystemFunctionID": 550170,
+        "SystemFunctionCode": "WarehouseManagement.OtherStockOutOrder",
+        "SystemFunctionName": "其他出库单"
+      },
+      {
+        "SystemFunctionID": 550180,
+        "SystemFunctionCode": "WarehouseManagement.WarehouseTransferOrder",
+        "SystemFunctionName": "调拨单"
+      },
+      {
+        "SystemFunctionID": 550190,
+        "SystemFunctionCode": "WarehouseManagement.StocktakingOrder",
+        "SystemFunctionName": "盘点单"
+      },
+      {
+        "SystemFunctionID": 550200,
+        "SystemFunctionCode": "WarehouseManagement.CurrentStock",
+        "SystemFunctionName": "现存量"
+      }
+    ]
+  },
+  {
+    "SystemModuleID": 600,
+    "SystemModuleCode": "SystemManagement",
+    "SystemModuleName": "系统管理",
+    "SystemFunction": [
+      {
+        "SystemFunctionID": 600110,
+        "SystemFunctionCode": "SystemManagement.Owner",
+        "SystemFunctionName": "所有者"
+      },
+      {
+        "SystemFunctionID": 600120,
+        "SystemFunctionCode": "SystemManagement.UserManagement",
+        "SystemFunctionName": "用户管理"
+      },
+      {
+        "SystemFunctionID": 600130,
+        "SystemFunctionCode": "SystemManagement.RoleManagement",
+        "SystemFunctionName": "角色管理"
+      },
+      {
+        "SystemFunctionID": 600140,
+        "SystemFunctionCode": "SystemManagement.PermissionManagement",
+        "SystemFunctionName": "权限管理"
+      },
+      {
+        "SystemFunctionID": 600150,
+        "SystemFunctionCode": "SystemManagement.OrderNORule",
+        "SystemFunctionName": "单据编码规则"
+      },
+      {
+        "SystemFunctionID": 600160,
+        "SystemFunctionCode": "SystemManagement.UserDictionary",
+        "SystemFunctionName": "用户字典"
+      },
+      {
+        "SystemFunctionID": 600170,
+        "SystemFunctionCode": "SystemManagement.SystemSubtitle",
+        "SystemFunctionName": "系统公告"
+      },
+      {
+        "SystemFunctionID": 600180,
+        "SystemFunctionCode": "SystemManagement.SystemSetting",
+        "SystemFunctionName": "系统设置"
+      },
+      {
+        "SystemFunctionID": 600190,
+        "SystemFunctionCode": "SystemManagement.Dashboard",
+        "SystemFunctionName": "大屏看板"
+      },
+      {
+        "SystemFunctionID": 600200,
+        "SystemFunctionCode": "SystemManagement.MailServer",
+        "SystemFunctionName": "邮箱服务"
+      },
+      {
+        "SystemFunctionID": 600210,
+        "SystemFunctionCode": "SystemManagement.BackupStrategyPolicy",
+        "SystemFunctionName": "数据库备份策略"
+      }
+    ]
+  }
+]

@@ -85,5 +85,25 @@ namespace Scutum.Api.Controllers
         }
 
         #endregion
+
+        #region 生产相关
+
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult GetAreaDailyKpi(int areaId, DateTime statsDateTime)
+        {
+            var result = _Service.GetAreaDailyKpi(areaId, statsDateTime);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult GetAreaPeriodKpi(int areaId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            var result = _Service.GetAreaPeriodKpi(areaId, beginDateTime, endDateTime);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
     }
 }

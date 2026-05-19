@@ -45,6 +45,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Area> Area { get; set; }
 
+    public virtual DbSet<AreaDayAgg> AreaDayAgg { get; set; }
+
     public virtual DbSet<Attachment> Attachment { get; set; }
 
     public virtual DbSet<Bom> Bom { get; set; }
@@ -742,6 +744,67 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.SiteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_area_ref_site");
+        });
+
+        modelBuilder.Entity<AreaDayAgg>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_areadayagg");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"AreaDayAgg_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.AttainmentRate)
+                .HasPrecision(18, 6)
+                .HasComment("达成率GoodQty/PlanQty");
+            entity.Property(e => e.AvailabilityRate)
+                .HasPrecision(18, 6)
+                .HasComment("时间开动率（PlanHours-FailureHours）/PlanHours");
+            entity.Property(e => e.FailureHours)
+                .HasPrecision(18, 6)
+                .HasComment("故障停机小时");
+            entity.Property(e => e.GoodQty)
+                .HasPrecision(18, 6)
+                .HasComment("合格数量");
+            entity.Property(e => e.Mtbf)
+                .HasPrecision(18, 6)
+                .HasComment("平均故障间隔时间小时");
+            entity.Property(e => e.Mttr)
+                .HasPrecision(18, 6)
+                .HasComment("平均修复时间分钟");
+            entity.Property(e => e.PerformanceRate)
+                .HasPrecision(18, 6)
+                .HasComment("性能开动率RealCt/TargetCt")
+                .HasColumnName("PerformanceRate");
+            entity.Property(e => e.PlanHours)
+                .HasPrecision(18, 6)
+                .HasComment("计划工作小时");
+            entity.Property(e => e.PlanQty)
+                .HasPrecision(18, 6)
+                .HasComment("计划数量");
+            entity.Property(e => e.QualityRate)
+                .HasPrecision(18, 6)
+                .HasComment("良品率GoodQty/RealQty");
+            entity.Property(e => e.RealCt)
+                .HasPrecision(18, 6)
+                .HasComment("（PlanHours-FailureHours）/RealQty");
+            entity.Property(e => e.RealQty)
+                .HasPrecision(18, 6)
+                .HasComment("生产数量");
+            entity.Property(e => e.TargetCt)
+                .HasPrecision(18, 6)
+                .HasComment("目标节拍分钟");
+            entity.Property(e => e.TargetQty)
+                .HasPrecision(18, 6)
+                .HasComment("理论数量");
+            entity.Property(e => e.Uph)
+                .HasPrecision(18, 6)
+                .HasComment("单位时产能RealQty/PlanHours");
+            entity.Property(e => e.Oee)
+                .HasPrecision(18, 6)
+                .HasComment("稼动率AvailabilityRate*PerformanceRate*QualityRate");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.AreaDayAgg)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_areadaya_reference_area");
         });
 
         modelBuilder.Entity<Attachment>(entity =>

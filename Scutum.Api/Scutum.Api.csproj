@@ -82,8 +82,6 @@
     </None>
   </ItemGroup>
   <ProjectExtensions>
-    <VisualStudio>
-      <UserProperties appsettings_1json__JsonSchema="https://bitbucket.org/atlassianlabs/intellij-bitbucket-references-plugin/raw/master/src/main/resources/schemas/bitbucket-pipelines.schema.json" LanguagePack_4zh-cn_1json__JSONSchema="http://json.schemastore.org/babelrc" />
-    </VisualStudio>
+    <VisualStudio><UserProperties LanguagePack_4zh-cn_1json__JSONSchema="http://json.schemastore.org/babelrc" /></VisualStudio>
   </ProjectExtensions>
 </Project>

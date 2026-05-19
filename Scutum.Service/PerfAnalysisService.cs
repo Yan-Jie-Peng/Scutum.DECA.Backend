@@ -1006,5 +1006,88 @@ order by ""timestamp""";
         }
 
         #endregion
+
+        #region 生产相关
+
+        public AreaDayAggDto GetAreaDailyKpi(int areaId, DateTime statsDateTime)
+        {
+            try
+            {
+                var statsDate = DateOnly.FromDateTime(statsDateTime);
+
+                var query = from a in _DbContext.AreaDayAgg.AsNoTracking()
+                            where a.AreaId == areaId && a.StatsDate == statsDate
+                            select new AreaDayAggDto
+                            {
+                                Id = 0,
+                                AreaId = a.AreaId,
+                                StatsDate = a.StatsDate,
+                                PlanQty = a.PlanQty,
+                                RealQty = a.RealQty,
+                                GoodQty = a.GoodQty,
+                                TargetQty = a.TargetQty,
+                                PlanHours = a.PlanHours,
+                                FailureHours = a.FailureHours,
+                                TargetCt = a.TargetCt,
+                                RealCt = a.RealCt,
+                                AvailabilityRate = a.AvailabilityRate,
+                                PerformanceRate = a.PerformanceRate,
+                                QualityRate = a.QualityRate,
+                                Oee = a.Oee,
+                                AttainmentRate = a.AttainmentRate,
+                                Uph = a.Uph,
+                                Mtbf = a.Mtbf,
+                                Mttr = a.Mttr
+                            };
+
+                return query.FirstOrDefault();
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public IList<AreaDayAggDto> GetAreaPeriodKpi(int areaId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            try
+            {
+                var beginDate = DateOnly.FromDateTime(beginDateTime);
+                var endDate = DateOnly.FromDateTime(endDateTime);
+
+                var query = from a in _DbContext.AreaDayAgg.AsNoTracking()
+                            where a.AreaId == areaId && a.StatsDate >= beginDate && a.StatsDate <= endDate
+                            select new AreaDayAggDto
+                            {
+                                Id = 0,
+                                AreaId = a.AreaId,
+                                StatsDate = a.StatsDate,
+                                PlanQty = a.PlanQty,
+                                RealQty = a.RealQty,
+                                GoodQty = a.GoodQty,
+                                TargetQty = a.TargetQty,
+                                PlanHours = a.PlanHours,
+                                FailureHours = a.FailureHours,
+                                TargetCt = a.TargetCt,
+                                RealCt = a.RealCt,
+                                AvailabilityRate = a.AvailabilityRate,
+                                PerformanceRate = a.PerformanceRate,
+                                QualityRate = a.QualityRate,
+                                Oee = a.Oee,
+                                AttainmentRate = a.AttainmentRate,
+                                Uph = a.Uph,
+                                Mtbf = a.Mtbf,
+                                Mttr = a.Mttr
+                            };
+
+                return query.ToList();
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        #endregion
     }
 }

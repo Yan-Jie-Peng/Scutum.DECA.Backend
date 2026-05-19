@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -103,6 +104,13 @@ namespace Scutum.Api.Controllers
         {
             var result = _Service.GetInventoryTypeList(queryCondition);
             return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult CreateInventoryList(List<InventoryDto> entities)
+        {
+            _Service.CreateInventoryList(entities);
+            return ExecResult.Success();
         }
 
         /// <summary>
@@ -233,6 +241,13 @@ namespace Scutum.Api.Controllers
         #endregion
 
         #region Unit
+
+        [HttpPost]
+        public ExecResult CreateUnitList(List<UnitDto> entities)
+        {
+            _Service.CreateUnitList(entities);
+            return ExecResult.Success();
+        }
 
         /// <summary>
         /// 创建单位

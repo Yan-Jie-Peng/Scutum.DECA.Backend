@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 
@@ -26,6 +27,8 @@ namespace Scutum.IService
 
         QueryResult<InventoryTypeDto> GetInventoryTypeList(QueryCondition queryCondition);
 
+        void CreateInventoryList(List<InventoryDto> entities);
+
         void CreateInventory(InventoryDto entity);
 
         void UpdateInventory(InventoryDto entity);
@@ -53,6 +56,8 @@ namespace Scutum.IService
         #endregion
 
         #region Unit
+
+        void CreateUnitList(List<UnitDto> entities);
 
         void CreateUnit(UnitDto entity);
 

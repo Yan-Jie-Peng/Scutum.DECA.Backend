@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 
@@ -20,6 +21,8 @@ namespace Scutum.IService
         #endregion
 
         #region Tooling
+
+        void CreateToolingList(List<ToolingDto> entities);
 
         void CreateTooling(ToolingDto entity);
 

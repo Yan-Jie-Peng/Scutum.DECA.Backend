@@ -15,6 +15,8 @@ public partial class InventoryDto
 
     public int InventoryTypeId { get; set; }
 
+    public string InventoryTypeName { get; set; }
+
     public string InventoryCode { get; set; }
 
     public string InventoryName { get; set; }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
@@ -160,6 +161,79 @@ namespace Scutum.Service
         #endregion
 
         #region Tooling
+
+        public void CreateToolingList(List<ToolingDto> entities)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    foreach (var entity in entities)
+                    {
+                        if (_DbContext.Tooling.Any(m => m.ToolingCode == entity.ToolingCode))
+                            throw new BusinessException("工装编号已存在");
+
+                        var toolingType = _DbContext.ToolingType.FirstOrDefault(m => m.ToolingTypeName == entity.ToolingTypeName);
+                        if (toolingType == null)
+                            throw new BusinessException("工装类型不存在");
+
+                        var model = new Tooling()
+                        {
+                            ToolingId = 0,
+                            ToolingTypeId = toolingType.ToolingTypeId,
+                            ToolingCode = entity.ToolingCode,
+                            ToolingName = entity.ToolingName,
+                            Manufacturer = entity.Manufacturer ?? "",
+                            MfdDate = entity.MfdDate,
+                            Memo = entity.Memo ?? "",
+                        };
+
+                        if (entity.Depth > 0 || entity.Width > 0 || entity.Height > 0)
+                        {
+                            model.ToolingSize.Add(new ToolingSize()
+                            {
+                                ToolingSizeId = 0,
+                                ToolingId = model.ToolingId,
+                                Depth = entity.Depth,
+                                Width = entity.Width,
+                                Height = entity.Height
+                            });
+                        }
+
+                        if (entity.StandardWorkTimes > 0 || entity.CurrentWorkTimes > 0)
+                        {
+                            model.ToolingLifetime.Add(new ToolingLifetime()
+                            {
+                                ToolingLifetimeId = 0,
+                                ToolingId = model.ToolingId,
+                                StandardWorkTimes = entity.CurrentWorkTimes,
+                                CurrentWorkTimes = entity.CurrentWorkTimes
+                            });
+                        }
+
+                        if (entity.CavityQty > 0 || entity.UsefulCavityQty > 0)
+                        {
+                            model.InjectionMold.Add(new InjectionMold()
+                            {
+                                InjectionMoldId = 0,
+                                ToolingId = model.ToolingId,
+                                CavityQty = entity.CavityQty,
+                                UsefulCavityQty = entity.UsefulCavityQty
+                            });
+                        }
+
+                        _DbContext.Tooling.Add(model);
+                        _DbContext.SaveChanges();
+                    }
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
 
         public void CreateTooling(ToolingDto entity)
         {

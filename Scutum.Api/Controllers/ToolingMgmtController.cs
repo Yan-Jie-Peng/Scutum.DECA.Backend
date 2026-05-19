@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -89,6 +90,13 @@ namespace Scutum.Api.Controllers
         #endregion
 
         #region Tooling
+
+        [HttpPost]
+        public ExecResult CreateToolingList(List<ToolingDto> entities)
+        {
+            _Service.CreateToolingList(entities);
+            return ExecResult.Success();
+        }
 
         /// <summary>
         /// 创建工装

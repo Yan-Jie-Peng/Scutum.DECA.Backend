@@ -175,6 +175,68 @@ namespace Scutum.Service
             }
         }
 
+        public void CreateInventoryList(List<InventoryDto> entities)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    foreach (var entity in entities)
+                    {
+                        // 根据分类编码检查物料分类存在性
+                        var inventoryClass = _DbContext.InventoryClass.FirstOrDefault(a => a.InventoryClassCode == entity.InventoryClassCode);
+                        if (inventoryClass == null)
+                            throw new BusinessException("物料分类不存在，请检查。");
+
+                        var inventoryType = _DbContext.InventoryType.FirstOrDefault(a => a.InventoryTypeName == entity.InventoryTypeName);
+                        if (inventoryType == null)
+                            throw new BusinessException("物料类型不存在，请检查。");
+
+                        // 物料编码重复性检查
+                        if (_DbContext.Inventory.Any(m => m.InventoryCode == entity.InventoryCode))
+                            throw new BusinessException("物料编码已存在，请检查。");
+
+                        var model = new Inventory()
+                        {
+                            InventoryId = 0,
+                            InventoryClassId = inventoryClass.InventoryClassId,
+                            InventoryTypeId = inventoryType.InventoryTypeId,
+                            InventoryCode = entity.InventoryCode,
+                            InventoryName = entity.InventoryName,
+                            InventoryModelNo = entity.InventoryModelNo,
+                            InventoryExtCode = entity.InventoryExtCode,
+                            InventoryBrand = entity.InventoryBrand,
+                            InventoryOrigin = entity.InventoryOrigin,
+                            UnitGroupId = entity.UnitGroupId,
+                            MainUnitId = entity.MainUnitId,
+                            StockUnitId = entity.StockUnitId,
+                            StartDate = entity.StartDate,
+                            EndDate = entity.EndDate,
+                            HasBatch = entity.HasBatch,
+                            BatchMode = entity.BatchMode,
+                            HasSN = entity.HasSN,
+                            HasShelfLife = entity.HasShelfLife,
+                            ShelfLifeDays = entity.ShelfLifeDays,
+                            IsSelf = entity.IsSelf,
+                            IsPurchase = entity.IsPurchase,
+                            IsOutsourcing = entity.IsOutsourcing,
+                            IsSale = entity.IsSale,
+                            IsParts = entity.IsParts,
+                            Memo = entity.Memo ?? ""
+                        };
+                        _DbContext.Inventory.Add(model);
+                        _DbContext.SaveChanges();
+                    }
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
         public void CreateInventory(InventoryDto entity)
         {
             try
@@ -661,6 +723,56 @@ namespace Scutum.Service
         #endregion
 
         #region Unit
+
+        public void CreateUnitList(List<UnitDto> entities)
+        {
+            try
+            {
+                foreach (var entity in entities)
+                {
+                    //Retrieve UnitGroupDto By ID
+                    UnitGroup mUnitGroup = _DbContext.UnitGroup.FirstOrDefault(a => a.UnitGroupCode == entity.UnitGroupCode);
+                    if (mUnitGroup == null)
+                        throw new BusinessException("Service.Unit_UnitGroupRecordNotExist");
+
+                    //Check Code is Already Exist
+                    if (_DbContext.Unit.Any(m => m.UnitGroupId == mUnitGroup.UnitGroupId && m.UnitCode == entity.UnitCode))
+                        throw new BusinessException("Service.Unit_DuplicateCode");
+
+                    //Check if any BasicUnit exist already for this UnitGroup
+                    if (mUnitGroup.IsFixedExchangeRate)
+                    {
+                        if (entity.IsBasicUnit)
+                        {
+                            if (_DbContext.Unit.Any(m => m.UnitGroupId == mUnitGroup.UnitGroupId && m.IsBasicUnit == true))
+                                throw new BusinessException("Service.Unit_BasicUnitExist");
+                        }
+                    }
+                    else
+                    {
+                        if (entity.IsBasicUnit)
+                            throw new BusinessException("Service.Unit_NoFixedExchangeRate");
+                    }
+
+                    var model = new Unit()
+                    {
+                        UnitId = 0,
+                        UnitGroupId = mUnitGroup.UnitGroupId,
+                        UnitCode = entity.UnitCode,
+                        UnitName = entity.UnitName,
+                        ExchangeRate = entity.ExchangeRate,
+                        IsBasicUnit = entity.IsBasicUnit,
+                        Memo = entity.Memo ?? ""
+                    };
+                    _DbContext.Unit.Add(model);
+                    _DbContext.SaveChanges();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
 
         public void CreateUnit(UnitDto entity)
         {

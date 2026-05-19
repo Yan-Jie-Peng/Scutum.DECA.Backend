@@ -33,5 +33,13 @@ namespace Scutum.IService
         WorkOrderOutputResultDto GetWoOutputById(int workOrderId);
 
         #endregion
+
+        #region 生产相关
+
+        void GetAreaDailyKpi(int areaId,DateOnly statsDate);
+        void GetAreaPeriodKpi(int areaId, DateOnly beginDate, DateOnly endDate);
+
+        #endregion
+
     }
 }

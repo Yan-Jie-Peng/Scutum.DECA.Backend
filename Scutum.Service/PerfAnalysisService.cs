@@ -1009,14 +1009,14 @@ order by ""timestamp""";
 
         #region 生产相关
 
-        public AreaDayAggDto GetAreaDailyKpi(int areaId, DateTime statsDateTime)
+        public AreaDayAggDto GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime)
         {
             try
             {
                 var statsDate = DateOnly.FromDateTime(statsDateTime);
 
                 var query = from a in _DbContext.AreaDayAgg.AsNoTracking()
-                            where a.AreaId == areaId && a.StatsDate == statsDate
+                            where areaIds.Contains(a.AreaId) && a.StatsDate == statsDate
                             select new AreaDayAggDto
                             {
                                 Id = 0,
@@ -1034,13 +1034,44 @@ order by ""timestamp""";
                                 PerformanceRate = a.PerformanceRate,
                                 QualityRate = a.QualityRate,
                                 Oee = a.Oee,
+                                Ope = a.Ope,
                                 AttainmentRate = a.AttainmentRate,
                                 Uph = a.Uph,
                                 Mtbf = a.Mtbf,
                                 Mttr = a.Mttr
                             };
 
-                return query.FirstOrDefault();
+                var list = query.ToList();
+
+                var model = new AreaDayAggDto();
+                if (list != null && list.Count > 0)
+                {
+                    model = new AreaDayAggDto()
+                    {
+                        Id = 0,
+                        AreaId = list[0].AreaId,
+                        StatsDate = list[0].StatsDate,
+                        PlanQty = list.Sum(a => a.PlanQty) / list.Count,
+                        RealQty = list.Sum(a => a.RealQty) / list.Count,
+                        GoodQty = list.Sum(a => a.GoodQty) / list.Count,
+                        TargetQty = list.Sum(a => a.TargetQty) / list.Count,
+                        PlanHours = list.Sum(a => a.PlanHours) / list.Count,
+                        FailureHours = list.Sum(a => a.FailureHours) / list.Count,
+                        TargetCt = list.Sum(a => a.TargetCt) / list.Count,
+                        RealCt = list.Sum(a => a.RealCt) / list.Count,
+                        AvailabilityRate = list.Sum(a => a.AvailabilityRate) / list.Count,
+                        PerformanceRate = list.Sum(a => a.PerformanceRate) / list.Count,
+                        QualityRate = list.Sum(a => a.QualityRate) / list.Count,
+                        Oee = list.Sum(a => a.Oee) / list.Count,
+                        Ope = list.Sum(a => a.Ope) / list.Count,
+                        AttainmentRate = list.Sum(a => a.AttainmentRate) / list.Count,
+                        Uph = list.Sum(a => a.Uph) / list.Count,
+                        Mtbf = list.Sum(a => a.Mtbf) / list.Count,
+                        Mttr = list.Sum(a => a.Mttr) / list.Count,
+                    };
+                }
+
+                return model;
             }
             catch (Exception)
             {
@@ -1048,7 +1079,7 @@ order by ""timestamp""";
             }
         }
 
-        public IList<AreaDayAggDto> GetAreaPeriodKpi(int areaId, DateTime beginDateTime, DateTime endDateTime)
+        public IList<AreaDayAggDto> GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime)
         {
             try
             {
@@ -1056,7 +1087,7 @@ order by ""timestamp""";
                 var endDate = DateOnly.FromDateTime(endDateTime);
 
                 var query = from a in _DbContext.AreaDayAgg.AsNoTracking()
-                            where a.AreaId == areaId && a.StatsDate >= beginDate && a.StatsDate <= endDate
+                            where areaIds.Contains(a.AreaId) && a.StatsDate >= beginDate && a.StatsDate <= endDate
                             select new AreaDayAggDto
                             {
                                 Id = 0,
@@ -1074,13 +1105,52 @@ order by ""timestamp""";
                                 PerformanceRate = a.PerformanceRate,
                                 QualityRate = a.QualityRate,
                                 Oee = a.Oee,
+                                Ope = a.Ope,
                                 AttainmentRate = a.AttainmentRate,
                                 Uph = a.Uph,
                                 Mtbf = a.Mtbf,
                                 Mttr = a.Mttr
                             };
 
-                return query.ToList();
+                var list = query.ToList();
+
+                var result = new List<AreaDayAggDto>();
+
+                if (list != null && list.Count > 0)
+                {
+                    for (DateOnly current = beginDate; current <= endDate; current = current.AddDays(1))
+                    {
+                        var results = list.Where(a => a.StatsDate == current).ToList();
+
+                        var model = new AreaDayAggDto()
+                        {
+                            Id = 0,
+                            AreaId = results[0].AreaId,
+                            StatsDate = results[0].StatsDate,
+                            PlanQty = results.Sum(a => a.PlanQty) / results.Count,
+                            RealQty = results.Sum(a => a.RealQty) / results.Count,
+                            GoodQty = results.Sum(a => a.GoodQty) / results.Count,
+                            TargetQty = results.Sum(a => a.TargetQty) / results.Count,
+                            PlanHours = results.Sum(a => a.PlanHours) / results.Count,
+                            FailureHours = results.Sum(a => a.FailureHours) / results.Count,
+                            TargetCt = results.Sum(a => a.TargetCt) / results.Count,
+                            RealCt = results.Sum(a => a.RealCt) / results.Count,
+                            AvailabilityRate = results.Sum(a => a.AvailabilityRate) / results.Count,
+                            PerformanceRate = results.Sum(a => a.PerformanceRate) / results.Count,
+                            QualityRate = results.Sum(a => a.QualityRate) / results.Count,
+                            Oee = results.Sum(a => a.Oee) / results.Count,
+                            Ope = results.Sum(a => a.Ope) / results.Count,
+                            AttainmentRate = results.Sum(a => a.AttainmentRate) / results.Count,
+                            Uph = results.Sum(a => a.Uph) / results.Count,
+                            Mtbf = results.Sum(a => a.Mtbf) / results.Count,
+                            Mttr = results.Sum(a => a.Mttr) / results.Count,
+                        };
+
+                        result.Add(model);
+                    } 
+                }
+
+                return result;
             }
             catch (Exception)
             {

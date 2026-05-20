@@ -71,6 +71,8 @@ public partial class AreaDayAggDto
     /// </summary>
     public decimal Oee { get; set; }
 
+    public decimal Ope { get; set; }
+
     /// <summary>
     /// 达成率GoodQty/PlanQty
     /// </summary>

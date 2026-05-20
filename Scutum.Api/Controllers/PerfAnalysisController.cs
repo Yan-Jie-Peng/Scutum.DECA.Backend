@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.IService;
@@ -90,17 +91,17 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetAreaDailyKpi(int areaId, DateTime statsDateTime)
+        public ExecResult GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime)
         {
-            var result = _Service.GetAreaDailyKpi(areaId, statsDateTime);
+            var result = _Service.GetAreaDailyKpi(areaIds, statsDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetAreaPeriodKpi(int areaId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime)
         {
-            var result = _Service.GetAreaPeriodKpi(areaId, beginDateTime, endDateTime);
+            var result = _Service.GetAreaPeriodKpi(areaIds, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 

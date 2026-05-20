@@ -36,9 +36,9 @@ namespace Scutum.IService
 
         #region 生产相关
 
-        AreaDayAggDto GetAreaDailyKpi(int areaId, DateTime statsDateTime);
+        AreaDayAggDto GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime);
 
-        IList<AreaDayAggDto> GetAreaPeriodKpi(int areaId, DateTime beginDateTime, DateTime endDateTime);
+        IList<AreaDayAggDto> GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime);
 
         #endregion
 

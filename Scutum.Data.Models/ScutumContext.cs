@@ -800,6 +800,8 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Oee)
                 .HasPrecision(18, 6)
                 .HasComment("稼动率AvailabilityRate*PerformanceRate*QualityRate");
+            entity.Property(e => e.Ope)
+                .HasPrecision(18, 6);
 
             entity.HasOne(d => d.Area).WithMany(p => p.AreaDayAgg)
                 .HasForeignKey(d => d.AreaId)

@@ -31,6 +31,10 @@ public partial class InventoryDto
 
     public int UnitGroupId { get; set; }
 
+    public string UnitGroupCode { get; set; }
+
+    public string UnitGroupName { get; set; }
+
     public int MainUnitId { get; set; }
 
     public string MainUnitCode { get; set; }

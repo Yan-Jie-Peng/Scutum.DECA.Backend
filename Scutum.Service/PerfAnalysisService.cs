@@ -1122,31 +1122,34 @@ order by ""timestamp""";
                     {
                         var results = list.Where(a => a.StatsDate == current).ToList();
 
-                        var model = new AreaDayAggDto()
+                        if (results != null && results.Count > 0)
                         {
-                            Id = 0,
-                            AreaId = results[0].AreaId,
-                            StatsDate = results[0].StatsDate,
-                            PlanQty = results.Sum(a => a.PlanQty) / results.Count,
-                            RealQty = results.Sum(a => a.RealQty) / results.Count,
-                            GoodQty = results.Sum(a => a.GoodQty) / results.Count,
-                            TargetQty = results.Sum(a => a.TargetQty) / results.Count,
-                            PlanHours = results.Sum(a => a.PlanHours) / results.Count,
-                            FailureHours = results.Sum(a => a.FailureHours) / results.Count,
-                            TargetCt = results.Sum(a => a.TargetCt) / results.Count,
-                            RealCt = results.Sum(a => a.RealCt) / results.Count,
-                            AvailabilityRate = results.Sum(a => a.AvailabilityRate) / results.Count,
-                            PerformanceRate = results.Sum(a => a.PerformanceRate) / results.Count,
-                            QualityRate = results.Sum(a => a.QualityRate) / results.Count,
-                            Oee = results.Sum(a => a.Oee) / results.Count,
-                            Ope = results.Sum(a => a.Ope) / results.Count,
-                            AttainmentRate = results.Sum(a => a.AttainmentRate) / results.Count,
-                            Uph = results.Sum(a => a.Uph) / results.Count,
-                            Mtbf = results.Sum(a => a.Mtbf) / results.Count,
-                            Mttr = results.Sum(a => a.Mttr) / results.Count,
-                        };
+                            var model = new AreaDayAggDto()
+                            {
+                                Id = 0,
+                                AreaId = results[0].AreaId,
+                                StatsDate = results[0].StatsDate,
+                                PlanQty = results.Sum(a => a.PlanQty) / results.Count,
+                                RealQty = results.Sum(a => a.RealQty) / results.Count,
+                                GoodQty = results.Sum(a => a.GoodQty) / results.Count,
+                                TargetQty = results.Sum(a => a.TargetQty) / results.Count,
+                                PlanHours = results.Sum(a => a.PlanHours) / results.Count,
+                                FailureHours = results.Sum(a => a.FailureHours) / results.Count,
+                                TargetCt = results.Sum(a => a.TargetCt) / results.Count,
+                                RealCt = results.Sum(a => a.RealCt) / results.Count,
+                                AvailabilityRate = results.Sum(a => a.AvailabilityRate) / results.Count,
+                                PerformanceRate = results.Sum(a => a.PerformanceRate) / results.Count,
+                                QualityRate = results.Sum(a => a.QualityRate) / results.Count,
+                                Oee = results.Sum(a => a.Oee) / results.Count,
+                                Ope = results.Sum(a => a.Ope) / results.Count,
+                                AttainmentRate = results.Sum(a => a.AttainmentRate) / results.Count,
+                                Uph = results.Sum(a => a.Uph) / results.Count,
+                                Mtbf = results.Sum(a => a.Mtbf) / results.Count,
+                                Mttr = results.Sum(a => a.Mttr) / results.Count,
+                            };
 
-                        result.Add(model);
+                            result.Add(model);
+                        }
                     } 
                 }
 

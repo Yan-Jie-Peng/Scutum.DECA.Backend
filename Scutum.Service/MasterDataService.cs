@@ -192,6 +192,14 @@ namespace Scutum.Service
                         if (inventoryType == null)
                             throw new BusinessException("物料类型不存在，请检查。");
 
+                        var unitGroup = _DbContext.UnitGroup.FirstOrDefault(a => a.UnitGroupCode == entity.UnitGroupCode);
+                        if (unitGroup == null)
+                            throw new BusinessException("单位组不存在，请检查。");
+
+                        var unit = _DbContext.Unit.FirstOrDefault(a => a.UnitGroupId == unitGroup.UnitGroupId && a.UnitCode == entity.MainUnitCode);
+                        if (unit == null)
+                            throw new BusinessException("单位不存在，请检查。");
+
                         // 物料编码重复性检查
                         if (_DbContext.Inventory.Any(m => m.InventoryCode == entity.InventoryCode))
                             throw new BusinessException("物料编码已存在，请检查。");
@@ -207,9 +215,9 @@ namespace Scutum.Service
                             InventoryExtCode = entity.InventoryExtCode,
                             InventoryBrand = entity.InventoryBrand,
                             InventoryOrigin = entity.InventoryOrigin,
-                            UnitGroupId = entity.UnitGroupId,
-                            MainUnitId = entity.MainUnitId,
-                            StockUnitId = entity.StockUnitId,
+                            UnitGroupId = unitGroup.UnitGroupId,
+                            MainUnitId = unit.UnitId,
+                            StockUnitId = unit.UnitId,
                             StartDate = entity.StartDate,
                             EndDate = entity.EndDate,
                             HasBatch = entity.HasBatch,
@@ -380,6 +388,7 @@ namespace Scutum.Service
                 var query = from a in _DbContext.Inventory.AsNoTracking()
                             .Include(a => a.InventoryClass)
                             .Include(a => a.InventoryType)
+                            .Include(a => a.UnitGroup)
                             .Include(a => a.MainUnit)
                             .Include(a => a.StockUnit)
                             where a.InventoryId == id
@@ -387,7 +396,10 @@ namespace Scutum.Service
                             {
                                 InventoryId = a.InventoryId,
                                 InventoryClassId = a.InventoryClassId,
+                                InventoryClassCode = a.InventoryClass.InventoryClassCode,
+                                InventoryClassName = a.InventoryClass.InventoryClassName,
                                 InventoryTypeId = a.InventoryTypeId,
+                                InventoryTypeName = a.InventoryType.InventoryTypeName,
                                 InventoryCode = a.InventoryCode,
                                 InventoryName = a.InventoryName,
                                 InventoryModelNo = a.InventoryModelNo,
@@ -395,9 +407,13 @@ namespace Scutum.Service
                                 InventoryBrand = a.InventoryBrand,
                                 InventoryOrigin = a.InventoryOrigin,
                                 UnitGroupId = a.UnitGroupId,
+                                UnitGroupCode = a.UnitGroup.UnitGroupCode,
+                                UnitGroupName = a.UnitGroup.UnitGroupName,
                                 MainUnitId = a.MainUnitId,
+                                MainUnitCode = a.MainUnit.UnitCode,
                                 MainUnitName = a.MainUnit.UnitName,
                                 StockUnitId = a.StockUnitId,
+                                StockUnitCode = a.StockUnit.UnitCode,
                                 StockUnitName = a.StockUnit.UnitName,
                                 StartDate = a.StartDate,
                                 EndDate = a.EndDate,
@@ -433,13 +449,17 @@ namespace Scutum.Service
                 var query = from a in _DbContext.Inventory.AsNoTracking()
                             .Include(a => a.InventoryClass)
                             .Include(a => a.InventoryType)
+                            .Include(a => a.UnitGroup)
                             .Include(a => a.MainUnit)
                             .Include(a => a.StockUnit)
                             select new InventoryDto
                             {
                                 InventoryId = a.InventoryId,
                                 InventoryClassId = a.InventoryClassId,
+                                InventoryClassCode = a.InventoryClass.InventoryClassCode,
+                                InventoryClassName = a.InventoryClass.InventoryClassName,
                                 InventoryTypeId = a.InventoryTypeId,
+                                InventoryTypeName = a.InventoryType.InventoryTypeName,
                                 InventoryCode = a.InventoryCode,
                                 InventoryName = a.InventoryName,
                                 InventoryModelNo = a.InventoryModelNo,
@@ -447,9 +467,13 @@ namespace Scutum.Service
                                 InventoryBrand = a.InventoryBrand,
                                 InventoryOrigin = a.InventoryOrigin,
                                 UnitGroupId = a.UnitGroupId,
+                                UnitGroupCode = a.UnitGroup.UnitGroupCode,
+                                UnitGroupName = a.UnitGroup.UnitGroupName,
                                 MainUnitId = a.MainUnitId,
+                                MainUnitCode = a.MainUnit.UnitCode,
                                 MainUnitName = a.MainUnit.UnitName,
                                 StockUnitId = a.StockUnitId,
+                                StockUnitCode = a.StockUnit.UnitCode,
                                 StockUnitName = a.StockUnit.UnitName,
                                 StartDate = a.StartDate,
                                 EndDate = a.EndDate,

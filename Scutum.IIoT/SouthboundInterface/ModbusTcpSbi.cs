@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Sockets;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -18,15 +17,29 @@ namespace Scutum.IIoT.SouthboundInterface
         public ServiceState CurrentState { get => _State; set => _State = value; }
 
         private Task? _Task = null;
-        private System.Net.Sockets.Socket? _Socket = null;
-        private readonly object _HeadCodeLock = new object();
         private readonly object _StateLock = new object();
-        private ushort _HeadCode = 1;
-        private int _ConsecutiveReadFailureCount = 0;
-        private DateTime _LastSuccessfulReadTime = DateTime.UtcNow;
-        private const int MaxConsecutiveReadFailuresBeforeReconnect = 8;
-        private static readonly TimeSpan MaxNoDataDurationBeforeReconnect = TimeSpan.FromSeconds(30);
+        private bool _EndpointRegistered = false;
+        private int _ConsecutiveConnectionFailureCount = 0;
+        private int _ConsecutiveTimeoutCycles = 0;
+        private const int MaxConsecutiveConnectionFailuresBeforeReconnect = 3;
+        private const int MaxConsecutiveTimeoutCyclesBeforeInvalidate = 3;
+        private const int MaxReadAttemptsOnTimeout = 3;
+        private static readonly TimeSpan TagNoGoodLogInterval = TimeSpan.FromSeconds(30);
+        private readonly Dictionary<int, TagReadHealthState> _tagHealthByTagId = new();
+        private readonly Dictionary<byte, StationReadHealthState> _stationHealthByStation = new();
         private List<Data.Dtos.TagDto> _Tags = new List<Data.Dtos.TagDto>();
+
+        private sealed class TagReadHealthState
+        {
+            public int ConsecutiveReadFailures;
+            public DateTime LastSuccessfulReadUtc = DateTime.UtcNow;
+        }
+
+        private sealed class StationReadHealthState
+        {
+            public int ConsecutiveReadFailures;
+            public DateTime LastSuccessfulReadUtc = DateTime.UtcNow;
+        }
         public List<Data.Dtos.TagDto> MonitoredTags
         {
             get
@@ -39,18 +52,6 @@ namespace Scutum.IIoT.SouthboundInterface
             }
         }
         public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
-
-        private ushort NextHeadCode()
-        {
-            lock (_HeadCodeLock)
-            {
-                if (_HeadCode == 0)
-                {
-                    _HeadCode = 1;
-                }
-                return _HeadCode++;
-            }
-        }
 
         public ModbusTcpSbi(string ip, int port, List<Data.Dtos.TagDto> tags, string userId, string password, int interval)
         {
@@ -74,12 +75,14 @@ namespace Scutum.IIoT.SouthboundInterface
                 StopMonitor();
                 _Tags.Clear();
                 _Tags.AddRange(tags);
+                ResetReadHealthTrackers();
                 StartMonitor();
             }
             else
             {
                 _Tags.Clear();
                 _Tags.AddRange(tags);
+                ResetReadHealthTrackers();
             }
         }
 
@@ -98,8 +101,11 @@ namespace Scutum.IIoT.SouthboundInterface
                 }
 
                 _State = ServiceState.Starting;
-                _ConsecutiveReadFailureCount = 0;
-                _LastSuccessfulReadTime = DateTime.UtcNow;
+                _ConsecutiveConnectionFailureCount = 0;
+                _ConsecutiveTimeoutCycles = 0;
+                ResetReadHealthTrackers();
+                ModbusTcpEndpointRegistry.RegisterInstance(ServerIP, ServerPort);
+                _EndpointRegistered = true;
                 _Task = Task.Run(DoWork);
                 _State = ServiceState.Running;
             }
@@ -114,7 +120,7 @@ namespace Scutum.IIoT.SouthboundInterface
             lock (_StateLock)
             {
                 _State = ServiceState.Stopped;
-                CloseAndResetSocket();
+                ReleaseEndpointRegistration();
                 worker = _Task;
             }
 
@@ -176,137 +182,74 @@ namespace Scutum.IIoT.SouthboundInterface
                         });
                     }
 
-                    bool hasAnyTagReadSucceeded = false;
-                    bool hasCommunicationError = false;
-                    bool isConnected = false;
+                    bool cycleHadStreamError = false;
+                    bool cycleHadTimeout = false;
+                    bool cycleHadAnyGood = false;
                     try
                     {
-                        var ip = IPAddress.Parse(ServerIP);
-                        isConnected = EnsureConnected(ip);
-                    }
-                    catch (Exception ex)
-                    {
-                        hasCommunicationError = true;
-                        DataAcqLogger.Logger.Error(string.Format("ModbusTcpDataServer IP:{0},Port:{1},Ex:", ServerIP, ServerPort) + ex.Message);
-                    }
-
-                    try
-                    {
-                        if (isConnected && _Socket != null && _Socket.Connected)
+                        var endpointLock = ModbusTcpEndpointRegistry.GetSyncRoot(ServerIP, ServerPort);
+                        lock (endpointLock)
                         {
-                            foreach (var tag in tagValues)
+                            if (!ModbusTcpEndpointRegistry.TryEnsureConnected(ServerIP, ServerPort, out var socket) ||
+                                socket == null || !socket.Connected)
                             {
-                                if (_State != ServiceState.Running)
-                                    break;
-
-                                try
-                                {
-                                    var clientId = Convert.ToInt32(tag.TagTopic);
-                                    var array = tag.TagAddress.Split(';');
-                                    if (array.Length == 2)
-                                    {
-                                        var start = Convert.ToUInt16(array[0].Substring(2));
-                                        var count = Convert.ToUInt16(array[1].Substring(2));
-                                        var readResult = ReadRegister(_Socket, NextHeadCode(), (byte)clientId, start, count);
-                                        if (readResult.Any())
-                                        {
-                                            List<int> list = new List<int>();
-                                            for (int i = 0; i < readResult.Length; i++)
-                                            {
-                                                list.Add(readResult[i]);
-                                            }
-                                            if (count == 1)
-                                            {
-                                                tag.RealtimeValue = list.First().ToString();
-                                                tag.LastUpdateTime = DateTime.Now;
-                                                tag.Status = "Good";
-                                                hasAnyTagReadSucceeded = true;
-                                            }
-                                        }
-                                    }
-                                    if (array.Length == 3)
-                                    {
-                                        var start = Convert.ToUInt16(array[0].Substring(2));
-                                        var count = Convert.ToUInt16(array[1].Substring(2));
-                                        if (array[2].Substring(2) == "1")
-                                        {
-                                            var readResult = ReadCoils(_Socket, NextHeadCode(), (byte)clientId, start, count);
-                                            if (readResult.IsSucceed)
-                                            {
-                                                if (readResult.Result.Any())
-                                                {
-                                                    if (readResult.Result.Length == 1)
-                                                    {
-                                                        tag.RealtimeValue = readResult.Result[0].ToString().ToLower() == "true" ? "1" : "0";
-                                                        tag.LastUpdateTime = DateTime.Now;
-                                                        tag.Status = "Good";
-                                                        hasAnyTagReadSucceeded = true;
-                                                    }
-                                                    else
-                                                    {
-                                                        tag.RealtimeValue = "";
-                                                        tag.LastUpdateTime = DateTime.Now;
-                                                        tag.Status = "BadError";
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        if (array[2].Substring(2) == "2")
-                                        {
-                                            var readResult = ReadInputState(_Socket, NextHeadCode(), (byte)clientId, start, count);
-                                            if (readResult.IsSucceed)
-                                            {
-                                                if (readResult.Result.Length >= 1)
-                                                {
-                                                    tag.RealtimeValue = readResult.Result[0].ToString().ToLower() == "true" ? "1" : "0";
-                                                    tag.LastUpdateTime = DateTime.Now;
-                                                    tag.Status = "Good";
-                                                    hasAnyTagReadSucceeded = true;
-                                                }
-                                                else
-                                                {
-                                                    tag.RealtimeValue = "";
-                                                    tag.LastUpdateTime = DateTime.Now;
-                                                    tag.Status = "BadError";
-                                                }
-                                            }
-                                        }
-                                        if (array[2].Substring(2) == "3")
-                                        {
-                                            var readResult = ReadRegister(_Socket, NextHeadCode(), (byte)clientId, start, count);
-                                            if (readResult != null && readResult.Any())
-                                            {
-                                                List<int> list = new List<int>();
-                                                for (int i = 0; i < readResult.Length; i++)
-                                                {
-                                                    list.Add(readResult[i]);
-                                                }
-                                                if (count == 1)
-                                                {
-                                                    tag.RealtimeValue = list.First().ToString();
-                                                    tag.LastUpdateTime = DateTime.Now;
-                                                    tag.Status = "Good";
-                                                    hasAnyTagReadSucceeded = true;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                catch (Exception ex)
-                                {
-                                    hasCommunicationError = true;
-                                    DataAcqLogger.Logger.Error(string.Format("ModbusTcpDataServer IP:{0},Port:{1},Ex:", ServerIP, ServerPort) + ex.Message);
-                                }
+                                MarkConnectionFailure("ConnectFailed");
                             }
-                        }
+                            else
+                            {
+                                foreach (var tag in tagValues)
+                                {
+                                    if (_State != ServiceState.Running)
+                                    {
+                                        break;
+                                    }
 
-                        if (hasAnyTagReadSucceeded)
-                        {
-                            MarkReadSuccess();
-                        }
-                        else
-                        {
-                            MarkReadFailure(hasCommunicationError ? "CommunicationException" : "NoSuccessfulTagValue");
+                                    try
+                                    {
+                                        var readOutcome = TryReadTag(socket, tag, out var tagCommunicationError, out var readFailureDetail);
+                                        if (tagCommunicationError)
+                                        {
+                                            if (IsReceiveTimeoutDetail(readFailureDetail))
+                                            {
+                                                cycleHadTimeout = true;
+                                            }
+                                            else
+                                            {
+                                                cycleHadStreamError = true;
+                                            }
+                                        }
+
+                                        if (readOutcome == TagReadOutcome.Good)
+                                        {
+                                            cycleHadAnyGood = true;
+                                            var station = (byte)Convert.ToInt32(tag.TagTopic);
+                                            MarkTagReadSuccess(tag.TagId, station);
+                                        }
+                                        else if (readOutcome == TagReadOutcome.ReadFailed)
+                                        {
+                                            var station = (byte)Convert.ToInt32(tag.TagTopic);
+                                            MarkTagReadFailure(tag.TagId, station, "NoSuccessfulTagValue", readFailureDetail);
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        if (IsStreamDesyncMessage(ex.Message))
+                                        {
+                                            cycleHadStreamError = true;
+                                        }
+                                        else
+                                        {
+                                            cycleHadTimeout = true;
+                                        }
+
+                                        var station = TryParseStation(tag.TagTopic);
+                                        MarkTagReadFailure(tag.TagId, station, "TagReadException", ex.Message);
+                                        DataAcqLogger.Logger.Error(string.Format("ModbusTcpDataServer IP:{0},Port:{1},Ex:", ServerIP, ServerPort) + ex.Message);
+                                    }
+                                }
+
+                                HandleCycleConnectionHealth(cycleHadStreamError, cycleHadTimeout, cycleHadAnyGood);
+                            }
                         }
 
                         OnTagChanged?.Invoke(tagValues);
@@ -314,15 +257,15 @@ namespace Scutum.IIoT.SouthboundInterface
                     catch (Exception ex)
                     {
                         DataAcqLogger.Logger.Error(string.Format("ModbusTcpDataServer IP:{0},Port:{1},Ex:", ServerIP, ServerPort) + ex.Message);
-                        MarkReadFailure("CycleInvokeException");
-                        // 与正常周期一致：本设备本轮读流程异常时仍将本实例全部测点置为 Bad，避免仅剩异常前状态
+                        MarkConnectionFailure("CycleInvokeException");
+                        InvalidateEndpointConnection("CycleInvokeException");
                         OnTagChanged?.Invoke(tagValues);
                     }
                 }
             }
             finally
             {
-                CloseAndResetSocket();
+                ReleaseEndpointRegistration();
                 lock (_StateLock)
                 {
                     if (_State != ServiceState.Stopped)
@@ -333,88 +276,306 @@ namespace Scutum.IIoT.SouthboundInterface
             }
         }
 
-        private bool EnsureConnected(IPAddress ip)
+        private enum TagReadOutcome
+        {
+            Good,
+            ReadFailed
+        }
+
+        private void ResetReadHealthTrackers()
+        {
+            _tagHealthByTagId.Clear();
+            _stationHealthByStation.Clear();
+            foreach (var tag in _Tags)
+            {
+                _tagHealthByTagId[tag.TagId] = new TagReadHealthState();
+                var station = TryParseStation(tag.TagTopic);
+                if (!_stationHealthByStation.ContainsKey(station))
+                {
+                    _stationHealthByStation[station] = new StationReadHealthState();
+                }
+            }
+        }
+
+        private static byte TryParseStation(string tagTopic)
         {
             try
             {
-                if (_Socket != null && _Socket.Connected)
-                {
-                    return true;
-                }
-
-                CloseAndResetSocket();
-                _Socket = new System.Net.Sockets.Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp)
-                {
-                    SendTimeout = 3000,
-                    ReceiveTimeout = 3000,
-                    NoDelay = true
-                };
-
-                _Socket.Connect(new IPEndPoint(ip, ServerPort));
-                return _Socket.Connected;
+                return (byte)Convert.ToInt32(tagTopic);
             }
             catch
             {
-                CloseAndResetSocket();
-                return false;
+                return 0;
             }
         }
 
-        private void MarkReadSuccess()
+        private void ReleaseEndpointRegistration()
         {
-            _ConsecutiveReadFailureCount = 0;
-            _LastSuccessfulReadTime = DateTime.UtcNow;
-        }
-
-        private void MarkReadFailure(string reason)
-        {
-            _ConsecutiveReadFailureCount++;
-            var now = DateTime.UtcNow;
-            var needReconnectByCount = _ConsecutiveReadFailureCount >= MaxConsecutiveReadFailuresBeforeReconnect;
-            var needReconnectByTimeout = (now - _LastSuccessfulReadTime) >= MaxNoDataDurationBeforeReconnect;
-            if (needReconnectByCount || needReconnectByTimeout)
-            {
-                DataAcqLogger.Logger.Error($"ModbusTcpDataServer TriggerReconnect IP:{ServerIP},Port:{ServerPort},Reason:{reason},ConsecutiveFail:{_ConsecutiveReadFailureCount},NoGoodDurationMs:{(now - _LastSuccessfulReadTime).TotalMilliseconds:F0}");
-                CloseAndResetSocket();
-                _ConsecutiveReadFailureCount = 0;
-            }
-        }
-
-        private void CloseAndResetSocket()
-        {
-            if (_Socket == null)
+            if (!_EndpointRegistered)
             {
                 return;
             }
 
-            try
+            ModbusTcpEndpointRegistry.UnregisterInstance(ServerIP, ServerPort);
+            _EndpointRegistered = false;
+        }
+
+        private void MarkConnectionSuccess()
+        {
+            _ConsecutiveConnectionFailureCount = 0;
+        }
+
+        private void MarkConnectionFailure(string reason)
+        {
+            _ConsecutiveConnectionFailureCount++;
+            if (_ConsecutiveConnectionFailureCount < MaxConsecutiveConnectionFailuresBeforeReconnect)
             {
-                if (_Socket.Connected)
+                return;
+            }
+
+            DataAcqLogger.Logger.Error(
+                $"ModbusTcpDataServer TriggerReconnect IP:{ServerIP},Port:{ServerPort},Reason:{reason},ConsecutiveConnectionFail:{_ConsecutiveConnectionFailureCount}");
+            ModbusTcpEndpointRegistry.CloseEndpoint(ServerIP, ServerPort);
+            _ConsecutiveConnectionFailureCount = 0;
+        }
+
+        /// <summary>
+        /// 协议流错位等硬错误：立即废弃连接；接收超时：连续多周期后再废弃，避免频繁 InvalidateEndpoint。
+        /// </summary>
+        private void HandleCycleConnectionHealth(bool cycleHadStreamError, bool cycleHadTimeout, bool cycleHadAnyGood)
+        {
+            if (cycleHadStreamError)
+            {
+                _ConsecutiveTimeoutCycles = 0;
+                InvalidateEndpointConnection("StreamError");
+                return;
+            }
+
+            if (cycleHadTimeout)
+            {
+                _ConsecutiveTimeoutCycles++;
+                if (_ConsecutiveTimeoutCycles >= MaxConsecutiveTimeoutCyclesBeforeInvalidate)
                 {
-                    _Socket.Shutdown(SocketShutdown.Both);
+                    InvalidateEndpointConnection($"RepeatedTimeout,Cycles:{_ConsecutiveTimeoutCycles}");
+                }
+
+                return;
+            }
+
+            if (cycleHadAnyGood)
+            {
+                _ConsecutiveTimeoutCycles = 0;
+                MarkConnectionSuccess();
+            }
+        }
+
+        private void InvalidateEndpointConnection(string reason)
+        {
+            DataAcqLogger.Logger.Error(
+                $"ModbusTcpDataServer InvalidateEndpoint IP:{ServerIP},Port:{ServerPort},Reason:{reason}");
+            ModbusTcpEndpointRegistry.CloseEndpoint(ServerIP, ServerPort);
+            _ConsecutiveConnectionFailureCount = 0;
+            _ConsecutiveTimeoutCycles = 0;
+        }
+
+        private static bool IsReceiveTimeoutDetail(string? detail)
+        {
+            return !string.IsNullOrEmpty(detail)
+                && detail.Contains("TimedOut", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void MarkTagReadSuccess(int tagId, byte station)
+        {
+            if (_tagHealthByTagId.TryGetValue(tagId, out var tagHealth))
+            {
+                tagHealth.ConsecutiveReadFailures = 0;
+                tagHealth.LastSuccessfulReadUtc = DateTime.UtcNow;
+            }
+
+            if (_stationHealthByStation.TryGetValue(station, out var stationHealth))
+            {
+                stationHealth.ConsecutiveReadFailures = 0;
+                stationHealth.LastSuccessfulReadUtc = DateTime.UtcNow;
+            }
+        }
+
+        private void MarkTagReadFailure(int tagId, byte station, string reason, string? detail = null)
+        {
+            var now = DateTime.UtcNow;
+            var detailSuffix = string.IsNullOrWhiteSpace(detail) ? "" : $",Detail:{detail}";
+
+            if (_tagHealthByTagId.TryGetValue(tagId, out var tagHealth))
+            {
+                tagHealth.ConsecutiveReadFailures++;
+                if ((now - tagHealth.LastSuccessfulReadUtc) >= TagNoGoodLogInterval)
+                {
+                    DataAcqLogger.Logger.Warn(
+                        $"ModbusTcpDataServer TagNoGood IP:{ServerIP},Port:{ServerPort},TagId:{tagId},Reason:{reason},ConsecutiveReadFail:{tagHealth.ConsecutiveReadFailures},NoGoodDurationMs:{(now - tagHealth.LastSuccessfulReadUtc).TotalMilliseconds:F0}{detailSuffix}");
                 }
             }
-            catch
+
+            if (_stationHealthByStation.TryGetValue(station, out var stationHealth))
             {
+                stationHealth.ConsecutiveReadFailures++;
+                if ((now - stationHealth.LastSuccessfulReadUtc) >= TagNoGoodLogInterval)
+                {
+                    DataAcqLogger.Logger.Warn(
+                        $"ModbusTcpDataServer StationNoGood IP:{ServerIP},Port:{ServerPort},Station:{station},Reason:{reason},ConsecutiveReadFail:{stationHealth.ConsecutiveReadFailures},NoGoodDurationMs:{(now - stationHealth.LastSuccessfulReadUtc).TotalMilliseconds:F0}{detailSuffix}");
+                }
+            }
+        }
+
+        private TagReadOutcome TryReadTag(Socket socket, TagDto tag, out bool communicationError, out string? failureDetail)
+        {
+            communicationError = false;
+            failureDetail = null;
+            var clientId = Convert.ToInt32(tag.TagTopic);
+            var station = (byte)clientId;
+            var array = tag.TagAddress.Split(';');
+
+            if (array.Length == 2)
+            {
+                var start = Convert.ToUInt16(array[0].Substring(2));
+                var count = Convert.ToUInt16(array[1].Substring(2));
+                var readResult = ReadRegisterWithRetry(socket, station, start, count);
+                if (readResult.IsCommunicationError)
+                {
+                    communicationError = true;
+                    failureDetail = readResult.Message;
+                    return TagReadOutcome.ReadFailed;
+                }
+
+                if (readResult.IsSucceed && readResult.Result.Length > 0 && count == 1)
+                {
+                    tag.RealtimeValue = readResult.Result[0].ToString();
+                    tag.LastUpdateTime = DateTime.Now;
+                    tag.Status = "Good";
+                    return TagReadOutcome.Good;
+                }
+
+                failureDetail = readResult.Message;
+                return TagReadOutcome.ReadFailed;
             }
 
-            try
+            if (array.Length == 3)
             {
-                _Socket.Close();
-            }
-            catch
-            {
+                var start = Convert.ToUInt16(array[0].Substring(2));
+                var count = Convert.ToUInt16(array[1].Substring(2));
+                var func = array[2].Substring(2);
+
+                if (func == "1")
+                {
+                    var readResult = ReadCoils(socket, ModbusTcpEndpointRegistry.NextTransactionId(ServerIP, ServerPort), station, start, count);
+                    if (readResult.IsCommunicationError)
+                    {
+                        communicationError = true;
+                        failureDetail = readResult.Message;
+                        return TagReadOutcome.ReadFailed;
+                    }
+
+                    if (readResult.IsSucceed && readResult.Result.Length == 1)
+                    {
+                        tag.RealtimeValue = readResult.Result[0] ? "1" : "0";
+                        tag.LastUpdateTime = DateTime.Now;
+                        tag.Status = "Good";
+                        return TagReadOutcome.Good;
+                    }
+
+                    if (readResult.IsSucceed && readResult.Result.Length > 1)
+                    {
+                        tag.RealtimeValue = "";
+                        tag.LastUpdateTime = DateTime.Now;
+                        tag.Status = "BadError";
+                    }
+
+                    failureDetail = readResult.Message;
+                    return TagReadOutcome.ReadFailed;
+                }
+
+                if (func == "2")
+                {
+                    var readResult = ReadInputState(socket, ModbusTcpEndpointRegistry.NextTransactionId(ServerIP, ServerPort), station, start, count);
+                    if (readResult.IsCommunicationError)
+                    {
+                        communicationError = true;
+                        failureDetail = readResult.Message;
+                        return TagReadOutcome.ReadFailed;
+                    }
+
+                    if (readResult.IsSucceed && readResult.Result.Length >= 1)
+                    {
+                        tag.RealtimeValue = readResult.Result[0] ? "1" : "0";
+                        tag.LastUpdateTime = DateTime.Now;
+                        tag.Status = "Good";
+                        return TagReadOutcome.Good;
+                    }
+
+                    if (readResult.IsSucceed)
+                    {
+                        tag.RealtimeValue = "";
+                        tag.LastUpdateTime = DateTime.Now;
+                        tag.Status = "BadError";
+                    }
+
+                    failureDetail = readResult.Message;
+                    return TagReadOutcome.ReadFailed;
+                }
+
+                if (func == "3")
+                {
+                    var readResult = ReadRegisterWithRetry(socket, station, start, count);
+                    if (readResult.IsCommunicationError)
+                    {
+                        communicationError = true;
+                        failureDetail = readResult.Message;
+                        return TagReadOutcome.ReadFailed;
+                    }
+
+                    if (readResult.IsSucceed && readResult.Result.Length > 0 && count == 1)
+                    {
+                        tag.RealtimeValue = readResult.Result[0].ToString();
+                        tag.LastUpdateTime = DateTime.Now;
+                        tag.Status = "Good";
+                        return TagReadOutcome.Good;
+                    }
+
+                    failureDetail = readResult.Message;
+                    return TagReadOutcome.ReadFailed;
+                }
             }
 
-            try
+            return TagReadOutcome.ReadFailed;
+        }
+
+        private ResultInfomation<short[]> ReadRegisterWithRetry(Socket socket, byte station, ushort start, ushort count)
+        {
+            ResultInfomation<short[]>? last = null;
+            for (var attempt = 0; attempt < MaxReadAttemptsOnTimeout; attempt++)
             {
-                _Socket.Dispose();
-            }
-            catch
-            {
+                var readResult = ReadRegister(
+                    socket,
+                    ModbusTcpEndpointRegistry.NextTransactionId(ServerIP, ServerPort),
+                    station,
+                    start,
+                    count);
+                if (readResult.IsSucceed)
+                {
+                    return readResult;
+                }
+
+                last = readResult;
+                if (!readResult.IsCommunicationError || !IsReceiveTimeoutDetail(readResult.Message))
+                {
+                    return readResult;
+                }
+
+                if (attempt < MaxReadAttemptsOnTimeout - 1)
+                {
+                    Thread.Sleep(50);
+                }
             }
 
-            _Socket = null;
+            return last!;
         }
 
         private static void ReceiveExact(Socket socket, byte[] buffer, int offset, int count)
@@ -498,14 +659,17 @@ namespace Scutum.IIoT.SouthboundInterface
         /// <param name="address">指令</param>
         /// <param name="length">长度</param>
         /// <returns></returns>
-        private short[] ReadRegister(Socket client, ushort headCode, byte station, ushort address, ushort length)
+        private ResultInfomation<short[]> ReadRegister(Socket client, ushort headCode, byte station, ushort address, ushort length)
         {
+            var result = new ResultInfomation<short[]>
+            {
+                Result = Array.Empty<short>()
+            };
             int oldReceiveTimeout = client.ReceiveTimeout;
             try
             {
-                client.ReceiveTimeout = oldReceiveTimeout > 0 ? oldReceiveTimeout : 3000;
+                client.ReceiveTimeout = oldReceiveTimeout > 0 ? oldReceiveTimeout : ModbusTcpEndpointRegistry.SocketTimeoutMs;
 
-                // 组装并发送报文
                 byte[] sendBuffers = BindByteData(headCode, station, ModbusFunctionCode.ReadRegister, address, length);
                 client.Send(sendBuffers);
 
@@ -514,18 +678,21 @@ namespace Scutum.IIoT.SouthboundInterface
 
                 if (pdu[0] == (byte)(reqFunction + 0x80))
                 {
-                    return Array.Empty<short>();
+                    result.Message = "设备返回异常响应";
+                    return result;
                 }
                 if (pdu[0] != reqFunction || pdu.Length < 2)
                 {
-                    return Array.Empty<short>();
+                    result.Message = "功能码不匹配或响应长度异常";
+                    return result;
                 }
 
                 int actualByteCount = pdu[1];
                 int expectedByteCount = length * 2;
                 if (actualByteCount != expectedByteCount || pdu.Length < 2 + actualByteCount)
                 {
-                    return Array.Empty<short>();
+                    result.Message = $"数据字节数不匹配: 期望{expectedByteCount}, 实际{actualByteCount}";
+                    return result;
                 }
 
                 short[] values = new short[length];
@@ -535,16 +702,52 @@ namespace Scutum.IIoT.SouthboundInterface
                     int low = pdu[3 + i * 2];
                     values[i] = (short)((high << 8) | low);
                 }
-                return values;
+
+                result.IsSucceed = true;
+                result.Result = values;
+                return result;
             }
-            catch
+            catch (SocketException ex)
             {
-                return Array.Empty<short>();
+                result.IsCommunicationError = true;
+                result.Message = $"网络错误: {ex.SocketErrorCode} - {ex.Message}";
+                return result;
+            }
+            catch (Exception ex)
+            {
+                result.IsCommunicationError = IsConnectionRelatedError(ex);
+                result.Message = ex.Message;
+                return result;
             }
             finally
             {
                 client.ReceiveTimeout = oldReceiveTimeout;
             }
+        }
+
+        private static bool IsConnectionRelatedError(Exception ex)
+        {
+            if (ex is SocketException or IOException)
+            {
+                return true;
+            }
+
+            return IsStreamDesyncMessage(ex.Message);
+        }
+
+        private static bool IsStreamDesyncMessage(string? message)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                return false;
+            }
+
+            return message.Contains("连接已关闭", StringComparison.Ordinal)
+                || message.Contains("未收到完整响应", StringComparison.Ordinal)
+                || message.Contains("事务标识符不匹配", StringComparison.Ordinal)
+                || message.Contains("协议标识符无效", StringComparison.Ordinal)
+                || message.Contains("站号不匹配", StringComparison.Ordinal)
+                || message.Contains("响应PDU长度异常", StringComparison.Ordinal);
         }
 
         public ResultInfomation<bool[]> ReadCoils(Socket client, ushort headCode, byte station, ushort address, ushort length)
@@ -555,7 +758,7 @@ namespace Scutum.IIoT.SouthboundInterface
             int oldReceiveTimeout = client.ReceiveTimeout;
             try
             {
-                client.ReceiveTimeout = oldReceiveTimeout > 0 ? oldReceiveTimeout : 3000;
+                client.ReceiveTimeout = oldReceiveTimeout > 0 ? oldReceiveTimeout : ModbusTcpEndpointRegistry.SocketTimeoutMs;
 
                 List<byte> byteResult = new List<byte>(); // 存储实际读取到的所有有效的byte数据
                 ushort currentHeadCode = headCode;
@@ -603,10 +806,18 @@ namespace Scutum.IIoT.SouthboundInterface
                 result.IsSucceed = true;
                 result.Result = ByteToBoolean(byteResult.ToArray(), realLength);
             }
+            catch (SocketException ex)
+            {
+                result.IsSucceed = false;
+                result.IsCommunicationError = true;
+                result.Result = Array.Empty<bool>();
+                result.Message = $"网络错误: {ex.SocketErrorCode} - {ex.Message}";
+            }
             catch (Exception ex)
             {
                 result.IsSucceed = false;
-                result.Result = new bool[0];
+                result.IsCommunicationError = IsConnectionRelatedError(ex);
+                result.Result = Array.Empty<bool>();
                 result.Message = ex.Message;
             }
             finally
@@ -625,7 +836,7 @@ namespace Scutum.IIoT.SouthboundInterface
             try
             {
                 // 防止阻塞在半包/断连场景
-                client.ReceiveTimeout = oldReceiveTimeout > 0 ? oldReceiveTimeout : 3000;
+                client.ReceiveTimeout = oldReceiveTimeout > 0 ? oldReceiveTimeout : ModbusTcpEndpointRegistry.SocketTimeoutMs;
 
                 if (length == 0)
                 {
@@ -703,12 +914,14 @@ namespace Scutum.IIoT.SouthboundInterface
             catch (SocketException sex)
             {
                 result.IsSucceed = false;
+                result.IsCommunicationError = true;
                 result.Message = $"网络错误: {sex.SocketErrorCode} - {sex.Message}";
                 result.Result = Array.Empty<bool>();
             }
             catch (Exception ex)
             {
                 result.IsSucceed = false;
+                result.IsCommunicationError = IsConnectionRelatedError(ex);
                 result.Message = $"读取失败: {ex.Message}";
                 result.Result = Array.Empty<bool>();
             }
@@ -855,6 +1068,7 @@ namespace Scutum.IIoT.SouthboundInterface
     public class ResultInfomation<T>
     {
         public bool IsSucceed { get; set; } = false;
+        public bool IsCommunicationError { get; set; } = false;
         public short Code { get; set; } = 0;
         public string Message { get; set; } = "";
         public T Result { get; set; }

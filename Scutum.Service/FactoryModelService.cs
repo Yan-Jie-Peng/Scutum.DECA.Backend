@@ -493,14 +493,57 @@ namespace Scutum.Service
                                 WorkCenterType = a.WorkCenterType,
                                 WorkCenterCode = a.WorkCenterCode,
                                 WorkCenterName = a.WorkCenterName,
+                                WorkCenterSpec = "",
                                 Memo = a.Memo
                             };
 
-                return query.ToQueryResultByCondition(queryCondition);
+                query = query.ToQueryableByCondition(queryCondition);
+                var result = query.ToQueryResultByCondition(queryCondition?.PageCondition);
+                FillWorkCenterSpecs(result.Collection);
+                return result;
             }
             catch (Exception ex)
             {
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// 为列表项填充 WorkCenterSpec：取各中心 WorkUnitCode 最大的 WorkUnit 下主机设备的 EqSpec。
+        /// </summary>
+        private void FillWorkCenterSpecs(List<WorkCenterDto> items)
+        {
+            if (items == null || items.Count == 0)
+                return;
+
+            var workCenterIds = items.Select(a => a.WorkCenterId).ToList();
+            var workUnitList = _DbContext.WorkUnit.AsNoTracking()
+                .Where(a => workCenterIds.Contains(a.WorkCenterId))
+                .ToList();
+
+            var workUnitByWorkCenterId = workUnitList
+                .GroupBy(w => w.WorkCenterId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.WorkUnitCode).First());
+
+            var workUnitIds = workUnitByWorkCenterId.Values.Select(w => w.WorkUnitId).ToList();
+            if (workUnitIds.Count == 0)
+                return;
+
+            var hostEqByWorkUnitId = _DbContext.EqUnitAsgmt.AsNoTracking()
+                .Include(a => a.Eq)
+                .Where(a => workUnitIds.Contains(a.WorkUnitId) && a.IsHost)
+                .ToList()
+                .GroupBy(a => a.WorkUnitId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var item in items)
+            {
+                if (!workUnitByWorkCenterId.TryGetValue(item.WorkCenterId, out var workUnit))
+                    continue;
+                if (!hostEqByWorkUnitId.TryGetValue(workUnit.WorkUnitId, out var eqUnit))
+                    continue;
+                if (eqUnit.Eq != null)
+                    item.WorkCenterSpec = eqUnit.Eq.EqSpec;
             }
         }
 
@@ -809,11 +852,11 @@ namespace Scutum.Service
 
                 // 该区域下派工关联：正在执行工单 + Active，按生产中心分组（与循环内 FirstOrDefault 等价取每组首条）
                 var workOrderAssignments = (from wca in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
-                                              join wo in _DbContext.WorkOrder.AsNoTracking() on wca.WorkOrderId equals wo.WorkOrderId
-                                              where wo.WorkOrderStatus == WorkOrderStatus.InProcess.ToInt32()
-                                                    && wca.RcdStatus == RcdStatus.Active.ToInt32()
-                                                    && workCenterIds.Contains(wca.WorkCenterId)
-                                              select new { wca, wo }).ToList();
+                                            join wo in _DbContext.WorkOrder.AsNoTracking() on wca.WorkOrderId equals wo.WorkOrderId
+                                            where wo.WorkOrderStatus == WorkOrderStatus.InProcess.ToInt32()
+                                                  && wca.RcdStatus == RcdStatus.Active.ToInt32()
+                                                  && workCenterIds.Contains(wca.WorkCenterId)
+                                            select new { wca, wo }).ToList();
 
                 var asmtByWorkCenter = workOrderAssignments
                     .GroupBy(x => x.wca.WorkCenterId)
@@ -878,11 +921,11 @@ namespace Scutum.Service
                 {
                     const int AlarmParamTypeId = 40000000;
                     var alarmRows = (from a in _DbContext.DigitalEntityParamItem.AsNoTracking()
-                                      join b in _DbContext.DigitalEntityParamTmpl.AsNoTracking() on a.ParamId equals b.ParamId
-                                      join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
-                                      join e in _DbContext.DigitalEntityParamClass.AsNoTracking() on b.DigitalEntityParamClassId equals e.DigitalEntityParamClassId
-                                      where eqIds.Contains(d.EqId) && b.DigitalEntityParamTypeId == AlarmParamTypeId
-                                      select new { d.EqId, a.TagId, e.DigitalEntityParamClassCode }).ToList();
+                                     join b in _DbContext.DigitalEntityParamTmpl.AsNoTracking() on a.ParamId equals b.ParamId
+                                     join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
+                                     join e in _DbContext.DigitalEntityParamClass.AsNoTracking() on b.DigitalEntityParamClassId equals e.DigitalEntityParamClassId
+                                     where eqIds.Contains(d.EqId) && b.DigitalEntityParamTypeId == AlarmParamTypeId
+                                     select new { d.EqId, a.TagId, e.DigitalEntityParamClassCode }).ToList();
                     alarmRowsByEqId = alarmRows
                         .GroupBy(x => x.EqId)
                         .ToDictionary(g => g.Key, g => g.Select(x => (x.TagId, x.DigitalEntityParamClassCode)).ToList());

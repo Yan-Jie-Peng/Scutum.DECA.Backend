@@ -18,6 +18,8 @@ namespace Scutum.Data.Dtos
 
         public string WorkCenterName { get; set; }
 
+        public string WorkCenterSpec { get; set; }
+
         public string Memo { get; set; }
     }
 

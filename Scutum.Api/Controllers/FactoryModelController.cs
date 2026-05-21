@@ -286,6 +286,18 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 查询生产中心列表
+        /// </summary>
+        /// <param name="areaId"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult GetWCSummaryByAreaId(int areaId)
+        {
+            var result = _Service.GetWCSummaryByAreaId(areaId);
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region WorkUnit

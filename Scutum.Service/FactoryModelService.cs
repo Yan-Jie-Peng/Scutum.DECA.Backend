@@ -1150,6 +1150,317 @@ namespace Scutum.Service
             }
         }
 
+        public List<WorkCenterSummaryDto> GetWCSummaryByAreaId(int areaId)
+        {
+            try
+            {
+                var currentDate = DateOnly.FromDateTime(DateTime.Now.ToLocalTime());
+
+                List<WorkCenterSummaryDto> workCenterDetails = new List<WorkCenterSummaryDto>();
+
+                // 根据AreaId获取WorkCenter的列表
+                var query = (from a in _DbContext.WorkCenter.AsNoTracking()
+                             where a.AreaId == areaId
+                             select new
+                             {
+                                 a.WorkCenterId,
+                                 a.AreaId,
+                                 a.WorkCenterType,
+                                 a.WorkCenterCode,
+                                 a.WorkCenterName,
+                                 a.Memo
+                             }).ToList();
+
+                if (query.Count == 0)
+                    return workCenterDetails;
+
+                var newestTagList = IIoT.DataPool.Instance.NewestTagList;
+                Dictionary<int, TagDto>? newestTagById = null;
+                if (newestTagList != null)
+                {
+                    newestTagById = newestTagList
+                        .GroupBy(a => a.TagId)
+                        .ToDictionary(g => g.Key, g => g.First());
+                }
+
+                var workCenterIds = query.Select(a => a.WorkCenterId).ToList();
+
+                // 获取WorkUnitList
+                var workUnitList = _DbContext.WorkUnit.AsNoTracking().Where(a => workCenterIds.Contains(a.WorkCenterId)).ToList();
+
+                var workUnitByWorkCenterId = workUnitList
+                    .GroupBy(w => w.WorkCenterId)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.WorkUnitCode).First());
+
+                // 各中心最新 WorkUnit 下的主机设备
+                var latestWorkUnitIds = workUnitByWorkCenterId.Values.Select(w => w.WorkUnitId).ToList();
+                var eqUnitAsgmtList = latestWorkUnitIds.Count == 0
+                    ? new List<EqUnitAsgmt>()
+                    : _DbContext.EqUnitAsgmt.AsNoTracking()
+                        .Include(a => a.Eq)
+                        .Where(a => latestWorkUnitIds.Contains(a.WorkUnitId) && a.IsHost)
+                        .ToList();
+                var hostEqByWorkUnitId = eqUnitAsgmtList
+                    .GroupBy(a => a.WorkUnitId)
+                    .ToDictionary(g => g.Key, g => g.First());
+
+                var eqIds = eqUnitAsgmtList.Select(a => a.EqId).Distinct().ToList();
+
+                var workShifts = _DbContext.WorkShift.AsNoTracking().ToList();
+                var hhrAggByEqId = eqIds.Count == 0
+                    ? new Dictionary<int, List<EqHhrAgg>>()
+                    : _DbContext.EqHhrAgg.AsNoTracking()
+                        .Where(a => eqIds.Contains(a.EqId) && a.StatsDate == currentDate)
+                        .ToList()
+                        .GroupBy(a => a.EqId)
+                        .ToDictionary(g => g.Key, g => g.ToList());
+
+                // 获取EqImageList
+                var eqImageList = eqIds.Count == 0 ? new List<Attachment>() : _DbContext.Attachment.AsNoTracking()
+                    .Where(a => a.SourceType == "Eq" && eqIds.Contains(a.SourceId))
+                    .ToList();
+                var imageByEqId = eqImageList.GroupBy(a => a.SourceId).ToDictionary(g => g.Key, g => g.First());
+
+                // 获取EqStatusConcatList
+                var statsStart = currentDate.AddDays(-1);
+                var eqStatusConcatList = eqIds.Count == 0 ? new List<EqStatusConcat>() : _DbContext.EqStatusConcat.AsNoTracking()
+                    .Where(a => a.StatsDate >= statsStart && a.StatsDate <= currentDate && eqIds.Contains(a.EqId))
+                    .ToList();
+                var concatByEqId = eqStatusConcatList.GroupBy(a => a.EqId).ToDictionary(g => g.Key, g => g.ToList());
+
+                // 获取eqParamList
+                var digitalEntityIds = eqUnitAsgmtList.Select(a => a.Eq.DigitalEntityId).Distinct().ToList();
+                var eqParamList = _DbContext.DigitalEntityParamItem.AsNoTracking().Include(a => a.Param).Where(a => digitalEntityIds.Contains(a.DigitalEntityId)).ToList();
+
+                var paramByEntityAndCode = eqParamList
+                    .Where(a => a.Param != null)
+                    .GroupBy(a => (a.DigitalEntityId, a.Param.ParamCode))
+                    .ToDictionary(g => g.Key, g => g.First());
+
+                // 告警类参数点位：该区域涉及的全部设备一次性查出
+                Dictionary<int, List<(int TagId, string DigitalEntityParamClassCode)>>? alarmRowsByEqId = null;
+                if (eqIds.Count > 0 && digitalEntityIds.Count > 0)
+                {
+                    const int AlarmParamTypeId = 40000000;
+                    var alarmRows = (from a in _DbContext.DigitalEntityParamItem.AsNoTracking()
+                                     join b in _DbContext.DigitalEntityParamTmpl.AsNoTracking() on a.ParamId equals b.ParamId
+                                     join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
+                                     join e in _DbContext.DigitalEntityParamClass.AsNoTracking() on b.DigitalEntityParamClassId equals e.DigitalEntityParamClassId
+                                     where eqIds.Contains(d.EqId) && b.DigitalEntityParamTypeId == AlarmParamTypeId
+                                     select new { d.EqId, a.TagId, e.DigitalEntityParamClassCode }).ToList();
+                    alarmRowsByEqId = alarmRows
+                        .GroupBy(x => x.EqId)
+                        .ToDictionary(g => g.Key, g => g.Select(x => (x.TagId, x.DigitalEntityParamClassCode)).ToList());
+                }
+
+                // 获取该WorkCenter下最后一个WorkUnit下主机（根据WorkUnitCode排序）
+                foreach (var item in query)
+                {
+                    var workCenterDetail = new WorkCenterSummaryDto();
+                    workCenterDetail.WorkCenterId = item.WorkCenterId;
+                    workCenterDetail.AreaId = item.AreaId;
+                    workCenterDetail.WorkCenterType = item.WorkCenterType;
+                    workCenterDetail.WorkCenterCode = item.WorkCenterCode;
+                    workCenterDetail.WorkCenterName = item.WorkCenterName;
+                    workCenterDetail.Memo = item.Memo;
+                    workCenterDetail.WorkCenterImage = "";
+                    workCenterDetail.WorkCenterStatus = EquipmentStatus.Offline.ToInt32();
+                    workCenterDetail.HasFault = false;
+                    workCenterDetail.HasAlarm = false;
+                    workCenterDetail.HasNotification = false;
+                    workCenterDetail.CycleCount = 0;
+                    workCenterDetail.Qty = 0;
+                    workCenterDetail.CalcQty = 0;
+                    workCenterDetail.CpltQty = 0;
+                    workCenterDetail.Ct = 0;
+                    workCenterDetail.Oee = 0;
+                    workCenterDetail.YesterdayOee = 0;
+
+                    workUnitByWorkCenterId.TryGetValue(item.WorkCenterId, out var workUnit);
+                    if (workUnit != null)
+                    {
+                        hostEqByWorkUnitId.TryGetValue(workUnit.WorkUnitId, out var eqUnit);
+                        if (eqUnit != null)
+                        {
+                            // 获取图片
+                            if (imageByEqId.TryGetValue(eqUnit.Eq.EqId, out var attachment))
+                                workCenterDetail.WorkCenterImage = attachment.ServerPath;
+
+                            // 获取状态
+                            paramByEntityAndCode.TryGetValue((eqUnit.Eq.DigitalEntityId, "EquipmentStatus"), out var eqStatusTag);
+                            if (eqStatusTag != null)
+                            {
+                                if (newestTagById != null && newestTagById.TryGetValue(eqStatusTag.TagId, out var statusTagResult))
+                                {
+                                    if (statusTagResult.RealtimeValue != "")
+                                        workCenterDetail.WorkCenterStatus = Convert.ToInt32(statusTagResult.RealtimeValue);
+                                }
+
+                                // 设备状态历史
+                                List<EqStatusConcatDto>? statusConcatListForDto = null;
+                                if (concatByEqId.TryGetValue(eqUnit.Eq.EqId, out var ecsRows))
+                                    statusConcatListForDto = ecsRows.Where(a => a.StatsDate == currentDate).Select(a => new EqStatusConcatDto { Id = a.Id, EqId = a.EqId, StatsDate = a.StatsDate, EqRunningStatus = a.EqRunningStatus, PeriodBeginDt = a.PeriodBeginDt, PeriodEndDt = a.PeriodEndDt }).ToList();
+                                else
+                                    statusConcatListForDto = new List<EqStatusConcatDto>();
+                                workCenterDetail.EqStatusConcat = statusConcatListForDto;
+                            }
+
+                            // 班次产量：当日 EqHhrAgg 按班次时间窗汇总
+                            paramByEntityAndCode.TryGetValue((eqUnit.Eq.DigitalEntityId, "CycleCount"), out var eqOutputTag);
+
+                            hhrAggByEqId.TryGetValue(eqUnit.Eq.EqId, out var aggRows);
+                            workCenterDetail.CalcQty = SumEqHhrAggOutputByShifts(aggRows, workShifts, currentDate);
+
+                            // 理论周期Ct，取理论合模时间
+                            paramByEntityAndCode.TryGetValue((eqUnit.Eq.DigitalEntityId, "CycleTime"), out var eqCycleTimeTag);
+                            if (newestTagById != null)
+                            {
+                                if (eqCycleTimeTag != null && newestTagById.TryGetValue(eqCycleTimeTag.TagId, out var ctRtResult) && ctRtResult.RealtimeValue != "")
+                                    workCenterDetail.Ct = Convert.ToDecimal(ctRtResult.RealtimeValue);
+
+                                if (eqOutputTag != null && newestTagById.TryGetValue(eqOutputTag.TagId, out var ccRtResult) && ccRtResult.RealtimeValue != "")
+                                    workCenterDetail.CycleCount = Convert.ToDecimal(ccRtResult.RealtimeValue);
+                            }
+
+                            // 计算OEE
+                            if (!concatByEqId.TryGetValue(eqUnit.Eq.EqId, out var statusRowsForEq))
+                                statusRowsForEq = new List<EqStatusConcat>();
+
+                            // 计算今日OEE
+                            double currentOee = 0;
+                            var cStatusResults = statusRowsForEq.Where(a => a.StatsDate == currentDate).ToList();
+                            double cIdlingDuration = 0;
+                            double cRunningDuration = 0;
+                            double cFailedDuration = 0;
+                            foreach (var cStatusResult in cStatusResults)
+                            {
+                                if (cStatusResult.EqRunningStatus == Core.EquipmentStatus.Idling.ToInt32()) // 空闲
+                                {
+                                    var idlingSpan = cStatusResult.PeriodEndDt - cStatusResult.PeriodBeginDt;
+                                    cIdlingDuration += idlingSpan.TotalSeconds;
+                                }
+                                else if (cStatusResult.EqRunningStatus == Core.EquipmentStatus.Running.ToInt32()) // 运行
+                                {
+                                    var runningSpan = cStatusResult.PeriodEndDt - cStatusResult.PeriodBeginDt;
+                                    cRunningDuration += runningSpan.TotalSeconds;
+                                }
+                                else if (cStatusResult.EqRunningStatus == Core.EquipmentStatus.Failed.ToInt32()) // 故障
+                                {
+                                    var failedSpan = cStatusResult.PeriodEndDt - cStatusResult.PeriodBeginDt;
+                                    cFailedDuration += failedSpan.TotalSeconds;
+                                }
+                            }
+
+                            if ((cIdlingDuration + cRunningDuration + cFailedDuration) > 0)
+                            {
+                                currentOee = cRunningDuration / (cIdlingDuration + cRunningDuration + cFailedDuration);
+                            }
+
+                            workCenterDetail.Oee = currentOee;
+
+                            // 计算昨日OEE
+                            double yesterdayOee = 0;
+                            var yStatusResults = statusRowsForEq.Where(a => a.StatsDate == currentDate.AddDays(-1)).ToList();
+                            double yIdlingDuration = 0;
+                            double yRunningDuration = 0;
+                            double yFailedDuration = 0;
+                            foreach (var yStatusResult in yStatusResults)
+                            {
+                                if (yStatusResult.EqRunningStatus == Core.EquipmentStatus.Idling.ToInt32()) // 空闲
+                                {
+                                    var idlingSpan = yStatusResult.PeriodEndDt - yStatusResult.PeriodBeginDt;
+                                    yIdlingDuration += idlingSpan.TotalSeconds;
+                                }
+                                else if (yStatusResult.EqRunningStatus == Core.EquipmentStatus.Running.ToInt32()) // 运行
+                                {
+                                    var runningSpan = yStatusResult.PeriodEndDt - yStatusResult.PeriodBeginDt;
+                                    yRunningDuration += runningSpan.TotalSeconds;
+                                }
+                                else if (yStatusResult.EqRunningStatus == Core.EquipmentStatus.Failed.ToInt32()) // 故障
+                                {
+                                    var failedSpan = yStatusResult.PeriodEndDt - yStatusResult.PeriodBeginDt;
+                                    yFailedDuration += failedSpan.TotalSeconds;
+                                }
+                            }
+
+                            if ((yIdlingDuration + yRunningDuration + yFailedDuration) > 0)
+                            {
+                                yesterdayOee = yRunningDuration / (yIdlingDuration + yRunningDuration + yFailedDuration);
+                            }
+
+                            workCenterDetail.YesterdayOee = yesterdayOee;
+
+                            // 获取报警信息（批量查询结果字典）
+                            if (alarmRowsByEqId != null && alarmRowsByEqId.TryGetValue(eqUnit.Eq.EqId, out var alarmParamRowsForEq) && alarmParamRowsForEq.Count > 0 && newestTagById != null)
+                            {
+                                foreach (var ap in alarmParamRowsForEq)
+                                {
+                                    if (!newestTagById.TryGetValue(ap.TagId, out var tagDv) || tagDv == null || tagDv.RealtimeValue == "0")
+                                        continue;
+
+                                    var classCode = ap.DigitalEntityParamClassCode;
+                                    if (classCode == "Fault")
+                                        workCenterDetail.HasFault = true;
+                                    else if (classCode == "Alarm")
+                                        workCenterDetail.HasAlarm = true;
+                                    else if (classCode == "Notification")
+                                        workCenterDetail.HasNotification = true;
+                                }
+                            }
+                        }
+                    }
+
+                    workCenterDetails.Add(workCenterDetail);
+                }
+
+                return workCenterDetails;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 按班次时间窗汇总设备当日 EqHhrAgg 产量；无班次配置时汇总自然日全量。
+        /// </summary>
+        private static decimal SumEqHhrAggOutputByShifts(
+            List<EqHhrAgg>? aggRows,
+            List<WorkShift> workShifts,
+            DateOnly statsDate)
+        {
+            if (aggRows == null || aggRows.Count == 0)
+                return 0;
+
+            if (workShifts.Count == 0)
+                return aggRows.Sum(a => a.OutputValue);
+
+            decimal qty = 0;
+            foreach (var workShift in workShifts)
+            {
+                DateTime begin;
+                DateTime end;
+                if (workShift.IsCrossDay == 1)
+                {
+                    begin = statsDate.ToDateTime(workShift.StartTime);
+                    end = statsDate.AddDays(1).ToDateTime(workShift.EndTime);
+                }
+                else
+                {
+                    begin = statsDate.ToDateTime(workShift.StartTime);
+                    end = statsDate.ToDateTime(workShift.EndTime);
+                }
+
+                foreach (var row in aggRows)
+                {
+                    if (row.StatsDateTime >= begin && row.StatsDateTime < end)
+                        qty += row.OutputValue;
+                }
+            }
+
+            return qty;
+        }
+
         private class tagValueDto
         {
             /// <summary>

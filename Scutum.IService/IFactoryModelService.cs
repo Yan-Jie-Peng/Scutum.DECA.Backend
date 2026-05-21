@@ -69,6 +69,8 @@ namespace Scutum.IService
 
         List<WorkCenterSummaryDto> GetWorkCenterSummaryByAreaId(int areaId);
 
+        List<WorkCenterSummaryDto> GetWCSummaryByAreaId(int areaId);
+
         #endregion
 
         #region WorkUnit

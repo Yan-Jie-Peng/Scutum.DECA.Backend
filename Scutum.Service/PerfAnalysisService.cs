@@ -1085,8 +1085,7 @@ order by ""timestamp""";
         {
             try
             {
-                var now = DateTime.Now.Date;
-                var day = Convert.ToInt32((now - Convert.ToDateTime("2026-05-18")).TotalDays);
+                var day = Convert.ToInt32((endDateTime - Convert.ToDateTime("2026-05-18")).TotalDays);
 
                 var beginDate = DateOnly.FromDateTime(beginDateTime).AddDays(day * -1);
                 var endDate = DateOnly.FromDateTime(endDateTime).AddDays(day * -1);
@@ -1097,7 +1096,7 @@ order by ""timestamp""";
                             {
                                 Id = 0,
                                 AreaId = a.AreaId,
-                                StatsDate = a.StatsDate.AddDays(day),
+                                StatsDate = a.StatsDate,
                                 PlanQty = a.PlanQty,
                                 RealQty = a.RealQty,
                                 GoodQty = a.GoodQty,

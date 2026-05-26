@@ -1,1 +1,0 @@
-Scaffold-DbContext "Host=119.3.155.50; Port=5432;Database=Scutum;Username=postgres;Password=FDWARE_DB_4006998382" -Provider Npgsql.EntityFrameworkCore.PostgreSQL -OutputDir Models -UseDatabaseNames -NoPluralize -Context ScutumContext -force

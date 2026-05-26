@@ -17,7 +17,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Service", "Scutum.Se
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Scutum.Document", "Scutum.Document", "{72A50596-A526-4E2F-9835-460290337CDE}"
 	ProjectSection(SolutionItems) = preProject
-		Scutum.Document\GenerateModels.txt = Scutum.Document\GenerateModels.txt
 		报警管理.md = 报警管理.md
 		排产排程.md = 排产排程.md
 		质量管理.md = 质量管理.md

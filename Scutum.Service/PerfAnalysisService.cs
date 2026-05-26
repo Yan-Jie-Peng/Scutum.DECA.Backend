@@ -1013,15 +1013,17 @@ order by ""timestamp""";
         {
             try
             {
-                var dayDiff = Convert.ToInt32((statsDateTime - Convert.ToDateTime("2026-05-18")).TotalDays);
-                var queryDate = DateOnly.FromDateTime(statsDateTime).AddDays(dayDiff * -1);
+                var day = Convert.ToInt32((statsDateTime - Convert.ToDateTime("2026-05-18")).TotalDays);
+
+                var statsDate = DateOnly.FromDateTime(statsDateTime).AddDays(day * -1);
+
                 var query = from a in _DbContext.AreaDayAgg.AsNoTracking()
-                            where areaIds.Contains(a.AreaId) && a.StatsDate == queryDate
+                            where areaIds.Contains(a.AreaId) && a.StatsDate == statsDate
                             select new AreaDayAggDto
                             {
                                 Id = 0,
                                 AreaId = a.AreaId,
-                                StatsDate = a.StatsDate.AddDays(dayDiff),
+                                StatsDate = a.StatsDate.AddDays(day),
                                 PlanQty = a.PlanQty,
                                 RealQty = a.RealQty,
                                 GoodQty = a.GoodQty,
@@ -1050,7 +1052,7 @@ order by ""timestamp""";
                     {
                         Id = 0,
                         AreaId = list[0].AreaId,
-                        StatsDate = list[0].StatsDate.AddDays(dayDiff),
+                        StatsDate = list[0].StatsDate.AddDays(day),
                         PlanQty = list.Sum(a => a.PlanQty) / list.Count,
                         RealQty = list.Sum(a => a.RealQty) / list.Count,
                         GoodQty = list.Sum(a => a.GoodQty) / list.Count,
@@ -1083,10 +1085,10 @@ order by ""timestamp""";
         {
             try
             {
-                var now = DateTime.Now.Date;
-                var dayDiff = Convert.ToInt32((now - Convert.ToDateTime("2026-05-18")).TotalDays);
-                var beginDate = DateOnly.FromDateTime(beginDateTime).AddDays(dayDiff * -1);
-                var endDate = DateOnly.FromDateTime(endDateTime).AddDays(dayDiff * -1);
+                var day = Convert.ToInt32((endDateTime - Convert.ToDateTime("2026-05-18")).TotalDays);
+
+                var beginDate = DateOnly.FromDateTime(beginDateTime).AddDays(day * -1);
+                var endDate = DateOnly.FromDateTime(endDateTime).AddDays(day * -1);
 
                 var query = from a in _DbContext.AreaDayAgg.AsNoTracking()
                             where areaIds.Contains(a.AreaId) && a.StatsDate >= beginDate && a.StatsDate <= endDate
@@ -1094,7 +1096,7 @@ order by ""timestamp""";
                             {
                                 Id = 0,
                                 AreaId = a.AreaId,
-                                StatsDate = a.StatsDate.AddDays(dayDiff),
+                                StatsDate = a.StatsDate,
                                 PlanQty = a.PlanQty,
                                 RealQty = a.RealQty,
                                 GoodQty = a.GoodQty,
@@ -1130,7 +1132,7 @@ order by ""timestamp""";
                             {
                                 Id = 0,
                                 AreaId = results[0].AreaId,
-                                StatsDate = results[0].StatsDate.AddDays(dayDiff),
+                                StatsDate = results[0].StatsDate.AddDays(day),
                                 PlanQty = results.Sum(a => a.PlanQty) / results.Count,
                                 RealQty = results.Sum(a => a.RealQty) / results.Count,
                                 GoodQty = results.Sum(a => a.GoodQty) / results.Count,

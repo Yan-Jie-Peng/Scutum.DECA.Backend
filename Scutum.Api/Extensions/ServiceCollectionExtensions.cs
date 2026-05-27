@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Scutum.Rules;
 
 namespace Scutum.Api.Extensions
 {
@@ -32,8 +31,6 @@ namespace Scutum.Api.Extensions
                 .WithScopedLifetime()
             );
 
-            // 规则引擎
-            services.AddSingleton<IRuleEngine, RuleEngineHost>();
             // 单独注册单例服务（不适合自动扫描的特殊服务）
             services.AddSingleton<Scutum.IIoT.DataSupervisor>();
             services.AddSingleton<Scutum.Alarming.DataSupervisor>();

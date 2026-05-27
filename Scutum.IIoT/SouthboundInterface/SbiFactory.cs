@@ -34,15 +34,7 @@ namespace Scutum.IIoT.SouthboundInterface
             string userName,
             string password)
         {
-            if (vendorType == "AdvanTech.Mqtt")
-            {
-                return new AdvantechMqttClientSbi(ipAddress, port, topic, tags, userName, password);
-            }
-            else if (vendorType == "LaoGou.Mqtt")
-            {
-                return new LaogouMqttClientSbi(ipAddress, port, topic, tags, userName, password);
-            }
-            else if (vendorType == "LaoMa.Mqtt")
+            if (vendorType == "LaoMa.Mqtt")
             {
                 return new LaomaMqttClientSbi(ipAddress, port, topic, tags, userName, password);
             }

@@ -42,8 +42,6 @@
     <PackageReference Include="Autofac.Configuration" Version="7.0.0" />
     <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="10.0.0" />
     <PackageReference Include="AutoMapper" Version="16.1.1" />
-    <PackageReference Include="DevExpress.AspNetCore.Reporting" Version="21.2.15" />
-    <PackageReference Include="DevExpress.Reporting.Core" Version="21.2.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.23" />
     <!-- Scrutor - 自动 DI 扫描注册 -->
     <PackageReference Include="Scrutor" Version="6.0.1" />
@@ -67,7 +65,6 @@
     <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />
     <ProjectReference Include="..\Scutum.Exceptions\Scutum.Exceptions.csproj" />
     <ProjectReference Include="..\Scutum.IIoT\Scutum.IIoT.csproj" />
-    <ProjectReference Include="..\Scutum.Rules\Scutum.Rules.csproj" />
     <ProjectReference Include="..\Scutum.IService\Scutum.IService.csproj" />
     <ProjectReference Include="..\Scutum.Service\Scutum.Service.csproj" />
   </ItemGroup>

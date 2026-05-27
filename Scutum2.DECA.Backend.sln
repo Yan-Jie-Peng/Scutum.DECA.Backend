@@ -21,8 +21,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Events", "Scutum.Eve
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Exceptions", "Scutum.Exceptions\Scutum.Exceptions.csproj", "{C2E54792-5F35-49C4-8C86-BA9D87257B39}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Rules", "Scutum.Rules\Scutum.Rules.csproj", "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}"
-EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Alarming", "Scutum.Alarming\Scutum.Alarming.csproj", "{139EAE7B-1776-4642-9129-A65C39C3BF81}"
 EndProject
 Global
@@ -67,10 +65,6 @@ Global
 		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|Any CPU.Build.0 = Release|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}.Release|Any CPU.Build.0 = Release|Any CPU
 		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|Any CPU.ActiveCfg = Release|Any CPU

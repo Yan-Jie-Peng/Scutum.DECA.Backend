@@ -7,7 +7,6 @@ using Scutum.Data.Dtos;
 using Scutum.Data.Models;
 using Scutum.Exceptions;
 using Scutum.IService;
-using static FastExpressionCompiler.ImTools.FHashMap;
 
 namespace Scutum.Service
 {

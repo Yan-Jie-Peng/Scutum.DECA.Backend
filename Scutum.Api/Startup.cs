@@ -99,13 +99,13 @@ namespace Scutum.Api
                 RequestPath = "/EnergyImages"
             });
             // 配置静态资源映射-HMI更新地址
-            var hmiUpdatePackPath = Path.Combine(basePath, "Upload", "HmiUpdate");
+            var hmiUpdatePackPath = Path.Combine(basePath, "Upload", "Hmi");
             if (!Directory.Exists(hmiUpdatePackPath))
                 Directory.CreateDirectory(hmiUpdatePackPath);
             app.UseStaticFiles(new StaticFileOptions
             {
                 FileProvider = new PhysicalFileProvider(hmiUpdatePackPath),
-                RequestPath = "/HmiUpdate"
+                RequestPath = "/Hmi"
             });
             // 配置静态资源映射-APP 图片
             var appCardPath = Path.Combine(basePath, "Upload", "AppCard");

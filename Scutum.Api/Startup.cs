@@ -143,15 +143,6 @@ namespace Scutum.Api
                 FileProvider = new PhysicalFileProvider(scadaPath),
                 RequestPath = "/Scada"
             });
-            // 配置静态资源映射-License 文件地址（与上传接口一致，使用 ContentRootPath）
-            var licensePath = Path.Combine(basePath, "Upload", "License");
-            if (!Directory.Exists(licensePath))
-                Directory.CreateDirectory(licensePath);
-            app.UseStaticFiles(new StaticFileOptions
-            {
-                FileProvider = new PhysicalFileProvider(licensePath),
-                RequestPath = "/License"
-            });
 
             // 配置跨域资源共享
             app.UseCors("AllRequests");
@@ -184,7 +175,6 @@ namespace Scutum.Api
                 c.SwaggerEndpoint("/swagger/SystemMgmt/swagger.json", "SystemMgmt");
                 c.SwaggerEndpoint("/swagger/ToolingMgmt/swagger.json", "ToolingMgmt");
                 c.SwaggerEndpoint("/swagger/Reporting/swagger.json", "Reporting");
-                c.SwaggerEndpoint("/swagger/Kingdee/swagger.json", "Kingdee");
                 c.IndexStream = () => GetType().GetTypeInfo().Assembly.GetManifestResourceStream("Scutum.Api.index.html");
                 c.DefaultModelExpandDepth(2);
                 c.DefaultModelRendering(ModelRendering.Model);

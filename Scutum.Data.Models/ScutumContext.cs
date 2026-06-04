@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
 namespace Scutum.Data.Models;
@@ -193,11 +194,15 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<LaborSchedule> LaborSchedule { get; set; }
 
-    public virtual DbSet<MaterialReq> MaterialReq { get; set; }
+    public virtual DbSet<MaterialCallTask> MaterialCallTask { get; set; }
 
-    public virtual DbSet<MaterialReqDetail> MaterialReqDetail { get; set; }
+    public virtual DbSet<MaterialConsumption> MaterialConsumption { get; set; }
 
-    public virtual DbSet<MaterialReqToOsr> MaterialReqToOsr { get; set; }
+    public virtual DbSet<MaterialRecive> MaterialRecive { get; set; }
+
+    public virtual DbSet<MaterialRequirement> MaterialRequirement { get; set; }
+
+    public virtual DbSet<MaterialReturn> MaterialReturn { get; set; }
 
     public virtual DbSet<Meter> Meter { get; set; }
 
@@ -347,6 +352,10 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<SerialChannel> SerialChannel { get; set; }
 
+    public virtual DbSet<Sheet_cy> Sheet_cy { get; set; }
+
+    public virtual DbSet<Sheet_zs> Sheet_zs { get; set; }
+
     public virtual DbSet<ShiftSchedule> ShiftSchedule { get; set; }
 
     public virtual DbSet<Sip> Sip { get; set; }
@@ -460,7 +469,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<ts_alarm> ts_alarm { get; set; }
 
     public virtual DbSet<ts_tag_orig> ts_tag_orig { get; set; }
-
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -471,6 +479,7 @@ public partial class ScutumContext : DbContext
         }
         base.OnConfiguring(optionsBuilder);
     }
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -756,7 +765,7 @@ public partial class ScutumContext : DbContext
                 .HasComment("达成率GoodQty/PlanQty");
             entity.Property(e => e.AvailabilityRate)
                 .HasPrecision(18, 6)
-                .HasComment("时间开动率（PlanHours-FailureHours）/PlanHours");
+                .HasComment("稼动率（PlanHours-FailureHours）/PlanHours");
             entity.Property(e => e.FailureHours)
                 .HasPrecision(18, 6)
                 .HasComment("故障停机小时");
@@ -769,10 +778,15 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Mttr)
                 .HasPrecision(18, 6)
                 .HasComment("平均修复时间分钟");
+            entity.Property(e => e.Oee)
+                .HasPrecision(18, 6)
+                .HasComment("设备综合效率AvailabilityRate*PerformanceRate?*QualityRate");
+            entity.Property(e => e.Ope)
+                .HasPrecision(18, 6)
+                .HasComment("综合生产效率RealQty/TargetQty");
             entity.Property(e => e.PerformanceRate)
                 .HasPrecision(18, 6)
-                .HasComment("性能开动率RealCt/TargetCt")
-                .HasColumnName("PerformanceRate");
+                .HasComment("性能开动率RealCt/TargetCt");
             entity.Property(e => e.PlanHours)
                 .HasPrecision(18, 6)
                 .HasComment("计划工作小时");
@@ -797,11 +811,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Uph)
                 .HasPrecision(18, 6)
                 .HasComment("单位时产能RealQty/PlanHours");
-            entity.Property(e => e.Oee)
-                .HasPrecision(18, 6)
-                .HasComment("稼动率AvailabilityRate*PerformanceRate*QualityRate");
-            entity.Property(e => e.Ope)
-                .HasPrecision(18, 6);
 
             entity.HasOne(d => d.Area).WithMany(p => p.AreaDayAgg)
                 .HasForeignKey(d => d.AreaId)
@@ -1278,6 +1287,8 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.DigitalEntityParamAttrId).HasName("pk_digitalentityparamattr");
 
+            entity.ToTable(tb => tb.HasComment("参数性质：温度、压力、级别"));
+
             entity.Property(e => e.DigitalEntityParamAttrId).ValueGeneratedNever();
             entity.Property(e => e.DigitalEntityParamAttrCode)
                 .IsRequired()
@@ -1299,6 +1310,8 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.DigitalEntityParamClassId).HasName("pk_digitalentityparamclass");
 
+            entity.ToTable(tb => tb.HasComment("参数类别、报警类别"));
+
             entity.Property(e => e.DigitalEntityParamClassId).ValueGeneratedNever();
             entity.Property(e => e.DigitalEntityParamClassCode)
                 .IsRequired()
@@ -1319,6 +1332,8 @@ public partial class ScutumContext : DbContext
         modelBuilder.Entity<DigitalEntityParamGroup>(entity =>
         {
             entity.HasKey(e => e.DigitalEntityParamGroupId).HasName("pk_digitalentityparamgroup");
+
+            entity.ToTable(tb => tb.HasComment("参数分组"));
 
             entity.Property(e => e.DigitalEntityParamGroupId).ValueGeneratedNever();
             entity.Property(e => e.DigitalEntityParamGroupCode)
@@ -1399,6 +1414,8 @@ public partial class ScutumContext : DbContext
         modelBuilder.Entity<DigitalEntityParamType>(entity =>
         {
             entity.HasKey(e => e.DigitalEntityParamTypeId).HasName("pk_digitalentityparamtype");
+
+            entity.ToTable(tb => tb.HasComment("设定、运行、报警等"));
 
             entity.Property(e => e.DigitalEntityParamTypeId).ValueGeneratedNever();
             entity.Property(e => e.DigitalEntityParamTypeCode)
@@ -2075,8 +2092,8 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(500);
             entity.Property(e => e.ValueDefault)
                 .IsRequired()
-                .HasMaxLength(50)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(50);
+            entity.Property(e => e.ValueType).HasComment("Attribute计数型 、Variable 计量型，用ValueType进行对照");
         });
 
         modelBuilder.Entity<InspItemDefect>(entity =>
@@ -2231,7 +2248,7 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50);
             entity.Property(e => e.InventoryCode)
                 .IsRequired()
-                .HasMaxLength(25);
+                .HasMaxLength(100);
             entity.Property(e => e.InventoryExtCode)
                 .IsRequired()
                 .HasMaxLength(100);
@@ -2240,7 +2257,7 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(100);
             entity.Property(e => e.InventoryName)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(200);
             entity.Property(e => e.InventoryOrigin)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -2404,67 +2421,162 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_laborscd_ref_wkcal");
         });
 
-        modelBuilder.Entity<MaterialReq>(entity =>
+        modelBuilder.Entity<MaterialCallTask>(entity =>
         {
-            entity.HasKey(e => e.MaterialReqId).HasName("pk_materialreq");
+            entity.HasKey(e => e.Id).HasName("PK_MATERIALCALLTASK");
 
-            entity.Property(e => e.MaterialReqId).HasDefaultValueSql("\"nextval\"('\"MaterialReq_MaterialReqId_seq\"'::\"regclass\")");
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialCallTask_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CallNo)
+                .IsRequired()
+                .HasMaxLength(25);
+            entity.Property(e => e.DeliveredAt)
+                .HasComment("送达时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.DeliveredQty)
+                .HasPrecision(18, 6)
+                .HasComment("送达量");
+            entity.Property(e => e.MaterialCallTaskStatus).HasComment("暂停Pending / 传送Delivering /送达 Delivered / 取消Cancelled\n");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.RequestedAt)
+                .HasComment("需求时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.RequiredQty)
+                .HasPrecision(18, 6)
+                .HasComment("需求量");
 
-            entity.HasOne(d => d.MfgOrder).WithMany(p => p.MaterialReq)
-                .HasForeignKey(d => d.MfgOrderId)
+            entity.HasOne(d => d.DeliveredByNavigation).WithMany(p => p.MaterialCallTaskDeliveredByNavigation)
+                .HasForeignKey(d => d.DeliveredBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mr_ref_mo");
+                .HasConstraintName("FK_MCT_REF_DLVBY");
 
-            entity.HasOne(d => d.WorkCenter).WithMany(p => p.MaterialReq)
-                .HasForeignKey(d => d.WorkCenterId)
+            entity.HasOne(d => d.Inventory).WithMany(p => p.MaterialCallTask)
+                .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mr_ref_wc");
+                .HasConstraintName("FK_MATERIAL_REFERENCE_INVENTOR");
+
+            entity.HasOne(d => d.RequestedByNavigation).WithMany(p => p.MaterialCallTaskRequestedByNavigation)
+                .HasForeignKey(d => d.RequestedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MCT_REF_REQBY");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.MaterialCallTask)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MCT_REF_WO");
         });
 
-        modelBuilder.Entity<MaterialReqDetail>(entity =>
+        modelBuilder.Entity<MaterialConsumption>(entity =>
         {
-            entity.HasKey(e => e.MaterialReqDetailId).HasName("pk_materialreqdetail");
+            entity.HasKey(e => e.Id).HasName("PK_MATERIALCONSUMPTION");
 
-            entity.Property(e => e.MaterialReqDetailId).HasDefaultValueSql("\"nextval\"('\"MaterialReqDetail_MaterialReqDetailId_seq\"'::\"regclass\")");
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialConsumption_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.ConsumedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ConsumedQty).HasPrecision(18, 6);
+            entity.Property(e => e.ConsumptionMode).HasComment("Manual手动/倒冲Backflush /IoT计数TimedIoT / 扫码扣料ScanRealtime");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.HasOne(d => d.ConsumedByNavigation).WithMany(p => p.MaterialConsumption)
+                .HasForeignKey(d => d.ConsumedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
+
+            entity.HasOne(d => d.Inventory).WithMany(p => p.MaterialConsumption)
+                .HasForeignKey(d => d.InventoryId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_INVENTOR");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.MaterialConsumption)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_WORKORDE");
+        });
+
+        modelBuilder.Entity<MaterialRecive>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_MATERIALRECIVE");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialRecive_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.ReceivedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReceivedQty).HasPrecision(18, 6);
+
+            entity.HasOne(d => d.Inventory).WithMany(p => p.MaterialRecive)
+                .HasForeignKey(d => d.InventoryId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_INVENTOR");
+
+            entity.HasOne(d => d.ReceivedByNavigation).WithMany(p => p.MaterialRecive)
+                .HasForeignKey(d => d.ReceivedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.MaterialRecive)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_WORKORDE");
+        });
+
+        modelBuilder.Entity<MaterialRequirement>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_MATERIALREQUIREMENT");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialRequirement_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.BatchNo)
                 .IsRequired()
                 .HasMaxLength(50);
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.Qty).HasPrecision(18, 6);
+            entity.Property(e => e.RequestAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.RequestQty).HasPrecision(18, 6);
 
-            entity.HasOne(d => d.Material).WithMany(p => p.MaterialReqDetail)
-                .HasForeignKey(d => d.MaterialId)
+            entity.HasOne(d => d.Inventory).WithMany(p => p.MaterialRequirement)
+                .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mrd_ref_inv");
+                .HasConstraintName("FK_MRD_REF_INV");
 
-            entity.HasOne(d => d.MaterialReq).WithMany(p => p.MaterialReqDetail)
-                .HasForeignKey(d => d.MaterialReqId)
+            entity.HasOne(d => d.MfgOrder).WithMany(p => p.MaterialRequirement)
+                .HasForeignKey(d => d.MfgOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mrd_ref_mr");
+                .HasConstraintName("FK_MR_REF_MO");
 
-            entity.HasOne(d => d.WorkOrder).WithMany(p => p.MaterialReqDetail)
-                .HasForeignKey(d => d.WorkOrderId)
+            entity.HasOne(d => d.User).WithMany(p => p.MaterialRequirement)
+                .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mrd_ref_wo");
+                .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
         });
 
-        modelBuilder.Entity<MaterialReqToOsr>(entity =>
+        modelBuilder.Entity<MaterialReturn>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_materialreqtoosr");
+            entity.HasKey(e => e.Id).HasName("PK_MATERIALRETURN");
 
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialReqToOsr_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialReturn_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.ReturnQty).HasPrecision(18, 6);
+            entity.Property(e => e.ReturnReason)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.ReturnedAt).HasColumnType("timestamp without time zone");
 
-            entity.HasOne(d => d.MaterialReqDetail).WithMany(p => p.MaterialReqToOsr)
-                .HasForeignKey(d => d.MaterialReqDetailId)
+            entity.HasOne(d => d.Inventory).WithMany(p => p.MaterialReturn)
+                .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mrtoosr_ref_mrd");
+                .HasConstraintName("FK_MATERIAL_REFERENCE_INVENTOR");
 
-            entity.HasOne(d => d.OnsiteStockRecord).WithMany(p => p.MaterialReqToOsr)
-                .HasForeignKey(d => d.OnsiteStockRecordId)
+            entity.HasOne(d => d.User).WithMany(p => p.MaterialReturn)
+                .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mrtoosr_ref_osr");
+                .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.MaterialReturn)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MATERIAL_REFERENCE_WORKORDE");
         });
 
         modelBuilder.Entity<Meter>(entity =>
@@ -3900,7 +4012,7 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.SamplingPlanId).HasName("pk_samplingplan");
 
-            entity.ToTable(tb => tb.HasComment("抽样计划/抽样方案"));
+            entity.ToTable(tb => tb.HasComment("抽样方案"));
 
             entity.Property(e => e.SamplingPlanId).ValueGeneratedNever();
             entity.Property(e => e.InspLevel).HasComment("S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
@@ -3970,6 +4082,26 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ChannelId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_serialch_ref_ch");
+        });
+
+        modelBuilder.Entity<Sheet_cy>(entity =>
+        {
+            entity.HasNoKey();
+
+            entity.Property(e => e.制造商).HasMaxLength(255);
+            entity.Property(e => e.名称).HasMaxLength(255);
+            entity.Property(e => e.生产日期).HasMaxLength(255);
+            entity.Property(e => e.编码).HasMaxLength(255);
+        });
+
+        modelBuilder.Entity<Sheet_zs>(entity =>
+        {
+            entity.HasNoKey();
+
+            entity.Property(e => e.制造商).HasMaxLength(255);
+            entity.Property(e => e.名称).HasMaxLength(255);
+            entity.Property(e => e.生产日期).HasMaxLength(255);
+            entity.Property(e => e.编码).HasMaxLength(255);
         });
 
         modelBuilder.Entity<ShiftSchedule>(entity =>
@@ -4134,8 +4266,12 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("工厂"));
 
             entity.Property(e => e.SiteId).HasDefaultValueSql("\"nextval\"('\"Site_SiteId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Latitude).HasPrecision(18, 6);
-            entity.Property(e => e.Longitude).HasPrecision(18, 6);
+            entity.Property(e => e.Latitude)
+                .HasPrecision(18, 6)
+                .HasComment("纬度");
+            entity.Property(e => e.Longitude)
+                .HasPrecision(18, 6)
+                .HasComment("经度");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -4452,19 +4588,13 @@ public partial class ScutumContext : DbContext
             entity.HasIndex(e => e.ToolingCode, "ix_tooling_code");
 
             entity.Property(e => e.ToolingId).HasDefaultValueSql("\"nextval\"('\"Tooling_ToolingId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Manufacturer)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
+            entity.Property(e => e.Manufacturer).HasMaxLength(50);
+            entity.Property(e => e.Memo).HasMaxLength(500);
             entity.Property(e => e.MfdDate).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingCode)
                 .IsRequired()
                 .HasMaxLength(25);
-            entity.Property(e => e.ToolingName)
-                .IsRequired()
-                .HasMaxLength(50);
+            entity.Property(e => e.ToolingName).HasMaxLength(200);
 
             entity.HasOne(d => d.ToolingType).WithMany(p => p.Tooling)
                 .HasForeignKey(d => d.ToolingTypeId)
@@ -5168,26 +5298,17 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50);
         });
-        modelBuilder.HasSequence("chunk_constraint_name", "_timescaledb_catalog");
 
         OnModelCreatingPartial(modelBuilder);
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 
-    /// <summary>
-    /// base.Database.ExecuteSqlCommand("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;");
-    /// 设置后依然可以SaveChanges(),推荐需要SaveChanges()时先调用下WithLock()
-    /// </summary>
     public void NoLock()
     {
         base.Database.ExecuteSqlRaw("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;");
     }
 
-    /// <summary>
-    /// base.Database.ExecuteSqlCommand("SET TRANSACTION ISOLATION LEVEL READ COMMITTED;");
-    /// 这个是数据库默认设置。
-    /// </summary>
     public void WithLock()
     {
         base.Database.ExecuteSqlRaw("SET TRANSACTION ISOLATION LEVEL READ COMMITTED;");

@@ -15,7 +15,7 @@ public partial class Tooling
 
     public string Manufacturer { get; set; }
 
-    public DateTime MfdDate { get; set; }
+    public DateTime? MfdDate { get; set; }
 
     public string Memo { get; set; }
 

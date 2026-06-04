@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
 
+/// <summary>
+/// 参数分组
+/// </summary>
 public partial class DigitalEntityParamGroup
 {
     public int DigitalEntityParamGroupId { get; set; }

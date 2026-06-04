@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
 
+/// <summary>
+/// 参数类别、报警类别
+/// </summary>
 public partial class DigitalEntityParamClass
 {
     public int DigitalEntityParamClassId { get; set; }

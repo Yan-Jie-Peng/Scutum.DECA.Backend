@@ -15,6 +15,15 @@ public partial class InspItem
     /// </summary>
     public int InspItemType { get; set; }
 
+    /// <summary>
+    /// Attribute计数型 、Variable 计量型，用ValueType进行对照
+    /// </summary>
+    public int ValueType { get; set; }
+
+    public int ValuePrecision { get; set; }
+
+    public string ValueDefault { get; set; }
+
     public string InspItemCode { get; set; }
 
     public string InspItemName { get; set; }
@@ -22,12 +31,6 @@ public partial class InspItem
     public bool IsEnable { get; set; }
 
     public string Memo { get; set; }
-
-    public int ValueType { get; set; }
-
-    public int ValuePrecision { get; set; }
-
-    public string ValueDefault { get; set; }
 
     public virtual ICollection<InspItemDefect> InspItemDefect { get; set; } = new List<InspItemDefect>();
 

@@ -34,7 +34,13 @@ public partial class WorkOrder
 
     public virtual ICollection<InspOrderToWo> InspOrderToWo { get; set; } = new List<InspOrderToWo>();
 
-    public virtual ICollection<MaterialReqDetail> MaterialReqDetail { get; set; } = new List<MaterialReqDetail>();
+    public virtual ICollection<MaterialCallTask> MaterialCallTask { get; set; } = new List<MaterialCallTask>();
+
+    public virtual ICollection<MaterialConsumption> MaterialConsumption { get; set; } = new List<MaterialConsumption>();
+
+    public virtual ICollection<MaterialRecive> MaterialRecive { get; set; } = new List<MaterialRecive>();
+
+    public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
 
     public virtual MfgOrder MfgOrder { get; set; }
 

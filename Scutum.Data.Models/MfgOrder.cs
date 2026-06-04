@@ -42,7 +42,7 @@ public partial class MfgOrder
 
     public virtual Area Area { get; set; }
 
-    public virtual ICollection<MaterialReq> MaterialReq { get; set; } = new List<MaterialReq>();
+    public virtual ICollection<MaterialRequirement> MaterialRequirement { get; set; } = new List<MaterialRequirement>();
 
     public virtual ICollection<MfgOrderPropItem> MfgOrderPropItem { get; set; } = new List<MfgOrderPropItem>();
 

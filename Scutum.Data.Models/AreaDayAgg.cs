@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -52,7 +52,7 @@ public partial class AreaDayAgg
     public decimal RealCt { get; set; }
 
     /// <summary>
-    /// 时间开动率（PlanHours-FailureHours）/PlanHours
+    /// 稼动率（PlanHours-FailureHours）/PlanHours
     /// </summary>
     public decimal AvailabilityRate { get; set; }
 
@@ -67,11 +67,9 @@ public partial class AreaDayAgg
     public decimal QualityRate { get; set; }
 
     /// <summary>
-    /// 稼动率AvailabilityRate*PerformanceRate?*QualityRate
+    /// 设备综合效率AvailabilityRate*PerformanceRate?*QualityRate
     /// </summary>
     public decimal Oee { get; set; }
-
-    public decimal Ope { get; set; }
 
     /// <summary>
     /// 达成率GoodQty/PlanQty
@@ -92,6 +90,11 @@ public partial class AreaDayAgg
     /// 平均修复时间分钟
     /// </summary>
     public decimal Mttr { get; set; }
+
+    /// <summary>
+    /// 综合生产效率RealQty/TargetQty
+    /// </summary>
+    public decimal Ope { get; set; }
 
     public virtual Area Area { get; set; }
 }

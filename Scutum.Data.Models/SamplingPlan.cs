@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scutum.Data.Models;
 
 /// <summary>
-/// 抽样计划/抽样方案
+/// 抽样方案
 /// </summary>
 public partial class SamplingPlan
 {

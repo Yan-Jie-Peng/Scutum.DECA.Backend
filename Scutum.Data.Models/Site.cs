@@ -16,11 +16,17 @@ public partial class Site
 
     public string SiteName { get; set; }
 
-    public string Memo { get; set; }
-
+    /// <summary>
+    /// 经度
+    /// </summary>
     public decimal Longitude { get; set; }
 
+    /// <summary>
+    /// 纬度
+    /// </summary>
     public decimal Latitude { get; set; }
+
+    public string Memo { get; set; }
 
     public virtual ICollection<Area> Area { get; set; } = new List<Area>();
 

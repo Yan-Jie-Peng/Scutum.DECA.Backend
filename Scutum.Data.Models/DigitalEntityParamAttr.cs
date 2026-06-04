@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
 
+/// <summary>
+/// 参数性质：温度、压力、级别
+/// </summary>
 public partial class DigitalEntityParamAttr
 {
     public int DigitalEntityParamAttrId { get; set; }

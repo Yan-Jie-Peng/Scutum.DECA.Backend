@@ -32,8 +32,6 @@ public partial class OnsiteStockRecord
 
     public virtual Inventory Material { get; set; }
 
-    public virtual ICollection<MaterialReqToOsr> MaterialReqToOsr { get; set; } = new List<MaterialReqToOsr>();
-
     public virtual StorageCell StorageCell { get; set; }
 
     public virtual StorageUnit StorageUnit { get; set; }

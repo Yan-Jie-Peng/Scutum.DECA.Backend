@@ -78,9 +78,6 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
   </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Upload\HmiUpdate\" />
-  </ItemGroup>
   <ProjectExtensions>
     <VisualStudio><UserProperties LanguagePack_4zh-cn_1json__JSONSchema="http://json.schemastore.org/babelrc" /></VisualStudio>
   </ProjectExtensions>

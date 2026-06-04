@@ -137,104 +137,7 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region License
 
-        /// <summary>
-        /// 上传授权文件
-        /// </summary>
-        /// <param name="licenseFile"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult UploadLicenseFile(IFormFile licenseFile)
-        {
-            // ��Ȩ�ļ����·���ϼ�Ŀ¼
-            var serverPath = Path.Combine(_HostingEnvironment.ContentRootPath, "Upload", "License");
-
-            //��ȡ�ļ���
-            string fileName = licenseFile.FileName;
-
-            // ��Ȩ�ļ����·��
-            var filePath = Path.Combine(serverPath, fileName);
-
-            //�ж���Ȩ�ļ����·���ϼ�Ŀ¼�Ƿ����
-            if (!Directory.Exists(serverPath))
-            {
-                Directory.CreateDirectory(serverPath);
-            }
-
-            //��ȡ��Ȩ�ļ���·���µ������ļ�
-            var directoryInfo = new DirectoryInfo(serverPath);
-
-            //ɾ���ɵ���Ȩ�ļ�
-            var oldFileInfos = directoryInfo.GetFiles();
-            if (oldFileInfos != null && oldFileInfos.Count() > 0)
-            {
-                foreach (var oldFileInfo in oldFileInfos)
-                {
-                    oldFileInfo.Delete();
-                }
-            }
-
-            //�ϴ���Ȩ�ļ�
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                var licenseStruct = LicenseHelper.GetLicenseStruct(licenseFile.OpenReadStream());
-                licenseFile.CopyTo(stream);
-            }
-
-            if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
-            {
-                var fileInfo = new FileInfo(filePath);
-                //����Ϊ�������߿ɶ�д����������û�ֻ��
-                fileInfo.UnixFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
-            }
-
-            return ExecResult.Success(new { licenseKey = fileName, message = "��Ȩ�ļ��ϴ��ɹ�" });
-        }
-
-        /// <summary>
-        /// 获取授权文件信息
-        /// </summary>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetLicenseInfo()
-        {
-            LicenseHelper.LicenseStruct licenseStruct = new LicenseHelper.LicenseStruct();
-            var serverPath = Path.Combine(_HostingEnvironment.ContentRootPath, "Upload", "License");
-            if (!Directory.Exists(serverPath))
-                throw new BusinessException("No License");
-
-            var directoryInfo = new DirectoryInfo(serverPath);
-            var fileInfos = directoryInfo.GetFiles();
-            if (fileInfos != null && fileInfos.Count() > 0)
-            {
-                var licenseFile = fileInfos.Last();
-                var licenseKey = System.IO.Path.GetFileNameWithoutExtension(licenseFile.FullName);
-
-                if (licenseStruct == null)
-                    licenseStruct = new LicenseHelper.LicenseStruct();
-
-                var filePath = Path.Combine(serverPath, $"{licenseKey}.lic");
-                if (!System.IO.File.Exists(filePath))
-                    throw new Exception("No License");
-
-                licenseStruct = LicenseHelper.GetLicenseStruct(filePath);
-            }
-            else
-            {
-                throw new BusinessException("No License");
-            }
-
-            return ExecResult.Success(licenseStruct);
-        }
-
-        #endregion
-
-        /// <summary>
-        /// ��ȡ��ǰ����ʱ��
-        /// </summary>
-        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult GetNow()
@@ -244,10 +147,6 @@ namespace Scutum.Api.Controllers
 
         }
 
-        /// <summary>
-        /// ��ȡ��ǰUTCʱ��
-        /// </summary>
-        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult GetUtcNow()
@@ -257,10 +156,6 @@ namespace Scutum.Api.Controllers
 
         }
 
-        /// <summary>
-        /// ��ȡCPUID
-        /// </summary>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult GetCPUID()
         {
@@ -282,12 +177,12 @@ namespace Scutum.Api.Controllers
 
             var smtp = new SmtpClient
             {
-                Host = "smtp.example.com", // SMTP��������ַ
-                Port = 587, // SMTP�������˿ڣ�����587��ͨ������TLS����465��SSL��
-                EnableSsl = true, // ���ʹ��SSL����Ϊtrue�����ʹ��TLS����Ϊfalse
+                Host = "smtp.example.com", 
+                Port = 587, 
+                EnableSsl = true, 
                 DeliveryMethod = SmtpDeliveryMethod.Network,
                 UseDefaultCredentials = false,
-                Credentials = new NetworkCredential("your-email@example.com", "your-email-password") // SMTP�������û���������
+                Credentials = new NetworkCredential("your-email@example.com", "your-email-password") 
             };
 
             using (var message = new MailMessage(fromAddress, toAddressObj)

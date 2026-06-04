@@ -54,7 +54,6 @@
   <ItemGroup>
     <None Remove="en\EquipmentParamTemplate.json" />
     <None Remove="Permissions.json" />
-    <None Remove="PublicKey.xml" />
     <None Remove="Scutum.Common.Core.csproj.vspscc" />
     <None Remove="zh-CN\DatabaseStorageStrategy.json" />
     <None Remove="zh-CN\DeviceTagTemplate.json" />
@@ -75,7 +74,6 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="PublicKey.xml" />
     <EmbeddedResource Include="zh-CN\DatabaseStorageStrategy.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>

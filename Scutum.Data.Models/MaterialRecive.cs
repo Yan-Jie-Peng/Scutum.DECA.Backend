@@ -3,13 +3,16 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
 
+/// <summary>
+/// 收料
+/// </summary>
 public partial class MaterialRecive
 {
     public int Id { get; set; }
 
     public int InventoryId { get; set; }
 
-    public int WorkOrderId { get; set; }
+    public int MfgOrderId { get; set; }
 
     public decimal ReceivedQty { get; set; }
 
@@ -21,7 +24,7 @@ public partial class MaterialRecive
 
     public virtual Inventory Inventory { get; set; }
 
-    public virtual User ReceivedByNavigation { get; set; }
+    public virtual MfgOrder MfgOrder { get; set; }
 
-    public virtual WorkOrder WorkOrder { get; set; }
+    public virtual User ReceivedByNavigation { get; set; }
 }

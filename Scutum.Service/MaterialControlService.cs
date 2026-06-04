@@ -25,372 +25,450 @@ namespace Scutum.Service
             _Appsetting = settings;
         }
 
-        #region MaterialReq 物料需求
+        #region MaterialRequirement 物料需求
 
-        public int CreateMaterialReq(MaterialReqDto entity)
+        public int CreateMaterialRequirement(MaterialRequirementDto entity)
         {
             using var ts = _DbContext.Database.BeginTransaction();
 
-            var model = new MaterialReq()
+            var model = new MaterialRequirement
             {
-                MaterialReqId = 0,
-                WorkCenterId = entity.WorkCenterId,
-                MfgOrderId = entity.MfgOrderId
-            };
-
-            if (entity.MaterialReqDetail != null && entity.MaterialReqDetail.Count > 0)
-            {
-                foreach (var item in entity.MaterialReqDetail)
-                {
-                    model.MaterialReqDetail.Add(new MaterialReqDetail()
-                    {
-                        MaterialReqDetailId = 0,
-                        MaterialReqId = model.MaterialReqId,
-                        WorkOrderId = item.WorkOrderId,
-                        MaterialId = item.MaterialId,
-                        BatchNo = item.BatchNo ?? "",
-                        Qty = item.Qty,
-                        Memo = item.Memo ?? ""
-                    });
-                }
-            }
-
-            _DbContext.MaterialReq.Add(model);
-            _DbContext.SaveChanges();
-            ts.Commit();
-
-            return model.MaterialReqId;
-        }
-
-        public void UpdateMaterialReq(MaterialReqDto entity)
-        {
-            using var ts = _DbContext.Database.BeginTransaction();
-
-            var model = _DbContext.MaterialReq
-                .Include(a => a.MaterialReqDetail)
-                .FirstOrDefault(a => a.MaterialReqId == entity.MaterialReqId)
-                ?? throw new BusinessException("Service.MaterialReq_RecordNotExist");
-
-            model.WorkCenterId = entity.WorkCenterId;
-            model.MfgOrderId = entity.MfgOrderId;
-            _DbContext.SaveChanges();
-
-            foreach (var itemOld in model.MaterialReqDetail)
-            {
-                if (!entity.MaterialReqDetail.Any(m => m.MaterialReqDetailId == itemOld.MaterialReqDetailId))
-                {
-                    _DbContext.MaterialReqDetail.Remove(itemOld);
-                }
-            }
-            _DbContext.SaveChanges();
-
-            if (entity.MaterialReqDetail != null && entity.MaterialReqDetail.Count > 0)
-            {
-                foreach (var item in entity.MaterialReqDetail)
-                {
-                    var reqDetail = model.MaterialReqDetail.FirstOrDefault(m => m.MaterialReqDetailId == item.MaterialReqDetailId);
-                    if (reqDetail == null)
-                    {
-                        var reqDetailModel = new MaterialReqDetail()
-                        {
-                            MaterialReqDetailId = 0,
-                            MaterialReqId = model.MaterialReqId,
-                            WorkOrderId = item.WorkOrderId,
-                            MaterialId = item.MaterialId,
-                            BatchNo = item.BatchNo ?? "",
-                            Qty = item.Qty,
-                            Memo = item.Memo ?? ""
-                        };
-                        model.MaterialReqDetail.Add(reqDetailModel);
-                        _DbContext.SaveChanges();
-                    }
-                    else
-                    {
-                        reqDetail.WorkOrderId = item.WorkOrderId;
-                        reqDetail.MaterialId = item.MaterialId;
-                        reqDetail.BatchNo = item.BatchNo;
-                        reqDetail.Qty = item.Qty;
-                        reqDetail.Memo = item.Memo;
-                        _DbContext.SaveChanges();
-                    }
-                }
-            }
-
-            ts.Commit();
-        }
-
-        public void DeleteMaterialReqByID(int id)
-        {
-            using var ts = _DbContext.Database.BeginTransaction();
-
-            var model = _DbContext.MaterialReq.Find(id)
-                ?? throw new BusinessException("Service.MaterialReq_RecordNotExist");
-
-            // 删除相关的明细
-            _DbContext.MaterialReqDetail.RemoveRange(_DbContext.MaterialReqDetail.Where(a => a.MaterialReqId == id));
-            _DbContext.SaveChanges();
-
-            _DbContext.MaterialReq.Remove(model);
-            _DbContext.SaveChanges();
-            ts.Commit();
-        }
-
-        public MaterialReqDto GetMaterialReqByID(int id)
-        {
-            var query = from a in _DbContext.MaterialReq.AsNoTracking()
-                        join b in _DbContext.WorkCenter.AsNoTracking() on a.WorkCenterId equals b.WorkCenterId
-                        join c in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals c.MfgOrderId
-                        where a.MaterialReqId == id
-                        select new MaterialReqDto
-                        {
-                            MaterialReqId = a.MaterialReqId,
-                            WorkCenterId = a.WorkCenterId,
-                            WorkCenterCode = b.WorkCenterCode,
-                            WorkCenterName = b.WorkCenterName,
-                            MfgOrderId = a.MfgOrderId,
-                            MfgOrderNo = c.MfgOrderNo,
-                            MaterialReqDetail = (from aa in _DbContext.MaterialReqDetail.AsNoTracking()
-                                                 join ab in _DbContext.Inventory.AsNoTracking() on aa.MaterialId equals ab.InventoryId
-                                                 join ac in _DbContext.WorkOrder.AsNoTracking() on aa.WorkOrderId equals ac.WorkOrderId
-                                                 where aa.MaterialReqId == a.MaterialReqId
-                                                 select new MaterialReqDetailDto
-                                                 {
-                                                     MaterialReqDetailId = aa.MaterialReqDetailId,
-                                                     MaterialReqId = aa.MaterialReqId,
-                                                     WorkOrderId = aa.WorkOrderId,
-                                                     WorkOrderNo = ac.WorkOrderNo,
-                                                     MaterialId = aa.MaterialId,
-                                                     MaterialCode = ab.InventoryCode,
-                                                     MaterialName = ab.InventoryName,
-                                                     BatchNo = aa.BatchNo,
-                                                     Qty = aa.Qty,
-                                                     Memo = aa.Memo,
-                                                 }).ToList(),
-                        };
-
-            return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.MaterialReq_RecordNotExist");
-        }
-
-        public QueryResult<MaterialReqDto> GetMaterialReqList(QueryCondition queryCondition)
-        {
-            var query = from a in _DbContext.MaterialReq.AsNoTracking()
-                        join b in _DbContext.WorkCenter.AsNoTracking() on a.WorkCenterId equals b.WorkCenterId
-                        join c in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals c.MfgOrderId
-                        select new MaterialReqDto
-                        {
-                            MaterialReqId = a.MaterialReqId,
-                            WorkCenterId = a.WorkCenterId,
-                            WorkCenterCode = b.WorkCenterCode,
-                            WorkCenterName = b.WorkCenterName,
-                            MfgOrderId = a.MfgOrderId,
-                            MfgOrderNo = c.MfgOrderNo,
-                            MaterialReqDetail = (from aa in _DbContext.MaterialReqDetail.AsNoTracking()
-                                                 join ab in _DbContext.Inventory.AsNoTracking() on aa.MaterialId equals ab.InventoryId
-                                                 join ac in _DbContext.WorkOrder.AsNoTracking() on aa.WorkOrderId equals ac.WorkOrderId
-                                                 where aa.MaterialReqId == a.MaterialReqId
-                                                 select new MaterialReqDetailDto
-                                                 {
-                                                     MaterialReqDetailId = aa.MaterialReqDetailId,
-                                                     MaterialReqId = aa.MaterialReqId,
-                                                     WorkOrderId = aa.WorkOrderId,
-                                                     WorkOrderNo = ac.WorkOrderNo,
-                                                     MaterialId = aa.MaterialId,
-                                                     MaterialCode = ab.InventoryCode,
-                                                     MaterialName = ab.InventoryName,
-                                                     BatchNo = aa.BatchNo,
-                                                     Qty = aa.Qty,
-                                                     Memo = aa.Memo,
-                                                 }).ToList(),
-                        };
-
-            return query.ToQueryResultByCondition(queryCondition);
-        }
-
-        #endregion
-
-        #region MaterialReqDetail 物料需求明细
-
-        public int CreateMaterialReqDetail(MaterialReqDetailDto entity)
-        {
-            using var ts = _DbContext.Database.BeginTransaction();
-
-            var model = new MaterialReqDetail()
-            {
-                MaterialReqDetailId = 0,
-                MaterialReqId = entity.MaterialReqId,
-                WorkOrderId = entity.WorkOrderId,
-                MaterialId = entity.MaterialId,
+                MfgOrderId = entity.MfgOrderId,
+                InventoryId = entity.InventoryId,
                 BatchNo = entity.BatchNo ?? "",
-                Qty = entity.Qty,
+                RequestQty = entity.RequestQty,
+                UserId = entity.RequestByUserID,
+                RequestAt = entity.RequestAt == default ? DateTime.Now : entity.RequestAt,
                 Memo = entity.Memo ?? ""
             };
 
-            _DbContext.MaterialReqDetail.Add(model);
-            _DbContext.SaveChanges();
-            ts.Commit();
-
-            return model.MaterialReqDetailId;
-        }
-
-        public void UpdateMaterialReqDetail(MaterialReqDetailDto entity)
-        {
-            var model = _DbContext.MaterialReqDetail.Find(entity.MaterialReqDetailId)
-                ?? throw new BusinessException("Service.MaterialReqDetail_RecordNotExist");
-
-            model.MaterialReqId = entity.MaterialReqId;
-            model.WorkOrderId = entity.WorkOrderId;
-            model.MaterialId = entity.MaterialId;
-            model.BatchNo = entity.BatchNo ?? "";
-            model.Qty = entity.Qty;
-            model.Memo = entity.Memo ?? "";
-            _DbContext.SaveChanges();
-        }
-
-        public void DeleteMaterialReqDetailByID(int id)
-        {
-            using var ts = _DbContext.Database.BeginTransaction();
-
-            var model = _DbContext.MaterialReqDetail.Find(id)
-                ?? throw new BusinessException("Service.MaterialReqDetail_RecordNotExist");
-
-            // 删除相关的关联记录
-            _DbContext.MaterialReqToOsr.RemoveRange(_DbContext.MaterialReqToOsr.Where(a => a.MaterialReqDetailId == id));
-            _DbContext.SaveChanges();
-
-            _DbContext.MaterialReqDetail.Remove(model);
-            _DbContext.SaveChanges();
-            ts.Commit();
-        }
-
-        public MaterialReqDetailDto GetMaterialReqDetailByID(int id)
-        {
-            var query = from p in _DbContext.MaterialReqDetail.AsNoTracking()
-                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
-                        join wo in _DbContext.WorkOrder.AsNoTracking() on p.WorkOrderId equals wo.WorkOrderId
-                        where p.MaterialReqDetailId == id
-                        select new MaterialReqDetailDto
-                        {
-                            MaterialReqDetailId = p.MaterialReqDetailId,
-                            MaterialReqId = p.MaterialReqId,
-                            WorkOrderId = p.WorkOrderId,
-                            MaterialId = p.MaterialId,
-                            BatchNo = p.BatchNo,
-                            Qty = p.Qty,
-                            Memo = p.Memo,
-                            MaterialCode = m.InventoryCode,
-                            MaterialName = m.InventoryName,
-                        };
-
-            return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.MaterialReqDetail_RecordNotExist");
-        }
-
-        public QueryResult<MaterialReqDetailDto> GetMaterialReqDetailList(QueryCondition queryCondition)
-        {
-            var query = from p in _DbContext.MaterialReqDetail.AsNoTracking()
-                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
-                        join wo in _DbContext.WorkOrder.AsNoTracking() on p.WorkOrderId equals wo.WorkOrderId
-                        select new MaterialReqDetailDto
-                        {
-                            MaterialReqDetailId = p.MaterialReqDetailId,
-                            MaterialReqId = p.MaterialReqId,
-                            WorkOrderId = p.WorkOrderId,
-                            MaterialId = p.MaterialId,
-                            BatchNo = p.BatchNo,
-                            Qty = p.Qty,
-                            Memo = p.Memo,
-                            MaterialCode = m.InventoryCode,
-                            MaterialName = m.InventoryName,
-                        };
-
-            return query.ToQueryResultByCondition(queryCondition);
-        }
-
-        public QueryResult<MaterialReqDetailDto> GetMaterialReqDetailListByMaterialReqId(int materialReqId)
-        {
-            var query = from p in _DbContext.MaterialReqDetail.AsNoTracking()
-                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
-                        join wo in _DbContext.WorkOrder.AsNoTracking() on p.WorkOrderId equals wo.WorkOrderId
-                        where p.MaterialReqId == materialReqId
-                        select new MaterialReqDetailDto
-                        {
-                            MaterialReqDetailId = p.MaterialReqDetailId,
-                            MaterialReqId = p.MaterialReqId,
-                            WorkOrderId = p.WorkOrderId,
-                            MaterialId = p.MaterialId,
-                            BatchNo = p.BatchNo,
-                            Qty = p.Qty,
-                            Memo = p.Memo,
-                            MaterialCode = m.InventoryCode,
-                            MaterialName = m.InventoryName,
-                        };
-
-            return query.ToQueryResultByCondition(new QueryCondition());
-        }
-
-        #endregion
-
-        #region MaterialReqToOsr 物料需求与现场库存记录关联
-
-        public int CreateMaterialReqToOsr(MaterialReqToOsrDto entity)
-        {
-            using var ts = _DbContext.Database.BeginTransaction();
-
-            var model = new MaterialReqToOsr()
-            {
-                Id = 0,
-                MaterialReqDetailId = entity.MaterialReqDetailId,
-                OnsiteStockRecordId = entity.OnsiteStockRecordId
-            };
-
-            _DbContext.MaterialReqToOsr.Add(model);
+            _DbContext.MaterialRequirement.Add(model);
             _DbContext.SaveChanges();
             ts.Commit();
 
             return model.Id;
         }
 
-        public void UpdateMaterialReqToOsr(MaterialReqToOsrDto entity)
+        public void UpdateMaterialRequirement(MaterialRequirementDto entity)
         {
-            var model = _DbContext.MaterialReqToOsr.Find(entity.Id)
-                ?? throw new BusinessException("Service.MaterialReqToOsr_RecordNotExist");
+            var model = _DbContext.MaterialRequirement.Find(entity.Id)
+                ?? throw new BusinessException("Service.MaterialRequirement_RecordNotExist");
 
-            model.MaterialReqDetailId = entity.MaterialReqDetailId;
-            model.OnsiteStockRecordId = entity.OnsiteStockRecordId;
-            _DbContext.SaveChanges();
-        }
-
-        public void DeleteMaterialReqToOsrByID(int id)
-        {
-            var model = _DbContext.MaterialReqToOsr.Find(id)
-                ?? throw new BusinessException("Service.MaterialReqToOsr_RecordNotExist");
-
-            _DbContext.MaterialReqToOsr.Remove(model);
-            _DbContext.SaveChanges();
-        }
-
-        public MaterialReqToOsrDto GetMaterialReqToOsrByID(int id)
-        {
-            var model = _DbContext.MaterialReqToOsr.AsNoTracking().FirstOrDefault(a => a.Id == id)
-                ?? throw new BusinessException("Service.MaterialReqToOsr_RecordNotExist");
-
-            return new MaterialReqToOsrDto
+            model.MfgOrderId = entity.MfgOrderId;
+            model.InventoryId = entity.InventoryId;
+            model.BatchNo = entity.BatchNo ?? "";
+            model.RequestQty = entity.RequestQty;
+            model.UserId = entity.RequestByUserID;
+            if (entity.RequestAt != default)
             {
-                Id = model.Id,
-                MaterialReqDetailId = model.MaterialReqDetailId,
-                OnsiteStockRecordId = model.OnsiteStockRecordId
-            };
+                model.RequestAt = entity.RequestAt;
+            }
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
         }
 
-        public QueryResult<MaterialReqToOsrDto> GetMaterialReqToOsrList(QueryCondition queryCondition)
+        public void DeleteMaterialRequirementByID(int id)
         {
-            var query = from p in _DbContext.MaterialReqToOsr.AsNoTracking()
-                        select new MaterialReqToOsrDto
+            var model = _DbContext.MaterialRequirement.Find(id)
+                ?? throw new BusinessException("Service.MaterialRequirement_RecordNotExist");
+
+            _DbContext.MaterialRequirement.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public MaterialRequirementDto GetMaterialRequirementByID(int id)
+        {
+            return QueryMaterialRequirement().Where(r => r.Id == id).FirstOrDefault()
+                ?? throw new BusinessException("Service.MaterialRequirement_RecordNotExist");
+        }
+
+        public QueryResult<MaterialRequirementDto> GetMaterialRequirementList(QueryCondition queryCondition)
+        {
+            return QueryMaterialRequirement().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<MaterialRequirementDto> QueryMaterialRequirement()
+        {
+            return from r in _DbContext.MaterialRequirement.AsNoTracking()
+                   join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
+                   join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
+                   join u in _DbContext.User.AsNoTracking() on r.UserId equals u.UserId into userGroup
+                   from u in userGroup.DefaultIfEmpty()
+                   select new MaterialRequirementDto
+                   {
+                       Id = r.Id,
+                       MfgOrderId = r.MfgOrderId,
+                       MfgOrderNo = mo.MfgOrderNo,
+                       InventoryId = r.InventoryId,
+                       InventoryCode = inv.InventoryCode,
+                       InventoryName = inv.InventoryName,
+                       BatchNo = r.BatchNo,
+                       RequestQty = r.RequestQty,
+                       RequestAt = r.RequestAt,
+                       RequestByUserID = r.UserId,
+                       RequestByUserName = u != null ? u.UserName : "",
+                       Memo = r.Memo
+                   };
+        }
+
+        #endregion
+
+        #region 收料
+
+        public int CreateMaterialRecive(MaterialReciveDto entity)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+
+            var model = new MaterialRecive
+            {
+                MfgOrderId = entity.MfgOrderId,
+                InventoryId = entity.InventoryId,
+                ReceivedQty = entity.ReceivedQty,
+                ReceivedBy = entity.ReceivedByUserID,
+                ReceivedAt = entity.ReceivedAt == default ? DateTime.Now : entity.ReceivedAt,
+                Memo = entity.Memo ?? ""
+            };
+
+            _DbContext.MaterialRecive.Add(model);
+            _DbContext.SaveChanges();
+            ts.Commit();
+
+            return model.Id;
+        }
+
+        public void UpdateMaterialRecive(MaterialReciveDto entity)
+        {
+            var model = _DbContext.MaterialRecive.Find(entity.Id)
+                ?? throw new BusinessException("Service.MaterialRecive_RecordNotExist");
+
+            model.MfgOrderId = entity.MfgOrderId;
+            model.InventoryId = entity.InventoryId;
+            model.ReceivedQty = entity.ReceivedQty;
+            model.ReceivedBy = entity.ReceivedByUserID;
+            if (entity.ReceivedAt != default)
+            {
+                model.ReceivedAt = entity.ReceivedAt;
+            }
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteMaterialReciveByID(int id)
+        {
+            var model = _DbContext.MaterialRecive.Find(id)
+                ?? throw new BusinessException("Service.MaterialRecive_RecordNotExist");
+
+            _DbContext.MaterialRecive.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public MaterialReciveDto GetMaterialReciveByID(int id)
+        {
+            return QueryMaterialRecive().Where(r => r.Id == id).FirstOrDefault()
+                ?? throw new BusinessException("Service.MaterialRecive_RecordNotExist");
+        }
+
+        public QueryResult<MaterialReciveDto> GetMaterialReciveList(QueryCondition queryCondition)
+        {
+            return QueryMaterialRecive().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<MaterialReciveDto> QueryMaterialRecive()
+        {
+            return from r in _DbContext.MaterialRecive.AsNoTracking()
+                   join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
+                   join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
+                   join u in _DbContext.User.AsNoTracking() on r.ReceivedBy equals u.UserId into userGroup
+                   from u in userGroup.DefaultIfEmpty()
+                   select new MaterialReciveDto
+                   {
+                       Id = r.Id,
+                       MfgOrderId = r.MfgOrderId,
+                       MfgOrderNo = mo.MfgOrderNo,
+                       InventoryId = r.InventoryId,
+                       InventoryCode = inv.InventoryCode,
+                       InventoryName = inv.InventoryName,
+                       ReceivedQty = r.ReceivedQty,
+                       ReceivedAt = r.ReceivedAt,
+                       ReceivedByUserID = r.ReceivedBy,
+                       ReceivedByUserName = u != null ? u.UserName : "",
+                       Memo = r.Memo
+                   };
+        }
+
+        #endregion
+
+        #region 耗料
+
+        public int CreateMaterialConsumption(MaterialConsumptionDto entity)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+
+            var model = new MaterialConsumption
+            {
+                MfgOrderId = entity.MfgOrderId,
+                InventoryId = entity.InventoryId,
+                ConsumedQty = entity.ConsumedQty,
+                ConsumptionMode = entity.ConsumptionMode,
+                ConsumedBy = entity.ConsumedByUserID,
+                ConsumedAt = entity.ConsumedAt == default ? DateTime.Now : entity.ConsumedAt,
+                Memo = entity.Memo ?? ""
+            };
+
+            _DbContext.MaterialConsumption.Add(model);
+            _DbContext.SaveChanges();
+            ts.Commit();
+
+            return model.Id;
+        }
+
+        public void UpdateMaterialConsumption(MaterialConsumptionDto entity)
+        {
+            var model = _DbContext.MaterialConsumption.Find(entity.Id)
+                ?? throw new BusinessException("Service.MaterialConsumption_RecordNotExist");
+
+            model.MfgOrderId = entity.MfgOrderId;
+            model.InventoryId = entity.InventoryId;
+            model.ConsumedQty = entity.ConsumedQty;
+            model.ConsumptionMode = entity.ConsumptionMode;
+            model.ConsumedBy = entity.ConsumedByUserID;
+            if (entity.ConsumedAt != default)
+            {
+                model.ConsumedAt = entity.ConsumedAt;
+            }
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteMaterialConsumptionByID(int id)
+        {
+            var model = _DbContext.MaterialConsumption.Find(id)
+                ?? throw new BusinessException("Service.MaterialConsumption_RecordNotExist");
+
+            _DbContext.MaterialConsumption.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public MaterialConsumptionDto GetMaterialConsumptionByID(int id)
+        {
+            return QueryMaterialConsumption().Where(r => r.Id == id).FirstOrDefault()
+                ?? throw new BusinessException("Service.MaterialConsumption_RecordNotExist");
+        }
+
+        public QueryResult<MaterialConsumptionDto> GetMaterialConsumptionList(QueryCondition queryCondition)
+        {
+            return QueryMaterialConsumption().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<MaterialConsumptionDto> QueryMaterialConsumption()
+        {
+            return from r in _DbContext.MaterialConsumption.AsNoTracking()
+                   join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
+                   join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
+                   join u in _DbContext.User.AsNoTracking() on r.ConsumedBy equals u.UserId into userGroup
+                   from u in userGroup.DefaultIfEmpty()
+                   select new MaterialConsumptionDto
+                   {
+                       Id = r.Id,
+                       MfgOrderId = r.MfgOrderId,
+                       MfgOrderNo = mo.MfgOrderNo,
+                       InventoryId = r.InventoryId,
+                       InventoryCode = inv.InventoryCode,
+                       InventoryName = inv.InventoryName,
+                       ConsumedQty = r.ConsumedQty,
+                       ConsumptionMode = r.ConsumptionMode,
+                       ConsumedAt = r.ConsumedAt,
+                       ConsumedByUserID = r.ConsumedBy,
+                       ConsumedByUserName = u != null ? u.UserName : "",
+                       Memo = r.Memo
+                   };
+        }
+
+        #endregion
+
+        #region 退料
+
+        public int CreateMaterialReturn(MaterialReturnDto entity)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+
+            var model = new MaterialReturn
+            {
+                MfgOrderId = entity.MfgOrderId,
+                InventoryId = entity.InventoryId,
+                ReturnQty = entity.ReturnQty,
+                ReturnReason = entity.ReturnReason ?? "",
+                ReturnedBy = entity.ReturnByUserID,
+                ReturnedAt = entity.ReturnAt == default ? DateTime.Now : entity.ReturnAt
+            };
+
+            _DbContext.MaterialReturn.Add(model);
+            _DbContext.SaveChanges();
+            ts.Commit();
+
+            return model.Id;
+        }
+
+        public void UpdateMaterialReturn(MaterialReturnDto entity)
+        {
+            var model = _DbContext.MaterialReturn.Find(entity.Id)
+                ?? throw new BusinessException("Service.MaterialReturn_RecordNotExist");
+
+            model.MfgOrderId = entity.MfgOrderId;
+            model.InventoryId = entity.InventoryId;
+            model.ReturnQty = entity.ReturnQty;
+            model.ReturnReason = entity.ReturnReason ?? "";
+            model.ReturnedBy = entity.ReturnByUserID;
+            if (entity.ReturnAt != default)
+            {
+                model.ReturnedAt = entity.ReturnAt;
+            }
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteMaterialReturnByID(int id)
+        {
+            var model = _DbContext.MaterialReturn.Find(id)
+                ?? throw new BusinessException("Service.MaterialReturn_RecordNotExist");
+
+            _DbContext.MaterialReturn.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public MaterialReturnDto GetMaterialReturnByID(int id)
+        {
+            return QueryMaterialReturn().Where(r => r.Id == id).FirstOrDefault()
+                ?? throw new BusinessException("Service.MaterialReturn_RecordNotExist");
+        }
+
+        public QueryResult<MaterialReturnDto> GetMaterialReturnList(QueryCondition queryCondition)
+        {
+            return QueryMaterialReturn().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<MaterialReturnDto> QueryMaterialReturn()
+        {
+            return from r in _DbContext.MaterialReturn.AsNoTracking()
+                   join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
+                   join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
+                   join u in _DbContext.User.AsNoTracking() on r.ReturnedBy equals u.UserId into userGroup
+                   from u in userGroup.DefaultIfEmpty()
+                   select new MaterialReturnDto
+                   {
+                       Id = r.Id,
+                       MfgOrderId = r.MfgOrderId,
+                       MfgOrderNo = mo.MfgOrderNo,
+                       InventoryId = r.InventoryId,
+                       InventoryCode = inv.InventoryCode,
+                       InventoryName = inv.InventoryName,
+                       ReturnQty = r.ReturnQty,
+                       ReturnReason = r.ReturnReason,
+                       ReturnAt = r.ReturnedAt,
+                       ReturnByUserID = r.ReturnedBy,
+                       ReturnByUserName = u != null ? u.UserName : ""
+                   };
+        }
+
+        #endregion
+
+        #region OnsiteCurrentStock 现场当前库存
+
+        public int CreateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+
+            var model = new OnsiteCurrentStock()
+            {
+                OnsiteCurrentStockId = 0,
+                MaterialId = entity.MaterialId,
+                StorageZoneId = entity.StorageZoneId,
+                StorageUnitId = entity.StorageUnitId,
+                StorageCellId = entity.StorageCellId,
+                BatchNo = entity.BatchNo ?? "",
+                Qty = entity.Qty
+            };
+
+            _DbContext.OnsiteCurrentStock.Add(model);
+            _DbContext.SaveChanges();
+            ts.Commit();
+
+            return model.OnsiteCurrentStockId;
+        }
+
+        public void UpdateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
+        {
+            var model = _DbContext.OnsiteCurrentStock.Find(entity.OnsiteCurrentStockId)
+                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
+
+            model.MaterialId = entity.MaterialId;
+            model.StorageZoneId = entity.StorageZoneId;
+            model.StorageUnitId = entity.StorageUnitId;
+            model.StorageCellId = entity.StorageCellId;
+            model.BatchNo = entity.BatchNo ?? "";
+            model.Qty = entity.Qty;
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteOnsiteCurrentStockByID(int id)
+        {
+            var model = _DbContext.OnsiteCurrentStock.Find(id)
+                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
+
+            _DbContext.OnsiteCurrentStock.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public OnsiteCurrentStockDto GetOnsiteCurrentStockByID(int id)
+        {
+            var query = from p in _DbContext.OnsiteCurrentStock.AsNoTracking()
+                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
+                        join sz in _DbContext.StorageZone.AsNoTracking() on p.StorageZoneId equals sz.StorageZoneId
+                        join su in _DbContext.StorageUnit.AsNoTracking() on p.StorageUnitId equals su.StorageUnitId
+                        join sc in _DbContext.StorageCell.AsNoTracking() on p.StorageCellId equals sc.StorageCellId
+                        where p.OnsiteCurrentStockId == id
+                        select new OnsiteCurrentStockDto
                         {
-                            Id = p.Id,
-                            MaterialReqDetailId = p.MaterialReqDetailId,
-                            OnsiteStockRecordId = p.OnsiteStockRecordId
+                            OnsiteCurrentStockId = p.OnsiteCurrentStockId,
+                            MaterialId = p.MaterialId,
+                            StorageZoneId = p.StorageZoneId,
+                            StorageUnitId = p.StorageUnitId,
+                            StorageCellId = p.StorageCellId,
+                            BatchNo = p.BatchNo,
+                            Qty = p.Qty,
+                            MaterialCode = m.InventoryCode,
+                            MaterialName = m.InventoryName,
+                            StorageZoneCode = sz.StorageZoneCode,
+                            StorageZoneName = sz.StorageZoneName,
+                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitName = su.StorageUnitName,
+                        };
+
+            return query.FirstOrDefault()
+                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
+        }
+
+        public QueryResult<OnsiteCurrentStockDto> GetOnsiteCurrentStockList(QueryCondition queryCondition)
+        {
+            var query = from p in _DbContext.OnsiteCurrentStock.AsNoTracking()
+                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
+                        join sz in _DbContext.StorageZone.AsNoTracking() on p.StorageZoneId equals sz.StorageZoneId
+                        join su in _DbContext.StorageUnit.AsNoTracking() on p.StorageUnitId equals su.StorageUnitId
+                        join sc in _DbContext.StorageCell.AsNoTracking() on p.StorageCellId equals sc.StorageCellId
+                        select new OnsiteCurrentStockDto
+                        {
+                            OnsiteCurrentStockId = p.OnsiteCurrentStockId,
+                            MaterialId = p.MaterialId,
+                            StorageZoneId = p.StorageZoneId,
+                            StorageUnitId = p.StorageUnitId,
+                            StorageCellId = p.StorageCellId,
+                            BatchNo = p.BatchNo,
+                            Qty = p.Qty,
+                            MaterialCode = m.InventoryCode,
+                            MaterialName = m.InventoryName,
+                            StorageZoneCode = sz.StorageZoneCode,
+                            StorageZoneName = sz.StorageZoneName,
+                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitName = su.StorageUnitName,
                         };
 
             return query.ToQueryResultByCondition(queryCondition);
@@ -450,10 +528,6 @@ namespace Scutum.Service
 
             var model = _DbContext.OnsiteStockRecord.Find(id)
                 ?? throw new BusinessException("Service.OnsiteStockRecord_RecordNotExist");
-
-            // 删除相关的关联记录
-            _DbContext.MaterialReqToOsr.RemoveRange(_DbContext.MaterialReqToOsr.Where(a => a.OnsiteStockRecordId == id));
-            _DbContext.SaveChanges();
 
             _DbContext.OnsiteStockRecord.Remove(model);
             _DbContext.SaveChanges();
@@ -697,111 +771,6 @@ namespace Scutum.Service
                             StorageZoneId = p.StorageZoneId,
                             IsShared = p.IsShared,
                             WorkCenterId = p.WorkCenterId
-                        };
-
-            return query.ToQueryResultByCondition(queryCondition);
-        }
-
-        #endregion
-
-        #region OnsiteCurrentStock 现场当前库存
-
-        public int CreateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
-        {
-            using var ts = _DbContext.Database.BeginTransaction();
-
-            var model = new OnsiteCurrentStock()
-            {
-                OnsiteCurrentStockId = 0,
-                MaterialId = entity.MaterialId,
-                StorageZoneId = entity.StorageZoneId,
-                StorageUnitId = entity.StorageUnitId,
-                StorageCellId = entity.StorageCellId,
-                BatchNo = entity.BatchNo ?? "",
-                Qty = entity.Qty
-            };
-
-            _DbContext.OnsiteCurrentStock.Add(model);
-            _DbContext.SaveChanges();
-            ts.Commit();
-
-            return model.OnsiteCurrentStockId;
-        }
-
-        public void UpdateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
-        {
-            var model = _DbContext.OnsiteCurrentStock.Find(entity.OnsiteCurrentStockId)
-                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
-
-            model.MaterialId = entity.MaterialId;
-            model.StorageZoneId = entity.StorageZoneId;
-            model.StorageUnitId = entity.StorageUnitId;
-            model.StorageCellId = entity.StorageCellId;
-            model.BatchNo = entity.BatchNo ?? "";
-            model.Qty = entity.Qty;
-            _DbContext.SaveChanges();
-        }
-
-        public void DeleteOnsiteCurrentStockByID(int id)
-        {
-            var model = _DbContext.OnsiteCurrentStock.Find(id)
-                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
-
-            _DbContext.OnsiteCurrentStock.Remove(model);
-            _DbContext.SaveChanges();
-        }
-
-        public OnsiteCurrentStockDto GetOnsiteCurrentStockByID(int id)
-        {
-            var query = from p in _DbContext.OnsiteCurrentStock.AsNoTracking()
-                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
-                        join sz in _DbContext.StorageZone.AsNoTracking() on p.StorageZoneId equals sz.StorageZoneId
-                        join su in _DbContext.StorageUnit.AsNoTracking() on p.StorageUnitId equals su.StorageUnitId
-                        join sc in _DbContext.StorageCell.AsNoTracking() on p.StorageCellId equals sc.StorageCellId
-                        where p.OnsiteCurrentStockId == id
-                        select new OnsiteCurrentStockDto
-                        {
-                            OnsiteCurrentStockId = p.OnsiteCurrentStockId,
-                            MaterialId = p.MaterialId,
-                            StorageZoneId = p.StorageZoneId,
-                            StorageUnitId = p.StorageUnitId,
-                            StorageCellId = p.StorageCellId,
-                            BatchNo = p.BatchNo,
-                            Qty = p.Qty,
-                            MaterialCode = m.InventoryCode,
-                            MaterialName = m.InventoryName,
-                            StorageZoneCode = sz.StorageZoneCode,
-                            StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
-                            StorageUnitName = su.StorageUnitName,
-                        };
-
-            return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
-        }
-
-        public QueryResult<OnsiteCurrentStockDto> GetOnsiteCurrentStockList(QueryCondition queryCondition)
-        {
-            var query = from p in _DbContext.OnsiteCurrentStock.AsNoTracking()
-                        join m in _DbContext.Inventory.AsNoTracking() on p.MaterialId equals m.InventoryId
-                        join sz in _DbContext.StorageZone.AsNoTracking() on p.StorageZoneId equals sz.StorageZoneId
-                        join su in _DbContext.StorageUnit.AsNoTracking() on p.StorageUnitId equals su.StorageUnitId
-                        join sc in _DbContext.StorageCell.AsNoTracking() on p.StorageCellId equals sc.StorageCellId
-                        select new OnsiteCurrentStockDto
-                        {
-                            OnsiteCurrentStockId = p.OnsiteCurrentStockId,
-                            MaterialId = p.MaterialId,
-                            StorageZoneId = p.StorageZoneId,
-                            StorageUnitId = p.StorageUnitId,
-                            StorageCellId = p.StorageCellId,
-                            BatchNo = p.BatchNo,
-                            Qty = p.Qty,
-                            MaterialCode = m.InventoryCode,
-                            MaterialName = m.InventoryName,
-                            StorageZoneCode = sz.StorageZoneCode,
-                            StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
-                            StorageUnitName = su.StorageUnitName,
                         };
 
             return query.ToQueryResultByCondition(queryCondition);

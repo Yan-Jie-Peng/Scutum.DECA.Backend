@@ -8,47 +8,59 @@ namespace Scutum.IService
     /// </summary>
     public interface IMaterialControlService
     {
-        #region MaterialReq 物料需求
+        #region MaterialRequirement 物料需求
 
-        int CreateMaterialReq(MaterialReqDto entity);
+        int CreateMaterialRequirement(MaterialRequirementDto entity);
 
-        void UpdateMaterialReq(MaterialReqDto entity);
+        void UpdateMaterialRequirement(MaterialRequirementDto entity);
 
-        void DeleteMaterialReqByID(int id);
+        void DeleteMaterialRequirementByID(int id);
 
-        MaterialReqDto GetMaterialReqByID(int id);
+        MaterialRequirementDto GetMaterialRequirementByID(int id);
 
-        QueryResult<MaterialReqDto> GetMaterialReqList(QueryCondition queryCondition);
-
-        #endregion
-
-        #region MaterialReqDetail 物料需求明细
-
-        int CreateMaterialReqDetail(MaterialReqDetailDto entity);
-
-        void UpdateMaterialReqDetail(MaterialReqDetailDto entity);
-
-        void DeleteMaterialReqDetailByID(int id);
-
-        MaterialReqDetailDto GetMaterialReqDetailByID(int id);
-
-        QueryResult<MaterialReqDetailDto> GetMaterialReqDetailList(QueryCondition queryCondition);
-
-        QueryResult<MaterialReqDetailDto> GetMaterialReqDetailListByMaterialReqId(int materialReqId);
+        QueryResult<MaterialRequirementDto> GetMaterialRequirementList(QueryCondition queryCondition);
 
         #endregion
 
-        #region MaterialReqToOsr 物料需求与现场库存记录关联
+        #region 收料
 
-        int CreateMaterialReqToOsr(MaterialReqToOsrDto entity);
+        int CreateMaterialRecive(MaterialReciveDto entity);
 
-        void UpdateMaterialReqToOsr(MaterialReqToOsrDto entity);
+        void UpdateMaterialRecive(MaterialReciveDto entity);
 
-        void DeleteMaterialReqToOsrByID(int id);
+        void DeleteMaterialReciveByID(int id);
 
-        MaterialReqToOsrDto GetMaterialReqToOsrByID(int id);
+        MaterialReciveDto GetMaterialReciveByID(int id);
 
-        QueryResult<MaterialReqToOsrDto> GetMaterialReqToOsrList(QueryCondition queryCondition);
+        QueryResult<MaterialReciveDto> GetMaterialReciveList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region 耗料
+
+        int CreateMaterialConsumption(MaterialConsumptionDto entity);
+
+        void UpdateMaterialConsumption(MaterialConsumptionDto entity);
+
+        void DeleteMaterialConsumptionByID(int id);
+
+        MaterialConsumptionDto GetMaterialConsumptionByID(int id);
+
+        QueryResult<MaterialConsumptionDto> GetMaterialConsumptionList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region 退料
+
+        int CreateMaterialReturn(MaterialReturnDto entity);
+
+        void UpdateMaterialReturn(MaterialReturnDto entity);
+
+        void DeleteMaterialReturnByID(int id);
+
+        MaterialReturnDto GetMaterialReturnByID(int id);
+
+        QueryResult<MaterialReturnDto> GetMaterialReturnList(QueryCondition queryCondition);
 
         #endregion
 

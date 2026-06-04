@@ -20,205 +20,157 @@ namespace Scutum.Api.Controllers
             _Service = service;
         }
 
-        #region MaterialReq 物料需求
+        #region MaterialRequirement 物料需求
 
-        /// <summary>
-        /// 创建物料需求
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateMaterialReq(MaterialReqDto entity)
+        public ExecResult CreateMaterialRequirement(MaterialRequirementDto entity)
         {
-            var result = _Service.CreateMaterialReq(entity);
+            var result = _Service.CreateMaterialRequirement(entity);
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新物料需求
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult UpdateMaterialReq(MaterialReqDto entity)
+        public ExecResult UpdateMaterialRequirement(MaterialRequirementDto entity)
         {
-            _Service.UpdateMaterialReq(entity);
+            _Service.UpdateMaterialRequirement(entity);
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除物料需求
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult DeleteMaterialReqById(int id)
+        public ExecResult DeleteMaterialRequirementById(int id)
         {
-            _Service.DeleteMaterialReqByID(id);
+            _Service.DeleteMaterialRequirementByID(id);
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取物料需求
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult GetMaterialReqById(int id)
+        public ExecResult GetMaterialRequirementById(int id)
         {
-            var result = _Service.GetMaterialReqByID(id);
+            var result = _Service.GetMaterialRequirementByID(id);
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取物料需求列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMaterialReqList(QueryCondition queryCondition)
+        public ExecResult GetMaterialRequirementList(QueryCondition queryCondition)
         {
-            var result = _Service.GetMaterialReqList(queryCondition);
+            var result = _Service.GetMaterialRequirementList(queryCondition);
             return ExecResult.Success(result);
         }
 
         #endregion
 
-        #region MaterialReqDetail 物料需求明细
+        #region 收料
 
-        /// <summary>
-        /// 创建物料需求明细
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateMaterialReqDetail(MaterialReqDetailDto entity)
+        public ExecResult CreateMaterialRecive(MaterialReciveDto entity)
         {
-            var result = _Service.CreateMaterialReqDetail(entity);
+            var result = _Service.CreateMaterialRecive(entity);
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新物料需求明细
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult UpdateMaterialReqDetail(MaterialReqDetailDto entity)
+        public ExecResult UpdateMaterialRecive(MaterialReciveDto entity)
         {
-            _Service.UpdateMaterialReqDetail(entity);
+            _Service.UpdateMaterialRecive(entity);
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除物料需求明细
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult DeleteMaterialReqDetailById(int id)
+        public ExecResult DeleteMaterialReciveById(int id)
         {
-            _Service.DeleteMaterialReqDetailByID(id);
+            _Service.DeleteMaterialReciveByID(id);
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取物料需求明细
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult GetMaterialReqDetailById(int id)
+        public ExecResult GetMaterialReciveById(int id)
         {
-            var result = _Service.GetMaterialReqDetailByID(id);
+            var result = _Service.GetMaterialReciveByID(id);
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取物料需求明细列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMaterialReqDetailList(QueryCondition queryCondition)
+        public ExecResult GetMaterialReciveList(QueryCondition queryCondition)
         {
-            var result = _Service.GetMaterialReqDetailList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 根据物料需求ID获取明细列表
-        /// </summary>
-        /// <param name="materialReqId"></param>
-        /// <returns></returns>
-        [HttpGet]
-        public ExecResult GetMaterialReqDetailListByMaterialReqId(int materialReqId)
-        {
-            var result = _Service.GetMaterialReqDetailListByMaterialReqId(materialReqId);
+            var result = _Service.GetMaterialReciveList(queryCondition);
             return ExecResult.Success(result);
         }
 
         #endregion
 
-        #region MaterialReqToOsr 物料需求与现场库存记录关联
+        #region 耗料
 
-        /// <summary>
-        /// 创建物料需求与现场库存记录关联
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateMaterialReqToOsr(MaterialReqToOsrDto entity)
+        public ExecResult CreateMaterialConsumption(MaterialConsumptionDto entity)
         {
-            var result = _Service.CreateMaterialReqToOsr(entity);
+            var result = _Service.CreateMaterialConsumption(entity);
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新物料需求与现场库存记录关联
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult UpdateMaterialReqToOsr(MaterialReqToOsrDto entity)
+        public ExecResult UpdateMaterialConsumption(MaterialConsumptionDto entity)
         {
-            _Service.UpdateMaterialReqToOsr(entity);
+            _Service.UpdateMaterialConsumption(entity);
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除物料需求与现场库存记录关联
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult DeleteMaterialReqToOsrById(int id)
+        public ExecResult DeleteMaterialConsumptionById(int id)
         {
-            _Service.DeleteMaterialReqToOsrByID(id);
+            _Service.DeleteMaterialConsumptionByID(id);
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取物料需求与现场库存记录关联
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult GetMaterialReqToOsrById(int id)
+        public ExecResult GetMaterialConsumptionById(int id)
         {
-            var result = _Service.GetMaterialReqToOsrByID(id);
+            var result = _Service.GetMaterialConsumptionByID(id);
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取物料需求与现场库存记录关联列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMaterialReqToOsrList(QueryCondition queryCondition)
+        public ExecResult GetMaterialConsumptionList(QueryCondition queryCondition)
         {
-            var result = _Service.GetMaterialReqToOsrList(queryCondition);
+            var result = _Service.GetMaterialConsumptionList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region 退料
+
+        [HttpPost]
+        public ExecResult CreateMaterialReturn(MaterialReturnDto entity)
+        {
+            var result = _Service.CreateMaterialReturn(entity);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult UpdateMaterialReturn(MaterialReturnDto entity)
+        {
+            _Service.UpdateMaterialReturn(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteMaterialReturnById(int id)
+        {
+            _Service.DeleteMaterialReturnByID(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetMaterialReturnById(int id)
+        {
+            var result = _Service.GetMaterialReturnByID(id);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult GetMaterialReturnList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetMaterialReturnList(queryCondition);
             return ExecResult.Success(result);
         }
 
@@ -226,11 +178,6 @@ namespace Scutum.Api.Controllers
 
         #region OnsiteCurrentStock 现场当前库存
 
-        /// <summary>
-        /// 创建现场当前库存
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult CreateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
         {
@@ -238,11 +185,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新现场当前库存
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult UpdateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
         {
@@ -250,11 +192,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除现场当前库存
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult DeleteOnsiteCurrentStockById(int id)
         {
@@ -262,11 +199,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取现场当前库存
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult GetOnsiteCurrentStockById(int id)
         {
@@ -274,11 +206,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取现场当前库存列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult GetOnsiteCurrentStockList(QueryCondition queryCondition)
         {
@@ -290,11 +217,6 @@ namespace Scutum.Api.Controllers
 
         #region OnsiteStockRecord 现场库存记录
 
-        /// <summary>
-        /// 创建现场库存记录
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult CreateOnsiteStockRecord(OnsiteStockRecordDto entity)
         {
@@ -302,11 +224,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新现场库存记录
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult UpdateOnsiteStockRecord(OnsiteStockRecordDto entity)
         {
@@ -314,11 +231,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除现场库存记录
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult DeleteOnsiteStockRecordById(int id)
         {
@@ -326,11 +238,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取现场库存记录
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult GetOnsiteStockRecordById(int id)
         {
@@ -338,11 +245,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取现场库存记录列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult GetOnsiteStockRecordList(QueryCondition queryCondition)
         {
@@ -354,11 +256,6 @@ namespace Scutum.Api.Controllers
 
         #region OnsiteStorageMateriaDef 现场存储物料定义
 
-        /// <summary>
-        /// 创建现场存储物料定义
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult CreateOnsiteStorageMateriaDef(OnsiteStorageMateriaDefDto entity)
         {
@@ -366,11 +263,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新现场存储物料定义
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult UpdateOnsiteStorageMateriaDef(OnsiteStorageMateriaDefDto entity)
         {
@@ -378,11 +270,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除现场存储物料定义
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult DeleteOnsiteStorageMateriaDefById(int id)
         {
@@ -390,11 +277,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取现场存储物料定义
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult GetOnsiteStorageMateriaDefById(int id)
         {
@@ -402,11 +284,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取现场存储物料定义列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult GetOnsiteStorageMateriaDefList(QueryCondition queryCondition)
         {
@@ -418,11 +295,6 @@ namespace Scutum.Api.Controllers
 
         #region OnsiteStorageZone 现场存储区域
 
-        /// <summary>
-        /// 创建现场存储区域
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult CreateOnsiteStorageZone(OnsiteStorageZoneDto entity)
         {
@@ -430,11 +302,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 更新现场存储区域
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult UpdateOnsiteStorageZone(OnsiteStorageZoneDto entity)
         {
@@ -442,11 +309,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID删除现场存储区域
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult DeleteOnsiteStorageZoneById(int id)
         {
@@ -454,11 +316,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 根据ID获取现场存储区域
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
         public ExecResult GetOnsiteStorageZoneById(int id)
         {
@@ -466,11 +323,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 根据条件获取现场存储区域列表
-        /// </summary>
-        /// <param name="queryCondition">过滤、排序、分页</param>
-        /// <returns></returns>
         [HttpPost]
         public ExecResult GetOnsiteStorageZoneList(QueryCondition queryCondition)
         {

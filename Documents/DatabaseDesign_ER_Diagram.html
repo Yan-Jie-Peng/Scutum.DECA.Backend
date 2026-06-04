@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DECA MES 数据库核心 ER 图</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #020617; color: #e2e8f0; font-family: 'JetBrains Mono', monospace; padding: 40px; }
+  .header { text-align: center; margin-bottom: 40px; }
+  .header h1 { font-size: 24px; color: #f8fafc; }
+  .header p { font-size: 12px; color: #64748b; margin-top: 8px; }
+  .header .pulse { display: inline-block; width: 10px; height: 10px; background: #22d3ee; border-radius: 50%; margin-right: 10px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .svg-container { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 30px; margin-bottom: 30px; overflow-x: auto; }
+  svg { display: block; margin: 0 auto; }
+  .legend { display: flex; justify-content: center; gap: 30px; margin: 20px 0 10px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 30px; }
+  .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 16px; }
+  .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .card-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .card h3 { font-size: 13px; color: #f8fafc; }
+  .card ul { list-style: none; }
+  .card li { font-size: 11px; color: #94a3b8; padding: 3px 0; }
+  .card li span.highlight { color: #22d3ee; }
+  .footer { text-align: center; font-size: 10px; color: #475569; margin-top: 30px; padding-top: 20px; border-top: 1px solid #1e293b; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1><span class="pulse"></span>DECA MES 数据库核心实体关系图</h1>
+  <p>PostgreSQL + TimescaleDB &nbsp;|&nbsp; 76 个业务实体 &nbsp;|&nbsp; 31 张待建表</p>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(8,51,68,0.6);border:1.5px solid #22d3ee"></div> 主数据</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(6,78,59,0.6);border:1.5px solid #34d399"></div> 计划/生产</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(76,29,149,0.6);border:1.5px solid #a78bfa"></div> 质量/设备</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(120,53,15,0.4);border:1.5px solid #fbbf24"></div> 工具/安灯</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(136,19,55,0.4);border:1.5px solid #fb7185"></div> 系统管理</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(30,41,59,0.6);border:1.5px solid #94a3b8"></div> IoT/集成</div>
+  <div class="legend-item"><div style="width:30px;height:0;border-top:2px dashed #ef4444;margin-right:4px"></div> 缺失表(P0)</div>
+</div>
+
+<!-- 图1：工厂物理模型 -->
+<div class="svg-container">
+  <h3 style="margin-bottom:20px;font-size:14px;color:#22d3ee;">📐 工厂物理模型 &amp; 主数据</h3>
+  <svg width="900" height="380" viewBox="0 0 900 380">
+    <!-- 背景网格 -->
+    <defs>
+      <pattern id="g1" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+      </pattern>
+      <marker id="arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M 0 0 L 8 3 L 0 6 Z" fill="#64748b"/>
+      </marker>
+      <marker id="arrow-red" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M 0 0 L 8 3 L 0 6 Z" fill="#ef4444"/>
+      </marker>
+    </defs>
+    <rect width="900" height="380" fill="url(#g1)"/>
+
+    <!-- Enterprise -->
+    <rect x="350" y="20" width="140" height="50" rx="6" fill="#0f172a"/>
+    <rect x="350" y="20" width="140" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="420" y="47" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Enterprise ✓</text>
+    <text x="420" y="60" text-anchor="middle" fill="#64748b" font-size="8">企业</text>
+
+    <!-- Site -->
+    <rect x="350" y="100" width="140" height="50" rx="6" fill="#0f172a"/>
+    <rect x="350" y="100" width="140" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="420" y="127" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Site ✓</text>
+    <text x="420" y="140" text-anchor="middle" fill="#64748b" font-size="8">工厂</text>
+    <line x1="420" y1="70" x2="420" y2="100" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="430" y="88" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- Area -->
+    <rect x="350" y="180" width="140" height="50" rx="6" fill="#0f172a"/>
+    <rect x="350" y="180" width="140" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="420" y="207" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">Area ✓</text>
+    <text x="420" y="220" text-anchor="middle" fill="#64748b" font-size="8">车间/区域</text>
+    <line x1="420" y1="150" x2="420" y2="180" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="430" y="168" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- WorkCenter -->
+    <rect x="350" y="260" width="140" height="50" rx="6" fill="#0f172a"/>
+    <rect x="350" y="260" width="140" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="420" y="287" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">WorkCenter ✓</text>
+    <text x="420" y="300" text-anchor="middle" fill="#64748b" font-size="8">产线/生产中心</text>
+    <line x1="420" y1="230" x2="420" y2="260" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="430" y="248" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- WorkUnit -->
+    <rect x="150" y="310" width="140" height="50" rx="6" fill="#0f172a"/>
+    <rect x="150" y="310" width="140" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="220" y="337" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">WorkUnit ✓</text>
+    <text x="220" y="350" text-anchor="middle" fill="#64748b" font-size="8">工站</text>
+    <line x1="350" y1="285" x2="290" y2="325" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="300" y="300" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- StorageZone -->
+    <rect x="550" y="310" width="140" height="50" rx="6" fill="#0f172a"/>
+    <rect x="550" y="310" width="140" height="50" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="620" y="337" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">StorageZone ✓</text>
+    <text x="620" y="350" text-anchor="middle" fill="#64748b" font-size="8">存储区(线边库)</text>
+    <line x1="490" y1="285" x2="550" y2="325" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="505" y="300" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- Eq -->
+    <rect x="30" y="200" width="100" height="45" rx="6" fill="#0f172a"/>
+    <rect x="30" y="200" width="100" height="45" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+    <text x="80" y="222" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="600">Eq ✓</text>
+    <text x="80" y="236" text-anchor="middle" fill="#64748b" font-size="8">设备</text>
+    <line x1="130" y1="225" x2="150" y2="325" stroke="#64748b" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="130" y="280" fill="#64748b" font-size="8">N:M</text>
+  </svg>
+</div>
+
+<!-- 图2：订单与生产执行 -->
+<div class="svg-container">
+  <h3 style="margin-bottom:20px;font-size:14px;color:#34d399;">🏭 订单 &amp; 生产执行</h3>
+  <svg width="900" height="500" viewBox="0 0 900 500">
+    <defs>
+      <pattern id="g2" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+      </pattern>
+      <marker id="ar2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M 0 0 L 8 3 L 0 6 Z" fill="#64748b"/>
+      </marker>
+      <marker id="ar2r" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M 0 0 L 8 3 L 0 6 Z" fill="#ef4444"/>
+      </marker>
+    </defs>
+    <rect width="900" height="500" fill="url(#g2)"/>
+
+    <!-- MfgOrder -->
+    <rect x="340" y="20" width="160" height="50" rx="6" fill="#0f172a"/>
+    <rect x="340" y="20" width="160" height="50" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="420" y="47" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">MfgOrder ✓</text>
+    <text x="420" y="60" text-anchor="middle" fill="#64748b" font-size="8">制造订单 MO</text>
+
+    <!-- WorkOrder -->
+    <rect x="340" y="100" width="160" height="50" rx="6" fill="#0f172a"/>
+    <rect x="340" y="100" width="160" height="50" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="420" y="127" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">WorkOrder ✓</text>
+    <text x="420" y="140" text-anchor="middle" fill="#64748b" font-size="8">生产工单 WO</text>
+    <line x1="420" y1="70" x2="420" y2="100" stroke="#64748b" stroke-width="1" marker-end="url(#ar2)"/>
+    <text x="430" y="88" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- WorkCpltOrder -->
+    <rect x="340" y="180" width="160" height="50" rx="6" fill="#0f172a"/>
+    <rect x="340" y="180" width="160" height="50" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="420" y="207" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">WorkCpltOrder ✓</text>
+    <text x="420" y="220" text-anchor="middle" fill="#64748b" font-size="8">报工单</text>
+    <line x1="420" y1="150" x2="420" y2="180" stroke="#64748b" stroke-width="1" marker-end="url(#ar2)"/>
+    <text x="430" y="168" fill="#64748b" font-size="8">1:N</text>
+
+    <!-- MaterialConsumption 🔴 MISSING -->
+    <rect x="340" y="260" width="160" height="50" rx="6" fill="#0f172a"/>
+    <rect x="340" y="260" width="160" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="420" y="287" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">MaterialConsumption</text>
+    <text x="420" y="300" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 缺失 ⚠ 扣料记录 P0</text>
+    <line x1="420" y1="230" x2="420" y2="260" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar2r)"/>
+    <text x="430" y="248" fill="#ef4444" font-size="8">1:N</text>
+
+    <!-- LineStartRecord 🔴 MISSING -->
+    <rect x="30" y="120" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="30" y="120" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="105" y="147" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">LineStartRecord</text>
+    <text x="105" y="160" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 开班记录 P0</text>
+
+    <!-- LineEndRecord 🔴 MISSING -->
+    <rect x="30" y="200" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="30" y="200" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="105" y="227" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">LineEndRecord</text>
+    <text x="105" y="240" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 结班记录 P0</text>
+    <line x1="105" y1="170" x2="105" y2="200" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar2r)"/>
+    <text x="115" y="188" fill="#ef4444" font-size="8">1:1</text>
+
+    <!-- MaterialCallTask 🔴 MISSING -->
+    <rect x="580" y="120" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="580" y="120" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="655" y="147" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">MaterialCallTask</text>
+    <text x="655" y="160" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 叫料任务 P1</text>
+
+    <!-- MaterialReturn 🔴 MISSING -->
+    <rect x="580" y="200" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="580" y="200" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="655" y="227" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">MaterialReturn</text>
+    <text x="655" y="240" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 退料记录 P1</text>
+
+    <!-- ReworkRecord 🔴 MISSING -->
+    <rect x="580" y="280" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="580" y="280" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="655" y="307" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">ReworkRecord</text>
+    <text x="655" y="320" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 返工记录 P1</text>
+
+    <!-- ProductionSchedule 🔴 MISSING -->
+    <rect x="30" y="310" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="30" y="310" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="105" y="337" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">ProductionSchedule</text>
+    <text x="105" y="350" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 生产排班 P0</text>
+
+    <!-- ParamCheckRecord -->
+    <rect x="580" y="360" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="580" y="360" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="655" y="387" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="600">ParamCheckRecord</text>
+    <text x="655" y="400" text-anchor="middle" fill="#ef4444" font-size="9">⚠ 参数校验 P1</text>
+
+    <!-- WorkOrderTransRcd -->
+    <rect x="30" y="400" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="30" y="400" width="150" height="50" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+    <text x="105" y="427" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="600">WorkOrderTransRcd ✓</text>
+    <text x="105" y="440" text-anchor="middle" fill="#64748b" font-size="8">工单流转记录</text>
+
+    <!-- SchedulingPlanVersion -->
+    <rect x="580" y="430" width="150" height="50" rx="6" fill="#0f172a"/>
+    <rect x="580" y="430" width="150" height="50" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <text x="655" y="457" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="600">SchedulingPlanVersion</text>
+    <text x="655" y="470" text-anchor="middle" fill="#fbbf24" font-size="9">⚠ 排产版本 🟡</text>
+  </svg>
+</div>
+
+<!-- 图3：质量/设备/安灯 -->
+<div class="svg-container">
+  <h3 style="margin-bottom:20px;font-size:14px;color:#a78bfa;">🔬 质量 &amp; 设备 &amp; 安灯</h3>
+  <svg width="900" height="520" viewBox="0 0 900 520">
+    <defs>
+      <pattern id="g3" width="40" height="40" patternUnits="userSpaceOnUse">
+        <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/>
+      </pattern>
+      <marker id="ar3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M 0 0 L 8 3 L 0 6 Z" fill="#64748b"/>
+      </marker>
+      <marker id="ar3r" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+        <path d="M 0 0 L 8 3 L 0 6 Z" fill="#ef4444"/>
+      </marker>
+    </defs>
+    <rect width="900" height="520" fill="url(#g3)"/>
+
+    <!-- InspDefect -->
+    <rect x="30" y="20" width="120" height="40" rx="6" fill="#0f172a"/>
+    <rect x="30" y="20" width="120" height="40" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="90" y="42" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">InspDefect ✓</text>
+    <text x="90" y="53" text-anchor="middle" fill="#64748b" font-size="7">不良原因</text>
+
+    <!-- InspItem -->
+    <rect x="170" y="20" width="120" height="40" rx="6" fill="#0f172a"/>
+    <rect x="170" y="20" width="120" height="40" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="230" y="42" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">InspItem ✓</text>
+    <text x="230" y="53" text-anchor="middle" fill="#64748b" font-size="7">检验项目</text>
+
+    <!-- ControlPlan 🔴 MISSING -->
+    <rect x="330" y="20" width="130" height="45" rx="6" fill="#0f172a"/>
+    <rect x="330" y="20" width="130" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="395" y="42" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">ControlPlan</text>
+    <text x="395" y="56" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 控制计划 P1</text>
+    <line x1="290" y1="40" x2="330" y2="38" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- Sip -->
+    <rect x="490" y="20" width="120" height="40" rx="6" fill="#0f172a"/>
+    <rect x="490" y="20" width="120" height="40" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="550" y="42" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">Sip ✓</text>
+    <text x="550" y="53" text-anchor="middle" fill="#64748b" font-size="7">检验规程</text>
+    <line x1="460" y1="38" x2="490" y2="38" stroke="#64748b" stroke-width="1" marker-end="url(#ar3)"/>
+
+    <!-- InspOrder -->
+    <rect x="640" y="20" width="120" height="40" rx="6" fill="#0f172a"/>
+    <rect x="640" y="20" width="120" height="40" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="700" y="42" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">InspOrder ✓</text>
+    <text x="700" y="53" text-anchor="middle" fill="#64748b" font-size="7">检验单</text>
+    <line x1="610" y1="38" x2="640" y2="38" stroke="#64748b" stroke-width="1" marker-end="url(#ar3)"/>
+
+    <!-- SPCData 🔴 MISSING -->
+    <rect x="640" y="90" width="130" height="45" rx="6" fill="#0f172a"/>
+    <rect x="640" y="90" width="130" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="705" y="112" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">SPCData</text>
+    <text x="705" y="126" text-anchor="middle" fill="#ef4444" font-size="8">⚠ SPC分析 P1</text>
+    <line x1="700" y1="60" x2="700" y2="90" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- TraceabilityLink 🔴 MISSING -->
+    <rect x="640" y="160" width="130" height="45" rx="6" fill="#0f172a"/>
+    <rect x="640" y="160" width="130" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="705" y="182" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">TraceabilityLink</text>
+    <text x="705" y="196" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 追溯关联 P1</text>
+
+    <!-- --- 设备管理 --- -->
+
+    <!-- Eq -->
+    <rect x="30" y="100" width="110" height="40" rx="6" fill="#0f172a"/>
+    <rect x="30" y="100" width="110" height="40" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+    <text x="85" y="122" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">Eq (设备) ✓</text>
+
+    <!-- MaintenancePlan 🔴 MISSING -->
+    <rect x="30" y="170" width="140" height="45" rx="6" fill="#0f172a"/>
+    <rect x="30" y="170" width="140" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="100" y="192" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">MaintenancePlan</text>
+    <text x="100" y="206" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 保养计划 P0</text>
+    <line x1="85" y1="140" x2="95" y2="170" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- MaintenanceOrder 🔴 MISSING -->
+    <rect x="30" y="240" width="140" height="45" rx="6" fill="#0f172a"/>
+    <rect x="30" y="240" width="140" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="100" y="262" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">MaintenanceOrder</text>
+    <text x="100" y="276" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 保养工单 P0</text>
+    <line x1="100" y1="215" x2="100" y2="240" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- RepairTask 🔴 MISSING -->
+    <rect x="30" y="310" width="140" height="45" rx="6" fill="#0f172a"/>
+    <rect x="30" y="310" width="140" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="100" y="332" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">RepairTask</text>
+    <text x="100" y="346" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 维修任务 P0</text>
+    <line x1="85" y1="140" x2="95" y2="310" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- RepairRecord 🔴 MISSING -->
+    <rect x="30" y="380" width="140" height="45" rx="6" fill="#0f172a"/>
+    <rect x="30" y="380" width="140" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="100" y="402" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">RepairRecord</text>
+    <text x="100" y="416" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 维修记录 P0</text>
+    <line x1="100" y1="355" x2="100" y2="380" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- RepairConfirmation 🔴 MISSING -->
+    <rect x="30" y="450" width="150" height="45" rx="6" fill="#0f172a"/>
+    <rect x="30" y="450" width="150" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="105" y="472" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">RepairConfirmation</text>
+    <text x="105" y="486" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 维修确认 P0</text>
+    <line x1="100" y1="425" x2="100" y2="450" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- --- 安灯管理 --- -->
+    <!-- AndonTypeConfig 🔴 -->
+    <rect x="280" y="100" width="140" height="45" rx="6" fill="#0f172a"/>
+    <rect x="280" y="100" width="140" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="350" y="122" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">AndonTypeConfig</text>
+    <text x="350" y="136" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 安灯类型 P1</text>
+
+    <!-- AndonAlarmSetting ✓ -->
+    <rect x="280" y="170" width="140" height="40" rx="6" fill="#0f172a"/>
+    <rect x="280" y="170" width="140" height="40" rx="6" fill="rgba(120,53,15,0.4)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="350" y="192" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">AndonAlarmSetting ✓</text>
+    <text x="350" y="203" text-anchor="middle" fill="#64748b" font-size="7">安灯配置</text>
+
+    <!-- AndonTask 🔴 MISSING -->
+    <rect x="280" y="240" width="140" height="45" rx="6" fill="#0f172a"/>
+    <rect x="280" y="240" width="140" height="45" rx="6" fill="rgba(120,53,15,0.3)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4,3"/>
+    <text x="350" y="262" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="600">AndonTask</text>
+    <text x="350" y="276" text-anchor="middle" fill="#ef4444" font-size="8">⚠ 安灯任务 P1</text>
+    <line x1="350" y1="210" x2="350" y2="240" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+    <line x1="350" y1="145" x2="350" y2="170" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ar3r)"/>
+
+    <!-- Tooling ✓ -->
+    <rect x="280" y="315" width="140" height="40" rx="6" fill="#0f172a"/>
+    <rect x="280" y="315" width="140" height="40" rx="6" fill="rgba(120,53,15,0.4)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="350" y="337" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">Tooling ✓</text>
+    <text x="350" y="348" text-anchor="middle" fill="#64748b" font-size="7">工具/模具档案</text>
+
+    <!-- ToolingSetupRecord ✓ -->
+    <rect x="280" y="380" width="140" height="40" rx="6" fill="#0f172a"/>
+    <rect x="280" y="380" width="140" height="40" rx="6" fill="rgba(120,53,15,0.4)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="350" y="402" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">ToolingSetupRecord ✓</text>
+    <text x="350" y="413" text-anchor="middle" fill="#64748b" font-size="7">上下机记录</text>
+    <line x1="350" y1="355" x2="350" y2="380" stroke="#64748b" stroke-width="1" marker-end="url(#ar3)"/>
+
+    <!-- ToolingStockRecord ✓ -->
+    <rect x="280" y="445" width="140" height="40" rx="6" fill="#0f172a"/>
+    <rect x="280" y="445" width="140" height="40" rx="6" fill="rgba(120,53,15,0.4)" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="350" y="467" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="600">ToolingStockRecord ✓</text>
+    <text x="350" y="478" text-anchor="middle" fill="#64748b" font-size="7">出入库台账</text>
+  </svg>
+</div>
+
+<!-- 卡片总结 -->
+<div class="card-grid">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-dot" style="background:#22d3ee"></div>
+      <h3>完全覆盖 ✅</h3>
+    </div>
+    <ul>
+      <li><span class="highlight">主数据管理</span> — 19/19 实体</li>
+      <li><span class="highlight">工具/模具管理</span> — 5/5 实体</li>
+      <li><span class="highlight">系统管理</span> — 6/6 实体</li>
+      <li><span class="highlight">IoT 数据采集</span> — 3/3 实体</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-dot" style="background:#ef4444"></div>
+      <h3>待建表 P0 (需立即开发)</h3>
+    </div>
+    <ul>
+      <li>LineStartRecord / LineEndRecord — 开班/结班</li>
+      <li>MaterialConsumption — 生产扣料</li>
+      <li>ProductionSchedule — 生产排班</li>
+      <li>Maintenance Plan/Order — 设备保养</li>
+      <li>Repair Task/Record/Confirm — 设备维修</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-dot" style="background:#fbbf24"></div>
+      <h3>待建表 P1/P2 (二期开发)</h3>
+    </div>
+    <ul>
+      <li><span class="highlight">8张</span> 生产管理表 (叫料/退料/返工等)</li>
+      <li><span class="highlight">4张</span> 质量管理表 (CP/SPC/追溯)</li>
+      <li><span class="highlight">3张</span> 安灯管理表 (类型/任务)</li>
+      <li><span class="highlight">3张</span> 计划管理表 (排产版本/负载/调度日志)</li>
+      <li><span class="highlight">2张</span> 系统集成表 (ERP中间库)</li>
+    </ul>
+  </div>
+</div>
+
+<div class="footer">
+  DECA MES Database Design v1.0 &nbsp;|&nbsp; PostgreSQL 16 + TimescaleDB &nbsp;|&nbsp; 2026-06-03
+</div>
+</body>
+</html>

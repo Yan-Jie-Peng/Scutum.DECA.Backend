@@ -36,8 +36,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<AndonType> AndonType { get; set; }
 
-    public virtual DbSet<ApiCfg> ApiCfg { get; set; }
-
     public virtual DbSet<Aql> Aql { get; set; }
 
     public virtual DbSet<AqlStandard> AqlStandard { get; set; }
@@ -611,31 +609,6 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50);
             entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-        });
-
-        modelBuilder.Entity<ApiCfg>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_apicfg");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"ApiCfg_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.AuthCfg)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.CircuitBreaker)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.DataTransformCfg)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.Name)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.RetryStrategy)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.Url)
                 .IsRequired()
                 .HasMaxLength(500);
         });

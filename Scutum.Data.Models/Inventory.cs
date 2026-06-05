@@ -61,9 +61,9 @@ public partial class Inventory
 
     public virtual ICollection<Bom> Bom { get; set; } = new List<Bom>();
 
-    public virtual ICollection<BomComponent> BomComponent { get; set; } = new List<BomComponent>();
+    public virtual ICollection<BomCmptSub> BomCmptSub { get; set; } = new List<BomCmptSub>();
 
-    public virtual ICollection<BomItemSub> BomItemSub { get; set; } = new List<BomItemSub>();
+    public virtual ICollection<BomComponent> BomComponent { get; set; } = new List<BomComponent>();
 
     public virtual ICollection<BomOutput> BomOutput { get; set; } = new List<BomOutput>();
 
@@ -76,8 +76,6 @@ public partial class Inventory
     public virtual ICollection<InventoryGtin> InventoryGtin { get; set; } = new List<InventoryGtin>();
 
     public virtual ICollection<InventoryPackSpec> InventoryPackSpec { get; set; } = new List<InventoryPackSpec>();
-
-    public virtual ICollection<InventoryPropItem> InventoryPropItem { get; set; } = new List<InventoryPropItem>();
 
     public virtual InventoryType InventoryType { get; set; }
 
@@ -99,19 +97,15 @@ public partial class Inventory
 
     public virtual ICollection<OnsiteStorageMateriaDef> OnsiteStorageMateriaDef { get; set; } = new List<OnsiteStorageMateriaDef>();
 
-    public virtual ICollection<RecipeProcedure> RecipeProcedure { get; set; } = new List<RecipeProcedure>();
-
     public virtual ICollection<Routing> Routing { get; set; } = new List<Routing>();
-
-    public virtual ICollection<RoutingInputAsgmt> RoutingInputAsgmt { get; set; } = new List<RoutingInputAsgmt>();
-
-    public virtual ICollection<RoutingOutputAsgmt> RoutingOutputAsgmt { get; set; } = new List<RoutingOutputAsgmt>();
 
     public virtual ICollection<Sip> Sip { get; set; } = new List<Sip>();
 
+    public virtual ICollection<Sop> Sop { get; set; } = new List<Sop>();
+
     public virtual Unit StockUnit { get; set; }
 
-    public virtual ICollection<TuningProduct> TuningProduct { get; set; } = new List<TuningProduct>();
+    public virtual ICollection<TuningOrder> TuningOrder { get; set; } = new List<TuningOrder>();
 
     public virtual UnitGroup UnitGroup { get; set; }
 

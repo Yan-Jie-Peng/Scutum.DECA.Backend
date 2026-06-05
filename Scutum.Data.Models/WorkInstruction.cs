@@ -10,7 +10,7 @@ public partial class WorkInstruction
 {
     public int WiId { get; set; }
 
-    public int StepId { get; set; }
+    public int SopId { get; set; }
 
     /// <summary>
     /// Text/File/Url/Image/Video
@@ -49,5 +49,5 @@ public partial class WorkInstruction
 
     public string Memo { get; set; }
 
-    public virtual OperationStep Step { get; set; }
+    public virtual Sop Sop { get; set; }
 }

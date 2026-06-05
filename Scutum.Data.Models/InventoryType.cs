@@ -19,6 +19,4 @@ public partial class InventoryType
     public string Memo { get; set; }
 
     public virtual ICollection<Inventory> Inventory { get; set; } = new List<Inventory>();
-
-    public virtual ICollection<InventoryPropTmpl> InventoryPropTmpl { get; set; } = new List<InventoryPropTmpl>();
 }

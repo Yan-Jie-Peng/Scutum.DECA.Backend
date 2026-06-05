@@ -64,8 +64,6 @@ public partial class Sip
 
     public virtual Inventory Inventory { get; set; }
 
-    public virtual ICollection<RoutingCheckpointAsgmt> RoutingCheckpointAsgmt { get; set; } = new List<RoutingCheckpointAsgmt>();
-
     public virtual ICollection<SipInspItem> SipInspItem { get; set; } = new List<SipInspItem>();
 
     public virtual ICollection<SipProp> SipProp { get; set; } = new List<SipProp>();

@@ -69,13 +69,13 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// 查询WorkCenterType列表
+        /// <summary>
+        /// 查询作业规程状态列表
         /// </summary>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult GetRecipeModelTypeList()
+        public ExecResult GetSopStatusList()
         {
-            var result = _Service.GetRecipeModelTypeList();
+            var result = _Service.GetSopStatusList();
             return ExecResult.Success(result);
         }
 
@@ -378,212 +378,8 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region RecipeProcedure
 
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateRecipeProcedure(RecipeProcedureDto entity)
-        {
-            var result = _Service.CreateRecipeProcedure(entity);
-            return ExecResult.Success(result);
-        }
 
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateRecipeProcedure(RecipeProcedureDto entity)
-        {
-            _Service.UpdateRecipeProcedure(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteRecipeProcedureById(int id)
-        {
-            _Service.DeleteRecipeProcedureByID(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����ID��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetRecipeProcedureById(int id)
-        {
-            var result = _Service.GetRecipeProcedureByID(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetRecipeProcedureList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetRecipeProcedureList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region RecipeUnitProcedure
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateRecipeUnitProcedure(RecipeUnitProcedureDto entity)
-        {
-            var result = _Service.CreateRecipeUnitProcedure(entity);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateRecipeUnitProcedure(RecipeUnitProcedureDto entity)
-        {
-            _Service.UpdateRecipeUnitProcedure(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteRecipeUnitProcedureById(int id)
-        {
-            _Service.DeleteRecipeUnitProcedureByID(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����ID��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetRecipeUnitProcedureById(int id)
-        {
-            var result = _Service.GetRecipeUnitProcedureByID(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetRecipeUnitProcedureList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetRecipeUnitProcedureList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region RecipeParamItem
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateRecipeParamItem(RecipeParamItemDto entity)
-        {
-            var result = _Service.CreateRecipeParamItem(entity);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateRecipeParamItem(RecipeParamItemDto entity)
-        {
-            _Service.UpdateRecipeParamItem(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteRecipeParamItemById(int id)
-        {
-            _Service.DeleteRecipeParamItemByID(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����ID��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetRecipeParamItemById(int id)
-        {
-            var result = _Service.GetRecipeParamItemByID(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetRecipeParamItemList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetRecipeParamItemList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
 
         #region Routing
 
@@ -952,82 +748,6 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region RoutingCenterAsgmt
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateRoutingOutputAsgmt(RoutingOutputAsgmtDto entity)
-        {
-            _Service.CreateRoutingOutputAsgmt(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateRoutingOutputAsgmt(RoutingOutputAsgmtDto entity)
-        {
-            _Service.UpdateRoutingOutputAsgmt(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteRoutingOutputAsgmtById(int id)
-        {
-            _Service.DeleteRoutingOutputAsgmtById(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����Id��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetRoutingOutputAsgmtById(int id)
-        {
-            var result = _Service.GetRoutingOutputAsgmtById(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetRoutingOutputAsgmtList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetRoutingOutputAsgmtList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult SaveRoutingOutputAsgmt(int operationId, List<RoutingOutputAsgmtDto> entities)
-        {
-            _Service.SaveRoutingOutputAsgmt(operationId, entities);
-            return ExecResult.Success();
-        }
-
-        #endregion
 
         #region RoutingParamAsgmt
 
@@ -1183,159 +903,7 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region RoutingInputAsgmt
 
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateRoutingInputAsgmt(RoutingInputAsgmtDto entity)
-        {
-            _Service.CreateRoutingInputAsgmt(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateRoutingInputAsgmt(RoutingInputAsgmtDto entity)
-        {
-            _Service.UpdateRoutingInputAsgmt(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteRoutingInputAsgmtById(int id)
-        {
-            _Service.DeleteRoutingInputAsgmtById(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����Id��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetRoutingInputAsgmtById(int id)
-        {
-            var result = _Service.GetRoutingInputAsgmtById(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetRoutingInputAsgmtList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetRoutingInputAsgmtList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult SaveRoutingInputAsgmt(int stepId, List<RoutingInputAsgmtDto> entities)
-        {
-            _Service.SaveRoutingInputAsgmt(stepId, entities);
-            return ExecResult.Success();
-        }
-
-        #endregion
-
-        #region RoutingCheckpointAsgmt
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateRoutingCheckpointAsgmt(RoutingCheckpointAsgmtDto entity)
-        {
-            _Service.CreateRoutingCheckpointAsgmt(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateRoutingCheckpointAsgmt(RoutingCheckpointAsgmtDto entity)
-        {
-            _Service.UpdateRoutingCheckpointAsgmt(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteRoutingCheckpointAsgmtById(int id)
-        {
-            _Service.DeleteRoutingCheckpointAsgmtById(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����Id��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetRoutingCheckpointAsgmtById(int id)
-        {
-            var result = _Service.GetRoutingCheckpointAsgmtById(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetRoutingCheckpointAsgmtList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetRoutingCheckpointAsgmtList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult SaveRoutingCheckpointAsgmt(int stepId, List<RoutingCheckpointAsgmtDto> entities)
-        {
-            _Service.SaveRoutingCheckpointAsgmt(stepId, entities);
-            return ExecResult.Success();
-        }
-
-        #endregion
 
         #region RoutingToolingAsgmt
 
@@ -1414,6 +982,57 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
+        #region Sop
+
+        [HttpPost]
+        public ExecResult CreateSop(SopDto entity)
+        {
+            var result = _Service.CreateSop(entity);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult UpdateSop(SopDto entity)
+        {
+            _Service.UpdateSop(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult CheckSop(int id, int userId)
+        {
+            _Service.CheckSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnCheckSop(int id, int userId)
+        {
+            _Service.UnCheckSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteSopById(int id)
+        {
+            _Service.DeleteSopById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetSopById(int id)
+        {
+            return ExecResult.Success(_Service.GetSopById(id));
+        }
+
+        [HttpPost]
+        public ExecResult GetSopList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetSopList(queryCondition));
+        }
+
+        #endregion
+
         #region WorkInstruction
 
         /// <summary>
@@ -1483,9 +1102,9 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult SaveWorkInstruction(int stepId, List<WorkInstructionDto> entities)
+        public ExecResult SaveWorkInstruction(int sopId, List<WorkInstructionDto> entities)
         {
-            _Service.SaveWorkInstruction(stepId, entities);
+            _Service.SaveWorkInstruction(sopId, entities);
             return ExecResult.Success();
         }
 

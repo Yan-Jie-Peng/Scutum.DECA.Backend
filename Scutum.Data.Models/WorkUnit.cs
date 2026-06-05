@@ -17,8 +17,6 @@ public partial class WorkUnit
 
     public virtual ICollection<EqUnitAsgmt> EqUnitAsgmt { get; set; } = new List<EqUnitAsgmt>();
 
-    public virtual ICollection<RecipeUnitProcedure> RecipeUnitProcedure { get; set; } = new List<RecipeUnitProcedure>();
-
     public virtual ICollection<RoutingUnitAsgmt> RoutingUnitAsgmt { get; set; } = new List<RoutingUnitAsgmt>();
 
     public virtual ICollection<UnitProcedure> UnitProcedure { get; set; } = new List<UnitProcedure>();

@@ -70,6 +70,4 @@ public partial class Tag
     public virtual ICollection<HaltExecPolicy> HaltExecPolicy { get; set; } = new List<HaltExecPolicy>();
 
     public virtual ICollection<ProcedureTag> ProcedureTag { get; set; } = new List<ProcedureTag>();
-
-    public virtual ICollection<RecipeParamItem> RecipeParamItem { get; set; } = new List<RecipeParamItem>();
 }

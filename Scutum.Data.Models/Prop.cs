@@ -53,10 +53,6 @@ public partial class Prop
 
     public virtual ICollection<InspOrderPropItem> InspOrderPropItem { get; set; } = new List<InspOrderPropItem>();
 
-    public virtual ICollection<InventoryPropItem> InventoryPropItem { get; set; } = new List<InventoryPropItem>();
-
-    public virtual ICollection<InventoryPropTmpl> InventoryPropTmpl { get; set; } = new List<InventoryPropTmpl>();
-
     public virtual ICollection<MfgOrderPropItem> MfgOrderPropItem { get; set; } = new List<MfgOrderPropItem>();
 
     public virtual ICollection<MfgOrderPropTmpl> MfgOrderPropTmpl { get; set; } = new List<MfgOrderPropTmpl>();

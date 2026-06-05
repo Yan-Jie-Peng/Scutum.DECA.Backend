@@ -38,8 +38,6 @@ public partial class WorkOrder
 
     public virtual RoutingOperation Operation { get; set; }
 
-    public virtual ICollection<ProdPlanOutput> ProdPlanOutput { get; set; } = new List<ProdPlanOutput>();
-
     public virtual Inventory Product { get; set; }
 
     public virtual ICollection<WorkCpltOrder> WorkCpltOrder { get; set; } = new List<WorkCpltOrder>();

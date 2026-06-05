@@ -13,7 +13,5 @@ public partial class UnitProcedure
 
     public string Memo { get; set; }
 
-    public virtual ICollection<RecipeUnitProcedure> RecipeUnitProcedure { get; set; } = new List<RecipeUnitProcedure>();
-
     public virtual WorkUnit WorkUnit { get; set; }
 }

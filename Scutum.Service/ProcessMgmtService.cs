@@ -11,7 +11,7 @@ using Scutum.Exceptions;
 
 namespace Scutum.Service
 {
-    public class ProcessMgmtService : IProcessMgmtService
+    public partial class ProcessMgmtService : IProcessMgmtService
     {
         private readonly ScutumContext _DbContext;
         private readonly IOptions<AppSettingArgs> _Appsetting;
@@ -740,6 +740,17 @@ namespace Scutum.Service
                     _DbContext.Bom.Add(model);
                     _DbContext.SaveChanges();
 
+                    if (entity.BomComponent != null)
+                    {
+                        var savedComponents = _DbContext.BomComponent.Where(c => c.BomId == model.BomId).ToList();
+                        foreach (var itemDto in entity.BomComponent)
+                        {
+                            var comp = savedComponents.FirstOrDefault(c => c.MaterialId == itemDto.MaterialId);
+                            if (comp != null)
+                                SyncBomCmptSub(comp.BomComponentId, itemDto.BomCmptSub);
+                        }
+                    }
+
                     ts.Commit();
 
                     return model.BomId;
@@ -761,6 +772,7 @@ namespace Scutum.Service
                     var model = _DbContext.Bom
                         .Include(a => a.BomOutput)
                         .Include(a => a.BomComponent)
+                            .ThenInclude(c => c.BomCmptSub)
                         .FirstOrDefault(a => a.BomId == entity.BomId);
                     if (model == null)
                         throw new BusinessException("当前选择的Bom不存在，请检查。");
@@ -837,8 +849,7 @@ namespace Scutum.Service
                     {
                         if (!entity.BomComponent.Any(m => m.BomComponentId == itemOld.BomComponentId))
                         {
-                            // 删除对应的替代料（暂缓实现）
-                            // 删除Bom明细
+                            _DbContext.BomCmptSub.RemoveRange(_DbContext.BomCmptSub.Where(p => p.BomComponentId == itemOld.BomComponentId));
                             _DbContext.BomComponent.Remove(itemOld);
                         }
                     }
@@ -871,6 +882,9 @@ namespace Scutum.Service
                                 });
 
                                 _DbContext.SaveChanges();
+                                var newDetail = model.BomComponent.FirstOrDefault(c => c.MaterialId == item.MaterialId);
+                                if (newDetail != null)
+                                    SyncBomCmptSub(newDetail.BomComponentId, item.BomCmptSub);
                             }
                             else // 存在则修改
                             {
@@ -884,6 +898,7 @@ namespace Scutum.Service
                                 detail.WastageRate = item.WastageRate;
                                 detail.Memo = item.Memo;
                                 _DbContext.SaveChanges();
+                                SyncBomCmptSub(detail.BomComponentId, item.BomCmptSub);
                             }
                         }
                     }
@@ -956,7 +971,9 @@ namespace Scutum.Service
                     if (model.BomStatus != Core.BomStatus.Design.ToInt32())
                         throw new BusinessException("当前选择的Bom不是新建状态，不可删除。");
 
-                    // 删除BomComponent
+                    // 删除BomComponent及替代料
+                    var componentIds = _DbContext.BomComponent.Where(p => p.BomId == id).Select(p => p.BomComponentId).ToList();
+                    _DbContext.BomCmptSub.RemoveRange(_DbContext.BomCmptSub.Where(p => componentIds.Contains(p.BomComponentId)));
                     _DbContext.BomComponent.RemoveRange(_DbContext.BomComponent.Where(p => p.BomId == id));
                     _DbContext.SaveChanges();
 
@@ -1040,6 +1057,25 @@ namespace Scutum.Service
                                                     UpperLimit = ba.UpperLimit,
                                                     WastageRate = ba.WastageRate,
                                                     Memo = ba.Memo,
+                                                    BomCmptSub = (from sub in _DbContext.BomCmptSub.AsNoTracking()
+                                                                  join inv in _DbContext.Inventory.AsNoTracking() on sub.MaterialId equals inv.InventoryId
+                                                                  where sub.BomComponentId == ba.BomComponentId
+                                                                  select new BomCmptSubDto
+                                                                  {
+                                                                      BomCmptSubId = sub.BomCmptSubId,
+                                                                      BomComponentId = sub.BomComponentId,
+                                                                      MaterialId = sub.MaterialId,
+                                                                      MaterialCode = inv.InventoryCode,
+                                                                      MaterialName = inv.InventoryName,
+                                                                      MaterialModelNo = inv.InventoryModelNo,
+                                                                      NQuantity = sub.NQuantity,
+                                                                      DQuantity = sub.DQuantity,
+                                                                      ToleranceCtl = sub.ToleranceCtl,
+                                                                      LowerLimit = sub.LowerLimit,
+                                                                      UpperLimit = sub.UpperLimit,
+                                                                      WastageRate = sub.WastageRate,
+                                                                      Memo = sub.Memo,
+                                                                  }).ToList(),
                                                 }).ToList(),
                             };
 
@@ -1111,6 +1147,25 @@ namespace Scutum.Service
                                                     UpperLimit = ba.UpperLimit,
                                                     WastageRate = ba.WastageRate,
                                                     Memo = ba.Memo,
+                                                    BomCmptSub = (from sub in _DbContext.BomCmptSub.AsNoTracking()
+                                                                  join inv in _DbContext.Inventory.AsNoTracking() on sub.MaterialId equals inv.InventoryId
+                                                                  where sub.BomComponentId == ba.BomComponentId
+                                                                  select new BomCmptSubDto
+                                                                  {
+                                                                      BomCmptSubId = sub.BomCmptSubId,
+                                                                      BomComponentId = sub.BomComponentId,
+                                                                      MaterialId = sub.MaterialId,
+                                                                      MaterialCode = inv.InventoryCode,
+                                                                      MaterialName = inv.InventoryName,
+                                                                      MaterialModelNo = inv.InventoryModelNo,
+                                                                      NQuantity = sub.NQuantity,
+                                                                      DQuantity = sub.DQuantity,
+                                                                      ToleranceCtl = sub.ToleranceCtl,
+                                                                      LowerLimit = sub.LowerLimit,
+                                                                      UpperLimit = sub.UpperLimit,
+                                                                      WastageRate = sub.WastageRate,
+                                                                      Memo = sub.Memo,
+                                                                  }).ToList(),
                                                 }).ToList(),
                             };
 
@@ -1124,446 +1179,6 @@ namespace Scutum.Service
 
         #endregion
 
-        #region RecipeProcedure
-
-        public List<Core.EnumEntry<Core.RecipeModelType, int>> GetRecipeModelTypeList()
-        {
-            try
-            {
-                return Core.EnumHelper.ConvertEnumToEntryList<Core.RecipeModelType, int>();
-            }
-            catch
-            {
-                throw;
-            }
-        }
-
-        public int CreateRecipeProcedure(RecipeProcedureDto entity)
-        {
-            try
-            {
-                var procedure = _DbContext.Procedure.Find(entity.ProcedureId);
-                if (procedure == null)
-                    throw new BusinessException("Service.Procedure_RecordNotExist");
-
-                var product = _DbContext.Inventory.Find(entity.ProductId);
-                if (product == null)
-                    throw new BusinessException("Service.Process_RecordNotExist");
-
-                var model = new RecipeProcedure()
-                {
-                    RecipeProcedureId = 0,
-                    ProcedureId = entity.ProcedureId,
-                    ProductId = entity.ProductId,
-                    RecipeName = entity.RecipeName,
-                    RecipeStatus = Core.RecipeStatus.Design.ToInt32(),
-                    RecipeVersion = entity.RecipeVersion,
-                };
-                _DbContext.RecipeProcedure.Add(model);
-                _DbContext.SaveChanges();
-
-                return model.RecipeProcedureId;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateRecipeProcedure(RecipeProcedureDto entity)
-        {
-            try
-            {
-                var model = _DbContext.RecipeProcedure.Find(entity.RecipeProcedureId);
-                if (model == null)
-                    throw new BusinessException("Service.RecipeProcedure_RecordNotExist");
-
-                var procedure = _DbContext.Procedure.Find(entity.ProcedureId);
-                if (procedure == null)
-                    throw new BusinessException("Service.Procedure_RecordNotExist");
-
-                var product = _DbContext.Inventory.Find(entity.ProductId);
-                if (product == null)
-                    throw new BusinessException("Service.Process_RecordNotExist");
-
-                model.ProcedureId = entity.ProcedureId;
-                model.ProductId = entity.ProductId;
-                model.RecipeName = entity.RecipeName;
-                model.RecipeVersion = entity.RecipeVersion;
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteRecipeProcedureByID(int id)
-        {
-            try
-            {
-                var model = _DbContext.RecipeProcedure.Find(id);
-                if (model == null)
-                    throw new BusinessException("Service.RecipeProcedure_RecordNotExist");
-
-                _DbContext.RecipeProcedure.Remove(model);
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public RecipeProcedureDto GetRecipeProcedureByID(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.RecipeProcedure.AsNoTracking()
-                            join b in _DbContext.Procedure.AsNoTracking() on a.ProcedureId equals b.ProcedureId
-                            join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
-                            join d in _DbContext.WorkCenter.AsNoTracking() on b.WorkCenterId equals d.WorkCenterId
-                            where a.RecipeProcedureId == id
-                            select new RecipeProcedureDto
-                            {
-                                RecipeProcedureId = a.RecipeProcedureId,
-                                ProcedureId = a.ProcedureId,
-                                ProcedureName = b.ProcedureName,
-                                WorkCenterId = b.WorkCenterId,
-                                WorkCenterCode = d.WorkCenterCode,
-                                WorkCenterName = d.WorkCenterName,
-                                ProductId = a.ProductId,
-                                ProductCode = c.InventoryCode,
-                                ProductName = c.InventoryName,
-                                RecipeName = a.RecipeName,
-                                RecipeStatus = a.RecipeStatus,
-                                RecipeVersion = a.RecipeVersion
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                {
-                    throw new BusinessException("Service.RecipeProcedure_RecordNotExist");
-                }
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<RecipeProcedureDto> GetRecipeProcedureList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.RecipeProcedure.AsNoTracking()
-                            join b in _DbContext.Procedure.AsNoTracking() on a.ProcedureId equals b.ProcedureId
-                            join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
-                            join d in _DbContext.WorkCenter.AsNoTracking() on b.WorkCenterId equals d.WorkCenterId
-                            select new RecipeProcedureDto
-                            {
-                                RecipeProcedureId = a.RecipeProcedureId,
-                                ProcedureId = a.ProcedureId,
-                                ProcedureName = b.ProcedureName,
-                                WorkCenterId = b.WorkCenterId,
-                                WorkCenterCode = d.WorkCenterCode,
-                                WorkCenterName = d.WorkCenterName,
-                                ProductId = a.ProductId,
-                                ProductCode = c.InventoryCode,
-                                ProductName = c.InventoryName,
-                                RecipeName = a.RecipeName,
-                                RecipeStatus = a.RecipeStatus,
-                                RecipeVersion = a.RecipeVersion
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
-
-        #region RecipeUnitProcedure
-
-        public int CreateRecipeUnitProcedure(RecipeUnitProcedureDto entity)
-        {
-            try
-            {
-                var recipeProcedure = _DbContext.RecipeProcedure.Find(entity.RecipeProcedureId);
-                if (recipeProcedure == null)
-                    throw new BusinessException("Service.RecipeProcedure_RecordNotExist");
-
-                var unitProcedure = _DbContext.UnitProcedure.Find(entity.UnitProcedureId);
-                if (unitProcedure == null)
-                    throw new BusinessException("Service.UnitProcedure_RecordNotExist");
-
-                var model = new RecipeUnitProcedure()
-                {
-                    RecipeUnitProcedureId = 0,
-                    RecipeProcedureId = entity.RecipeProcedureId,
-                    UnitProcedureId = entity.UnitProcedureId,
-                };
-                _DbContext.RecipeUnitProcedure.Add(model);
-                _DbContext.SaveChanges();
-
-                return model.RecipeUnitProcedureId;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateRecipeUnitProcedure(RecipeUnitProcedureDto entity)
-        {
-            try
-            {
-                var model = _DbContext.RecipeUnitProcedure.Find(entity.RecipeUnitProcedureId);
-                if (model == null)
-                    throw new BusinessException("Service.RecipeUnitProcedure_RecordNotExist");
-
-                var recipeProcedure = _DbContext.RecipeProcedure.Find(entity.RecipeProcedureId);
-                if (recipeProcedure == null)
-                    throw new BusinessException("Service.RecipeProcedure_RecordNotExist");
-
-                var unitProcedure = _DbContext.UnitProcedure.Find(entity.UnitProcedureId);
-                if (unitProcedure == null)
-                    throw new BusinessException("Service.UnitProcedure_RecordNotExist");
-
-                model.RecipeProcedureId = entity.RecipeProcedureId;
-                model.UnitProcedureId = entity.UnitProcedureId;
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteRecipeUnitProcedureByID(int id)
-        {
-            try
-            {
-                var model = _DbContext.RecipeUnitProcedure.Find(id);
-                if (model == null)
-                {
-                    throw new BusinessException("Service.RecipeUnitProcedure_RecordNotExist");
-                }
-
-                _DbContext.RecipeUnitProcedure.Remove(model);
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public RecipeUnitProcedureDto GetRecipeUnitProcedureByID(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.RecipeUnitProcedure.AsNoTracking()
-                            join b in _DbContext.UnitProcedure.AsNoTracking() on a.UnitProcedureId equals b.UnitProcedureId
-                            join c in _DbContext.WorkUnit.AsNoTracking() on b.WorkUnitId equals c.WorkUnitId
-                            where a.RecipeUnitProcedureId == id
-                            select new RecipeUnitProcedureDto
-                            {
-                                RecipeUnitProcedureId = a.RecipeUnitProcedureId,
-                                RecipeProcedureId = a.RecipeProcedureId,
-                                UnitProcedureId = a.UnitProcedureId,
-                                UnitProcedureName = b.UnitProcedureName,
-                                WorkUnitId = b.WorkUnitId,
-                                WorkUnitCode = c.WorkUnitCode,
-                                WorkUnitName = c.WorkUnitName,
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                {
-                    throw new BusinessException("Service.RecipeUnitProcedure_RecordNotExist");
-                }
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<RecipeUnitProcedureDto> GetRecipeUnitProcedureList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.RecipeUnitProcedure.AsNoTracking()
-                            join b in _DbContext.UnitProcedure.AsNoTracking() on a.UnitProcedureId equals b.UnitProcedureId
-                            join c in _DbContext.WorkUnit.AsNoTracking() on b.WorkUnitId equals c.WorkUnitId
-                            select new RecipeUnitProcedureDto
-                            {
-                                RecipeUnitProcedureId = a.RecipeUnitProcedureId,
-                                RecipeProcedureId = a.RecipeProcedureId,
-                                UnitProcedureId = a.UnitProcedureId,
-                                UnitProcedureName = b.UnitProcedureName,
-                                WorkUnitId = b.WorkUnitId,
-                                WorkUnitCode = c.WorkUnitCode,
-                                WorkUnitName = c.WorkUnitName,
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
-
-        #region RecipeParamItem
-
-        public int CreateRecipeParamItem(RecipeParamItemDto entity)
-        {
-            try
-            {
-                var param = _DbContext.Param.Find(entity.ParamId);
-                if (param == null)
-                    throw new BusinessException("Service.Param_RecordNotExist");
-
-                var tag = _DbContext.Tag.Find(entity.TagId);
-                if (tag == null)
-                    throw new BusinessException("Service.Tag_RecordNotExist");
-
-                var model = new RecipeParamItem()
-                {
-                    RecipeParamItemId = 0,
-                    RecipeModelType = entity.RecipeModelType,
-                    RecipeModelId = entity.RecipeModelId,
-                    ParamId = entity.ParamId,
-                    TagId = entity.TagId,
-                    ParamValue = entity.ParamValue ?? "",
-                };
-                _DbContext.RecipeParamItem.Add(model);
-                _DbContext.SaveChanges();
-
-                return model.RecipeParamItemId;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateRecipeParamItem(RecipeParamItemDto entity)
-        {
-            try
-            {
-                var model = _DbContext.RecipeParamItem.Find(entity.RecipeParamItemId);
-                if (model == null)
-                    throw new BusinessException("Service.RecipeParamItem_RecordNotExist");
-
-                var param = _DbContext.Param.Find(entity.ParamId);
-                if (param == null)
-                    throw new BusinessException("Service.Param_RecordNotExist");
-
-                var tag = _DbContext.Tag.Find(entity.TagId);
-                if (tag == null)
-                    throw new BusinessException("Service.Tag_RecordNotExist");
-
-                model.RecipeModelType = entity.RecipeModelType;
-                model.RecipeModelId = entity.RecipeModelId;
-                model.ParamId = entity.ParamId;
-                model.TagId = entity.TagId;
-                model.ParamValue = entity.ParamValue;
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteRecipeParamItemByID(int id)
-        {
-            try
-            {
-                var model = _DbContext.RecipeParamItem.Find(id);
-                if (model == null)
-                    throw new BusinessException("Service.RecipeParamItem_RecordNotExist");
-
-                _DbContext.RecipeParamItem.Remove(model);
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public RecipeParamItemDto GetRecipeParamItemByID(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.RecipeParamItem.AsNoTracking()
-                            join b in _DbContext.Param.AsNoTracking() on a.ParamId equals b.ParamId
-                            join c in _DbContext.Tag.AsNoTracking() on a.TagId equals c.TagId
-                            where a.RecipeParamItemId == id
-                            select new RecipeParamItemDto
-                            {
-                                RecipeParamItemId = a.RecipeParamItemId,
-                                RecipeModelType = a.RecipeModelType,
-                                RecipeModelId = a.RecipeModelId,
-                                ParamId = a.ParamId,
-                                ParamName = b.ParamName,
-                                TagId = a.TagId,
-                                TagName = c.TagName,
-                                ParamValue = a.ParamValue
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                {
-                    throw new BusinessException("Service.RecipeParamItem_RecordNotExist");
-                }
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<RecipeParamItemDto> GetRecipeParamItemList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.RecipeParamItem.AsNoTracking()
-                            join b in _DbContext.Param.AsNoTracking() on a.ParamId equals b.ParamId
-                            join c in _DbContext.Tag.AsNoTracking() on a.TagId equals c.TagId
-                            select new RecipeParamItemDto
-                            {
-                                RecipeParamItemId = a.RecipeParamItemId,
-                                RecipeModelType = a.RecipeModelType,
-                                RecipeModelId = a.RecipeModelId,
-                                ParamId = a.ParamId,
-                                ParamName = b.ParamName,
-                                TagId = a.TagId,
-                                TagName = c.TagName,
-                                ParamValue = a.ParamValue
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
 
         #region Routing
 
@@ -1605,7 +1220,7 @@ namespace Scutum.Service
 
         /// <summary>
         /// 创建工艺路线及其工序、工步等完整层级数据，逐层解析并处理。
-        /// 层级：Routing -> RoutingOperation -> RoutingOpNode / RoutingCenterAsgmt / RoutingParamAsgmt / OperationStep -> WorkInstruction / RoutingInputAsgmt / RoutingCheckpointAsgmt / RoutingToolingAsgmt
+        /// 层级：Routing -> RoutingOperation -> RoutingOpNode / RoutingCenterAsgmt / RoutingParamAsgmt / OperationStep -> RoutingToolingAsgmt / RoutingUnitAsgmt
         /// </summary>
         public int CreateRouting(RoutingDto entity)
         {
@@ -1718,21 +1333,6 @@ namespace Scutum.Service
                         }
                         _DbContext.SaveChanges();
 
-                        // 产出分配
-                        var outputList = opDto.RoutingOutputAsgmt ?? new List<RoutingOutputAsgmtDto>();
-                        foreach (var o in outputList)
-                        {
-                            _DbContext.RoutingOutputAsgmt.Add(new RoutingOutputAsgmt()
-                            {
-                                Id = 0,
-                                OperationId = currentOpId,
-                                ProductId = o.ProductId,
-                                NQuantity = o.NQuantity,
-                                DQuantity = o.DQuantity
-                            });
-                        }
-                        _DbContext.SaveChanges();
-
                         // 参数分配
                         var paramList = opDto.RoutingParamAsgmt ?? new List<RoutingParamAsgmtDto>();
                         foreach (var p in paramList)
@@ -1747,7 +1347,7 @@ namespace Scutum.Service
                         }
                         _DbContext.SaveChanges();
 
-                        // 第三层：工步及工步下的工作说明书、投料、质检、工装
+                        // 第三层：工步及工步下的工装、工作单元
                         var steps = opDto.OperationStep ?? new List<OperationStepDto>();
                         foreach (var stepDto in steps.OrderBy(s => s.StepSn))
                         {
@@ -1763,55 +1363,18 @@ namespace Scutum.Service
                             _DbContext.SaveChanges();
                             var stepId = stepModel.StepId;
 
-                            // 工作说明书
-                            var wiList = stepDto.WorkInstruction ?? new List<WorkInstructionDto>();
-                            foreach (var wi in wiList)
+                            var unitList = stepDto.RoutingUnitAsgmt ?? new List<RoutingUnitAsgmtDto>();
+                            foreach (var unit in unitList)
                             {
-                                _DbContext.WorkInstruction.Add(new WorkInstruction()
-                                {
-                                    WiId = 0,
-                                    StepId = stepId,
-                                    WiType = wi.WiType,
-                                    WiSn = wi.WiSn,
-                                    WiCode = wi.WiCode,
-                                    WiTitle = wi.WiTitle,
-                                    WiContent = wi.WiContent,
-                                    WiFilePath = wi.WiFilePath,
-                                    WiFileUrl = wi.WiFileUrl,
-                                    Memo = wi.Memo ?? "",
-                                });
-                            }
-                            _DbContext.SaveChanges();
-
-                            // 工步投料
-                            var compList = stepDto.RoutingInputAsgmt ?? new List<RoutingInputAsgmtDto>();
-                            foreach (var comp in compList)
-                            {
-                                _DbContext.RoutingInputAsgmt.Add(new RoutingInputAsgmt()
+                                _DbContext.RoutingUnitAsgmt.Add(new RoutingUnitAsgmt()
                                 {
                                     Id = 0,
                                     StepId = stepId,
-                                    MaterialId = comp.MaterialId,
-                                    NQuantity = comp.NQuantity,
-                                    DQuantity = comp.DQuantity
+                                    WorkUnitId = unit.WorkUnitId,
                                 });
                             }
                             _DbContext.SaveChanges();
 
-                            // 工步质检SIP
-                            var cpList = stepDto.RoutingCheckpointAsgmt ?? new List<RoutingCheckpointAsgmtDto>();
-                            foreach (var cp in cpList)
-                            {
-                                _DbContext.RoutingCheckpointAsgmt.Add(new RoutingCheckpointAsgmt()
-                                {
-                                    Id = 0,
-                                    StepId = stepId,
-                                    SipId = cp.SipId,
-                                });
-                            }
-                            _DbContext.SaveChanges();
-
-                            // 工步工装
                             var toolList = stepDto.RoutingToolingAsgmt ?? new List<RoutingToolingAsgmtDto>();
                             foreach (var tool in toolList)
                             {
@@ -1886,9 +1449,7 @@ namespace Scutum.Service
                     foreach (var opIdToRemove in existingOpIds.Except(dtoOpIds).ToList())
                     {
                         var stepIds = _DbContext.OperationStep.Where(s => s.OperationId == opIdToRemove).Select(s => s.StepId).ToList();
-                        _DbContext.WorkInstruction.RemoveRange(_DbContext.WorkInstruction.Where(wi => stepIds.Contains(wi.StepId)));
-                        _DbContext.RoutingInputAsgmt.RemoveRange(_DbContext.RoutingInputAsgmt.Where(rc => stepIds.Contains(rc.StepId)));
-                        _DbContext.RoutingCheckpointAsgmt.RemoveRange(_DbContext.RoutingCheckpointAsgmt.Where(rc => stepIds.Contains(rc.StepId)));
+                        _DbContext.RoutingUnitAsgmt.RemoveRange(_DbContext.RoutingUnitAsgmt.Where(rc => stepIds.Contains(rc.StepId)));
                         _DbContext.RoutingToolingAsgmt.RemoveRange(_DbContext.RoutingToolingAsgmt.Where(rt => stepIds.Contains(rt.StepId)));
                         _DbContext.OperationStep.RemoveRange(_DbContext.OperationStep.Where(s => s.OperationId == opIdToRemove));
                         _DbContext.RoutingParamAsgmt.RemoveRange(_DbContext.RoutingParamAsgmt.Where(rp => rp.OperationId == opIdToRemove));
@@ -1989,22 +1550,6 @@ namespace Scutum.Service
                             else { _DbContext.RoutingCenterAsgmt.Add(new RoutingCenterAsgmt() { Id = 0, OperationId = currentOpId, WorkCenterId = c.WorkCenterId }); _DbContext.SaveChanges(); }
                         }
 
-                        var outputList = opDto.RoutingOutputAsgmt ?? new List<RoutingOutputAsgmtDto>();
-                        var existingOutputIds = _DbContext.RoutingOutputAsgmt.Where(rc => rc.OperationId == currentOpId).Select(rc => rc.Id).ToHashSet();
-                        var dtoOutputIds = outputList.Where(c => c.Id > 0).Select(c => c.Id).ToHashSet();
-                        foreach (var id in existingOutputIds.Except(dtoOutputIds))
-                        {
-                            var e = _DbContext.RoutingOutputAsgmt.Find(id);
-                            if (e != null) _DbContext.RoutingOutputAsgmt.Remove(e);
-                        }
-                        _DbContext.SaveChanges();
-                        foreach (var c in outputList)
-                        {
-                            var e = c.Id > 0 ? _DbContext.RoutingOutputAsgmt.FirstOrDefault(x => x.Id == c.Id && x.OperationId == currentOpId) : null;
-                            if (e != null) { e.ProductId = c.ProductId; e.NQuantity = c.NQuantity; e.DQuantity = c.DQuantity; _DbContext.SaveChanges(); }
-                            else { _DbContext.RoutingOutputAsgmt.Add(new RoutingOutputAsgmt() { Id = 0, OperationId = currentOpId, ProductId = c.ProductId, NQuantity = c.NQuantity, DQuantity = c.DQuantity }); _DbContext.SaveChanges(); }
-                        }
-
                         // ---------- 参数分配：增量更新 ----------
                         var paramList = opDto.RoutingParamAsgmt ?? new List<RoutingParamAsgmtDto>();
                         var existingParamIds = _DbContext.RoutingParamAsgmt.Where(rp => rp.OperationId == currentOpId).Select(rp => rp.Id).ToHashSet();
@@ -2028,9 +1573,7 @@ namespace Scutum.Service
                         var dtoStepIds = steps.Where(s => s.StepId > 0).Select(s => s.StepId).ToHashSet();
                         foreach (var stepIdToRemove in existingStepIds.Except(dtoStepIds).ToList())
                         {
-                            _DbContext.WorkInstruction.RemoveRange(_DbContext.WorkInstruction.Where(wi => wi.StepId == stepIdToRemove));
-                            _DbContext.RoutingInputAsgmt.RemoveRange(_DbContext.RoutingInputAsgmt.Where(rc => rc.StepId == stepIdToRemove));
-                            _DbContext.RoutingCheckpointAsgmt.RemoveRange(_DbContext.RoutingCheckpointAsgmt.Where(rc => rc.StepId == stepIdToRemove));
+                            _DbContext.RoutingUnitAsgmt.RemoveRange(_DbContext.RoutingUnitAsgmt.Where(rc => rc.StepId == stepIdToRemove));
                             _DbContext.RoutingToolingAsgmt.RemoveRange(_DbContext.RoutingToolingAsgmt.Where(rt => rt.StepId == stepIdToRemove));
                             var stepEntity = _DbContext.OperationStep.Find(stepIdToRemove);
                             if (stepEntity != null) _DbContext.OperationStep.Remove(stepEntity);
@@ -2064,85 +1607,22 @@ namespace Scutum.Service
                                 stepId = newStep.StepId;
                             }
 
-                            // 工作说明书：增量更新
-                            var wiList = stepDto.WorkInstruction ?? new List<WorkInstructionDto>();
-                            var existingWiIds = _DbContext.WorkInstruction.Where(wi => wi.StepId == stepId).Select(wi => wi.WiId).ToHashSet();
-                            var dtoWiIds = wiList.Where(wi => wi.WiId > 0).Select(wi => wi.WiId).ToHashSet();
-                            foreach (var id in existingWiIds.Except(dtoWiIds))
+                            var unitList = stepDto.RoutingUnitAsgmt ?? new List<RoutingUnitAsgmtDto>();
+                            var existingUnitIds = _DbContext.RoutingUnitAsgmt.Where(rc => rc.StepId == stepId).Select(rc => rc.Id).ToHashSet();
+                            var dtoUnitIds = unitList.Where(c => c.Id > 0).Select(c => c.Id).ToHashSet();
+                            foreach (var id in existingUnitIds.Except(dtoUnitIds))
                             {
-                                var e = _DbContext.WorkInstruction.Find(id);
-                                if (e != null) _DbContext.WorkInstruction.Remove(e);
+                                var e = _DbContext.RoutingUnitAsgmt.Find(id);
+                                if (e != null) _DbContext.RoutingUnitAsgmt.Remove(e);
                             }
                             _DbContext.SaveChanges();
-                            foreach (var wi in wiList)
+                            foreach (var unit in unitList)
                             {
-                                var e = wi.WiId > 0 ? _DbContext.WorkInstruction.FirstOrDefault(x => x.WiId == wi.WiId && x.StepId == stepId) : null;
-                                if (e != null)
-                                {
-                                    e.WiType = wi.WiType; e.WiSn = wi.WiSn; e.WiCode = wi.WiCode; e.WiTitle = wi.WiTitle;
-                                    e.WiContent = wi.WiContent; e.WiFilePath = wi.WiFilePath; e.WiFileUrl = wi.WiFileUrl; e.Memo = wi.Memo;
-                                    _DbContext.SaveChanges();
-                                }
-                                else
-                                {
-                                    _DbContext.WorkInstruction.Add(new WorkInstruction()
-                                    {
-                                        WiId = 0,
-                                        StepId = stepId,
-                                        WiType = wi.WiType,
-                                        WiSn = wi.WiSn,
-                                        WiCode = wi.WiCode,
-                                        WiTitle = wi.WiTitle,
-                                        WiContent = wi.WiContent,
-                                        WiFilePath = wi.WiFilePath,
-                                        WiFileUrl = wi.WiFileUrl,
-                                        Memo = wi.Memo ?? "",
-                                    });
-                                    _DbContext.SaveChanges();
-                                }
+                                var e = unit.Id > 0 ? _DbContext.RoutingUnitAsgmt.FirstOrDefault(x => x.Id == unit.Id && x.StepId == stepId) : null;
+                                if (e != null) { e.WorkUnitId = unit.WorkUnitId; _DbContext.SaveChanges(); }
+                                else { _DbContext.RoutingUnitAsgmt.Add(new RoutingUnitAsgmt() { Id = 0, StepId = stepId, WorkUnitId = unit.WorkUnitId }); _DbContext.SaveChanges(); }
                             }
 
-                            // 工步投料：增量更新
-                            var compList = stepDto.RoutingInputAsgmt ?? new List<RoutingInputAsgmtDto>();
-                            var existingCompIds = _DbContext.RoutingInputAsgmt.Where(rc => rc.StepId == stepId).Select(rc => rc.Id).ToHashSet();
-                            var dtoCompIds = compList.Where(c => c.Id > 0).Select(c => c.Id).ToHashSet();
-                            foreach (var id in existingCompIds.Except(dtoCompIds))
-                            {
-                                var e = _DbContext.RoutingInputAsgmt.Find(id);
-                                if (e != null) _DbContext.RoutingInputAsgmt.Remove(e);
-                            }
-                            _DbContext.SaveChanges();
-                            foreach (var comp in compList)
-                            {
-                                var e = comp.Id > 0 ? _DbContext.RoutingInputAsgmt.FirstOrDefault(x => x.Id == comp.Id && x.StepId == stepId) : null;
-                                if (e != null)
-                                {
-                                    e.MaterialId = comp.MaterialId;
-                                    e.NQuantity = comp.NQuantity;
-                                    e.DQuantity = comp.DQuantity;
-                                    _DbContext.SaveChanges();
-                                }
-                                else { _DbContext.RoutingInputAsgmt.Add(new RoutingInputAsgmt() { Id = 0, StepId = stepId, MaterialId = comp.MaterialId, NQuantity = comp.NQuantity, DQuantity = comp.DQuantity }); _DbContext.SaveChanges(); }
-                            }
-
-                            // 工步质检SIP：增量更新
-                            var cpList = stepDto.RoutingCheckpointAsgmt ?? new List<RoutingCheckpointAsgmtDto>();
-                            var existingCpIds = _DbContext.RoutingCheckpointAsgmt.Where(rc => rc.StepId == stepId).Select(rc => rc.Id).ToHashSet();
-                            var dtoCpIds = cpList.Where(c => c.Id > 0).Select(c => c.Id).ToHashSet();
-                            foreach (var id in existingCpIds.Except(dtoCpIds))
-                            {
-                                var e = _DbContext.RoutingCheckpointAsgmt.Find(id);
-                                if (e != null) _DbContext.RoutingCheckpointAsgmt.Remove(e);
-                            }
-                            _DbContext.SaveChanges();
-                            foreach (var cp in cpList)
-                            {
-                                var e = cp.Id > 0 ? _DbContext.RoutingCheckpointAsgmt.FirstOrDefault(x => x.Id == cp.Id && x.StepId == stepId) : null;
-                                if (e != null) { e.SipId = cp.SipId; _DbContext.SaveChanges(); }
-                                else { _DbContext.RoutingCheckpointAsgmt.Add(new RoutingCheckpointAsgmt() { Id = 0, StepId = stepId, SipId = cp.SipId }); _DbContext.SaveChanges(); }
-                            }
-
-                            // 工步工装：增量更新
                             var toolList = stepDto.RoutingToolingAsgmt ?? new List<RoutingToolingAsgmtDto>();
                             var existingToolIds = _DbContext.RoutingToolingAsgmt.Where(rt => rt.StepId == stepId).Select(rt => rt.Id).ToHashSet();
                             var dtoToolIds = toolList.Where(t => t.Id > 0).Select(t => t.Id).ToHashSet();
@@ -2261,16 +1741,13 @@ namespace Scutum.Service
                     var operationIds = _DbContext.RoutingOperation.Where(a => a.RoutingId == routingId).Select(a => a.OperationId).ToList();
                     var stepIds = _DbContext.OperationStep.Where(s => operationIds.Contains(s.OperationId)).Select(s => s.StepId).ToList();
 
-                    _DbContext.WorkInstruction.RemoveRange(_DbContext.WorkInstruction.Where(wi => stepIds.Contains(wi.StepId)));
-                    _DbContext.RoutingInputAsgmt.RemoveRange(_DbContext.RoutingInputAsgmt.Where(rc => stepIds.Contains(rc.StepId)));
-                    _DbContext.RoutingCheckpointAsgmt.RemoveRange(_DbContext.RoutingCheckpointAsgmt.Where(rc => stepIds.Contains(rc.StepId)));
+                    _DbContext.RoutingUnitAsgmt.RemoveRange(_DbContext.RoutingUnitAsgmt.Where(rt => stepIds.Contains(rt.StepId)));
                     _DbContext.RoutingToolingAsgmt.RemoveRange(_DbContext.RoutingToolingAsgmt.Where(rt => stepIds.Contains(rt.StepId)));
                     _DbContext.SaveChanges();
 
                     _DbContext.OperationStep.RemoveRange(_DbContext.OperationStep.Where(s => operationIds.Contains(s.OperationId)));
                     _DbContext.RoutingParamAsgmt.RemoveRange(_DbContext.RoutingParamAsgmt.Where(rp => operationIds.Contains(rp.OperationId)));
                     _DbContext.RoutingCenterAsgmt.RemoveRange(_DbContext.RoutingCenterAsgmt.Where(rc => operationIds.Contains(rc.OperationId)));
-                    _DbContext.RoutingOutputAsgmt.RemoveRange(_DbContext.RoutingOutputAsgmt.Where(rc => operationIds.Contains(rc.OperationId)));
                     _DbContext.RoutingOpNode.RemoveRange(_DbContext.RoutingOpNode.Where(n => operationIds.Contains(n.CurrentOpId) || operationIds.Contains(n.ParentOpId)));
                     _DbContext.RoutingOperation.RemoveRange(_DbContext.RoutingOperation.Where(o => o.RoutingId == routingId));
                     _DbContext.RoutingTransRcd.RemoveRange(_DbContext.RoutingTransRcd.Where(a => a.RoutingId == routingId));
@@ -2290,7 +1767,7 @@ namespace Scutum.Service
 
         /// <summary>
         /// 根据工艺路线Id获取工艺路线及其工序、工步等完整层级数据（与 Create/Update/Delete 一致的层级结构）。
-        /// 层级：Routing -> RoutingOperation -> RoutingOpNode / RoutingCenterAsgmt / RoutingParamAsgmt / OperationStep -> WorkInstruction / RoutingInputAsgmt / RoutingCheckpointAsgmt / RoutingToolingAsgmt
+        /// 层级：Routing -> RoutingOperation -> RoutingOpNode / RoutingCenterAsgmt / RoutingParamAsgmt / OperationStep -> RoutingToolingAsgmt / RoutingUnitAsgmt
         /// </summary>
         public RoutingDto GetRoutingById(int id)
         {
@@ -2350,20 +1827,6 @@ namespace Scutum.Service
                                         AreaName = rc.WorkCenter != null ? rc.WorkCenter.Area.AreaName : "",
                                     })
                                     .ToList(),
-                                RoutingOutputAsgmt = o.RoutingOutputAsgmt
-                                    .Select(rc => new RoutingOutputAsgmtDto
-                                    {
-                                        Id = rc.Id,
-                                        OperationId = rc.OperationId,
-                                        ProductId = rc.ProductId,
-                                        ProductCode = rc.Product.InventoryCode,
-                                        ProductName = rc.Product.InventoryName,
-                                        ProductModelNo = rc.Product.InventoryModelNo,
-                                        UnitName = rc.Product.MainUnit.UnitName,
-                                        DQuantity = rc.DQuantity,
-                                        NQuantity = rc.NQuantity
-                                    })
-                                    .ToList(),
                                 RoutingParamAsgmt = o.RoutingParamAsgmt
                                     .Select(rp => new RoutingParamAsgmtDto
                                     {
@@ -2383,42 +1846,13 @@ namespace Scutum.Service
                                         StepName = s.StepName,
                                         StepSn = s.StepSn,
                                         Memo = s.Memo,
-                                        WorkInstruction = s.WorkInstruction
-                                            .Select(wi => new WorkInstructionDto
+                                        RoutingUnitAsgmt = s.RoutingUnitAsgmt
+                                            .Select(ru => new RoutingUnitAsgmtDto
                                             {
-                                                WiId = wi.WiId,
-                                                StepId = wi.StepId,
-                                                WiType = wi.WiType,
-                                                WiSn = wi.WiSn,
-                                                WiCode = wi.WiCode,
-                                                WiTitle = wi.WiTitle,
-                                                WiContent = wi.WiContent,
-                                                WiFilePath = wi.WiFilePath,
-                                                WiFileUrl = wi.WiFileUrl,
-                                                Memo = wi.Memo,
-                                            })
-                                            .ToList(),
-                                        RoutingInputAsgmt = s.RoutingInputAsgmt
-                                            .Select(rca => new RoutingInputAsgmtDto
-                                            {
-                                                Id = rca.Id,
-                                                StepId = rca.StepId,
-                                                MaterialId = rca.MaterialId,
-                                                MaterialName = rca.Material.InventoryName,
-                                                MaterialCode = rca.Material.InventoryCode,
-                                                MaterialModelNo = rca.Material.InventoryModelNo,
-                                                NQuantity = rca.NQuantity,
-                                                DQuantity = rca.DQuantity,
-                                            })
-                                            .ToList(),
-                                        RoutingCheckpointAsgmt = s.RoutingCheckpointAsgmt
-                                            .Select(rcp => new RoutingCheckpointAsgmtDto
-                                            {
-                                                Id = rcp.Id,
-                                                StepId = rcp.StepId,
-                                                SipId = rcp.SipId,
-                                                SipName = rcp.Sip != null ? rcp.Sip.SipName : null,
-                                                SipType = rcp.Sip != null ? rcp.Sip.SipType : 0,
+                                                Id = ru.Id,
+                                                StepId = ru.StepId,
+                                                WorkUnitId = ru.WorkUnitId,
+                                                WorkUnitName = ru.WorkUnit != null ? ru.WorkUnit.WorkUnitName : null,
                                             })
                                             .ToList(),
                                         RoutingToolingAsgmt = s.RoutingToolingAsgmt
@@ -2722,11 +2156,7 @@ namespace Scutum.Service
 
                             var operationStepIds = _DbContext.OperationStep.Where(a => routingOperationIds.Contains(a.OperationId)).Select(a => a.StepId).ToList();
 
-                            _DbContext.WorkInstruction.RemoveRange(_DbContext.WorkInstruction.Where(a => operationStepIds.Contains(a.StepId)));
-
-                            _DbContext.RoutingInputAsgmt.RemoveRange(_DbContext.RoutingInputAsgmt.Where(a => operationStepIds.Contains(a.StepId)));
-
-                            _DbContext.RoutingCheckpointAsgmt.RemoveRange(_DbContext.RoutingCheckpointAsgmt.Where(a => operationStepIds.Contains(a.StepId)));
+                            _DbContext.RoutingUnitAsgmt.RemoveRange(_DbContext.RoutingUnitAsgmt.Where(a => operationStepIds.Contains(a.StepId)));
 
                             _DbContext.RoutingToolingAsgmt.RemoveRange(_DbContext.RoutingToolingAsgmt.Where(a => operationStepIds.Contains(a.StepId)));
 
@@ -2981,11 +2411,7 @@ namespace Scutum.Service
                         if (!entities.Any(m => m.StepId == oldOperationStep.StepId))
                         {
 
-                            _DbContext.WorkInstruction.RemoveRange(_DbContext.WorkInstruction.Where(a => a.StepId == oldOperationStep.StepId));
-
-                            _DbContext.RoutingInputAsgmt.RemoveRange(_DbContext.RoutingInputAsgmt.Where(a => a.StepId == oldOperationStep.StepId));
-
-                            _DbContext.RoutingCheckpointAsgmt.RemoveRange(_DbContext.RoutingCheckpointAsgmt.Where(a => a.StepId == oldOperationStep.StepId));
+                            _DbContext.RoutingUnitAsgmt.RemoveRange(_DbContext.RoutingUnitAsgmt.Where(a => a.StepId == oldOperationStep.StepId));
 
                             _DbContext.RoutingToolingAsgmt.RemoveRange(_DbContext.RoutingToolingAsgmt.Where(a => a.StepId == oldOperationStep.StepId));
 
@@ -3247,240 +2673,6 @@ namespace Scutum.Service
 
         #endregion
 
-        #region RoutingOutputAsgmt
-
-        public void CreateRoutingOutputAsgmt(RoutingOutputAsgmtDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = new RoutingOutputAsgmt()
-                    {
-                        Id = 0,
-                        OperationId = entity.OperationId,
-                        ProductId = entity.ProductId,
-                        NQuantity = entity.NQuantity,
-                        DQuantity = entity.DQuantity
-                    };
-
-                    _DbContext.RoutingOutputAsgmt.Add(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateRoutingOutputAsgmt(RoutingOutputAsgmtDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.RoutingOutputAsgmt
-                        .FirstOrDefault(a => a.Id == entity.Id);
-
-                    if (model == null)
-                        throw new BusinessException($"未查询到相关信息");
-
-                    model.OperationId = entity.OperationId;
-                    model.ProductId = entity.ProductId;
-                    model.NQuantity = entity.NQuantity;
-                    model.DQuantity = entity.DQuantity;
-
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteRoutingOutputAsgmtById(int id)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.RoutingOutputAsgmt.Find(id);
-                    if (model == null)
-                        throw new BusinessException($"未查询到相关信息");
-
-                    _DbContext.RoutingOutputAsgmt.Remove(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public RoutingOutputAsgmtDto GetRoutingOutputAsgmtById(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.RoutingOutputAsgmt.AsNoTracking()
-                            where a.Id == id
-                            select new RoutingOutputAsgmtDto
-                            {
-                                Id = a.Id,
-                                OperationId = a.OperationId,
-                                ProductId = a.ProductId,
-                                ProductCode = a.Product.InventoryCode,
-                                ProductName = a.Product.InventoryName,
-                                ProductModelNo = a.Product.InventoryModelNo,
-                                UnitName = a.Product.MainUnit.UnitName,
-                                NQuantity = a.NQuantity,
-                                DQuantity = a.DQuantity
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                    throw new BusinessException("未查询到相关信息");
-
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<RoutingOutputAsgmtDto> GetRoutingOutputAsgmtList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.RoutingOutputAsgmt.AsNoTracking()
-                            select new RoutingOutputAsgmtDto
-                            {
-                                Id = a.Id,
-                                OperationId = a.OperationId,
-                                ProductId = a.ProductId,
-                                ProductCode = a.Product.InventoryCode,
-                                ProductName = a.Product.InventoryName,
-                                ProductModelNo = a.Product.InventoryModelNo,
-                                UnitName = a.Product.MainUnit.UnitName,
-                                NQuantity = a.NQuantity,
-                                DQuantity = a.DQuantity
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void SaveRoutingOutputAsgmt(int operationId, List<RoutingOutputAsgmtDto> entities)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var operation = _DbContext.RoutingOperation.FirstOrDefault(a => a.OperationId == operationId);
-                    if (operation == null)
-                        throw new BusinessException("");
-
-                    // 找到工艺路线的类型
-                    var routing = _DbContext.Routing.FirstOrDefault(a => a.RoutingId == operation.RoutingId);
-                    if (routing == null)
-                        throw new BusinessException("");
-
-                    if (routing.RoutingType == Core.RoutingType.StandardRouting.ToInt32())
-                    {
-                        // 根据OperationId找到旧的记录
-                        var oldRoutingOutputAsgmts = _DbContext.RoutingOutputAsgmt.Where(a => a.OperationId == operationId).ToList();
-
-                        //已旧明细为目标取得删除明细
-                        foreach (var oldRoutingOutputAsgmt in oldRoutingOutputAsgmts)
-                        {
-                            if (!entities.Any(m => m.Id == oldRoutingOutputAsgmt.Id))
-                            {
-                                _DbContext.RoutingOutputAsgmt.Remove(oldRoutingOutputAsgmt);
-                            }
-
-                            _DbContext.SaveChanges();
-                        }
-
-                        foreach (var entity in entities)
-                        {
-                            var output = _DbContext.RoutingOutputAsgmt
-                               .FirstOrDefault(a => a.Id == entity.Id);
-
-                            if (output == null)
-                            {
-                                var model = new RoutingOutputAsgmt()
-                                {
-                                    Id = 0,
-                                    OperationId = entity.OperationId,
-                                    ProductId = entity.ProductId,
-                                    NQuantity = entity.NQuantity,
-                                    DQuantity = entity.DQuantity
-                                };
-
-                                _DbContext.RoutingOutputAsgmt.Add(model);
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                output.OperationId = entity.OperationId;
-                                output.ProductId = entity.ProductId;
-                                output.NQuantity = entity.NQuantity;
-                                output.DQuantity = entity.DQuantity;
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
-                    else
-                    {
-                        var output = _DbContext.RoutingOutputAsgmt.FirstOrDefault(a => a.OperationId == operationId);
-                        if (output == null)
-                        {
-                            var model = new RoutingOutputAsgmt()
-                            {
-                                Id = 0,
-                                OperationId = entities[0].OperationId,
-                                ProductId = entities[0].ProductId,
-                                NQuantity = entities[0].NQuantity,
-                                DQuantity = entities[0].DQuantity
-                            };
-
-                            _DbContext.RoutingOutputAsgmt.Add(model);
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            output.OperationId = entities[0].OperationId;
-                            output.ProductId = entities[0].ProductId;
-                            output.NQuantity = entities[0].NQuantity;
-                            output.DQuantity = entities[0].DQuantity;
-
-                            _DbContext.SaveChanges();
-                        }
-                    }
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
 
         #region RoutingParamAsgmt
 
@@ -3857,369 +3049,6 @@ namespace Scutum.Service
 
         #endregion
 
-        #region RoutingInputAsgmt
-
-        public void CreateRoutingInputAsgmt(RoutingInputAsgmtDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = new RoutingInputAsgmt()
-                    {
-                        Id = 0,
-                        StepId = entity.StepId,
-                        MaterialId = entity.MaterialId,
-                        NQuantity = entity.NQuantity,
-                        DQuantity = entity.DQuantity,
-                    };
-
-                    _DbContext.RoutingInputAsgmt.Add(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateRoutingInputAsgmt(RoutingInputAsgmtDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.RoutingInputAsgmt
-                        .FirstOrDefault(a => a.Id == entity.Id);
-
-                    if (model == null)
-                        throw new BusinessException($"未查询到相关信息");
-
-                    model.StepId = entity.StepId;
-                    model.MaterialId = entity.MaterialId;
-                    model.NQuantity = entity.NQuantity;
-                    model.DQuantity = entity.DQuantity;
-
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteRoutingInputAsgmtById(int id)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.RoutingInputAsgmt.Find(id);
-                    if (model == null)
-                        throw new BusinessException($"未查询到相关信息");
-
-                    _DbContext.RoutingInputAsgmt.Remove(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public RoutingInputAsgmtDto GetRoutingInputAsgmtById(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.RoutingInputAsgmt.AsNoTracking()
-                            where a.Id == id
-                            select new RoutingInputAsgmtDto
-                            {
-                                Id = a.Id,
-                                StepId = a.StepId,
-                                MaterialId = a.MaterialId,
-                                NQuantity = a.NQuantity,
-                                DQuantity = a.DQuantity
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                    throw new BusinessException("未查询到相关信息");
-
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<RoutingInputAsgmtDto> GetRoutingInputAsgmtList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.RoutingInputAsgmt.AsNoTracking()
-                            select new RoutingInputAsgmtDto
-                            {
-                                Id = a.Id,
-                                StepId = a.StepId,
-                                MaterialId = a.MaterialId,
-                                NQuantity = a.NQuantity,
-                                DQuantity = a.DQuantity
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void SaveRoutingInputAsgmt(int stepId, List<RoutingInputAsgmtDto> entities)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    // 根据StepId找到旧的记录
-                    var oldRoutingInputAsgmts = _DbContext.RoutingInputAsgmt.Where(a => a.StepId == stepId).ToList();
-
-                    //已旧明细为目标取得删除明细
-                    foreach (var oldRoutingInputAsgmt in oldRoutingInputAsgmts)
-                    {
-                        if (!entities.Any(m => m.Id == oldRoutingInputAsgmt.Id))
-                        {
-                            _DbContext.RoutingInputAsgmt.Remove(oldRoutingInputAsgmt);
-                        }
-
-                        _DbContext.SaveChanges();
-                    }
-
-                    foreach (var entity in entities)
-                    {
-
-                        var component = _DbContext.RoutingInputAsgmt
-                           .FirstOrDefault(a => a.Id == entity.Id);
-
-                        if (component == null)
-                        {
-                            var model = new RoutingInputAsgmt()
-                            {
-                                Id = 0,
-                                StepId = entity.StepId,
-                                MaterialId = entity.MaterialId,
-                                NQuantity = entity.NQuantity,
-                                DQuantity = entity.DQuantity
-                            };
-
-                            _DbContext.RoutingInputAsgmt.Add(model);
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            component.MaterialId = entity.MaterialId;
-                            component.NQuantity = entity.NQuantity;
-                            component.DQuantity = entity.DQuantity;
-
-                            _DbContext.SaveChanges();
-                        }
-                    }
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
-
-        #region RoutingCheckpointAsgmt
-
-        public void CreateRoutingCheckpointAsgmt(RoutingCheckpointAsgmtDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = new RoutingCheckpointAsgmt()
-                    {
-                        Id = 0,
-                        StepId = entity.StepId,
-                        SipId = entity.SipId,
-                    };
-
-                    _DbContext.RoutingCheckpointAsgmt.Add(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateRoutingCheckpointAsgmt(RoutingCheckpointAsgmtDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.RoutingCheckpointAsgmt
-                        .FirstOrDefault(a => a.Id == entity.Id);
-
-                    if (model == null)
-                        throw new BusinessException($"��ǰ���ղ�����");
-
-                    model.StepId = entity.StepId;
-                    model.SipId = entity.SipId;
-
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteRoutingCheckpointAsgmtById(int id)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.RoutingCheckpointAsgmt.Find(id);
-                    if (model == null)
-                        throw new BusinessException($"��ǰ����·�߲�����");
-
-                    _DbContext.RoutingCheckpointAsgmt.Remove(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public RoutingCheckpointAsgmtDto GetRoutingCheckpointAsgmtById(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.RoutingCheckpointAsgmt.AsNoTracking()
-                            where a.Id == id
-                            select new RoutingCheckpointAsgmtDto
-                            {
-                                Id = a.Id,
-                                StepId = a.StepId,
-                                SipId = a.SipId,
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                    throw new BusinessException("���ղ�����");
-
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<RoutingCheckpointAsgmtDto> GetRoutingCheckpointAsgmtList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.RoutingCheckpointAsgmt.AsNoTracking()
-                            select new RoutingCheckpointAsgmtDto
-                            {
-                                Id = a.Id,
-                                StepId = a.StepId,
-                                SipId = a.SipId,
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void SaveRoutingCheckpointAsgmt(int stepId, List<RoutingCheckpointAsgmtDto> entities)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    // 根据StepId找到旧的记录
-                    var oldRoutingCheckpointAsgmts = _DbContext.RoutingCheckpointAsgmt.Where(a => a.StepId == stepId).ToList();
-
-                    //已旧明细为目标取得删除明细
-                    foreach (var oldRoutingCheckpointAsgmt in oldRoutingCheckpointAsgmts)
-                    {
-                        if (!entities.Any(m => m.Id == oldRoutingCheckpointAsgmt.Id))
-                        {
-                            _DbContext.RoutingCheckpointAsgmt.Remove(oldRoutingCheckpointAsgmt);
-                        }
-
-                        _DbContext.SaveChanges();
-                    }
-
-                    foreach (var entity in entities)
-                    {
-
-                        var checkpoint = _DbContext.RoutingCheckpointAsgmt
-                           .FirstOrDefault(a => a.Id == entity.Id);
-
-                        if (checkpoint == null)
-                        {
-                            var model = new RoutingCheckpointAsgmt()
-                            {
-                                Id = 0,
-                                StepId = entity.StepId,
-                                SipId = entity.SipId,
-                            };
-
-                            _DbContext.RoutingCheckpointAsgmt.Add(model);
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            checkpoint.SipId = entity.SipId;
-
-                            _DbContext.SaveChanges();
-                        }
-                    }
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
 
         #region RoutingToolingAsgmt
 
@@ -4403,222 +3232,6 @@ namespace Scutum.Service
 
         #endregion
 
-        #region WorkInstruction
-
-        public void CreateWorkInstruction(WorkInstructionDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = new WorkInstruction()
-                    {
-                        WiId = 0,
-                        StepId = entity.StepId,
-                        WiType = entity.WiType,
-                        WiSn = entity.WiSn,
-                        WiCode = entity.WiCode,
-                        WiTitle = entity.WiTitle,
-                        WiContent = entity.WiContent,
-                        WiFilePath = entity.WiFilePath,
-                        WiFileUrl = entity.WiFileUrl,
-                        Memo = entity.Memo ?? "",
-                    };
-
-                    _DbContext.WorkInstruction.Add(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateWorkInstruction(WorkInstructionDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.WorkInstruction
-                        .FirstOrDefault(a => a.WiId == entity.WiId);
-
-                    if (model == null)
-                        throw new BusinessException($"��ǰ���ղ�����");
-
-                    model.StepId = entity.StepId;
-                    model.WiType = entity.WiType;
-                    model.WiSn = entity.WiSn;
-                    model.WiCode = entity.WiCode;
-                    model.WiTitle = entity.WiTitle;
-                    model.WiContent = entity.WiContent;
-                    model.WiFilePath = entity.WiFilePath;
-                    model.WiFileUrl = entity.WiFileUrl;
-                    model.Memo = entity.Memo;
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteWorkInstructionById(int id)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.WorkInstruction.Find(id);
-                    if (model == null)
-                        throw new BusinessException($"��ǰ����·�߲�����");
-
-                    _DbContext.WorkInstruction.Remove(model);
-                    _DbContext.SaveChanges();
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public WorkInstructionDto GetWorkInstructionById(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.WorkInstruction.AsNoTracking()
-                            where a.WiId == id
-                            select new WorkInstructionDto
-                            {
-                                WiId = a.WiId,
-                                StepId = a.StepId,
-                                WiType = a.WiType,
-                                WiSn = a.WiSn,
-                                WiCode = a.WiCode,
-                                WiTitle = a.WiTitle,
-                                WiContent = a.WiContent,
-                                WiFilePath = a.WiFilePath,
-                                WiFileUrl = a.WiFileUrl,
-                                Memo = a.Memo,
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                    throw new BusinessException("���ղ�����");
-
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<WorkInstructionDto> GetWorkInstructionList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.WorkInstruction.AsNoTracking()
-                            select new WorkInstructionDto
-                            {
-                                WiId = a.WiId,
-                                StepId = a.StepId,
-                                WiType = a.WiType,
-                                WiSn = a.WiSn,
-                                WiCode = a.WiCode,
-                                WiTitle = a.WiTitle,
-                                WiContent = a.WiContent,
-                                WiFilePath = a.WiFilePath,
-                                WiFileUrl = a.WiFileUrl,
-                                Memo = a.Memo,
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void SaveWorkInstruction(int stepId, List<WorkInstructionDto> entities)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    // 根据StepId找到旧的记录
-                    var oldWorkInstructions = _DbContext.WorkInstruction.Where(a => a.StepId == stepId).ToList();
-
-                    //已旧明细为目标取得删除明细
-                    foreach (var oldWorkInstruction in oldWorkInstructions)
-                    {
-                        if (!entities.Any(m => m.WiId == oldWorkInstruction.WiId))
-                        {
-                            _DbContext.WorkInstruction.Remove(oldWorkInstruction);
-                        }
-
-                        _DbContext.SaveChanges();
-                    }
-
-                    foreach (var entity in entities)
-                    {
-
-                        var wi = _DbContext.WorkInstruction
-                           .FirstOrDefault(a => a.WiId == entity.WiId);
-
-                        if (wi == null)
-                        {
-                            var model = new WorkInstruction()
-                            {
-                                WiId = 0,
-                                StepId = entity.StepId,
-                                WiType = entity.WiType,
-                                WiSn = entity.WiSn,
-                                WiCode = entity.WiCode,
-                                WiTitle = entity.WiTitle,
-                                WiContent = entity.WiContent,
-                                WiFilePath = entity.WiFilePath,
-                                WiFileUrl = entity.WiFileUrl,
-                                Memo = entity.Memo ?? "",
-                            };
-
-                            _DbContext.WorkInstruction.Add(model);
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            wi.WiType = entity.WiType;
-                            wi.WiSn = entity.WiSn;
-                            wi.WiCode = entity.WiCode;
-                            wi.WiTitle = entity.WiTitle;
-                            wi.WiContent = entity.WiContent;
-                            wi.WiFilePath = entity.WiFilePath;
-                            wi.WiFileUrl = entity.WiFileUrl;
-                            wi.Memo = entity.Memo;
-
-                            _DbContext.SaveChanges();
-                        }
-                    }
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
 
         #region TuningOrder
 

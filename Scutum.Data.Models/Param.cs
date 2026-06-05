@@ -62,8 +62,6 @@ public partial class Param
 
     public virtual ICollection<ProcedureTag> ProcedureTag { get; set; } = new List<ProcedureTag>();
 
-    public virtual ICollection<RecipeParamItem> RecipeParamItem { get; set; } = new List<RecipeParamItem>();
-
     public virtual ICollection<RoutingParamAsgmt> RoutingParamAsgmt { get; set; } = new List<RoutingParamAsgmt>();
 
     public virtual ICollection<TuningParamItem> TuningParamItem { get; set; } = new List<TuningParamItem>();

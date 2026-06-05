@@ -58,8 +58,6 @@ public partial class MfgOrder
 
     public virtual ICollection<PackingOrderDetail> PackingOrderDetail { get; set; } = new List<PackingOrderDetail>();
 
-    public virtual ICollection<ProdPlanInput> ProdPlanInput { get; set; } = new List<ProdPlanInput>();
-
     public virtual Inventory Product { get; set; }
 
     public virtual Site Site { get; set; }

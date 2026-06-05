@@ -5,15 +5,15 @@ using Scutum.Data.Dtos;
 namespace Scutum.IService
 {
     /// <summary>
-    /// 工艺管理：程式、调机、配方、BOM、路线、WI
+    /// 工艺管理：程式、BOM、路线、作业规程（Sop）
     /// </summary>
     public interface IProcessMgmtService
     {
         #region Bom
 
-        List<Core.EnumEntry<Core.ToleranceCtlType, int>> GetToleranceCtlTypeList();
+        List<EnumEntry<ToleranceCtlType, int>> GetToleranceCtlTypeList();
 
-        List<Core.EnumEntry<Core.ProductType, int>> GetProductTypeList();
+        List<EnumEntry<ProductType, int>> GetProductTypeList();
 
         int CreateBom(BomDto entity);
 
@@ -33,9 +33,9 @@ namespace Scutum.IService
 
         #region Procedure
 
-        List<Core.EnumEntry<Core.ProcedureModelType, int>> GetProcedureModelTypeList();
+        List<EnumEntry<ProcedureModelType, int>> GetProcedureModelTypeList();
 
-        List<Core.EnumEntry<Core.InOutType, int>> GetInOutTypeList();
+        List<EnumEntry<InOutType, int>> GetInOutTypeList();
 
         int CreateProcedure(ProcedureDto entity);
 
@@ -77,72 +77,18 @@ namespace Scutum.IService
 
         #endregion
 
-        #region RecipeProcedure
-
-        List<Core.EnumEntry<Core.RecipeModelType, int>> GetRecipeModelTypeList();
-
-        int CreateRecipeProcedure(RecipeProcedureDto entity);
-
-        void UpdateRecipeProcedure(RecipeProcedureDto entity);
-
-        void DeleteRecipeProcedureByID(int id);
-
-        RecipeProcedureDto GetRecipeProcedureByID(int id);
-
-        QueryResult<RecipeProcedureDto> GetRecipeProcedureList(QueryCondition queryCondition);
-
-        #endregion
-
-        #region RecipeUnitProcedure
-
-        int CreateRecipeUnitProcedure(RecipeUnitProcedureDto entity);
-
-        void UpdateRecipeUnitProcedure(RecipeUnitProcedureDto entity);
-
-        void DeleteRecipeUnitProcedureByID(int id);
-
-        RecipeUnitProcedureDto GetRecipeUnitProcedureByID(int id);
-
-        QueryResult<RecipeUnitProcedureDto> GetRecipeUnitProcedureList(QueryCondition queryCondition);
-
-        #endregion
-
-        #region RecipeParamItem
-
-        int CreateRecipeParamItem(RecipeParamItemDto entity);
-
-        void UpdateRecipeParamItem(RecipeParamItemDto entity);
-
-        void DeleteRecipeParamItemByID(int id);
-
-        RecipeParamItemDto GetRecipeParamItemByID(int id);
-
-        QueryResult<RecipeParamItemDto> GetRecipeParamItemList(QueryCondition queryCondition);
-
-        #endregion
-
         #region Routing
-        List<Core.EnumEntry<Core.RoutingType, int>> GetRoutingTypeList();
-        List<Core.EnumEntry<Core.RoutingScope, int>> GetRoutingScopeList();
-        List<Core.EnumEntry<Core.RoutingStatus, int>> GetRoutingStatusList();
 
-        /// <summary>
-        /// 创建工艺路线及其工序、工步等完整层级数据（逐层解析并处理）
-        /// </summary>
-        /// <param name="entity">包含工序、工步及各类分配的工艺路线DTO</param>
-        /// <returns>新创建的工艺路线Id</returns>
+        List<EnumEntry<RoutingType, int>> GetRoutingTypeList();
+
+        List<EnumEntry<RoutingScope, int>> GetRoutingScopeList();
+
+        List<EnumEntry<RoutingStatus, int>> GetRoutingStatusList();
+
         int CreateRouting(RoutingDto entity);
 
-        /// <summary>
-        /// 更新工艺路线及其工序、工步等完整层级数据（增量更新，非全删全插）
-        /// </summary>
-        /// <param name="entity">包含工序、工步及各类分配的工艺路线DTO</param>
         void UpdateRouting(RoutingDto entity);
 
-        /// <summary>
-        /// 删除工艺路线及其工序、工步等全部层级数据。仅当工艺路线为编制状态（RoutingStatus=100）时允许删除。
-        /// </summary>
-        /// <param name="routingId">工艺路线Id</param>
         void DeleteRoutingById(int routingId);
 
         void CheckRouting(int id, int userid);
@@ -172,7 +118,8 @@ namespace Scutum.IService
         #endregion
 
         #region OperationStep
-        List<Core.EnumEntry<Core.WiType, int>> GetWiTypeList();
+
+        List<EnumEntry<WiType, int>> GetWiTypeList();
 
         int CreateOperationStep(OperationStepDto entity);
 
@@ -201,22 +148,6 @@ namespace Scutum.IService
         QueryResult<RoutingCenterAsgmtDto> GetRoutingCenterAsgmtList(QueryCondition queryCondition);
 
         void SaveRoutingCenterAsgmt(int operationId, List<RoutingCenterAsgmtDto> entities);
-
-        #endregion
-
-        #region RoutingOutputAsgmt
-
-        void CreateRoutingOutputAsgmt(RoutingOutputAsgmtDto entity);
-
-        void UpdateRoutingOutputAsgmt(RoutingOutputAsgmtDto entity);
-
-        void DeleteRoutingOutputAsgmtById(int id);
-
-        RoutingOutputAsgmtDto GetRoutingOutputAsgmtById(int id);
-
-        QueryResult<RoutingOutputAsgmtDto> GetRoutingOutputAsgmtList(QueryCondition queryCondition);
-
-        void SaveRoutingOutputAsgmt(int operationId, List<RoutingOutputAsgmtDto> entities);
 
         #endregion
 
@@ -252,38 +183,6 @@ namespace Scutum.IService
 
         #endregion
 
-        #region RoutingInputAsgmt
-
-        void CreateRoutingInputAsgmt(RoutingInputAsgmtDto entity);
-
-        void UpdateRoutingInputAsgmt(RoutingInputAsgmtDto entity);
-
-        void DeleteRoutingInputAsgmtById(int id);
-
-        RoutingInputAsgmtDto GetRoutingInputAsgmtById(int id);
-
-        QueryResult<RoutingInputAsgmtDto> GetRoutingInputAsgmtList(QueryCondition queryCondition);
-
-        void SaveRoutingInputAsgmt(int stepId, List<RoutingInputAsgmtDto> entities);
-
-        #endregion
-
-        #region RoutingCheckpointAsgmt
-
-        void CreateRoutingCheckpointAsgmt(RoutingCheckpointAsgmtDto entity);
-
-        void UpdateRoutingCheckpointAsgmt(RoutingCheckpointAsgmtDto entity);
-
-        void DeleteRoutingCheckpointAsgmtById(int id);
-
-        RoutingCheckpointAsgmtDto GetRoutingCheckpointAsgmtById(int id);
-
-        QueryResult<RoutingCheckpointAsgmtDto> GetRoutingCheckpointAsgmtList(QueryCondition queryCondition);
-
-        void SaveRoutingCheckpointAsgmt(int stepId, List<RoutingCheckpointAsgmtDto> entities);
-
-        #endregion
-
         #region RoutingToolingAsgmt
 
         void CreateRoutingToolingAsgmt(RoutingToolingAsgmtDto entity);
@@ -300,6 +199,26 @@ namespace Scutum.IService
 
         #endregion
 
+        #region Sop
+
+        List<EnumEntry<SopStatus, int>> GetSopStatusList();
+
+        int CreateSop(SopDto entity);
+
+        void UpdateSop(SopDto entity);
+
+        void CheckSop(int id, int userId);
+
+        void UnCheckSop(int id, int userId);
+
+        void DeleteSopById(int id);
+
+        SopDto GetSopById(int id);
+
+        QueryResult<SopDto> GetSopList(QueryCondition queryCondition);
+
+        #endregion
+
         #region WorkInstruction
 
         void CreateWorkInstruction(WorkInstructionDto entity);
@@ -312,21 +231,7 @@ namespace Scutum.IService
 
         QueryResult<WorkInstructionDto> GetWorkInstructionList(QueryCondition queryCondition);
 
-        void SaveWorkInstruction(int stepId, List<WorkInstructionDto> entities);
-
-        #endregion
-
-        #region TuningOrder
-
-        //void CreateTuningOrder(TuningOrderDto entity);
-
-        //void UpdateTuningOrder(TuningOrderDto entity);
-
-        //void DeleteTuningOrderByID(int id);
-
-        //TuningOrderDto GetTuningOrderByID(int id);
-
-        //QueryResult<TuningOrderDto> GetTuningOrderList(QueryCondition queryCondition);
+        void SaveWorkInstruction(int sopId, List<WorkInstructionDto> entities);
 
         #endregion
     }

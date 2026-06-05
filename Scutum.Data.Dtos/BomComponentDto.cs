@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Scutum.Data.Dtos;
 
 public partial class BomComponentDto
@@ -37,4 +39,5 @@ public partial class BomComponentDto
 
     public string Memo { get; set; }
 
+    public virtual ICollection<BomCmptSubDto> BomCmptSub { get; set; } = new List<BomCmptSubDto>();
 }

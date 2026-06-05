@@ -13,4 +13,6 @@ public partial class RoutingUnitAsgmtDto
     public int WorkUnitId { get; set; }
 
     public int StepId { get; set; }
+
+    public string WorkUnitName { get; set; }
 }

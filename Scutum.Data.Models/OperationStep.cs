@@ -20,13 +20,7 @@ public partial class OperationStep
 
     public virtual RoutingOperation Operation { get; set; }
 
-    public virtual ICollection<RoutingCheckpointAsgmt> RoutingCheckpointAsgmt { get; set; } = new List<RoutingCheckpointAsgmt>();
-
-    public virtual ICollection<RoutingInputAsgmt> RoutingInputAsgmt { get; set; } = new List<RoutingInputAsgmt>();
-
     public virtual ICollection<RoutingToolingAsgmt> RoutingToolingAsgmt { get; set; } = new List<RoutingToolingAsgmt>();
 
     public virtual ICollection<RoutingUnitAsgmt> RoutingUnitAsgmt { get; set; } = new List<RoutingUnitAsgmt>();
-
-    public virtual ICollection<WorkInstruction> WorkInstruction { get; set; } = new List<WorkInstruction>();
 }

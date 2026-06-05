@@ -28,8 +28,6 @@ public partial class WorkCenter
 
     public virtual ICollection<Procedure> Procedure { get; set; } = new List<Procedure>();
 
-    public virtual ICollection<RecipeProcedure> RecipeProcedure { get; set; } = new List<RecipeProcedure>();
-
     public virtual ICollection<RoutingCenterAsgmt> RoutingCenterAsgmt { get; set; } = new List<RoutingCenterAsgmt>();
 
     public virtual ICollection<TuningOrder> TuningOrder { get; set; } = new List<TuningOrder>();

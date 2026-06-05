@@ -30,7 +30,7 @@ public partial class BomComponent
 
     public virtual Bom Bom { get; set; }
 
-    public virtual ICollection<BomItemSel> BomItemSel { get; set; } = new List<BomItemSel>();
+    public virtual ICollection<BomCmptSub> BomCmptSub { get; set; } = new List<BomCmptSub>();
 
     public virtual Inventory Material { get; set; }
 }

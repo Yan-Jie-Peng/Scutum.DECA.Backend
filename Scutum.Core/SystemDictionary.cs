@@ -362,6 +362,23 @@ namespace Scutum.Core
         Obsolete = 500
     }
 
+    /// <summary>
+    /// 作业规程状态（与 Bom/Routing 生命周期一致）
+    /// </summary>
+    public enum SopStatus
+    {
+        [Display(Name = "设计")]
+        Design = 100,
+        [Display(Name = "审核")]
+        Review = 200,
+        [Display(Name = "发布")]
+        Release = 300,
+        [Display(Name = "验证")]
+        Validation = 400,
+        [Display(Name = "废止")]
+        Obsolete = 500
+    }
+
     public enum RecipeStatus
     {
         [Display(Name = "设计")]

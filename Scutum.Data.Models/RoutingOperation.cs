@@ -58,8 +58,6 @@ public partial class RoutingOperation
 
     public virtual ICollection<RoutingOpNode> RoutingOpNodeParentOp { get; set; } = new List<RoutingOpNode>();
 
-    public virtual ICollection<RoutingOutputAsgmt> RoutingOutputAsgmt { get; set; } = new List<RoutingOutputAsgmt>();
-
     public virtual ICollection<RoutingParamAsgmt> RoutingParamAsgmt { get; set; } = new List<RoutingParamAsgmt>();
 
     public virtual ICollection<WorkOrder> WorkOrder { get; set; } = new List<WorkOrder>();

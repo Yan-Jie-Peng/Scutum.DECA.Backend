@@ -6,13 +6,13 @@ namespace Scutum.Data.Models;
 /// <summary>
 /// 物料替代料，只参与物料需求运算和运行配方计算。
 /// </summary>
-public partial class BomItemSub
+public partial class BomCmptSub
 {
-    public int BomItemSubId { get; set; }
-
-    public int BomSubId { get; set; }
+    public int BomCmptSubId { get; set; }
 
     public int MaterialId { get; set; }
+
+    public int BomComponentId { get; set; }
 
     public decimal NQuantity { get; set; }
 
@@ -31,7 +31,7 @@ public partial class BomItemSub
 
     public string Memo { get; set; }
 
-    public virtual BomSub BomSub { get; set; }
+    public virtual BomComponent BomComponent { get; set; }
 
     public virtual Inventory Material { get; set; }
 }

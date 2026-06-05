@@ -13,7 +13,5 @@ public partial class Procedure
 
     public string Memo { get; set; }
 
-    public virtual ICollection<RecipeProcedure> RecipeProcedure { get; set; } = new List<RecipeProcedure>();
-
     public virtual WorkCenter WorkCenter { get; set; }
 }

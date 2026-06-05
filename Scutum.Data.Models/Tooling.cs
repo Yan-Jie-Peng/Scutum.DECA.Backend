@@ -37,7 +37,7 @@ public partial class Tooling
 
     public virtual ToolingType ToolingType { get; set; }
 
-    public virtual ICollection<TuningTooling> TuningTooling { get; set; } = new List<TuningTooling>();
+    public virtual ICollection<TuningOrder> TuningOrder { get; set; } = new List<TuningOrder>();
 
     public virtual ICollection<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; } = new List<WorkOrderToolingAsgmt>();
 }

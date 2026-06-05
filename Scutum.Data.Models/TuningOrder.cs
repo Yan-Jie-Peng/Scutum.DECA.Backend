@@ -9,6 +9,10 @@ public partial class TuningOrder
 
     public int WorkCenterId { get; set; }
 
+    public int? ToolingId { get; set; }
+
+    public int? ProductId { get; set; }
+
     public string TuningOrderNo { get; set; }
 
     public DateTime TuningOrderDate { get; set; }
@@ -27,11 +31,11 @@ public partial class TuningOrder
     /// </summary>
     public string Memo { get; set; }
 
+    public virtual Inventory Product { get; set; }
+
+    public virtual Tooling Tooling { get; set; }
+
     public virtual ICollection<TuningParamItem> TuningParamItem { get; set; } = new List<TuningParamItem>();
-
-    public virtual ICollection<TuningProduct> TuningProduct { get; set; } = new List<TuningProduct>();
-
-    public virtual ICollection<TuningTooling> TuningTooling { get; set; } = new List<TuningTooling>();
 
     public virtual WorkCenter WorkCenter { get; set; }
 }

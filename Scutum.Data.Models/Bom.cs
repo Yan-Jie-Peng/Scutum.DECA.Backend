@@ -28,8 +28,6 @@ public partial class Bom
 
     public virtual ICollection<BomOutput> BomOutput { get; set; } = new List<BomOutput>();
 
-    public virtual ICollection<BomSub> BomSub { get; set; } = new List<BomSub>();
-
     public virtual ICollection<BomTransRcd> BomTransRcd { get; set; } = new List<BomTransRcd>();
 
     public virtual Inventory Product { get; set; }

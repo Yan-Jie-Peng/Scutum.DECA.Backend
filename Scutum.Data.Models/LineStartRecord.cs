@@ -10,6 +10,8 @@ public partial class LineStartRecord
 {
     public int Id { get; set; }
 
+    public int ScheduleId { get; set; }
+
     public int AreaId { get; set; }
 
     public int WorkShiftId { get; set; }
@@ -27,8 +29,6 @@ public partial class LineStartRecord
     public string Memo { get; set; }
 
     public DateTime CreatedAt { get; set; }
-
-    public int? ScheduleId { get; set; }
 
     public virtual Area Area { get; set; }
 

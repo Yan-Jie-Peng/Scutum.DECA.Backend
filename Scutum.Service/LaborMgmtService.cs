@@ -163,6 +163,9 @@ namespace Scutum.Service
             if (_DbContext.LineEndRecord.Any(m => m.StartRecordId == entity.Id))
                 throw new BusinessException("当前开班记录已结班，无法修改。");
 
+            if (entity.ScheduleId <= 0)
+                throw new BusinessException("请选择关联的排班记录，请检查。");
+
             if (!_DbContext.Area.Any(a => a.AreaId == entity.AreaId))
                 throw new BusinessException("所选区域不存在，请检查。");
 
@@ -242,6 +245,9 @@ namespace Scutum.Service
 
         private int CreateLineStartRecordInternal(LineStartRecordDto entity)
         {
+            if (entity.ScheduleId <= 0)
+                throw new BusinessException("请选择关联的排班记录，请检查。");
+
             if (!_DbContext.Area.Any(a => a.AreaId == entity.AreaId))
                 throw new BusinessException("所选区域不存在，请检查。");
 
@@ -300,7 +306,7 @@ namespace Scutum.Service
                        Id = a.Id,
                        AreaId = a.AreaId,
                        WorkShiftId = a.WorkShiftId,
-                       ScheduleId = a.ScheduleId ?? 0,
+                       ScheduleId = a.ScheduleId,
                        LeaderUserId = a.LeaderUserId,
                        StartAt = a.StartAt,
                        StaffConfirmed = a.StaffConfirmed,
@@ -338,7 +344,7 @@ namespace Scutum.Service
             var model = _DbContext.LineEndRecord.Find(entity.Id)
                 ?? throw new BusinessException("当前结班记录不存在，请检查。");
 
-            if (entity.StartRecordId != model.StartRecordId.GetValueOrDefault())
+            if (entity.StartRecordId != model.StartRecordId)
                 throw new BusinessException("结班记录不允许变更关联的开班记录。");
 
             var startRecord = _DbContext.LineStartRecord.Find(model.StartRecordId)
@@ -389,6 +395,9 @@ namespace Scutum.Service
 
         private int CreateLineEndRecordInternal(LineEndRecordDto entity)
         {
+            if (entity.StartRecordId <= 0)
+                throw new BusinessException("请选择关联的开班记录，请检查。");
+
             var startRecord = _DbContext.LineStartRecord.Find(entity.StartRecordId)
                 ?? throw new BusinessException("关联的开班记录不存在，请检查。");
 
@@ -433,7 +442,7 @@ namespace Scutum.Service
                    select new LineEndRecordDto
                    {
                        Id = a.Id,
-                       StartRecordId = a.StartRecordId ?? 0,
+                       StartRecordId = a.StartRecordId,
                        AreaId = a.AreaId,
                        WorkShiftId = a.WorkShiftId,
                        LeaderUserId = a.LeaderUserId,

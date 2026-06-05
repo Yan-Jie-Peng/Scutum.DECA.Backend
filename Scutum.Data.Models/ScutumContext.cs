@@ -2396,6 +2396,11 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_LINEENDR_REFERENCE_USER");
 
+            entity.HasOne(d => d.StartRecord).WithMany(p => p.LineEndRecord)
+                .HasForeignKey(d => d.StartRecordId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINEENDR_REFERENCE_START");
+
             entity.HasOne(d => d.WorkShift).WithMany(p => p.LineEndRecord)
                 .HasForeignKey(d => d.WorkShiftId)
                 .OnDelete(DeleteBehavior.Restrict)
@@ -2408,8 +2413,11 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("产线排班"));
 
+            entity.HasIndex(e => new { e.AreaId, e.WorkShiftId, e.ScheduleDate }, "IX_LSS_Area_Shift_Date").IsUnique();
+
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineShiftSchedule_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ScheduleDate).HasColumnType("date");
 
             entity.HasOne(d => d.Area).WithMany(p => p.LineShiftSchedule)
                 .HasForeignKey(d => d.AreaId)
@@ -2449,6 +2457,11 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.LeaderUserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_LINESTAR_REFERENCE_USER");
+
+            entity.HasOne(d => d.Schedule).WithMany(p => p.LineStartRecord)
+                .HasForeignKey(d => d.ScheduleId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESTAR_REFERENCE_SCHEDULE");
 
             entity.HasOne(d => d.WorkShift).WithMany(p => p.LineStartRecord)
                 .HasForeignKey(d => d.WorkShiftId)

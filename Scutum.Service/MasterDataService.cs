@@ -1367,7 +1367,14 @@ namespace Scutum.Service
             if (_DbContext.Employee.Any(m => m.EmplCode == entity.EmplCode))
                 throw new BusinessException("人员工号已存在，请检查。");
 
-            ValidateEmployeeUser(entity.EmpUserId, null);
+            if (entity.EmpUserId.HasValue)
+            {
+                if (!_DbContext.User.Any(u => u.UserId == entity.EmpUserId.Value))
+                    throw new BusinessException("关联的系统用户不存在，请检查。");
+
+                if (_DbContext.Employee.Any(e => e.EmpUserId == entity.EmpUserId.Value))
+                    throw new BusinessException("该系统用户已关联其他人员，请检查。");
+            }
 
             var model = new Employee
             {
@@ -1391,7 +1398,14 @@ namespace Scutum.Service
             if (_DbContext.Employee.Any(m => m.EmplCode == entity.EmplCode && m.EmplId != entity.EmplId))
                 throw new BusinessException("人员工号已存在，请检查。");
 
-            ValidateEmployeeUser(entity.EmpUserId, entity.EmplId);
+            if (entity.EmpUserId.HasValue)
+            {
+                if (!_DbContext.User.Any(u => u.UserId == entity.EmpUserId.Value))
+                    throw new BusinessException("关联的系统用户不存在，请检查。");
+
+                if (_DbContext.Employee.Any(e => e.EmpUserId == entity.EmpUserId.Value && e.EmplId != entity.EmplId))
+                    throw new BusinessException("该系统用户已关联其他人员，请检查。");
+            }
 
             model.EmplCode = entity.EmplCode;
             model.EmplName = entity.EmplName;
@@ -1447,18 +1461,6 @@ namespace Scutum.Service
                        UserCode = u != null ? u.UserCode : "",
                        UserName = u != null ? u.UserName : "",
                    };
-        }
-
-        private void ValidateEmployeeUser(int? empUserId, int? emplId)
-        {
-            if (!empUserId.HasValue)
-                return;
-
-            if (!_DbContext.User.Any(u => u.UserId == empUserId.Value))
-                throw new BusinessException("关联的系统用户不存在，请检查。");
-
-            if (_DbContext.Employee.Any(e => e.EmpUserId == empUserId.Value && e.EmplId != emplId))
-                throw new BusinessException("该系统用户已关联其他人员，请检查。");
         }
 
         #endregion

@@ -1,0 +1,32 @@
+---
+description: Service 层校验逻辑内联，不抽取 Validate 私有方法
+globs: Scutum.Service/**/*.cs
+alwaysApply: false
+---
+
+# Service 校验内联
+
+在 `Scutum.Service` 中编写业务逻辑时：
+
+- **不要**抽取 `ValidateXxx`、`CheckXxx` 等仅用于校验的私有方法
+- 校验逻辑（存在性、唯一性、状态、外键等）直接写在对应的 `Create` / `Update` / `Delete` 方法内
+- 允许保留 `QueryXxx` 等查询投影私有方法；允许多个公开方法共用的 `CreateXxxInternal` 等写入逻辑，但校验仍写在调用链的公开方法或 Internal 方法体内，不单独拆 Validate
+
+```csharp
+// ❌ 避免
+private void ValidateEmployeeUser(int? empUserId, int? emplId) { ... }
+public void CreateEmployee(EmployeeDto entity) {
+    ValidateEmployeeUser(entity.EmpUserId, null);
+    ...
+}
+
+// ✅ 推荐
+public void CreateEmployee(EmployeeDto entity) {
+    if (entity.EmpUserId.HasValue) {
+        if (!_DbContext.User.Any(u => u.UserId == entity.EmpUserId.Value))
+            throw new BusinessException("...");
+        ...
+    }
+    ...
+}
+```

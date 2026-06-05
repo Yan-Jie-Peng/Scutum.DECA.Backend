@@ -1362,6 +1362,16 @@ namespace Scutum.Service
 
         #region Employee
 
+        public List<EnumEntry<EmpStatus, int>> GetEmpStatusList()
+        {
+            return EnumHelper.ConvertEnumToEntryList<EmpStatus, int>();
+        }
+
+        public List<EnumEntry<EmpContractType, int>> GetEmpContractTypeList()
+        {
+            return EnumHelper.ConvertEnumToEntryList<EmpContractType, int>();
+        }
+
         public void CreateEmployee(EmployeeDto entity)
         {
             if (_DbContext.Employee.Any(m => m.EmplCode == entity.EmplCode))

@@ -551,6 +551,24 @@ namespace Scutum.Api.Controllers
         #region Employee
 
         /// <summary>
+        /// 查询人员在职状态列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetEmpStatusList()
+        {
+            return ExecResult.Success(_Service.GetEmpStatusList());
+        }
+
+        /// <summary>
+        /// 查询人员合同类型列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetEmpContractTypeList()
+        {
+            return ExecResult.Success(_Service.GetEmpContractTypeList());
+        }
+
+        /// <summary>
         /// 创建人员
         /// </summary>
         [HttpPost]

@@ -129,6 +129,10 @@ namespace Scutum.IService
 
         #region Employee
 
+        List<EnumEntry<EmpStatus, int>> GetEmpStatusList();
+
+        List<EnumEntry<EmpContractType, int>> GetEmpContractTypeList();
+
         void CreateEmployee(EmployeeDto entity);
 
         void UpdateEmployee(EmployeeDto entity);

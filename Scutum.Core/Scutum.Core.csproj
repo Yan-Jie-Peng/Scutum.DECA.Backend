@@ -36,6 +36,7 @@
     <Compile Remove="CollectionExtension.cs" />
     <Compile Remove="ComparableExtension.cs" />
     <Compile Remove="ConfigHelper.cs" />
+    <Compile Remove="EncryptDecryptExtension.cs" />
     <Compile Remove="EntityFrameworkCoreExtension.cs" />
     <Compile Remove="EnumerableExtension.cs" />
     <Compile Remove="IntExtension.cs" />

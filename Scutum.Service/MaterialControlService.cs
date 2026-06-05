@@ -123,6 +123,7 @@ namespace Scutum.Service
             {
                 MfgOrderId = entity.MfgOrderId,
                 InventoryId = entity.InventoryId,
+                BatchNo = entity.BatchNo ?? "",
                 ReceivedQty = entity.ReceivedQty,
                 ReceivedBy = entity.ReceivedByUserID,
                 ReceivedAt = entity.ReceivedAt == default ? DateTime.Now : entity.ReceivedAt,
@@ -143,6 +144,7 @@ namespace Scutum.Service
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
+            model.BatchNo = entity.BatchNo ?? "";
             model.ReceivedQty = entity.ReceivedQty;
             model.ReceivedBy = entity.ReceivedByUserID;
             if (entity.ReceivedAt != default)
@@ -188,6 +190,7 @@ namespace Scutum.Service
                        InventoryId = r.InventoryId,
                        InventoryCode = inv.InventoryCode,
                        InventoryName = inv.InventoryName,
+                       BatchNo = r.BatchNo,
                        ReceivedQty = r.ReceivedQty,
                        ReceivedAt = r.ReceivedAt,
                        ReceivedByUserID = r.ReceivedBy,
@@ -208,6 +211,7 @@ namespace Scutum.Service
             {
                 MfgOrderId = entity.MfgOrderId,
                 InventoryId = entity.InventoryId,
+                BatchNo = entity.BatchNo ?? "",
                 ConsumedQty = entity.ConsumedQty,
                 ConsumptionMode = entity.ConsumptionMode,
                 ConsumedBy = entity.ConsumedByUserID,
@@ -229,6 +233,7 @@ namespace Scutum.Service
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
+            model.BatchNo = entity.BatchNo ?? "";
             model.ConsumedQty = entity.ConsumedQty;
             model.ConsumptionMode = entity.ConsumptionMode;
             model.ConsumedBy = entity.ConsumedByUserID;
@@ -275,6 +280,7 @@ namespace Scutum.Service
                        InventoryId = r.InventoryId,
                        InventoryCode = inv.InventoryCode,
                        InventoryName = inv.InventoryName,
+                       BatchNo = r.BatchNo,
                        ConsumedQty = r.ConsumedQty,
                        ConsumptionMode = r.ConsumptionMode,
                        ConsumedAt = r.ConsumedAt,
@@ -296,6 +302,7 @@ namespace Scutum.Service
             {
                 MfgOrderId = entity.MfgOrderId,
                 InventoryId = entity.InventoryId,
+                BatchNo = entity.BatchNo ?? "",
                 ReturnQty = entity.ReturnQty,
                 ReturnReason = entity.ReturnReason ?? "",
                 ReturnedBy = entity.ReturnByUserID,
@@ -316,6 +323,7 @@ namespace Scutum.Service
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
+            model.BatchNo = entity.BatchNo ?? "";
             model.ReturnQty = entity.ReturnQty;
             model.ReturnReason = entity.ReturnReason ?? "";
             model.ReturnedBy = entity.ReturnByUserID;
@@ -361,6 +369,7 @@ namespace Scutum.Service
                        InventoryId = r.InventoryId,
                        InventoryCode = inv.InventoryCode,
                        InventoryName = inv.InventoryName,
+                       BatchNo = r.BatchNo,
                        ReturnQty = r.ReturnQty,
                        ReturnReason = r.ReturnReason,
                        ReturnAt = r.ReturnedAt,

@@ -10,6 +10,7 @@ namespace Scutum.Data.Dtos
         public int InventoryId { get; set; }
         public string InventoryCode { get; set; }
         public string InventoryName { get; set; }
+        public string BatchNo { get; set; }
         public decimal ConsumedQty { get; set; }
         public int ConsumptionMode { get; set; }
         public DateTime ConsumedAt { get; set; }

@@ -12,4 +12,8 @@ public partial class WorkGroup
     public string WorkGroupName { get; set; }
 
     public string Memo { get; set; }
+
+    public virtual ICollection<LineShiftSchedule> LineShiftSchedule { get; set; } = new List<LineShiftSchedule>();
+
+    public virtual ICollection<WorkGroupLabor> WorkGroupLabor { get; set; } = new List<WorkGroupLabor>();
 }

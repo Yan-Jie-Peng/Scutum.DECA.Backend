@@ -32,7 +32,11 @@ public partial class User
 
     public virtual ICollection<CrossRptPolicy> CrossRptPolicy { get; set; } = new List<CrossRptPolicy>();
 
-    public virtual ICollection<EmployeeUser> EmployeeUser { get; set; } = new List<EmployeeUser>();
+    public virtual ICollection<Employee> Employee { get; set; } = new List<Employee>();
+
+    public virtual ICollection<LineEndRecord> LineEndRecord { get; set; } = new List<LineEndRecord>();
+
+    public virtual ICollection<LineStartRecord> LineStartRecord { get; set; } = new List<LineStartRecord>();
 
     public virtual ICollection<MaterialConsumption> MaterialConsumption { get; set; } = new List<MaterialConsumption>();
 

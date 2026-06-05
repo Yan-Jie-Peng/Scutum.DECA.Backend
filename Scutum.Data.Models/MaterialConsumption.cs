@@ -14,6 +14,8 @@ public partial class MaterialConsumption
 
     public int MfgOrderId { get; set; }
 
+    public string BatchNo { get; set; }
+
     public decimal ConsumedQty { get; set; }
 
     /// <summary>

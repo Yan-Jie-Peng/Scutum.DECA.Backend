@@ -85,6 +85,12 @@ namespace Scutum.IService
 
         #endregion
 
+        #region Customer
+
+
+
+        #endregion
+
         #region WorkShift
 
         void CreateWorkShift(WorkShiftDto entity);
@@ -98,5 +104,7 @@ namespace Scutum.IService
         QueryResult<WorkShiftDto> GetWorkShiftList(QueryCondition queryCondition);
 
         #endregion
+
+
     }
 }

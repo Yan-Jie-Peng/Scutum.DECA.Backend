@@ -78,10 +78,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<DashboardCardCfg> DashboardCardCfg { get; set; }
 
-    public virtual DbSet<Department> Department { get; set; }
-
-    public virtual DbSet<DepartmentSupervisor> DepartmentSupervisor { get; set; }
-
     public virtual DbSet<Device> Device { get; set; }
 
     public virtual DbSet<DeviceTagTmpl> DeviceTagTmpl { get; set; }
@@ -111,8 +107,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<Dimension> Dimension { get; set; }
 
     public virtual DbSet<Employee> Employee { get; set; }
-
-    public virtual DbSet<EmployeeUser> EmployeeUser { get; set; }
 
     public virtual DbSet<Energy> Energy { get; set; }
 
@@ -193,6 +187,12 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<InventoryType> InventoryType { get; set; }
 
     public virtual DbSet<LaborSchedule> LaborSchedule { get; set; }
+
+    public virtual DbSet<LineEndRecord> LineEndRecord { get; set; }
+
+    public virtual DbSet<LineShiftSchedule> LineShiftSchedule { get; set; }
+
+    public virtual DbSet<LineStartRecord> LineStartRecord { get; set; }
 
     public virtual DbSet<MaterialConsumption> MaterialConsumption { get; set; }
 
@@ -439,6 +439,8 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkCpltOrderTransRcd> WorkCpltOrderTransRcd { get; set; }
 
     public virtual DbSet<WorkGroup> WorkGroup { get; set; }
+
+    public virtual DbSet<WorkGroupLabor> WorkGroupLabor { get; set; }
 
     public virtual DbSet<WorkInstruction> WorkInstruction { get; set; }
 
@@ -1134,44 +1136,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("FK_Configuration_REF_Dashboard");
         });
 
-        modelBuilder.Entity<Department>(entity =>
-        {
-            entity.HasKey(e => e.DeptId).HasName("pk_department");
-
-            entity.Property(e => e.DeptId).HasDefaultValueSql("\"nextval\"('\"Department_DeptId_seq\"'::\"regclass\")");
-            entity.Property(e => e.DeptCode)
-                .IsRequired()
-                .HasMaxLength(25);
-            entity.Property(e => e.DeptName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-
-            entity.HasOne(d => d.Org).WithMany(p => p.Department)
-                .HasForeignKey(d => d.OrgId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_dept_ref_org");
-        });
-
-        modelBuilder.Entity<DepartmentSupervisor>(entity =>
-        {
-            entity.HasKey(e => e.DeptSupervisorId).HasName("pk_departmentsupervisor");
-
-            entity.Property(e => e.DeptSupervisorId).HasDefaultValueSql("\"nextval\"('\"DepartmentSupervisor_DeptSupervisorId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Dept).WithMany(p => p.DepartmentSupervisor)
-                .HasForeignKey(d => d.DeptId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_deptsupv_ref_dept");
-
-            entity.HasOne(d => d.Empl).WithMany(p => p.DepartmentSupervisor)
-                .HasForeignKey(d => d.EmplId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_deptsupv_ref_empl");
-        });
-
         modelBuilder.Entity<Device>(entity =>
         {
             entity.HasKey(e => e.DeviceId).HasName("pk_device");
@@ -1496,9 +1460,11 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Employee>(entity =>
         {
-            entity.HasKey(e => e.EmplId).HasName("pk_employee");
+            entity.HasKey(e => e.EmplId).HasName("PK_EMPLOYEE");
 
             entity.Property(e => e.EmplId).HasDefaultValueSql("\"nextval\"('\"Employee_EmplId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EmpContractType).HasComment("正式​Regular​；劳务派遣​Dispatched；实习生​Intern；外包​Outsourced​；");
+            entity.Property(e => e.EmpStatus).HasComment("在职Active​；试用Probation​；离职Terminated");
             entity.Property(e => e.EmplCode)
                 .IsRequired()
                 .HasMaxLength(25);
@@ -1508,28 +1474,12 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.TerminatedAt).HasColumnType("timestamp without time zone");
 
-            entity.HasOne(d => d.Dept).WithMany(p => p.Employee)
-                .HasForeignKey(d => d.DeptId)
+            entity.HasOne(d => d.EmpUser).WithMany(p => p.Employee)
+                .HasForeignKey(d => d.EmpUserId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_empl_ref_dept");
-        });
-
-        modelBuilder.Entity<EmployeeUser>(entity =>
-        {
-            entity.HasKey(e => e.EmployeeUserId).HasName("pk_employeeuser");
-
-            entity.Property(e => e.EmployeeUserId).HasDefaultValueSql("\"nextval\"('\"EmployeeUser_EmployeeUserId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Empl).WithMany(p => p.EmployeeUser)
-                .HasForeignKey(d => d.EmplId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_emplusr_ref_empl");
-
-            entity.HasOne(d => d.User).WithMany(p => p.EmployeeUser)
-                .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_emplusr_ref_usr");
+                .HasConstraintName("FK_EMP_REF_USER");
         });
 
         modelBuilder.Entity<Energy>(entity =>
@@ -2415,6 +2365,97 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_laborscd_ref_wkcal");
         });
 
+        modelBuilder.Entity<LineEndRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LINEENDRECORD");
+
+            entity.ToTable(tb => tb.HasComment("产线结班"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineEndRecord_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EndAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IssueNotes)
+                .IsRequired()
+                .HasMaxLength(500)
+                .HasComment("问题记录");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.ShiftSummary)
+                .IsRequired()
+                .HasMaxLength(500)
+                .HasComment("班次总结\n");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.LineEndRecord)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINEENDR_REFERENCE_AREA");
+
+            entity.HasOne(d => d.LeaderUser).WithMany(p => p.LineEndRecord)
+                .HasForeignKey(d => d.LeaderUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINEENDR_REFERENCE_USER");
+
+            entity.HasOne(d => d.WorkShift).WithMany(p => p.LineEndRecord)
+                .HasForeignKey(d => d.WorkShiftId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINEENDR_REFERENCE_WORKSHIF");
+        });
+
+        modelBuilder.Entity<LineShiftSchedule>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LINESHIFTSCHEDULE");
+
+            entity.ToTable(tb => tb.HasComment("产线排班"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineShiftSchedule_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.LineShiftSchedule)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESHIF_REFERENCE_AREA");
+
+            entity.HasOne(d => d.WorkGroup).WithMany(p => p.LineShiftSchedule)
+                .HasForeignKey(d => d.WorkGroupId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESHIF_REFERENCE_WORKGROU");
+
+            entity.HasOne(d => d.WorkShift).WithMany(p => p.LineShiftSchedule)
+                .HasForeignKey(d => d.WorkShiftId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESHIF_REFERENCE_WORKSHIF");
+        });
+
+        modelBuilder.Entity<LineStartRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_LINESTARTRECORD");
+
+            entity.ToTable(tb => tb.HasComment("产线开班"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineStartRecord_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.StartAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.LineStartRecord)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESTAR_REFERENCE_AREA");
+
+            entity.HasOne(d => d.LeaderUser).WithMany(p => p.LineStartRecord)
+                .HasForeignKey(d => d.LeaderUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESTAR_REFERENCE_USER");
+
+            entity.HasOne(d => d.WorkShift).WithMany(p => p.LineStartRecord)
+                .HasForeignKey(d => d.WorkShiftId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_LINESTAR_REFERENCE_WORKSHIF");
+        });
+
         modelBuilder.Entity<MaterialConsumption>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK_MATERIALCONSUMPTION");
@@ -2422,6 +2463,9 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("耗料"));
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialConsumption_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.BatchNo)
+                .IsRequired()
+                .HasMaxLength(50);
             entity.Property(e => e.ConsumedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ConsumedQty).HasPrecision(18, 6);
             entity.Property(e => e.ConsumptionMode).HasComment("Manual手动/倒冲Backflush /IoT计数TimedIoT / 扫码扣料ScanRealtime");
@@ -2452,6 +2496,9 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("收料"));
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialRecive_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.BatchNo)
+                .IsRequired()
+                .HasMaxLength(50);
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -2498,8 +2545,8 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_MR_REF_MO");
 
-            entity.HasOne(d => d.User).WithMany(p => p.MaterialRequirement)
-                .HasForeignKey(d => d.UserId)
+            entity.HasOne(d => d.RequestByNavigation).WithMany(p => p.MaterialRequirement)
+                .HasForeignKey(d => d.RequestBy)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
         });
@@ -2511,6 +2558,9 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("退料"));
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MaterialReturn_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.BatchNo)
+                .IsRequired()
+                .HasMaxLength(50);
             entity.Property(e => e.ReturnQty).HasPrecision(18, 6);
             entity.Property(e => e.ReturnReason)
                 .IsRequired()
@@ -5002,6 +5052,23 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.WorkGroupName)
                 .IsRequired()
                 .HasMaxLength(50);
+        });
+
+        modelBuilder.Entity<WorkGroupLabor>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_WORKGROUPLABOR");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkGroupLabor_Id_seq\"'::\"regclass\")");
+
+            entity.HasOne(d => d.Labor).WithMany(p => p.WorkGroupLabor)
+                .HasForeignKey(d => d.LaborId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WGL_REF_EMP");
+
+            entity.HasOne(d => d.WorkGroup).WithMany(p => p.WorkGroupLabor)
+                .HasForeignKey(d => d.WorkGroupId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WGL_REF_WG");
         });
 
         modelBuilder.Entity<WorkInstruction>(entity =>

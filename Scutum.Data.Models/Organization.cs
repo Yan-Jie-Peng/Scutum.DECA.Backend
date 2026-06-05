@@ -17,6 +17,4 @@ public partial class Organization
     public string OrgName { get; set; }
 
     public string Memo { get; set; }
-
-    public virtual ICollection<Department> Department { get; set; } = new List<Department>();
 }

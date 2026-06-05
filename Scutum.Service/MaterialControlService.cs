@@ -37,7 +37,7 @@ namespace Scutum.Service
                 InventoryId = entity.InventoryId,
                 BatchNo = entity.BatchNo ?? "",
                 RequestQty = entity.RequestQty,
-                UserId = entity.RequestByUserID,
+                RequestBy = entity.RequestByUserID,
                 RequestAt = entity.RequestAt == default ? DateTime.Now : entity.RequestAt,
                 Memo = entity.Memo ?? ""
             };
@@ -58,7 +58,7 @@ namespace Scutum.Service
             model.InventoryId = entity.InventoryId;
             model.BatchNo = entity.BatchNo ?? "";
             model.RequestQty = entity.RequestQty;
-            model.UserId = entity.RequestByUserID;
+            model.RequestBy = entity.RequestByUserID;
             if (entity.RequestAt != default)
             {
                 model.RequestAt = entity.RequestAt;
@@ -92,7 +92,7 @@ namespace Scutum.Service
             return from r in _DbContext.MaterialRequirement.AsNoTracking()
                    join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
                    join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
-                   join u in _DbContext.User.AsNoTracking() on r.UserId equals u.UserId into userGroup
+                   join u in _DbContext.User.AsNoTracking() on r.RequestBy equals u.UserId into userGroup
                    from u in userGroup.DefaultIfEmpty()
                    select new MaterialRequirementDto
                    {
@@ -105,7 +105,7 @@ namespace Scutum.Service
                        BatchNo = r.BatchNo,
                        RequestQty = r.RequestQty,
                        RequestAt = r.RequestAt,
-                       RequestByUserID = r.UserId,
+                       RequestByUserID = r.RequestBy,
                        RequestByUserName = u != null ? u.UserName : "",
                        Memo = r.Memo
                    };

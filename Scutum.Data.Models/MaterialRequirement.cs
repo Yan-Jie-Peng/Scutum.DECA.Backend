@@ -15,7 +15,7 @@ public partial class MaterialRequirement
 
     public decimal RequestQty { get; set; }
 
-    public int UserId { get; set; }
+    public int RequestBy { get; set; }
 
     public DateTime RequestAt { get; set; }
 
@@ -25,5 +25,5 @@ public partial class MaterialRequirement
 
     public virtual MfgOrder MfgOrder { get; set; }
 
-    public virtual User User { get; set; }
+    public virtual User RequestByNavigation { get; set; }
 }

@@ -14,6 +14,8 @@ public partial class MaterialRecive
 
     public int MfgOrderId { get; set; }
 
+    public string BatchNo { get; set; }
+
     public decimal ReceivedQty { get; set; }
 
     public int ReceivedBy { get; set; }

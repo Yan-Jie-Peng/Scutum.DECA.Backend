@@ -14,6 +14,8 @@ public partial class MaterialReturn
 
     public int MfgOrderId { get; set; }
 
+    public string BatchNo { get; set; }
+
     public decimal ReturnQty { get; set; }
 
     public string ReturnReason { get; set; }

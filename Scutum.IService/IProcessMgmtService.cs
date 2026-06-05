@@ -172,21 +172,5 @@ namespace Scutum.IService
         QueryResult<SopDto> GetSopList(QueryCondition queryCondition);
 
         #endregion
-
-        #region WorkInstruction
-
-        void CreateWorkInstruction(WorkInstructionDto entity);
-
-        void UpdateWorkInstruction(WorkInstructionDto entity);
-
-        void DeleteWorkInstructionById(int id);
-
-        WorkInstructionDto GetWorkInstructionById(int id);
-
-        QueryResult<WorkInstructionDto> GetWorkInstructionList(QueryCondition queryCondition);
-
-        void SaveWorkInstruction(int sopId, List<WorkInstructionDto> entities);
-
-        #endregion
     }
 }

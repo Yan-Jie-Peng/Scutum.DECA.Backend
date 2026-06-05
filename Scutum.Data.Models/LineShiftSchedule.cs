@@ -16,11 +16,11 @@ public partial class LineShiftSchedule
 
     public int WorkGroupId { get; set; }
 
-    public DateOnly ScheduleDate { get; set; }
-
     public DateTime CreatedAt { get; set; }
 
     public int CreatedBy { get; set; }
+
+    public DateOnly ScheduleDate { get; set; }
 
     public virtual Area Area { get; set; }
 

@@ -10,8 +10,6 @@ public partial class LineEndRecord
 {
     public int Id { get; set; }
 
-    public int StartRecordId { get; set; }
-
     public int AreaId { get; set; }
 
     public int WorkShiftId { get; set; }
@@ -22,6 +20,7 @@ public partial class LineEndRecord
 
     /// <summary>
     /// 班次总结
+    /// 
     /// </summary>
     public string ShiftSummary { get; set; }
 
@@ -33,6 +32,8 @@ public partial class LineEndRecord
     public string Memo { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public int? StartRecordId { get; set; }
 
     public virtual Area Area { get; set; }
 

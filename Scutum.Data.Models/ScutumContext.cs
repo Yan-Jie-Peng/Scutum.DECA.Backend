@@ -274,8 +274,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<OrderNoCfg> OrderNoCfg { get; set; }
 
-    public virtual DbSet<Organization> Organization { get; set; }
-
     public virtual DbSet<PackingOrder> PackingOrder { get; set; }
 
     public virtual DbSet<PackingOrderDetail> PackingOrderDetail { get; set; }
@@ -2417,7 +2415,7 @@ public partial class ScutumContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineShiftSchedule_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.ScheduleDate).HasColumnType("date");
+            entity.Property(e => e.ScheduleDate).HasDefaultValueSql("CURRENT_DATE");
 
             entity.HasOne(d => d.Area).WithMany(p => p.LineShiftSchedule)
                 .HasForeignKey(d => d.AreaId)
@@ -3328,23 +3326,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.SuffixFormat)
                 .IsRequired()
                 .HasMaxLength(20);
-        });
-
-        modelBuilder.Entity<Organization>(entity =>
-        {
-            entity.HasKey(e => e.OrgId).HasName("pk_organization");
-
-            entity.Property(e => e.OrgId).HasDefaultValueSql("\"nextval\"('\"Organization_OrgId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.OrgCode)
-                .IsRequired()
-                .HasMaxLength(25);
-            entity.Property(e => e.OrgName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.OrgType).HasComment("Enum:Individual,Enterprise");
         });
 
         modelBuilder.Entity<PackingOrder>(entity =>

@@ -300,7 +300,7 @@ namespace Scutum.Service
                        Id = a.Id,
                        AreaId = a.AreaId,
                        WorkShiftId = a.WorkShiftId,
-                       ScheduleId = a.ScheduleId,
+                       ScheduleId = a.ScheduleId ?? 0,
                        LeaderUserId = a.LeaderUserId,
                        StartAt = a.StartAt,
                        StaffConfirmed = a.StaffConfirmed,
@@ -338,7 +338,7 @@ namespace Scutum.Service
             var model = _DbContext.LineEndRecord.Find(entity.Id)
                 ?? throw new BusinessException("当前结班记录不存在，请检查。");
 
-            if (entity.StartRecordId != model.StartRecordId)
+            if (entity.StartRecordId != model.StartRecordId.GetValueOrDefault())
                 throw new BusinessException("结班记录不允许变更关联的开班记录。");
 
             var startRecord = _DbContext.LineStartRecord.Find(model.StartRecordId)
@@ -433,7 +433,7 @@ namespace Scutum.Service
                    select new LineEndRecordDto
                    {
                        Id = a.Id,
-                       StartRecordId = a.StartRecordId,
+                       StartRecordId = a.StartRecordId ?? 0,
                        AreaId = a.AreaId,
                        WorkShiftId = a.WorkShiftId,
                        LeaderUserId = a.LeaderUserId,

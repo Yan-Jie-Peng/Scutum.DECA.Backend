@@ -278,10 +278,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<PrintTemplate> PrintTemplate { get; set; }
 
-    public virtual DbSet<Procedure> Procedure { get; set; }
-
-    public virtual DbSet<ProcedureTag> ProcedureTag { get; set; }
-
     public virtual DbSet<Prop> Prop { get; set; }
 
     public virtual DbSet<PropDict> PropDict { get; set; }
@@ -389,8 +385,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<Unit> Unit { get; set; }
 
     public virtual DbSet<UnitGroup> UnitGroup { get; set; }
-
-    public virtual DbSet<UnitProcedure> UnitProcedure { get; set; }
 
     public virtual DbSet<User> User { get; set; }
 
@@ -3360,47 +3354,6 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(500);
         });
 
-        modelBuilder.Entity<Procedure>(entity =>
-        {
-            entity.HasKey(e => e.ProcedureId).HasName("pk_procedure");
-
-            entity.HasIndex(e => e.ProcedureId, "PK_Procedure").IsUnique();
-
-            entity.Property(e => e.ProcedureId).HasDefaultValueSql("\"nextval\"('\"Procedure_ProcedureId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.ProcedureName)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.WorkCenter).WithMany(p => p.Procedure)
-                .HasForeignKey(d => d.WorkCenterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_procd_ref_wc");
-        });
-
-        modelBuilder.Entity<ProcedureTag>(entity =>
-        {
-            entity.HasKey(e => e.ProcedureTagId).HasName("pk_proceduretag");
-
-            entity.HasIndex(e => e.ProcedureTagId, "PK_ProcedureTag").IsUnique();
-
-            entity.Property(e => e.ProcedureTagId).HasDefaultValueSql("\"nextval\"('\"ProcedureTag_ProcedureTagId_seq\"'::\"regclass\")");
-            entity.Property(e => e.ProcedureModelId).HasComment("Equipment Unit/Equipment Module/Control Module");
-            entity.Property(e => e.ProcedureModelType).HasComment("Procedure/Unit Procedure/Operation/Phase");
-
-            entity.HasOne(d => d.Param).WithMany(p => p.ProcedureTag)
-                .HasForeignKey(d => d.ParamId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_procdtag_ref_param");
-
-            entity.HasOne(d => d.Tag).WithMany(p => p.ProcedureTag)
-                .HasForeignKey(d => d.TagId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_procdtag_ref_tag");
-        });
-
         modelBuilder.Entity<Prop>(entity =>
         {
             entity.HasKey(e => e.PropId).HasName("pk_prop");
@@ -4571,26 +4524,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.UnitGroupName)
                 .IsRequired()
                 .HasMaxLength(50);
-        });
-
-        modelBuilder.Entity<UnitProcedure>(entity =>
-        {
-            entity.HasKey(e => e.UnitProcedureId).HasName("pk_unitprocedure");
-
-            entity.HasIndex(e => e.UnitProcedureId, "PK_UnitProcedure").IsUnique();
-
-            entity.Property(e => e.UnitProcedureId).HasDefaultValueSql("\"nextval\"('\"UnitProcedure_UnitProcedureId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.UnitProcedureName)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.WorkUnit).WithMany(p => p.UnitProcedure)
-                .HasForeignKey(d => d.WorkUnitId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_uprocd_ref_wu");
         });
 
         modelBuilder.Entity<User>(entity =>

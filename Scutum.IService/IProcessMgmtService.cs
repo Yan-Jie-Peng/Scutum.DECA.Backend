@@ -31,52 +31,6 @@ namespace Scutum.IService
 
         #endregion
 
-        #region Procedure
-
-        List<EnumEntry<ProcedureModelType, int>> GetProcedureModelTypeList();
-
-        List<EnumEntry<InOutType, int>> GetInOutTypeList();
-
-        int CreateProcedure(ProcedureDto entity);
-
-        void UpdateProcedure(ProcedureDto entity);
-
-        void DeleteProcedureByID(int id);
-
-        ProcedureDto GetProcedureByID(int id);
-
-        QueryResult<ProcedureDto> GetProcedureList(QueryCondition queryCondition);
-
-        #endregion
-
-        #region UnitProcedure
-
-        int CreateUnitProcedure(UnitProcedureDto entity);
-
-        void UpdateUnitProcedure(UnitProcedureDto entity);
-
-        void DeleteUnitProcedureByID(int id);
-
-        UnitProcedureDto GetUnitProcedureByID(int id);
-
-        QueryResult<UnitProcedureDto> GetUnitProcedureList(QueryCondition queryCondition);
-
-        #endregion
-
-        #region ProcedureTag
-
-        int CreateProcedureTag(ProcedureTagDto entity);
-
-        void UpdateProcedureTag(ProcedureTagDto entity);
-
-        void DeleteProcedureTagByID(int id);
-
-        ProcedureTagDto GetProcedureTagByID(int id);
-
-        QueryResult<ProcedureTagDto> GetProcedureTagList(QueryCondition queryCondition);
-
-        #endregion
-
         #region Routing
 
         List<EnumEntry<RoutingType, int>> GetRoutingTypeList();

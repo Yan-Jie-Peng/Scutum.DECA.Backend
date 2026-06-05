@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -18,8 +18,6 @@ public partial class WorkUnit
     public virtual ICollection<EqUnitAsgmt> EqUnitAsgmt { get; set; } = new List<EqUnitAsgmt>();
 
     public virtual ICollection<RoutingUnitAsgmt> RoutingUnitAsgmt { get; set; } = new List<RoutingUnitAsgmt>();
-
-    public virtual ICollection<UnitProcedure> UnitProcedure { get; set; } = new List<UnitProcedure>();
 
     public virtual WorkCenter WorkCenter { get; set; }
 }

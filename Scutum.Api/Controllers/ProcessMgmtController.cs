@@ -7,9 +7,7 @@ using Scutum.IService;
 
 namespace Scutum.Api.Controllers
 {
-    /// <summary>
-    /// ����ģ��ӿ�
-    /// </summary>
+
     [ApiController]
     [Route("api/[controller]/[action]")]
     [ApiExplorerSettings(GroupName = "ProcessMgmt")]
@@ -46,29 +44,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 查询WorkCenterType列表
-        /// </summary>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult GetProcedureModelTypeList()
-        {
-            var result = _Service.GetProcedureModelTypeList();
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 查询WorkCenterType列表
-        /// </summary>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult GetInOutTypeList()
-        {
-            var result = _Service.GetInOutTypeList();
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
         /// <summary>
         /// 查询作业规程状态列表
         /// </summary>
@@ -170,216 +145,6 @@ namespace Scutum.Api.Controllers
         }
 
         #endregion
-
-        #region Procedure
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateProcedure(ProcedureDto entity)
-        {
-            var result = _Service.CreateProcedure(entity);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateProcedure(ProcedureDto entity)
-        {
-            _Service.UpdateProcedure(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteProcedureById(int id)
-        {
-            _Service.DeleteProcedureByID(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����ID��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetProcedureById(int id)
-        {
-            var result = _Service.GetProcedureByID(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetProcedureList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetProcedureList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region UnitProcedure
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateUnitProcedure(UnitProcedureDto entity)
-        {
-            var result = _Service.CreateUnitProcedure(entity);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateUnitProcedure(UnitProcedureDto entity)
-        {
-            _Service.UpdateUnitProcedure(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteUnitProcedureById(int id)
-        {
-            _Service.DeleteUnitProcedureByID(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����ID��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetUnitProcedureById(int id)
-        {
-            var result = _Service.GetUnitProcedureByID(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetUnitProcedureList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetUnitProcedureList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region ProcedureTag
-
-        /// <summary>
-        /// ��������
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult CreateProcedureTag(ProcedureTagDto entity)
-        {
-            var result = _Service.CreateProcedureTag(entity);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// �༭����
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult UpdateProcedureTag(ProcedureTagDto entity)
-        {
-            _Service.UpdateProcedureTag(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ɾ������
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult DeleteProcedureTagById(int id)
-        {
-            _Service.DeleteProcedureTagByID(id);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// ����ID��ȡ����
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
-        [HttpGet]
-        [AllowAnonymous]
-        public ExecResult GetProcedureTagById(int id)
-        {
-            var result = _Service.GetProcedureTagByID(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// ����������ȡ����
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult GetProcedureTagList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetProcedureTagList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-
-
 
         #region Routing
 
@@ -748,7 +513,6 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-
         #region RoutingParamAsgmt
 
         /// <summary>
@@ -902,8 +666,6 @@ namespace Scutum.Api.Controllers
         }
 
         #endregion
-
-
 
         #region RoutingToolingAsgmt
 

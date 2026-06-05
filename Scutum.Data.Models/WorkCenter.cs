@@ -26,8 +26,6 @@ public partial class WorkCenter
 
     public virtual ICollection<OnsiteStorageZone> OnsiteStorageZone { get; set; } = new List<OnsiteStorageZone>();
 
-    public virtual ICollection<Procedure> Procedure { get; set; } = new List<Procedure>();
-
     public virtual ICollection<RoutingCenterAsgmt> RoutingCenterAsgmt { get; set; } = new List<RoutingCenterAsgmt>();
 
     public virtual ICollection<TuningOrder> TuningOrder { get; set; } = new List<TuningOrder>();

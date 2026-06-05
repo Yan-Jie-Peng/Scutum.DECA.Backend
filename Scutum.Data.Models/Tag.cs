@@ -68,6 +68,4 @@ public partial class Tag
     public virtual ICollection<DigitalEntityParamItem> DigitalEntityParamItem { get; set; } = new List<DigitalEntityParamItem>();
 
     public virtual ICollection<HaltExecPolicy> HaltExecPolicy { get; set; } = new List<HaltExecPolicy>();
-
-    public virtual ICollection<ProcedureTag> ProcedureTag { get; set; } = new List<ProcedureTag>();
 }

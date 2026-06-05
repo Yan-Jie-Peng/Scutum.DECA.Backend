@@ -322,6 +322,24 @@ namespace Scutum.Core
         Closed = 400
     }
 
+    /// <summary>
+    /// 线边仓流水类型（叫料/收料/耗料/退料）
+    /// </summary>
+    public enum LineSideFlowType
+    {
+        [Display(Name = "叫料")]
+        Requirement = 1,
+
+        [Display(Name = "收料")]
+        Recive = 2,
+
+        [Display(Name = "耗料")]
+        Consumption = 3,
+
+        [Display(Name = "退料")]
+        Return = 4,
+    }
+
     public enum WorkCpltOrderStatus
     {
         [Display(Name = "创建")]

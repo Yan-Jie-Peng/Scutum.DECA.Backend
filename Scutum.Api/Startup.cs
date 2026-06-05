@@ -164,13 +164,13 @@ namespace Scutum.Api
                 c.SwaggerEndpoint("/swagger/Iot/swagger.json", "Iot");
                 c.SwaggerEndpoint("/swagger/MaintMgmt/swagger.json", "MaintMgmt");
                 c.SwaggerEndpoint("/swagger/MasterData/swagger.json", "MasterData");
-                c.SwaggerEndpoint("/swagger/MaterialControl/swagger.json", "MaterialControl");
+                c.SwaggerEndpoint("/swagger/MaterialControl/swagger.json", "MaterialControl"); 
+                c.SwaggerEndpoint("/swagger/LaborMgmt/swagger.json", "LaborMgmt");
                 c.SwaggerEndpoint("/swagger/Msg/swagger.json", "Msg");
                 c.SwaggerEndpoint("/swagger/OrderMgmt/swagger.json", "OrderMgmt");
                 c.SwaggerEndpoint("/swagger/PerfAnalysis/swagger.json", "PerfAnalysis");
                 c.SwaggerEndpoint("/swagger/ProcessMgmt/swagger.json", "ProcessMgmt");
                 c.SwaggerEndpoint("/swagger/QualityMgmt/swagger.json", "QualityMgmt");
-                c.SwaggerEndpoint("/swagger/Scada/swagger.json", "Scada");
                 c.SwaggerEndpoint("/swagger/Server/swagger.json", "Server");
                 c.SwaggerEndpoint("/swagger/SystemMgmt/swagger.json", "SystemMgmt");
                 c.SwaggerEndpoint("/swagger/ToolingMgmt/swagger.json", "ToolingMgmt");

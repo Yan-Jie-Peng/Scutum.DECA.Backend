@@ -12,19 +12,9 @@ namespace Scutum.IService
 
         #region ProdPlan
 
-        int GenerateProdPlan(ProdPlanDto prodPlanDto);
-
-        void CleanUpProdPlan(int prodPlanId);
-
-        ProdPlanDto GetProdPlanById(int prodPlanId);
-
-        QueryResult<ProdPlanDto> GetProdPlanList(QueryCondition queryCondition);
-
         List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(QueryCondition queryCondition);
 
         List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder();
-
-        List<Core.EnumEntry<Core.ApsFactor, int>> GetApsFactorList();
 
         #endregion
 
@@ -33,16 +23,6 @@ namespace Scutum.IService
         void SyncCalendar(int year);
 
         QueryResult<WorkingCalendarDto> GetWorkingCalendar(QueryCondition queryCondition);
-
-        void SaveWorkingCalendarDef(WorkingCalendarDefDto entity);
-
-        QueryResult<WorkingCalendarDefDto> GetWorkingCalendarDef(QueryCondition queryCondition);
-
-        void SaveWorkingSchedule(WorkingCalendarDto entity);
-
-        void ClearLaborSchedule(int workingCalendarId, int siteId);
-
-        void DeleteWorkingCalendarDef(int workingCalendarDefId, int siteId);
 
         #endregion
 

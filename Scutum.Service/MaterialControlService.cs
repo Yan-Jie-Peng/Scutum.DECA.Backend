@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,15 @@ namespace Scutum.Service
             _DbContext = context;
             _Appsetting = settings;
         }
+
+        #region 枚举
+
+        public List<EnumEntry<ConsumptionMode, int>> GetConsumptionModeList()
+        {
+            return EnumHelper.ConvertEnumToEntryList<ConsumptionMode, int>();
+        }
+
+        #endregion
 
         #region MaterialRequirement 物料需求
 

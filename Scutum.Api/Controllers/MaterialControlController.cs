@@ -20,6 +20,19 @@ namespace Scutum.Api.Controllers
             _Service = service;
         }
 
+        #region 枚举
+
+        /// <summary>
+        /// 查询耗料方式列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetConsumptionModeList()
+        {
+            return ExecResult.Success(_Service.GetConsumptionModeList());
+        }
+
+        #endregion
+
         #region MaterialRequirement 物料需求
 
         [HttpPost]

@@ -1,4 +1,5 @@
-﻿using Scutum.Core;
+﻿using System.Collections.Generic;
+using Scutum.Core;
 using Scutum.Data.Dtos;
 
 namespace Scutum.IService
@@ -8,6 +9,12 @@ namespace Scutum.IService
     /// </summary>
     public interface IMaterialControlService
     {
+        #region 枚举
+
+        List<EnumEntry<ConsumptionMode, int>> GetConsumptionModeList();
+
+        #endregion
+
         #region MaterialRequirement 物料需求
 
         int CreateMaterialRequirement(MaterialRequirementDto entity);

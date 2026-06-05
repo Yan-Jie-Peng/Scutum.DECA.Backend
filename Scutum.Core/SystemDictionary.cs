@@ -340,6 +340,24 @@ namespace Scutum.Core
         Return = 4,
     }
 
+    /// <summary>
+    /// 耗料方式（MaterialConsumption.ConsumptionMode）
+    /// </summary>
+    public enum ConsumptionMode
+    {
+        [Display(Name = "手动")]
+        Manual = 1,
+
+        [Display(Name = "倒冲")]
+        Backflush = 2,
+
+        [Display(Name = "IoT计数")]
+        TimedIoT = 3,
+
+        [Display(Name = "扫码扣料")]
+        ScanRealtime = 4,
+    }
+
     public enum WorkCpltOrderStatus
     {
         [Display(Name = "创建")]

@@ -241,6 +241,39 @@ namespace Scutum.Core
         Deleted = -1,
     }
 
+    /// <summary>
+    /// 人员在职状态
+    /// </summary>
+    public enum EmpStatus
+    {
+        [Display(Name = "在职")]
+        Active = 1,
+
+        [Display(Name = "试用")]
+        Probation = 2,
+
+        [Display(Name = "离职")]
+        Terminated = 3,
+    }
+
+    /// <summary>
+    /// 人员合同类型
+    /// </summary>
+    public enum EmpContractType
+    {
+        [Display(Name = "正式")]
+        Regular = 1,
+
+        [Display(Name = "劳务派遣")]
+        Dispatched = 2,
+
+        [Display(Name = "实习生")]
+        Intern = 3,
+
+        [Display(Name = "外包")]
+        Outsourced = 4,
+    }
+
     public enum ApsFactor
     {
         [Display(Name = "交期达成", Description = "优先满足交期要求")]

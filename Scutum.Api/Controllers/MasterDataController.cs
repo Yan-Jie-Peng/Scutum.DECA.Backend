@@ -439,5 +439,167 @@ namespace Scutum.Api.Controllers
         }
 
         #endregion
+
+        #region Customer
+
+        /// <summary>
+        /// 创建客户
+        /// </summary>
+        [HttpPost]
+        public ExecResult CreateCustomer(CustomerDto entity)
+        {
+            _Service.CreateCustomer(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 编辑客户
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateCustomer(CustomerDto entity)
+        {
+            _Service.UpdateCustomer(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除客户
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteCustomerById(int id)
+        {
+            _Service.DeleteCustomerByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询客户
+        /// </summary>
+        [HttpGet]
+        public ExecResult GetCustomerById(int id)
+        {
+            var result = _Service.GetCustomerByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询客户列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetCustomerList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetCustomerList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region WorkGroup
+
+        /// <summary>
+        /// 创建班组
+        /// </summary>
+        [HttpPost]
+        public ExecResult CreateWorkGroup(WorkGroupDto entity)
+        {
+            _Service.CreateWorkGroup(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 编辑班组
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateWorkGroup(WorkGroupDto entity)
+        {
+            _Service.UpdateWorkGroup(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除班组
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteWorkGroupById(int id)
+        {
+            _Service.DeleteWorkGroupByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询班组
+        /// </summary>
+        [HttpGet]
+        public ExecResult GetWorkGroupById(int id)
+        {
+            var result = _Service.GetWorkGroupByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询班组列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetWorkGroupList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetWorkGroupList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region Employee
+
+        /// <summary>
+        /// 创建人员
+        /// </summary>
+        [HttpPost]
+        public ExecResult CreateEmployee(EmployeeDto entity)
+        {
+            _Service.CreateEmployee(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 编辑人员
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateEmployee(EmployeeDto entity)
+        {
+            _Service.UpdateEmployee(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除人员（软删除，标记为离职）
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteEmployeeById(int id)
+        {
+            _Service.DeleteEmployeeByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询人员
+        /// </summary>
+        [HttpGet]
+        public ExecResult GetEmployeeById(int id)
+        {
+            var result = _Service.GetEmployeeByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询人员列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetEmployeeList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetEmployeeList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
     }
 }

@@ -1218,5 +1218,249 @@ namespace Scutum.Service
         }
 
         #endregion
+
+        #region Customer
+
+        public void CreateCustomer(CustomerDto entity)
+        {
+            if (_DbContext.Customer.Any(m => m.CustomerCode == entity.CustomerCode))
+                throw new BusinessException("客户编码已存在，请检查。");
+
+            var model = new Customer
+            {
+                CustomerCode = entity.CustomerCode,
+                CustomerName = entity.CustomerName,
+                CustomerShortName = entity.CustomerShortName,
+                Memo = entity.Memo ?? ""
+            };
+            _DbContext.Customer.Add(model);
+            _DbContext.SaveChanges();
+        }
+
+        public void UpdateCustomer(CustomerDto entity)
+        {
+            var model = _DbContext.Customer.Find(entity.CustomerId)
+                ?? throw new BusinessException("当前客户不存在，请检查。");
+
+            if (_DbContext.Customer.Any(m => m.CustomerCode == entity.CustomerCode && m.CustomerId != entity.CustomerId))
+                throw new BusinessException("客户编码已存在，请检查。");
+
+            model.CustomerCode = entity.CustomerCode;
+            model.CustomerName = entity.CustomerName;
+            model.CustomerShortName = entity.CustomerShortName;
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteCustomerByID(int id)
+        {
+            var model = _DbContext.Customer.Find(id)
+                ?? throw new BusinessException("当前客户不存在，请检查。");
+
+            _DbContext.Customer.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public CustomerDto GetCustomerByID(int id)
+        {
+            var model = QueryCustomer().Where(a => a.CustomerId == id).FirstOrDefault()
+                ?? throw new BusinessException("当前客户不存在，请检查。");
+
+            return model;
+        }
+
+        public QueryResult<CustomerDto> GetCustomerList(QueryCondition queryCondition)
+        {
+            return QueryCustomer().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<CustomerDto> QueryCustomer()
+        {
+            return from a in _DbContext.Customer.AsNoTracking()
+                   select new CustomerDto
+                   {
+                       CustomerId = a.CustomerId,
+                       CustomerCode = a.CustomerCode,
+                       CustomerName = a.CustomerName,
+                       CustomerShortName = a.CustomerShortName,
+                       Memo = a.Memo,
+                   };
+        }
+
+        #endregion
+
+        #region WorkGroup
+
+        public void CreateWorkGroup(WorkGroupDto entity)
+        {
+            if (_DbContext.WorkGroup.Any(m => m.WorkGroupCode == entity.WorkGroupCode))
+                throw new BusinessException("班组编码已存在，请检查。");
+
+            var model = new WorkGroup
+            {
+                WorkGroupCode = entity.WorkGroupCode,
+                WorkGroupName = entity.WorkGroupName,
+                Memo = entity.Memo ?? ""
+            };
+            _DbContext.WorkGroup.Add(model);
+            _DbContext.SaveChanges();
+        }
+
+        public void UpdateWorkGroup(WorkGroupDto entity)
+        {
+            var model = _DbContext.WorkGroup.Find(entity.WorkGroupId)
+                ?? throw new BusinessException("当前班组不存在，请检查。");
+
+            if (_DbContext.WorkGroup.Any(m => m.WorkGroupCode == entity.WorkGroupCode && m.WorkGroupId != entity.WorkGroupId))
+                throw new BusinessException("班组编码已存在，请检查。");
+
+            model.WorkGroupCode = entity.WorkGroupCode;
+            model.WorkGroupName = entity.WorkGroupName;
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteWorkGroupByID(int id)
+        {
+            var model = _DbContext.WorkGroup.Find(id)
+                ?? throw new BusinessException("当前班组不存在，请检查。");
+
+            if (_DbContext.LineShiftSchedule.Any(m => m.WorkGroupId == id))
+                throw new BusinessException("当前班组已被产线排班引用，无法删除。");
+
+            if (_DbContext.WorkGroupLabor.Any(m => m.WorkGroupId == id))
+                throw new BusinessException("当前班组已分配人员，无法删除。");
+
+            _DbContext.WorkGroup.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public WorkGroupDto GetWorkGroupByID(int id)
+        {
+            return QueryWorkGroup().Where(a => a.WorkGroupId == id).FirstOrDefault()
+                ?? throw new BusinessException("当前班组不存在，请检查。");
+        }
+
+        public QueryResult<WorkGroupDto> GetWorkGroupList(QueryCondition queryCondition)
+        {
+            return QueryWorkGroup().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<WorkGroupDto> QueryWorkGroup()
+        {
+            return from a in _DbContext.WorkGroup.AsNoTracking()
+                   select new WorkGroupDto
+                   {
+                       WorkGroupId = a.WorkGroupId,
+                       WorkGroupCode = a.WorkGroupCode,
+                       WorkGroupName = a.WorkGroupName,
+                       Memo = a.Memo,
+                   };
+        }
+
+        #endregion
+
+        #region Employee
+
+        public void CreateEmployee(EmployeeDto entity)
+        {
+            if (_DbContext.Employee.Any(m => m.EmplCode == entity.EmplCode))
+                throw new BusinessException("人员工号已存在，请检查。");
+
+            ValidateEmployeeUser(entity.EmpUserId, null);
+
+            var model = new Employee
+            {
+                EmplCode = entity.EmplCode,
+                EmplName = entity.EmplName,
+                EmpStatus = entity.EmpStatus == 0 ? (int)EmpStatus.Active : entity.EmpStatus,
+                EmpContractType = entity.EmpContractType,
+                EmpUserId = entity.EmpUserId,
+                TerminatedAt = entity.EmpStatus == (int)EmpStatus.Terminated ? entity.TerminatedAt ?? DateTime.Now : null,
+                Memo = entity.Memo ?? ""
+            };
+            _DbContext.Employee.Add(model);
+            _DbContext.SaveChanges();
+        }
+
+        public void UpdateEmployee(EmployeeDto entity)
+        {
+            var model = _DbContext.Employee.Find(entity.EmplId)
+                ?? throw new BusinessException("当前人员不存在，请检查。");
+
+            if (_DbContext.Employee.Any(m => m.EmplCode == entity.EmplCode && m.EmplId != entity.EmplId))
+                throw new BusinessException("人员工号已存在，请检查。");
+
+            ValidateEmployeeUser(entity.EmpUserId, entity.EmplId);
+
+            model.EmplCode = entity.EmplCode;
+            model.EmplName = entity.EmplName;
+            model.EmpStatus = entity.EmpStatus;
+            model.EmpContractType = entity.EmpContractType;
+            model.EmpUserId = entity.EmpUserId;
+            model.TerminatedAt = entity.EmpStatus == (int)EmpStatus.Terminated
+                ? entity.TerminatedAt ?? model.TerminatedAt ?? DateTime.Now
+                : null;
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteEmployeeByID(int id)
+        {
+            var model = _DbContext.Employee.Find(id)
+                ?? throw new BusinessException("当前人员不存在，请检查。");
+
+            if (model.EmpStatus == (int)EmpStatus.Terminated)
+                throw new BusinessException("当前人员已离职，请勿重复操作。");
+
+            model.EmpStatus = (int)EmpStatus.Terminated;
+            model.TerminatedAt = DateTime.Now;
+            _DbContext.SaveChanges();
+        }
+
+        public EmployeeDto GetEmployeeByID(int id)
+        {
+            return QueryEmployee().Where(a => a.EmplId == id).FirstOrDefault()
+                ?? throw new BusinessException("当前人员不存在，请检查。");
+        }
+
+        public QueryResult<EmployeeDto> GetEmployeeList(QueryCondition queryCondition)
+        {
+            return QueryEmployee().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<EmployeeDto> QueryEmployee()
+        {
+            return from a in _DbContext.Employee.AsNoTracking()
+                   join u in _DbContext.User.AsNoTracking() on a.EmpUserId equals u.UserId into userGroup
+                   from u in userGroup.DefaultIfEmpty()
+                   select new EmployeeDto
+                   {
+                       EmplId = a.EmplId,
+                       EmplCode = a.EmplCode,
+                       EmplName = a.EmplName,
+                       EmpStatus = a.EmpStatus,
+                       EmpContractType = a.EmpContractType,
+                       EmpUserId = a.EmpUserId,
+                       TerminatedAt = a.TerminatedAt,
+                       Memo = a.Memo,
+                       UserCode = u != null ? u.UserCode : "",
+                       UserName = u != null ? u.UserName : "",
+                   };
+        }
+
+        private void ValidateEmployeeUser(int? empUserId, int? emplId)
+        {
+            if (!empUserId.HasValue)
+                return;
+
+            if (!_DbContext.User.Any(u => u.UserId == empUserId.Value))
+                throw new BusinessException("关联的系统用户不存在，请检查。");
+
+            if (_DbContext.Employee.Any(e => e.EmpUserId == empUserId.Value && e.EmplId != emplId))
+                throw new BusinessException("该系统用户已关联其他人员，请检查。");
+        }
+
+        #endregion
     }
 }

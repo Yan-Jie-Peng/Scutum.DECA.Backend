@@ -85,12 +85,6 @@ namespace Scutum.IService
 
         #endregion
 
-        #region Customer
-
-
-
-        #endregion
-
         #region WorkShift
 
         void CreateWorkShift(WorkShiftDto entity);
@@ -102,6 +96,48 @@ namespace Scutum.IService
         WorkShiftDto GetWorkShiftByID(int id);
 
         QueryResult<WorkShiftDto> GetWorkShiftList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region Customer
+
+        void CreateCustomer(CustomerDto entity);
+
+        void UpdateCustomer(CustomerDto entity);
+
+        void DeleteCustomerByID(int id);
+
+        CustomerDto GetCustomerByID(int id);
+
+        QueryResult<CustomerDto> GetCustomerList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region WorkGroup
+
+        void CreateWorkGroup(WorkGroupDto entity);
+
+        void UpdateWorkGroup(WorkGroupDto entity);
+
+        void DeleteWorkGroupByID(int id);
+
+        WorkGroupDto GetWorkGroupByID(int id);
+
+        QueryResult<WorkGroupDto> GetWorkGroupList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region Employee
+
+        void CreateEmployee(EmployeeDto entity);
+
+        void UpdateEmployee(EmployeeDto entity);
+
+        void DeleteEmployeeByID(int id);
+
+        EmployeeDto GetEmployeeByID(int id);
+
+        QueryResult<EmployeeDto> GetEmployeeList(QueryCondition queryCondition);
 
         #endregion
 

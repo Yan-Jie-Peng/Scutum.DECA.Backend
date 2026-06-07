@@ -15,9 +15,18 @@ public class InspOrderDto
     public string InspOrderNo { get; set; }
 
     /// <summary>
-    /// 状态：InspOrderStatus 枚举（创建/检验/待评审/完成/关闭）
+    /// 状态：InspOrderStatus 枚举
     /// </summary>
     public int InspOrderStatus { get; set; }
+
+    public string SourceType { get; set; }
+
+    public int SourceId { get; set; }
+
+    /// <summary>
+    /// 控制计划阶段：ControlPlanStage 枚举
+    /// </summary>
+    public int ControlPlanStage { get; set; }
 
     public int InventoryId { get; set; }
 
@@ -25,9 +34,12 @@ public class InspOrderDto
 
     public string InventoryName { get; set; }
 
-    public int SipId { get; set; }
+    /// <summary>
+    /// 产品批次
+    /// </summary>
+    public string BatchNo { get; set; }
 
-    public string SipCode { get; set; }
+    public int SipId { get; set; }
 
     public string SipName { get; set; }
 
@@ -35,28 +47,6 @@ public class InspOrderDto
     /// 来自质检规程（Sip）的检验类型：InspType 枚举
     /// </summary>
     public int InspType { get; set; }
-
-    /// <summary>
-    /// 对应工单（通过 InspOrderToWo 关联）
-    /// </summary>
-    public int WorkOrderId { get; set; }
-
-    /// <summary>
-    /// 工单号（WorkOrderNo）
-    /// </summary>
-    public string WorkOrderNo { get; set; }
-
-    public int WorkCenterId { get; set; }
-
-    public string WorkCenterCode { get; set; }
-
-    public string WorkCenterName { get; set; }
-
-    public int AreaId { get; set; }
-
-    public string AreaCode { get; set; }
-
-    public string AreaName { get; set; }
 
     public decimal Qty { get; set; }
 
@@ -71,12 +61,7 @@ public class InspOrderDto
     public DateTime OpDateTime { get; set; }
 
     /// <summary>
-    /// 质检单属性
+    /// 检验明细
     /// </summary>
-    public List<InspOrderPropItemDto> InspOrderPropItem { get; set; } = new List<InspOrderPropItemDto>();
-
-    /// <summary>
-    /// 检测项目结果
-    /// </summary>
-    public List<InspOrderItemDto> InspOrderItem { get; set; } = new List<InspOrderItemDto>();
+    public List<InspOrderDetailDto> InspOrderDetail { get; set; } = new List<InspOrderDetailDto>();
 }

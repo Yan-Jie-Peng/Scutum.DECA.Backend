@@ -29,6 +29,8 @@ public partial class StorageZone
 
     public virtual ICollection<OnsiteStorageZone> OnsiteStorageZone { get; set; } = new List<OnsiteStorageZone>();
 
+    public virtual ICollection<ProdCpltOrder> ProdCpltOrder { get; set; } = new List<ProdCpltOrder>();
+
     public virtual ICollection<StorageUnit> StorageUnit { get; set; } = new List<StorageUnit>();
 
     public virtual ICollection<ToolingCurrentStock> ToolingCurrentStock { get; set; } = new List<ToolingCurrentStock>();

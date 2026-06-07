@@ -23,8 +23,6 @@ public partial class Tooling
 
     public virtual ICollection<RoutingToolingAsgmt> RoutingToolingAsgmt { get; set; } = new List<RoutingToolingAsgmt>();
 
-    public virtual ICollection<SipToolingAsgmt> SipToolingAsgmt { get; set; } = new List<SipToolingAsgmt>();
-
     public virtual ICollection<ToolingCurrentStock> ToolingCurrentStock { get; set; } = new List<ToolingCurrentStock>();
 
     public virtual ICollection<ToolingLifetime> ToolingLifetime { get; set; } = new List<ToolingLifetime>();

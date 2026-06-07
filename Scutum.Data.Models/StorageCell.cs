@@ -11,13 +11,13 @@ public partial class StorageCell
 
     public string StorageCellName { get; set; }
 
-    public int StorageRowIndexBegin { get; set; }
+    public int StorageTopIndex { get; set; }
 
-    public int StorageColIndexBegin { get; set; }
+    public int StorageLeftIndex { get; set; }
 
-    public int StorageRowIndexEnd { get; set; }
+    public int StorageRightIndex { get; set; }
 
-    public int StorageColIndexEnd { get; set; }
+    public int StorageBottomIndex { get; set; }
 
     public virtual ICollection<OnsiteCurrentStock> OnsiteCurrentStock { get; set; } = new List<OnsiteCurrentStock>();
 

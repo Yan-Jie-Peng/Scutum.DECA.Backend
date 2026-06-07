@@ -37,6 +37,8 @@ public partial class Routing
 
     public string Memo { get; set; }
 
+    public virtual ICollection<ControlPlanItem> ControlPlanItem { get; set; } = new List<ControlPlanItem>();
+
     public virtual Inventory Product { get; set; }
 
     public virtual ICollection<RoutingOperation> RoutingOperation { get; set; } = new List<RoutingOperation>();

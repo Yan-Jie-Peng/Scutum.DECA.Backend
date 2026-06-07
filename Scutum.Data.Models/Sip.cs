@@ -23,37 +23,40 @@ public partial class Sip
     public string SamplingPlanNo { get; set; }
 
     /// <summary>
-    /// 样本数量
+    /// 抽样类型：0，None，1，ByLot按批；2，ByTime定时；3，AQL可接受质量限
     /// </summary>
-    public int SamplingSize { get; set; }
+    public int SamplingType { get; set; }
 
     /// <summary>
-    /// 抽样间隔类型：0，None，1，Number定量；2，Time定时；Defalult 0
+    /// 样本数量
     /// </summary>
-    public int SamplingIntervalType { get; set; }
+    public int SampleSize { get; set; }
+
+    /// <summary>
+    /// 检验等级：S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ
+    /// </summary>
+    public int InspLevel { get; set; }
+
+    /// <summary>
+    /// Acceptable Quality Limit
+    /// </summary>
+    public decimal AqlValue { get; set; }
 
     /// <summary>
     /// 抽检间隔：Defalult 0
     /// </summary>
     public int SamplingInterval { get; set; }
 
-    /// <summary>
-    /// 抽样方法描述
-    /// </summary>
-    public string SamplingMethodDesc { get; set; }
-
     public int InventoryId { get; set; }
-
-    /// <summary>
-    /// SIP编码
-    /// </summary>
-    public string SipCode { get; set; }
 
     /// <summary>
     /// SIP名称
     /// </summary>
     public string SipName { get; set; }
 
+    /// <summary>
+    /// 设计Design-审核Review-发布Release-废止Obsolete
+    /// </summary>
     public int SipStatus { get; set; }
 
     public string SipVersion { get; set; }
@@ -65,8 +68,6 @@ public partial class Sip
     public virtual Inventory Inventory { get; set; }
 
     public virtual ICollection<SipInspItem> SipInspItem { get; set; } = new List<SipInspItem>();
-
-    public virtual ICollection<SipProp> SipProp { get; set; } = new List<SipProp>();
 
     public virtual ICollection<SipTransRcd> SipTransRcd { get; set; } = new List<SipTransRcd>();
 }

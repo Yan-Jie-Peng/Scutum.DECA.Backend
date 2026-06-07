@@ -9,8 +9,6 @@ public partial class WorkOrder
 
     public int MfgOrderId { get; set; }
 
-    public int WorkOrderTypeId { get; set; }
-
     public int? OperationId { get; set; }
 
     public int ProductId { get; set; }
@@ -32,7 +30,9 @@ public partial class WorkOrder
 
     public string Memo { get; set; }
 
-    public virtual ICollection<InspOrderToWo> InspOrderToWo { get; set; } = new List<InspOrderToWo>();
+    public int WorkOrderType { get; set; }
+
+    public int? LinkedWorkOrderId { get; set; }
 
     public virtual MfgOrder MfgOrder { get; set; }
 
@@ -47,6 +47,4 @@ public partial class WorkOrder
     public virtual ICollection<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; } = new List<WorkOrderToolingAsgmt>();
 
     public virtual ICollection<WorkOrderTransRcd> WorkOrderTransRcd { get; set; } = new List<WorkOrderTransRcd>();
-
-    public virtual WorkOrderType WorkOrderType { get; set; }
 }

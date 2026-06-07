@@ -67,6 +67,8 @@ public partial class Inventory
 
     public virtual ICollection<BomOutput> BomOutput { get; set; } = new List<BomOutput>();
 
+    public virtual ICollection<ControlPlan> ControlPlan { get; set; } = new List<ControlPlan>();
+
     public virtual ICollection<EnergyPdConsRecord> EnergyPdConsRecord { get; set; } = new List<EnergyPdConsRecord>();
 
     public virtual ICollection<InspOrder> InspOrder { get; set; } = new List<InspOrder>();
@@ -96,6 +98,8 @@ public partial class Inventory
     public virtual ICollection<OnsiteStockRecord> OnsiteStockRecord { get; set; } = new List<OnsiteStockRecord>();
 
     public virtual ICollection<OnsiteStorageMateriaDef> OnsiteStorageMateriaDef { get; set; } = new List<OnsiteStorageMateriaDef>();
+
+    public virtual ICollection<ProdCpltOrder> ProdCpltOrder { get; set; } = new List<ProdCpltOrder>();
 
     public virtual ICollection<Routing> Routing { get; set; } = new List<Routing>();
 

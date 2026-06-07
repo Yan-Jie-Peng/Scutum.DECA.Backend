@@ -36,10 +36,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<AndonType> AndonType { get; set; }
 
-    public virtual DbSet<Aql> Aql { get; set; }
-
-    public virtual DbSet<AqlStandard> AqlStandard { get; set; }
-
     public virtual DbSet<Area> Area { get; set; }
 
     public virtual DbSet<AreaDayAgg> AreaDayAgg { get; set; }
@@ -60,6 +56,14 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Channel> Channel { get; set; }
 
+    public virtual DbSet<ControlPlan> ControlPlan { get; set; }
+
+    public virtual DbSet<ControlPlanDefect> ControlPlanDefect { get; set; }
+
+    public virtual DbSet<ControlPlanItem> ControlPlanItem { get; set; }
+
+    public virtual DbSet<ControlPlanTransRcd> ControlPlanTransRcd { get; set; }
+
     public virtual DbSet<CrossRptPolicy> CrossRptPolicy { get; set; }
 
     public virtual DbSet<Customer> Customer { get; set; }
@@ -69,6 +73,8 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<DashboardCard> DashboardCard { get; set; }
 
     public virtual DbSet<DashboardCardCfg> DashboardCardCfg { get; set; }
+
+    public virtual DbSet<Defect> Defect { get; set; }
 
     public virtual DbSet<Device> Device { get; set; }
 
@@ -146,21 +152,9 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
-    public virtual DbSet<InspDefect> InspDefect { get; set; }
-
-    public virtual DbSet<InspItem> InspItem { get; set; }
-
-    public virtual DbSet<InspItemDefect> InspItemDefect { get; set; }
-
     public virtual DbSet<InspOrder> InspOrder { get; set; }
 
-    public virtual DbSet<InspOrderDefect> InspOrderDefect { get; set; }
-
-    public virtual DbSet<InspOrderItem> InspOrderItem { get; set; }
-
-    public virtual DbSet<InspOrderPropItem> InspOrderPropItem { get; set; }
-
-    public virtual DbSet<InspOrderToWo> InspOrderToWo { get; set; }
+    public virtual DbSet<InspOrderDetail> InspOrderDetail { get; set; }
 
     public virtual DbSet<InspOrderTransRcd> InspOrderTransRcd { get; set; }
 
@@ -276,6 +270,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<PrintTemplate> PrintTemplate { get; set; }
 
+    public virtual DbSet<ProdCpltOrder> ProdCpltOrder { get; set; }
+
     public virtual DbSet<Prop> Prop { get; set; }
 
     public virtual DbSet<PropDict> PropDict { get; set; }
@@ -304,9 +300,7 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<SamplingPlan> SamplingPlan { get; set; }
 
-    public virtual DbSet<SamplingPlanByDefect> SamplingPlanByDefect { get; set; }
-
-    public virtual DbSet<SamplingPlanTransRcd> SamplingPlanTransRcd { get; set; }
+    public virtual DbSet<SamplingPlanDetail> SamplingPlanDetail { get; set; }
 
     public virtual DbSet<SerialChannel> SerialChannel { get; set; }
 
@@ -316,10 +310,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<SipInspItem> SipInspItem { get; set; }
 
-    public virtual DbSet<SipProp> SipProp { get; set; }
-
-    public virtual DbSet<SipToolingAsgmt> SipToolingAsgmt { get; set; }
-
     public virtual DbSet<SipTransRcd> SipTransRcd { get; set; }
 
     public virtual DbSet<Site> Site { get; set; }
@@ -327,10 +317,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<Sop> Sop { get; set; }
 
     public virtual DbSet<StorageCell> StorageCell { get; set; }
-
-    public virtual DbSet<StorageCol> StorageCol { get; set; }
-
-    public virtual DbSet<StorageRow> StorageRow { get; set; }
 
     public virtual DbSet<StorageUnit> StorageUnit { get; set; }
 
@@ -392,8 +378,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<WorkCpltOrder> WorkCpltOrder { get; set; }
 
-    public virtual DbSet<WorkCpltOrderTransRcd> WorkCpltOrderTransRcd { get; set; }
-
     public virtual DbSet<WorkGroup> WorkGroup { get; set; }
 
     public virtual DbSet<WorkGroupLabor> WorkGroupLabor { get; set; }
@@ -407,8 +391,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; }
 
     public virtual DbSet<WorkOrderTransRcd> WorkOrderTransRcd { get; set; }
-
-    public virtual DbSet<WorkOrderType> WorkOrderType { get; set; }
 
     public virtual DbSet<WorkShift> WorkShift { get; set; }
 
@@ -611,40 +593,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-        });
-
-        modelBuilder.Entity<Aql>(entity =>
-        {
-            entity.HasKey(e => e.AqlId).HasName("pk_aql");
-
-            entity.ToTable(tb => tb.HasComment("AQL值表"));
-
-            entity.Property(e => e.AqlId).HasDefaultValueSql("\"nextval\"('\"Aql_AqlId_seq\"'::\"regclass\")");
-            entity.Property(e => e.AcceptPoint).HasComment("Ac接受限");
-            entity.Property(e => e.AqlValue).HasPrecision(5, 3);
-            entity.Property(e => e.InspLevel).HasComment("S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
-            entity.Property(e => e.RejectPoint).HasComment("Re拒收限");
-            entity.Property(e => e.SampleSizeCodeLetter)
-                .IsRequired()
-                .HasMaxLength(2);
-
-            entity.HasOne(d => d.AqlStandard).WithMany(p => p.Aql)
-                .HasForeignKey(d => d.AqlStandardId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_aql_ref_aqlstd");
-        });
-
-        modelBuilder.Entity<AqlStandard>(entity =>
-        {
-            entity.HasKey(e => e.AqlStandardId).HasName("pk_aqlstandard");
-
-            entity.ToTable(tb => tb.HasComment("AQL标准"));
-
-            entity.Property(e => e.AqlStandardId).HasDefaultValueSql("\"nextval\"('\"AqlStandard_AqlStandardId_seq\"'::\"regclass\")");
-            entity.Property(e => e.AqlStandardName)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasComment("GB/T 2828.1-2012");
         });
 
         modelBuilder.Entity<Area>(entity =>
@@ -925,6 +873,119 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.TimeoutInterval).HasComment("超时间隔（默认3000ms）");
         });
 
+        modelBuilder.Entity<ControlPlan>(entity =>
+        {
+            entity.HasKey(e => e.ControlPlanId).HasName("PK_CONTROLPLAN");
+
+            entity.Property(e => e.ControlPlanId).ValueGeneratedNever();
+            entity.Property(e => e.ControlPlanName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("控制计划名称");
+            entity.Property(e => e.ControlPlanStatus).HasComment("控制计划状态：设计Design-审核Review-发布Release-废止Obsolete");
+            entity.Property(e => e.ControlPlanType).HasComment("样件阶段控制计划（Prototype Control Plan）试生产阶段控制计划（Pre-launch Control Plan）量产阶段控制计划（Production Control Plan）");
+            entity.Property(e => e.ControlPlanVersion)
+                .IsRequired()
+                .HasMaxLength(10)
+                .HasComment("控制计划版本");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.HasOne(d => d.Product).WithMany(p => p.ControlPlan)
+                .HasForeignKey(d => d.ProductId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CP_REF_INV");
+        });
+
+        modelBuilder.Entity<ControlPlanDefect>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_CONTROLPLANDEFECT");
+
+            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.DefectSeverity).HasComment("缺陷等级：1，致命缺陷（不允许），2，主要缺陷（2.5），3，次要缺陷（4.0）");
+
+            entity.HasOne(d => d.ControlPlanItem).WithMany(p => p.ControlPlanDefect)
+                .HasForeignKey(d => d.ControlPlanItemId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CPDEFECT_REF_CPI");
+
+            entity.HasOne(d => d.Defect).WithMany(p => p.ControlPlanDefect)
+                .HasForeignKey(d => d.DefectId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CPDEFECT_REF_DEFECT");
+        });
+
+        modelBuilder.Entity<ControlPlanItem>(entity =>
+        {
+            entity.HasKey(e => e.ControlPlanItemId).HasName("PK_CONTROLPLANITEM");
+
+            entity.Property(e => e.ControlPlanItemId).ValueGeneratedNever();
+            entity.Property(e => e.AqlValue)
+                .HasPrecision(5, 3)
+                .HasComment("Acceptable Quality Limit");
+            entity.Property(e => e.CharacteristicName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("特性名称");
+            entity.Property(e => e.CharacteristicType).HasComment("特性类型（Product/Process）");
+            entity.Property(e => e.ControlMethod)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("管制方法");
+            entity.Property(e => e.ControlPlanStage).HasComment("IQC, IPQC, FQC, OQC​");
+            entity.Property(e => e.InspLevel).HasComment("检验等级：S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
+            entity.Property(e => e.MeasurementDevice)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("测量设备");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.OperationId).HasComment("工序Id：IPQC必填");
+            entity.Property(e => e.ReactionPlan)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("反应计划");
+            entity.Property(e => e.RoutingId).HasComment("工艺路线Id：IPQC必填");
+            entity.Property(e => e.SampleSize).HasComment("样本数量");
+            entity.Property(e => e.SamplingInterval).HasComment("抽检间隔：Defalult 0");
+            entity.Property(e => e.SamplingType).HasComment("抽样类型：0，None，1，ByLot按批；2，ByTime定时；3，AQL可接受质量限");
+            entity.Property(e => e.Specification)
+                .IsRequired()
+                .HasMaxLength(200)
+                .HasComment("规格说明");
+
+            entity.HasOne(d => d.ControlPlan).WithMany(p => p.ControlPlanItem)
+                .HasForeignKey(d => d.ControlPlanId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CPITEM_REF_CP");
+
+            entity.HasOne(d => d.Operation).WithMany(p => p.ControlPlanItem)
+                .HasForeignKey(d => d.OperationId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CPI_REF_OPERATION");
+
+            entity.HasOne(d => d.Routing).WithMany(p => p.ControlPlanItem)
+                .HasForeignKey(d => d.RoutingId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CPI_REF_ROUTING");
+        });
+
+        modelBuilder.Entity<ControlPlanTransRcd>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_CONTROLPLANTRANSRCD");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"ControlPlanTransRcd_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.ControlPlanStatus).HasComment("控制计划状态：设计Design-审核Review-发布Release-验证Validation-废止Obsolete");
+            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.ControlPlan).WithMany(p => p.ControlPlanTransRcd)
+                .HasForeignKey(d => d.ControlPlanId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CPTR_REF_CP");
+        });
+
         modelBuilder.Entity<CrossRptPolicy>(entity =>
         {
             entity.HasKey(e => e.CrossRptPolicyId).HasName("pk_crossrptpolicy");
@@ -1021,6 +1082,27 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.DashboardId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Configuration_REF_Dashboard");
+        });
+
+        modelBuilder.Entity<Defect>(entity =>
+        {
+            entity.HasKey(e => e.DefectId).HasName("PK_DEFECT");
+
+            entity.ToTable(tb => tb.HasComment("检验缺陷"));
+
+            entity.Property(e => e.DefectId).HasDefaultValueSql("\"nextval\"('\"Defect_DefectId_seq\"'::\"regclass\")");
+            entity.Property(e => e.DefectCode)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("缺陷编码");
+            entity.Property(e => e.DefectName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("缺陷名称");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500)
+                .HasComment("备注");
         });
 
         modelBuilder.Entity<Device>(entity =>
@@ -1879,88 +1961,34 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_tlim_ref_tl");
         });
 
-        modelBuilder.Entity<InspDefect>(entity =>
-        {
-            entity.HasKey(e => e.InspDefectId).HasName("pk_inspdefect");
-
-            entity.ToTable(tb => tb.HasComment("检验缺陷"));
-
-            entity.Property(e => e.InspDefectId).HasDefaultValueSql("\"nextval\"('\"InspDefect_InspDefectId_seq\"'::\"regclass\")");
-            entity.Property(e => e.InspDefectCode)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasComment("缺陷编码");
-            entity.Property(e => e.InspDefectName)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasComment("缺陷名称");
-            entity.Property(e => e.InspDefectSeverity).HasComment("缺陷等级：1，Critical 致命缺陷（不允许），2，Major 主要缺陷（2.5），3，Minor次要缺陷（4.0）");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500)
-                .HasComment("备注");
-            entity.Property(e => e.SuggestedAction)
-                .IsRequired()
-                .HasComment("建议处理方式");
-        });
-
-        modelBuilder.Entity<InspItem>(entity =>
-        {
-            entity.HasKey(e => e.InspItemId).HasName("pk_inspitem");
-
-            entity.ToTable(tb => tb.HasComment("检验项目"));
-
-            entity.Property(e => e.InspItemId).HasDefaultValueSql("\"nextval\"('\"InspItem_InspItemId_seq\"'::\"regclass\")");
-            entity.Property(e => e.InspItemCode)
-                .IsRequired()
-                .HasMaxLength(25);
-            entity.Property(e => e.InspItemName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.InspItemType).HasComment("尺寸，外观，功能，性能，包装");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.ValueDefault)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.ValueType).HasComment("Attribute计数型 、Variable 计量型，用ValueType进行对照");
-        });
-
-        modelBuilder.Entity<InspItemDefect>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_inspitemdefect");
-
-            entity.ToTable(tb => tb.HasComment("检验项目缺陷"));
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InspItemDefect_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.InspDefect).WithMany(p => p.InspItemDefect)
-                .HasForeignKey(d => d.InspDefectId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inspid_ref_defect");
-
-            entity.HasOne(d => d.InspItem).WithMany(p => p.InspItemDefect)
-                .HasForeignKey(d => d.InspItemId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inspid_ref_inspitem");
-        });
-
         modelBuilder.Entity<InspOrder>(entity =>
         {
-            entity.HasKey(e => e.InspOrderId).HasName("pk_insporder");
+            entity.HasKey(e => e.InspOrderId).HasName("PK_INSPORDER");
 
             entity.ToTable(tb => tb.HasComment("检验单"));
 
             entity.Property(e => e.InspOrderId).HasDefaultValueSql("\"nextval\"('\"InspOrder_InspOrderId_seq\"'::\"regclass\")");
+            entity.Property(e => e.BatchNo)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("产品批次");
+            entity.Property(e => e.ControlPlanStage).HasComment("IQC, IPQC, FQC, OQC​");
             entity.Property(e => e.InspOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.InventoryId).HasComment("检测产品");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.Qty).HasPrecision(18, 6);
-            entity.Property(e => e.QualifiedQty).HasPrecision(18, 6);
+            entity.Property(e => e.Qty)
+                .HasPrecision(18, 6)
+                .HasComment("检测数量");
+            entity.Property(e => e.QualifiedQty)
+                .HasPrecision(18, 6)
+                .HasComment("合格数量");
+            entity.Property(e => e.SourceType)
+                .IsRequired()
+                .HasMaxLength(50);
 
             entity.HasOne(d => d.Inventory).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.InventoryId)
@@ -1970,90 +1998,38 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Sip).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.SipId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_qcorder_ref_sip");
+                .HasConstraintName("FK_QCORDER_REF_SIP");
         });
 
-        modelBuilder.Entity<InspOrderDefect>(entity =>
+        modelBuilder.Entity<InspOrderDetail>(entity =>
         {
-            entity.HasKey(e => e.InspOrderDefectId).HasName("pk_insporderdefect");
+            entity.HasKey(e => e.InspOrderDetailId).HasName("PK_INSPORDERDETAIL");
 
-            entity.ToTable(tb => tb.HasComment("检验项目缺陷"));
-
-            entity.Property(e => e.InspOrderDefectId).HasDefaultValueSql("\"nextval\"('\"InspOrderDefect_InspOrderDefectId_seq\"'::\"regclass\")");
-            entity.Property(e => e.InspDefectQty).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.InspDefect).WithMany(p => p.InspOrderDefect)
-                .HasForeignKey(d => d.InspDefectId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inspod_ref_inspd");
-
-            entity.HasOne(d => d.InspOrderItem).WithMany(p => p.InspOrderDefect)
-                .HasForeignKey(d => d.InspOrderItemId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inspod_ref_inspoi");
-        });
-
-        modelBuilder.Entity<InspOrderItem>(entity =>
-        {
-            entity.HasKey(e => e.InspOrderItemId).HasName("pk_insporderitem");
-
-            entity.Property(e => e.InspOrderItemId).HasDefaultValueSql("\"nextval\"('\"InspOrderItem_InspOrderItemId_seq\"'::\"regclass\")");
+            entity.Property(e => e.InspOrderDetailId).HasDefaultValueSql("\"nextval\"('\"InspOrderDetail_InspOrderDetailId_seq\"'::\"regclass\")");
             entity.Property(e => e.InspItemValue)
                 .IsRequired()
                 .HasMaxLength(50);
             entity.Property(e => e.InspResult).HasComment("0，未检，1，合格，-1不合格，默认0");
-
-            entity.HasOne(d => d.InspItem).WithMany(p => p.InspOrderItem)
-                .HasForeignKey(d => d.InspItemId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_qcpi_ref_param");
-
-            entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderItem)
-                .HasForeignKey(d => d.InspOrderId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_inspoi_ref_inspo");
-        });
-
-        modelBuilder.Entity<InspOrderPropItem>(entity =>
-        {
-            entity.HasKey(e => e.InspOrderPropItemId).HasName("pk_insporderpropitem");
-
-            entity.Property(e => e.InspOrderPropItemId).HasDefaultValueSql("\"nextval\"('\"InspOrderPropItem_InspOrderPropItemId_seq\"'::\"regclass\")");
-            entity.Property(e => e.PropValue)
+            entity.Property(e => e.InspSn).HasComment("检测序号");
+            entity.Property(e => e.InventorySn)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(50)
+                .HasComment("序列号");
 
-            entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderPropItem)
+            entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderDetail)
                 .HasForeignKey(d => d.InspOrderId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_inspopi_ref_inspo");
+                .HasConstraintName("FK_INSPOI_REF_INSPO");
 
-            entity.HasOne(d => d.Prop).WithMany(p => p.InspOrderPropItem)
-                .HasForeignKey(d => d.PropId)
+            entity.HasOne(d => d.SipInspItem).WithMany(p => p.InspOrderDetail)
+                .HasForeignKey(d => d.SipInspItemId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_qopi_ref_prop");
-        });
-
-        modelBuilder.Entity<InspOrderToWo>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_qcordertowo");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InspOrderToWo_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderToWo)
-                .HasForeignKey(d => d.InspOrderId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_inspotw_ref_inspo");
-
-            entity.HasOne(d => d.WorkOrder).WithMany(p => p.InspOrderToWo)
-                .HasForeignKey(d => d.WorkOrderId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inspotw_ref_wo");
+                .HasConstraintName("FK_QCPI_REF_PARAM");
         });
 
         modelBuilder.Entity<InspOrderTransRcd>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_inspordertransrcd");
+            entity.HasKey(e => e.Id).HasName("PK_INSPORDERTRANSRCD");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InspOrderTransRcd_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
@@ -2061,7 +2037,7 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderTransRcd)
                 .HasForeignKey(d => d.InspOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inspotr_ref_inspo");
+                .HasConstraintName("FK_INSPOTR_REF_INSPO");
         });
 
         modelBuilder.Entity<Inventory>(entity =>
@@ -3327,6 +3303,48 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(500);
         });
 
+        modelBuilder.Entity<ProdCpltOrder>(entity =>
+        {
+            entity.HasKey(e => e.ProdCpltOrderId).HasName("PK_PRODCPLTORDER");
+
+            entity.ToTable(tb => tb.HasComment("成品完工单"));
+
+            entity.Property(e => e.ProdCpltOrderId).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt)
+                .HasComment("创建时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedBy).HasComment("创建者");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.Qty).HasPrecision(18, 6);
+            entity.Property(e => e.ReviewedAt)
+                .HasComment("审核时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReviewedBy).HasComment("审核人");
+            entity.Property(e => e.StorageZoneId).HasComment("成品存储区");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.ProdCpltOrder)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_PCO_REF_AREA");
+
+            entity.HasOne(d => d.MfgOrder).WithMany(p => p.ProdCpltOrder)
+                .HasForeignKey(d => d.MfgOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_PCO_REF_MO");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.ProdCpltOrder)
+                .HasForeignKey(d => d.ProductId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_PCO_REF_INV");
+
+            entity.HasOne(d => d.StorageZone).WithMany(p => p.ProdCpltOrder)
+                .HasForeignKey(d => d.StorageZoneId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_PCO_REF_WHS");
+        });
+
         modelBuilder.Entity<Prop>(entity =>
         {
             entity.HasKey(e => e.PropId).HasName("pk_prop");
@@ -3602,56 +3620,39 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<SamplingPlan>(entity =>
         {
-            entity.HasKey(e => e.SamplingPlanId).HasName("pk_samplingplan");
+            entity.HasKey(e => e.SamplingPlanId).HasName("PK_SAMPLINGPLAN");
 
             entity.ToTable(tb => tb.HasComment("抽样方案"));
 
             entity.Property(e => e.SamplingPlanId).ValueGeneratedNever();
-            entity.Property(e => e.InspLevel).HasComment("S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
-            entity.Property(e => e.IsSelfDefine).HasComment("自定义方案");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.SamplingInterval).HasComment("抽检间隔：Defalult 0");
-            entity.Property(e => e.SamplingIntervalType).HasComment("抽样间隔类型：0，None，1，Number定量；2，Time定时；Defalult 0");
-            entity.Property(e => e.SamplingMethodDesc)
-                .IsRequired()
-                .HasComment("抽样方法描述");
             entity.Property(e => e.SamplingPlanNo)
                 .IsRequired()
                 .HasMaxLength(25);
-            entity.Property(e => e.SamplingSize).HasComment("样本数量");
+            entity.Property(e => e.SamplingPlanStatus).HasComment("设计Design-审核Review-发布Release-废止Obsolete");
         });
 
-        modelBuilder.Entity<SamplingPlanByDefect>(entity =>
+        modelBuilder.Entity<SamplingPlanDetail>(entity =>
         {
-            entity.HasKey(e => e.SamplingPlanDetailId).HasName("pk_samplingplanbydefect");
+            entity.HasKey(e => e.SamplingPlanDetailId).HasName("PK_SAMPLINGPLANDETAIL");
 
             entity.Property(e => e.SamplingPlanDetailId).ValueGeneratedNever();
             entity.Property(e => e.AcceptPoint).HasComment("Ac接受限");
             entity.Property(e => e.AqlValue)
                 .HasPrecision(5, 3)
                 .HasComment("Acceptable Quality Limit");
-            entity.Property(e => e.InspDefectSeverity).HasComment("缺陷等级：1，致命缺陷（不允许），2，主要缺陷（2.5），3，次要缺陷（4.0）");
+            entity.Property(e => e.InspLevel).HasComment("检验等级：S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
+            entity.Property(e => e.LotSizeMax).HasComment("批量上限");
+            entity.Property(e => e.LotSizeMin).HasComment("批量下限");
             entity.Property(e => e.RejectPoint).HasComment("Re拒收限");
+            entity.Property(e => e.SampleSize).HasComment("样本数量");
 
-            entity.HasOne(d => d.SamplingPlan).WithMany(p => p.SamplingPlanByDefect)
+            entity.HasOne(d => d.SamplingPlan).WithMany(p => p.SamplingPlanDetail)
                 .HasForeignKey(d => d.SamplingPlanId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_samppbd_ref_sampp");
-        });
-
-        modelBuilder.Entity<SamplingPlanTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_samplingplantransrcd");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"SamplingPlanTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.SamplingPlan).WithMany(p => p.SamplingPlanTransRcd)
-                .HasForeignKey(d => d.SamplingPlanId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sampptr_ref_sampp");
+                .HasConstraintName("FK_SAMPPD_REF_SAMPP");
         });
 
         modelBuilder.Entity<SerialChannel>(entity =>
@@ -3700,31 +3701,29 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Sip>(entity =>
         {
-            entity.HasKey(e => e.SipId).HasName("pk_sip");
+            entity.HasKey(e => e.SipId).HasName("PK_SIP");
 
             entity.Property(e => e.SipId).HasDefaultValueSql("\"nextval\"('\"Sip_SipId_seq\"'::\"regclass\")");
+            entity.Property(e => e.AqlValue)
+                .HasPrecision(5, 3)
+                .HasComment("Acceptable Quality Limit");
+            entity.Property(e => e.InspLevel).HasComment("检验等级：S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
             entity.Property(e => e.InspType).HasComment("检验类型：首件First Article Inspection、巡检Patrol Inspection、末件Last Article Inspection、全检Full Inspection、抽样检Sampling Inspection、*免检Exemption Inspection");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.SampleSize).HasComment("样本数量");
             entity.Property(e => e.SamplingInterval).HasComment("抽检间隔：Defalult 0");
-            entity.Property(e => e.SamplingIntervalType).HasComment("抽样间隔类型：0，None，1，Number定量；2，Time定时；Defalult 0");
-            entity.Property(e => e.SamplingMethodDesc)
-                .IsRequired()
-                .HasComment("抽样方法描述");
             entity.Property(e => e.SamplingPlanNo)
                 .IsRequired()
                 .HasMaxLength(25)
                 .HasComment("检验方案");
-            entity.Property(e => e.SamplingSize).HasComment("样本数量");
-            entity.Property(e => e.SipCode)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasComment("SIP编码");
+            entity.Property(e => e.SamplingType).HasComment("抽样类型：0，None，1，ByLot按批；2，ByTime定时；3，AQL可接受质量限");
             entity.Property(e => e.SipName)
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasComment("SIP名称");
+            entity.Property(e => e.SipStatus).HasComment("设计Design-审核Review-发布Release-废止Obsolete");
             entity.Property(e => e.SipType).HasComment("规程类型：来料检IQC、过程检IPQC、终检FQC、出货检OQC");
             entity.Property(e => e.SipVersion)
                 .IsRequired()
@@ -3733,12 +3732,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Inventory).WithMany(p => p.Sip)
                 .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sip_ref_inv");
+                .HasConstraintName("FK_SIP_REF_INV");
         });
 
         modelBuilder.Entity<SipInspItem>(entity =>
         {
-            entity.HasKey(e => e.SipInspItemId).HasName("pk_sipinspitem");
+            entity.HasKey(e => e.SipInspItemId).HasName("PK_SIPINSPITEM");
 
             entity.ToTable(tb => tb.HasComment("Sip检验项目"));
 
@@ -3747,6 +3746,12 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.AqlValue)
                 .HasPrecision(5, 3)
                 .HasComment("接受质量限");
+            entity.Property(e => e.InspItemName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("检测项目名称");
+            entity.Property(e => e.InspItemSn).HasComment("检测项目序号");
+            entity.Property(e => e.InspItemType).HasComment("尺寸，外观，功能，性能，包装");
             entity.Property(e => e.InspMethodDesc)
                 .IsRequired()
                 .HasComment("检验方法描述");
@@ -3755,6 +3760,10 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasComment("下限LSL");
+            entity.Property(e => e.MeasurementDevice)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("测量设备");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -3763,64 +3772,30 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50)
                 .HasComment("目标值");
             entity.Property(e => e.RejectPoint).HasComment("Re拒收限");
+            entity.Property(e => e.Specification)
+                .IsRequired()
+                .HasMaxLength(200)
+                .HasComment("规格要求");
             entity.Property(e => e.UslValue)
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasComment("上限USL");
-
-            entity.HasOne(d => d.InspItem).WithMany(p => p.SipInspItem)
-                .HasForeignKey(d => d.InspItemId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sipii_ref_inspi");
+            entity.Property(e => e.ValueDefault)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("默认值");
+            entity.Property(e => e.ValuePrecision).HasComment("值精度");
+            entity.Property(e => e.ValueType).HasComment("值类型");
 
             entity.HasOne(d => d.Sip).WithMany(p => p.SipInspItem)
                 .HasForeignKey(d => d.SipId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_sipii_ref_sip");
-        });
-
-        modelBuilder.Entity<SipProp>(entity =>
-        {
-            entity.HasKey(e => e.SipPropId).HasName("pk_sipprop");
-
-            entity.Property(e => e.SipPropId).HasDefaultValueSql("\"nextval\"('\"SipProp_SipPropId_seq\"'::\"regclass\")");
-            entity.Property(e => e.DefaultPropValue)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.Prop).WithMany(p => p.SipProp)
-                .HasForeignKey(d => d.PropId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_sipp_ref_prop");
-
-            entity.HasOne(d => d.Sip).WithMany(p => p.SipProp)
-                .HasForeignKey(d => d.SipId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_sipp_ref_sip");
-        });
-
-        modelBuilder.Entity<SipToolingAsgmt>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_siptoolingasgmt");
-
-            entity.ToTable(tb => tb.HasComment("检验工具指定"));
-
-            entity.Property(e => e.Id).ValueGeneratedNever();
-
-            entity.HasOne(d => d.SipInspItem).WithMany(p => p.SipToolingAsgmt)
-                .HasForeignKey(d => d.SipInspItemId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sipt_ref_sipii");
-
-            entity.HasOne(d => d.Tooling).WithMany(p => p.SipToolingAsgmt)
-                .HasForeignKey(d => d.ToolingId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sipt_ref_tlng");
+                .HasConstraintName("FK_SIPII_REF_SIP");
         });
 
         modelBuilder.Entity<SipTransRcd>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_siptransrcd");
+            entity.HasKey(e => e.Id).HasName("PK_SIPTRANSRCD");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"SipTransRcd_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
@@ -3828,7 +3803,7 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Sip).WithMany(p => p.SipTransRcd)
                 .HasForeignKey(d => d.SipId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_siptr_ref_sip");
+                .HasConstraintName("FK_SIPTR_REF_SIP");
         });
 
         modelBuilder.Entity<Site>(entity =>
@@ -3899,36 +3874,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_scell_ref_su");
         });
 
-        modelBuilder.Entity<StorageCol>(entity =>
-        {
-            entity.HasKey(e => e.StorageColId).HasName("pk_storagecol");
-
-            entity.Property(e => e.StorageColId).HasDefaultValueSql("\"nextval\"('\"StorageCol_StorageColId_seq\"'::\"regclass\")");
-            entity.Property(e => e.StorageColName)
-                .IsRequired()
-                .HasMaxLength(25);
-
-            entity.HasOne(d => d.StorageUnit).WithMany(p => p.StorageCol)
-                .HasForeignKey(d => d.StorageUnitId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sc_ref_su");
-        });
-
-        modelBuilder.Entity<StorageRow>(entity =>
-        {
-            entity.HasKey(e => e.StorageRowId).HasName("pk_storagerow");
-
-            entity.Property(e => e.StorageRowId).HasDefaultValueSql("\"nextval\"('\"StorageRow_StorageRowId_seq\"'::\"regclass\")");
-            entity.Property(e => e.StorageRowName)
-                .IsRequired()
-                .HasMaxLength(25);
-
-            entity.HasOne(d => d.StorageUnit).WithMany(p => p.StorageRow)
-                .HasForeignKey(d => d.StorageUnitId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_sr_ref_su");
-        });
-
         modelBuilder.Entity<StorageUnit>(entity =>
         {
             entity.HasKey(e => e.StorageUnitId).HasName("pk_storageunit");
@@ -3939,9 +3884,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.StorageUnitCode)
-                .IsRequired()
-                .HasMaxLength(25);
             entity.Property(e => e.StorageUnitName)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -4568,42 +4510,37 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<WorkCpltOrder>(entity =>
         {
-            entity.HasKey(e => e.WorkCpltOrderId).HasName("pk_workcpltorder");
+            entity.HasKey(e => e.WorkCpltOrderId).HasName("PK_WORKCPLTORDER");
 
             entity.Property(e => e.WorkCpltOrderId).HasDefaultValueSql("\"nextval\"('\"WorkCpltOrder_WorkCpltOrderId_seq\"'::\"regclass\")");
             entity.Property(e => e.BadQty).HasPrecision(18, 6);
+            entity.Property(e => e.CreatedAt)
+                .HasComment("创建时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedBy).HasComment("创建者");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
             entity.Property(e => e.Qty).HasPrecision(18, 6);
+            entity.Property(e => e.ReviewedAt)
+                .HasComment("审核时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReviewedBy).HasComment("审核人");
 
             entity.HasOne(d => d.Product).WithMany(p => p.WorkCpltOrder)
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wco_ref_inv");
+                .HasConstraintName("FK_WCO_REF_INV");
 
             entity.HasOne(d => d.WorkCenter).WithMany(p => p.WorkCpltOrder)
                 .HasForeignKey(d => d.WorkCenterId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wco_ref_wc");
+                .HasConstraintName("FK_WCO_REF_WC");
 
             entity.HasOne(d => d.WorkOrder).WithMany(p => p.WorkCpltOrder)
                 .HasForeignKey(d => d.WorkOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wco_ref_wo");
-        });
-
-        modelBuilder.Entity<WorkCpltOrderTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_workcpltordertransrcd");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkCpltOrderTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.WorkCpltOrder).WithMany(p => p.WorkCpltOrderTransRcd)
-                .HasForeignKey(d => d.WorkCpltOrderId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wcotr_ref_wco");
+                .HasConstraintName("FK_WCO_REF_WO");
         });
 
         modelBuilder.Entity<WorkGroup>(entity =>
@@ -4694,6 +4631,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.WorkOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.WorkOrderType).HasDefaultValue(100);
 
             entity.HasOne(d => d.MfgOrder).WithMany(p => p.WorkOrder)
                 .HasForeignKey(d => d.MfgOrderId)
@@ -4709,11 +4647,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_wo_ref_inv");
-
-            entity.HasOne(d => d.WorkOrderType).WithMany(p => p.WorkOrder)
-                .HasForeignKey(d => d.WorkOrderTypeId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wo_ref_wotype");
         });
 
         modelBuilder.Entity<WorkOrderCenterAsgmt>(entity =>
@@ -4765,22 +4698,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.WorkOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_wotr_ref_wo");
-        });
-
-        modelBuilder.Entity<WorkOrderType>(entity =>
-        {
-            entity.HasKey(e => e.WorkOrderTypeId).HasName("pk_workordertype");
-
-            entity.Property(e => e.WorkOrderTypeId).HasDefaultValueSql("\"nextval\"('\"WorkOrderType_WorkOrderTypeId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.WorkOrderTypeCode)
-                .IsRequired()
-                .HasMaxLength(25);
-            entity.Property(e => e.WorkOrderTypeName)
-                .IsRequired()
-                .HasMaxLength(50);
         });
 
         modelBuilder.Entity<WorkShift>(entity =>

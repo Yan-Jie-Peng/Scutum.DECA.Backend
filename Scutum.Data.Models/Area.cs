@@ -30,6 +30,8 @@ public partial class Area
 
     public virtual ICollection<MfgOrder> MfgOrder { get; set; } = new List<MfgOrder>();
 
+    public virtual ICollection<ProdCpltOrder> ProdCpltOrder { get; set; } = new List<ProdCpltOrder>();
+
     public virtual Site Site { get; set; }
 
     public virtual ICollection<StorageZone> StorageZone { get; set; } = new List<StorageZone>();

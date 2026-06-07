@@ -31,5 +31,5 @@ public class InspItemDto
     /// <summary>
     /// 关联的不良原因集合（检测项目可定义多个不良原因）
     /// </summary>
-    public List<InspDefectDto> InspItemDefect { get; set; } = new List<InspDefectDto>();
+    public List<DefectDto> InspItemDefect { get; set; } = new List<DefectDto>();
 }

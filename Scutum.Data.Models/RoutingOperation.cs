@@ -48,6 +48,8 @@ public partial class RoutingOperation
 
     public string Memo { get; set; }
 
+    public virtual ICollection<ControlPlanItem> ControlPlanItem { get; set; } = new List<ControlPlanItem>();
+
     public virtual ICollection<OperationStep> OperationStep { get; set; } = new List<OperationStep>();
 
     public virtual Routing Routing { get; set; }

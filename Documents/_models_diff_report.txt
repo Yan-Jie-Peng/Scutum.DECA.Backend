@@ -1,0 +1,95 @@
+Models diff report 2026-06-08 07:43:36
+Current: 202  DB: 193
+
+REMOVED FROM DB (17):
+  - Aql
+  - AqlStandard
+  - InspDefect
+  - InspItem
+  - InspItemDefect
+  - InspOrderDefect
+  - InspOrderItem
+  - InspOrderPropItem
+  - InspOrderToWo
+  - SamplingPlanByDefect
+  - SamplingPlanTransRcd
+  - SipProp
+  - SipToolingAsgmt
+  - StorageCol
+  - StorageRow
+  - WorkCpltOrderTransRcd
+  - WorkOrderType
+
+ADDED IN DB (8):
+  + ControlPlan
+  + ControlPlanDefect
+  + ControlPlanItem
+  + ControlPlanTransRcd
+  + Defect
+  + InspOrderDetail
+  + ProdCpltOrder
+  + SamplingPlanDetail
+
+FIELD CHANGES (43):
+  [InspOrder] ADD BatchNo:  -> string
+  [InspOrder] ADD ControlPlanStage:  -> int
+  [InspOrder] ADD SourceId:  -> int
+  [InspOrder] ADD SourceType:  -> string
+  [SamplingPlan] DEL InspLevel: int -> 
+  [SamplingPlan] DEL IsSelfDefine: bool -> 
+  [SamplingPlan] DEL SamplingInterval: int -> 
+  [SamplingPlan] DEL SamplingIntervalType: int -> 
+  [SamplingPlan] DEL SamplingMethodDesc: string -> 
+  [SamplingPlan] DEL SamplingSize: int -> 
+  [Sip] ADD AqlValue:  -> decimal
+  [Sip] ADD InspLevel:  -> int
+  [Sip] ADD SampleSize:  -> int
+  [Sip] DEL SamplingIntervalType: int -> 
+  [Sip] DEL SamplingMethodDesc: string -> 
+  [Sip] DEL SamplingSize: int -> 
+  [Sip] ADD SamplingType:  -> int
+  [Sip] DEL SipCode: string -> 
+  [SipInspItem] DEL InspItemId: int -> 
+  [SipInspItem] ADD InspItemName:  -> string
+  [SipInspItem] ADD InspItemType:  -> int
+  [SipInspItem] ADD MeasurementDevice:  -> string
+  [SipInspItem] ADD Specification:  -> string
+  [SipInspItem] ADD ValueDefault:  -> string
+  [SipInspItem] ADD ValuePrecision:  -> int
+  [SipInspItem] ADD ValueType:  -> int
+  [StorageCell] ADD StorageBottomIndex:  -> int
+  [StorageCell] DEL StorageColIndexBegin: int -> 
+  [StorageCell] DEL StorageColIndexEnd: int -> 
+  [StorageCell] ADD StorageLeftIndex:  -> int
+  [StorageCell] ADD StorageRightIndex:  -> int
+  [StorageCell] DEL StorageRowIndexBegin: int -> 
+  [StorageCell] DEL StorageRowIndexEnd: int -> 
+  [StorageCell] ADD StorageTopIndex:  -> int
+  [StorageUnit] DEL StorageUnitCode: string -> 
+  [WorkCpltOrder] ADD CreatedAt:  -> DateTime
+  [WorkCpltOrder] ADD CreatedBy:  -> int
+  [WorkCpltOrder] ADD ReviewedAt:  -> DateTime?
+  [WorkCpltOrder] ADD ReviewedBy:  -> int?
+  [WorkCpltOrder] DEL WorkCpltOrderStatus: int -> 
+  [WorkOrder] ADD LinkedWorkOrderId:  -> int?
+  [WorkOrder] ADD WorkOrderType:  -> int
+  [WorkOrder] DEL WorkOrderTypeId: int -> 
+
+HASH DIFF ENTITIES (17):
+  * Area
+  * InspOrder
+  * Inventory
+  * MfgOrder
+  * Prop
+  * Routing
+  * RoutingOperation
+  * SamplingPlan
+  * Sip
+  * SipInspItem
+  * StorageCell
+  * StorageUnit
+  * StorageZone
+  * Tooling
+  * WorkCpltOrder
+  * WorkOrder
+  * WorkUnit

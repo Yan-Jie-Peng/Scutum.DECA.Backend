@@ -23,20 +23,26 @@ public class SipDto
     public string SamplingPlanNo { get; set; }
 
     /// <summary>
-    /// 抽检间隔类型：SamplingIntervalType 枚举（无/数量/时间）
+    /// 抽样类型：SamplingType 枚举
     /// </summary>
-    public int SamplingIntervalType { get; set; }
+    public int SamplingType { get; set; }
+
+    /// <summary>
+    /// 样本数量
+    /// </summary>
+    public int SampleSize { get; set; }
+
+    /// <summary>
+    /// 检验等级
+    /// </summary>
+    public int InspLevel { get; set; }
+
+    public decimal AqlValue { get; set; }
 
     /// <summary>
     /// 抽检间隔
     /// </summary>
     public int SamplingInterval { get; set; }
-    public string SamplingMethodDesc { get; set; }
-
-    /// <summary>
-    /// 抽检数量
-    /// </summary>
-    public int SamplingSize { get; set; }
 
     public int InventoryId { get; set; }
 
@@ -44,27 +50,22 @@ public class SipDto
 
     public string InventoryName { get; set; }
 
-    public string SipCode { get; set; }
-
     public string SipName { get; set; }
 
     public string SipNo { get; set; }
 
     /// <summary>
-    /// 状态：创建、已审核
+    /// 状态：SipStatus 枚举
     /// </summary>
     public int SipStatus { get; set; }
 
     public string SipVersion { get; set; }
 
     public string Memo { get; set; }
-    public int OpUserId { get; set; }
-    public DateTime OpDateTime { get; set; }
 
-    /// <summary>
-    /// 规程属性
-    /// </summary>
-    public List<SipPropDto> SipProp { get; set; } = new List<SipPropDto>();
+    public int OpUserId { get; set; }
+
+    public DateTime OpDateTime { get; set; }
 
     /// <summary>
     /// 规程中的检测项目

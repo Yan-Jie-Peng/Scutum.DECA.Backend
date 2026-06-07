@@ -107,5 +107,6 @@ namespace Scutum.IService
         QueryResult<WorkCpltOrderDto> GetWorkCpltOrderList(QueryCondition queryCondition);
 
         #endregion
+
     }
 }

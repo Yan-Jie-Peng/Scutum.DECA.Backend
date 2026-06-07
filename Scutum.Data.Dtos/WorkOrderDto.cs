@@ -11,7 +11,9 @@ public partial class WorkOrderDto
 
     public string MfgOrderNo { get; set; }
 
-    public int WorkOrderTypeId { get; set; }
+    public int WorkOrderType { get; set; }
+
+    public int? LinkedWorkOrderId { get; set; }
 
     public int? OperationId { get; set; }
 

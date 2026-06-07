@@ -323,6 +323,19 @@ namespace Scutum.Core
     }
 
     /// <summary>
+    /// 工单类型（原 WorkOrderType 表，现为枚举字段）
+    /// </summary>
+    public enum WorkOrderType
+    {
+        [Display(Name = "普通")]
+        Common = 100,
+        [Display(Name = "返工")]
+        Rework = 200,
+        [Display(Name = "外协")]
+        Outsource = 300
+    }
+
+    /// <summary>
     /// 线边仓流水类型（叫料/收料/耗料/退料）
     /// </summary>
     public enum LineSideFlowType
@@ -356,14 +369,6 @@ namespace Scutum.Core
 
         [Display(Name = "扫码扣料")]
         ScanRealtime = 4,
-    }
-
-    public enum WorkCpltOrderStatus
-    {
-        [Display(Name = "创建")]
-        Created = 100,
-        [Display(Name = "审核")]
-        Review = 200
     }
 
     public enum BomStatus
@@ -654,9 +659,78 @@ namespace Scutum.Core
     }
 
     /// <summary>
-    /// 缺陷等级
+    /// 控制计划类型
     /// </summary>
-    public enum InspDefectSeverity
+    public enum ControlPlanType
+    {
+        [Display(Name = "样件阶段控制计划")]
+        Prototype = 1000,
+        [Display(Name = "试生产阶段控制计划")]
+        PreLaunch = 2000,
+        [Display(Name = "量产阶段控制计划")]
+        Production = 3000
+    }
+
+    /// <summary>
+    /// 控制计划状态
+    /// </summary>
+    public enum ControlPlanStatus
+    {
+        [Display(Name = "设计")]
+        Design = 100,
+        [Display(Name = "审核")]
+        Review = 200,
+        [Display(Name = "发布")]
+        Release = 300,
+        [Display(Name = "废止")]
+        Obsolete = 500
+    }
+
+    /// <summary>
+    /// 控制计划阶段（IQC/IPQC/FQC/OQC，与 SipType 取值一致）
+    /// </summary>
+    public enum ControlPlanStage
+    {
+        [Display(Name = "来料检")]
+        IQC = 1000,
+        [Display(Name = "过程检")]
+        IPQC = 2000,
+        [Display(Name = "终检")]
+        FQC = 3000,
+        [Display(Name = "出货检")]
+        OQC = 4000
+    }
+
+    /// <summary>
+    /// 控制计划特性类型
+    /// </summary>
+    public enum CharacteristicType
+    {
+        [Display(Name = "产品特性")]
+        Product = 1000,
+        [Display(Name = "过程特性")]
+        Process = 2000
+    }
+
+    /// <summary>
+    /// 抽样类型
+    /// </summary>
+    public enum SamplingType
+    {
+        [Display(Name = "无")]
+        None = 0,
+        [Display(Name = "按批")]
+        ByLot = 1,
+        [Display(Name = "定时")]
+        ByTime = 2,
+        [Display(Name = "AQL")]
+        Aql = 3
+    }
+
+    /// <summary>
+    /// 缺陷严重度（用于 ControlPlanDefect）
+    /// </summary>
+    public enum DefectSeverity
     {
         [Display(Name = "致命缺陷")]
         Fatal = 1000,
@@ -667,22 +741,16 @@ namespace Scutum.Core
     }
 
     /// <summary>
-    /// 缺陷等级
+    /// 检验明细结果
     /// </summary>
-    public enum InspDefectCategory
+    public enum InspResult
     {
-        [Display(Name = "尺寸")]
-        Size = 1000,
-        [Display(Name = "功能")]
-        Function = 1100,
-        [Display(Name = "性能")]
-        Performance = 1200,
-        [Display(Name = "外观")]
-        Appearance = 1300,
-        [Display(Name = "包装")]
-        Package = 1400,
-        [Display(Name = "其他")]
-        Other = 9900
+        [Display(Name = "未检")]
+        NotInspected = 0,
+        [Display(Name = "合格")]
+        Qualified = 1,
+        [Display(Name = "不合格")]
+        Unqualified = -1
     }
 
     /// <summary>
@@ -702,30 +770,6 @@ namespace Scutum.Core
         SamplingInspection = 1400,
         [Display(Name = "免检")]
         ExemptionInspection = 1500
-    }
-
-    /// <summary>
-    /// 质检规程抽样方法（系统抽样/随机抽样）
-    /// </summary>
-    public enum SipSamplingMethod
-    {
-        [Display(Name = "系统抽样")]
-        Systematic = 1,
-        [Display(Name = "随机抽样")]
-        Random = 2
-    }
-
-    /// <summary>
-    /// 抽样间隔类型
-    /// </summary>
-    public enum SamplingIntervalType
-    {
-        [Display(Name = "无")]
-        None = 0,
-        [Display(Name = "数量")]
-        Number = 1,
-        [Display(Name = "时间")]
-        Time = 2
     }
 
     #endregion

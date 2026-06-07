@@ -9,8 +9,6 @@ public partial class StorageUnit
 
     public int StorageZoneId { get; set; }
 
-    public string StorageUnitCode { get; set; }
-
     public string StorageUnitName { get; set; }
 
     public int StorageRowCount { get; set; }
@@ -32,10 +30,6 @@ public partial class StorageUnit
     public virtual ICollection<OnsiteStorageMateriaDef> OnsiteStorageMateriaDef { get; set; } = new List<OnsiteStorageMateriaDef>();
 
     public virtual ICollection<StorageCell> StorageCell { get; set; } = new List<StorageCell>();
-
-    public virtual ICollection<StorageCol> StorageCol { get; set; } = new List<StorageCol>();
-
-    public virtual ICollection<StorageRow> StorageRow { get; set; } = new List<StorageRow>();
 
     public virtual StorageZone StorageZone { get; set; }
 

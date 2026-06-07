@@ -27,11 +27,21 @@ public partial class WorkCpltOrderDto
 
     public DateOnly WorkCpltOrderDate { get; set; }
 
-    public int WorkCpltOrderStatus { get; set; }
-
     public decimal Qty { get; set; }
 
     public decimal BadQty { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public string CreatedByName { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
 
     public string Memo { get; set; }
 

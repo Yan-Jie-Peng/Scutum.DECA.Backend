@@ -41179,7 +41179,7 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 <a:CreationDate>1767622553</a:CreationDate>
 <a:ModificationDate>1772186085</a:ModificationDate>
 <a:CenterTextOffset>(0, 2400)</a:CenterTextOffset>
-<a:Rect>((-16879,-8297), (-865,1328))</a:Rect>
+<a:Rect>((-16879,-8297), (-753,1328))</a:Rect>
 <a:ListOfPoints>((-16879,-8297),(-4052,-8297),(-4052,1328))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
@@ -41202,7 +41202,7 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 <a:CreationDate>1767622563</a:CreationDate>
 <a:ModificationDate>1772186085</a:ModificationDate>
 <a:CenterTextOffset>(0, -4886)</a:CenterTextOffset>
-<a:Rect>((-2518,-16566), (3106,1989))</a:Rect>
+<a:Rect>((-2630,-16566), (3219,1989))</a:Rect>
 <a:ListOfPoints>((99,-16566),(99,-5314),(489,-5314),(489,1989))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
@@ -41225,7 +41225,7 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 <a:CreationDate>1767622567</a:CreationDate>
 <a:ModificationDate>1772186085</a:ModificationDate>
 <a:CenterTextOffset>(-25, 1725)</a:CenterTextOffset>
-<a:Rect>((1234,-8051), (22906,1493))</a:Rect>
+<a:Rect>((1122,-8051), (22906,1493))</a:Rect>
 <a:ListOfPoints>((22906,-8051),(4071,-8051),(4071,1493))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
@@ -41248,7 +41248,7 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 <a:CreationDate>1767625622</a:CreationDate>
 <a:ModificationDate>1780620856</a:ModificationDate>
 <a:CenterTextOffset>(0, -2400)</a:CenterTextOffset>
-<a:Rect>((-50245,2858), (-36986,14625))</a:Rect>
+<a:Rect>((-50358,2858), (-36986,14625))</a:Rect>
 <a:ListOfPoints>((-46683,2858),(-46683,14400),(-36986,14400))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
@@ -41271,7 +41271,7 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 <a:CreationDate>1767625624</a:CreationDate>
 <a:ModificationDate>1780620858</a:ModificationDate>
 <a:CenterTextOffset>(-477, 1023)</a:CenterTextOffset>
-<a:Rect>((-49622,-10062), (-43998,286))</a:Rect>
+<a:Rect>((-49735,-10062), (-43886,286))</a:Rect>
 <a:ListOfPoints>((-46333,286),(-46333,-10062))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
@@ -42010,10 +42010,10 @@ Shadow=0</a:DisplayPreferences>
 <c:Symbols>
 <o:ReferenceSymbol Id="o1603">
 <a:CreationDate>1767624678</a:CreationDate>
-<a:ModificationDate>1772186111</a:ModificationDate>
+<a:ModificationDate>1780890903</a:ModificationDate>
 <a:CenterTextOffset>(0, -1600)</a:CenterTextOffset>
-<a:Rect>((-28350,1462), (300,18637))</a:Rect>
-<a:ListOfPoints>((-22725,1462),(-22725,18412),(300,18412))</a:ListOfPoints>
+<a:Rect>((-28350,1462), (-2171,18787))</a:Rect>
+<a:ListOfPoints>((-22725,1462),(-22725,18562),(-2171,18562))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
 <a:LineColor>12615680</a:LineColor>
@@ -42033,9 +42033,9 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 </o:ReferenceSymbol>
 <o:ReferenceSymbol Id="o1607">
 <a:CreationDate>1767624681</a:CreationDate>
-<a:ModificationDate>1772186111</a:ModificationDate>
-<a:Rect>((-2326,1093), (8924,18562))</a:Rect>
-<a:ListOfPoints>((3862,1093),(3862,10619),(2737,10619),(2737,18562))</a:ListOfPoints>
+<a:ModificationDate>1780890903</a:ModificationDate>
+<a:Rect>((-3561,1093), (7689,18712))</a:Rect>
+<a:ListOfPoints>((3862,1093),(3862,10619),(266,10619),(266,18712))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
 <a:LineColor>12615680</a:LineColor>
@@ -42055,9 +42055,9 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 </o:ReferenceSymbol>
 <o:ReferenceSymbol Id="o1610">
 <a:CreationDate>1767624683</a:CreationDate>
-<a:ModificationDate>1772186111</a:ModificationDate>
-<a:Rect>((5550,-488), (35162,20324))</a:Rect>
-<a:ListOfPoints>((29537,-488),(29537,19912),(5550,19912))</a:ListOfPoints>
+<a:ModificationDate>1780890903</a:ModificationDate>
+<a:Rect>((3079,-488), (35162,20474))</a:Rect>
+<a:ListOfPoints>((29537,-488),(29537,20062),(3079,20062))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
 <a:LineColor>12615680</a:LineColor>
@@ -42256,8 +42256,9 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 </o:ReferenceSymbol>
 <o:ReferenceSymbol Id="o1633">
 <a:CreationDate>1767625987</a:CreationDate>
-<a:ModificationDate>1772186111</a:ModificationDate>
-<a:Rect>((-45487,-558), (-23175,11254))</a:Rect>
+<a:ModificationDate>1780890857</a:ModificationDate>
+<a:CenterTextOffset>(-150, -2325)</a:CenterTextOffset>
+<a:Rect>((-45487,-558), (-23325,11067))</a:Rect>
 <a:ListOfPoints>((-27862,-558),(-27862,10842),(-45487,10842))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
@@ -42437,12 +42438,12 @@ Table.Comment 0</a:SymbolContent>
 </o:TableSymbol>
 <o:TableSymbol Id="o1605">
 <a:CreationDate>1767624644</a:CreationDate>
-<a:ModificationDate>1772186111</a:ModificationDate>
+<a:ModificationDate>1780890903</a:ModificationDate>
 <a:IconMode>-1</a:IconMode>
-<a:Rect>((-2223,16612), (9826,22836))</a:Rect>
+<a:Rect>((-4694,16762), (7355,22986))</a:Rect>
 <a:AutoAdjustToText>0</a:AutoAdjustToText>
 <a:LineColor>12615680</a:LineColor>
-<a:FillColor>16570034</a:FillColor>
+<a:FillColor>8421631</a:FillColor>
 <a:ShadowColor>12632256</a:ShadowColor>
 <a:FontList>STRN 0 新宋体,8,N
 DISPNAME 0 新宋体,8,N

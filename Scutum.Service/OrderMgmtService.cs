@@ -1289,69 +1289,136 @@ namespace Scutum.Service
         {
             try
             {
+                if (entities == null || entities.Count == 0)
+                    throw new BusinessException("工单数据不能为空");
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     foreach (var entity in entities)
                     {
-                        //生产订单存在性检查
-                        var model = _DbContext.WorkOrder.FirstOrDefault(a => a.WorkOrderId == entity.WorkOrderId);
+                        if (entity == null)
+                            throw new BusinessException("工单数据不能为空");
+
+                        var model = entity.WorkOrderId > 0
+                            ? _DbContext.WorkOrder.FirstOrDefault(a => a.WorkOrderId == entity.WorkOrderId)
+                            : null;
+
                         if (model == null)
-                            throw new BusinessException($"当前生产订单不存在");
-
-                        //生产订单状态检查，非创建状态不可更改
-                        if (!(model.WorkOrderStatus == (int)WorkOrderStatus.Created || model.WorkOrderStatus == (int)WorkOrderStatus.Scheduled || model.WorkOrderStatus == (int)WorkOrderStatus.Suspended))
-                            throw new BusinessException($"当前生产订单不是新建、下达或者挂起状态，不可保存");
-
-                        //更新生产订单
-                        model.WorkOrderType = entity.WorkOrderType;
-                        model.ProductId = entity.ProductId;
-                        model.WorkOrderDate = entity.WorkOrderDate;
-                        model.WorkOrderNo = entity.WorkOrderNo;
-                        model.WorkOrderDate = entity.WorkOrderDate;
-                        model.Qty = entity.Qty;
-                        model.StartDateTime = entity.StartDateTime;
-                        model.EndDateTime = entity.EndDateTime;
-                        model.Memo = entity.Memo;
-                        _DbContext.SaveChanges();
-
-                        var workOrderCenterAsgmt = _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == model.WorkOrderId).OrderByDescending(m => m.RcdTimestamp).FirstOrDefault();
-                        if (workOrderCenterAsgmt == null)
                         {
+                            if (string.IsNullOrWhiteSpace(entity.WorkOrderNo))
+                                throw new BusinessException("工单号不能为空");
+                            if (_DbContext.WorkOrder.Any(m => m.WorkOrderNo == entity.WorkOrderNo))
+                                throw new BusinessException($"当前单据号【{entity.WorkOrderNo}】重复");
+                            if (entity.MfgOrderId <= 0)
+                                throw new BusinessException("生产订单不能为空");
+                            if (entity.Qty <= 0)
+                                throw new BusinessException("订单数量不可为0或者小于0");
+
+                            var workOrder = new WorkOrder
+                            {
+                                MfgOrderId = entity.MfgOrderId,
+                                ProductId = entity.ProductId,
+                                WorkOrderType = entity.WorkOrderType > 0 ? entity.WorkOrderType : WorkOrderType.Common.ToInt32(),
+                                LinkedWorkOrderId = entity.LinkedWorkOrderId,
+                                OperationId = entity.OperationId,
+                                WorkOrderNo = entity.WorkOrderNo,
+                                WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
+                                WorkOrderDate = entity.WorkOrderDate,
+                                Qty = entity.Qty,
+                                StartDateTime = entity.StartDateTime,
+                                EndDateTime = entity.EndDateTime,
+                                Memo = entity.Memo ?? "",
+                            };
+                            _DbContext.WorkOrder.Add(workOrder);
+                            _DbContext.SaveChanges();
+
                             if (entity.WorkCenterId > 0)
                             {
-                                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt()
+                                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
                                 {
-                                    Id = 0,
                                     WorkCenterId = entity.WorkCenterId,
-                                    WorkOrderId = model.WorkOrderId,
+                                    WorkOrderId = workOrder.WorkOrderId,
                                     RcdStatus = RcdStatus.Active.ToInt32(),
                                     RcdTimestamp = DateTime.Now
                                 });
                                 _DbContext.SaveChanges();
                             }
+
+                            _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
+                            {
+                                WorkOrderId = workOrder.WorkOrderId,
+                                WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
+                                OpUserId = entity.OpUserId,
+                                OpDateTime = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now,
+                            });
+                            _DbContext.SaveChanges();
                         }
                         else
                         {
-                            if (workOrderCenterAsgmt.WorkCenterId != entity.WorkCenterId)
+                            if (!(model.WorkOrderStatus == (int)WorkOrderStatus.Created
+                                || model.WorkOrderStatus == (int)WorkOrderStatus.Scheduled
+                                || model.WorkOrderStatus == (int)WorkOrderStatus.Suspended))
+                                throw new BusinessException("当前生产订单不是新建、下达或者挂起状态，不可保存");
+
+                            if (string.IsNullOrWhiteSpace(entity.WorkOrderNo))
+                                throw new BusinessException("工单号不能为空");
+                            if (_DbContext.WorkOrder.Any(m => m.WorkOrderNo == entity.WorkOrderNo && m.WorkOrderId != entity.WorkOrderId))
+                                throw new BusinessException($"当前单据号【{entity.WorkOrderNo}】重复");
+                            if (entity.MfgOrderId <= 0)
+                                throw new BusinessException("生产订单不能为空");
+                            if (entity.Qty <= 0)
+                                throw new BusinessException("订单数量不可为0或者小于0");
+
+                            model.MfgOrderId = entity.MfgOrderId;
+                            model.WorkOrderType = entity.WorkOrderType > 0 ? entity.WorkOrderType : model.WorkOrderType;
+                            model.LinkedWorkOrderId = entity.LinkedWorkOrderId;
+                            model.OperationId = entity.OperationId;
+                            model.ProductId = entity.ProductId;
+                            model.WorkOrderDate = entity.WorkOrderDate;
+                            model.WorkOrderNo = entity.WorkOrderNo;
+                            model.Qty = entity.Qty;
+                            model.StartDateTime = entity.StartDateTime;
+                            model.EndDateTime = entity.EndDateTime;
+                            model.Memo = entity.Memo ?? "";
+                            _DbContext.SaveChanges();
+
+                            var workOrderCenterAsgmt = _DbContext.WorkOrderCenterAsgmt
+                                .Where(m => m.WorkOrderId == model.WorkOrderId)
+                                .OrderByDescending(m => m.RcdTimestamp)
+                                .FirstOrDefault();
+                            if (workOrderCenterAsgmt == null)
                             {
-                                workOrderCenterAsgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
-                                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt()
+                                if (entity.WorkCenterId > 0)
                                 {
-                                    Id = 0,
-                                    WorkCenterId = entity.WorkCenterId,
-                                    WorkOrderId = model.WorkOrderId,
-                                    RcdStatus = RcdStatus.Active.ToInt32(),
-                                    RcdTimestamp = DateTime.Now
-                                });
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                if (workOrderCenterAsgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
-                                {
-                                    workOrderCenterAsgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                                    _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                                    {
+                                        WorkCenterId = entity.WorkCenterId,
+                                        WorkOrderId = model.WorkOrderId,
+                                        RcdStatus = RcdStatus.Active.ToInt32(),
+                                        RcdTimestamp = DateTime.Now
+                                    });
                                     _DbContext.SaveChanges();
                                 }
+                            }
+                            else if (workOrderCenterAsgmt.WorkCenterId != entity.WorkCenterId)
+                            {
+                                workOrderCenterAsgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+                                if (entity.WorkCenterId > 0)
+                                {
+                                    _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                                    {
+                                        WorkCenterId = entity.WorkCenterId,
+                                        WorkOrderId = model.WorkOrderId,
+                                        RcdStatus = RcdStatus.Active.ToInt32(),
+                                        RcdTimestamp = DateTime.Now
+                                    });
+                                }
+                                _DbContext.SaveChanges();
+                            }
+                            else if (workOrderCenterAsgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
+                            {
+                                workOrderCenterAsgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                                _DbContext.SaveChanges();
                             }
                         }
                     }
@@ -1361,7 +1428,7 @@ namespace Scutum.Service
             }
             catch (Exception ex)
             {
-                throw;
+                throw ex;
             }
         }
 

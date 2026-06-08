@@ -12,10 +12,11 @@ namespace Scutum.IService
         #region WorkingSchedule
 
         /// <summary>
-        /// 同步指定年份的标准工作日历
+        /// 同步指定工厂、指定年份的标准工作日历
         /// </summary>
         /// <param name="year">年份</param>
-        void SyncCalendar(int year);
+        /// <param name="siteId">工厂</param>
+        void SyncCalendar(int year, int siteId);
 
         /// <summary>
         /// 获取工作日历

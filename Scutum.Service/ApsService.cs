@@ -235,23 +235,17 @@ namespace Scutum.Service
         {
             try
             {
-                var query = from a in _DbContext.WorkingCalendar
-                            select new WorkingCalendarDto()
+                var query = from a in _DbContext.WorkingCalendar.AsNoTracking()
+                            join site in _DbContext.Site.AsNoTracking() on a.SiteId equals site.SiteId
+                            select new WorkingCalendarDto
                             {
                                 WorkingCalendarId = a.WorkingCalendarId,
+                                SiteId = a.SiteId,
+                                SiteCode = site.SiteCode,
+                                SiteName = site.SiteName,
                                 TargetDate = a.TargetDate,
                                 IsWorkDay = a.IsWorkDay,
-                                IsLegalHoliday = a.IsLegalHoliday,
-                                ShiftSchedule = (from c in _DbContext.ShiftSchedule
-                                                 where c.WorkingCalendarId == a.WorkingCalendarId
-                                                 select new ShiftScheduleDto()
-                                                 {
-                                                     ShiftScheduleId = c.ShiftScheduleId,
-                                                     WorkingCalendarId = c.WorkingCalendarId,
-                                                     SiteId = c.SiteId,
-                                                     WorkShiftId = c.WorkShiftId,
-                                                     IsExclusion = c.IsExclusion
-                                                 }).ToList()
+                                IsLegalHoliday = a.IsLegalHoliday
                             };
                 return query.ToQueryResultByCondition(queryCondition);
             }
@@ -265,89 +259,50 @@ namespace Scutum.Service
         {
             try
             {
-                if (dto == null) throw new BusinessException("工作日历数据不能为空");
-                if (dto.TargetDate == default) throw new BusinessException("日期不能为空");
+                if (dto == null) throw new BusinessException("工作日历数据不能为空，请检查。");
+                if (dto.SiteId <= 0) throw new BusinessException("工厂不能为空，请检查。");
+                if (dto.TargetDate == default) throw new BusinessException("日期不能为空，请检查。");
+                if (!_DbContext.Site.Any(x => x.SiteId == dto.SiteId))
+                    throw new BusinessException("所选工厂不存在，请检查。");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     WorkingCalendar calendar;
                     if (dto.WorkingCalendarId > 0)
                     {
-                        calendar = _DbContext.WorkingCalendar
-                            .Include(x => x.ShiftSchedule)
-                            .FirstOrDefault(x => x.WorkingCalendarId == dto.WorkingCalendarId);
-                        if (calendar == null) throw new BusinessException("工作日历不存在");
+                        calendar = _DbContext.WorkingCalendar.Find(dto.WorkingCalendarId)
+                            ?? throw new BusinessException("工作日历不存在，请检查。");
                     }
                     else
                     {
                         calendar = _DbContext.WorkingCalendar
-                            .Include(x => x.ShiftSchedule)
-                            .FirstOrDefault(x => x.TargetDate == dto.TargetDate);
+                            .FirstOrDefault(x => x.SiteId == dto.SiteId && x.TargetDate == dto.TargetDate);
                     }
 
                     if (calendar == null)
                     {
                         calendar = new WorkingCalendar
                         {
+                            SiteId = dto.SiteId,
                             TargetDate = dto.TargetDate,
                             IsWorkDay = dto.IsWorkDay,
                             IsLegalHoliday = dto.IsLegalHoliday
                         };
                         _DbContext.WorkingCalendar.Add(calendar);
-                        _DbContext.SaveChanges();
                     }
                     else
                     {
-                        if (calendar.TargetDate != dto.TargetDate &&
+                        if ((calendar.SiteId != dto.SiteId || calendar.TargetDate != dto.TargetDate) &&
                             _DbContext.WorkingCalendar.Any(x =>
+                                x.SiteId == dto.SiteId &&
                                 x.TargetDate == dto.TargetDate &&
                                 x.WorkingCalendarId != calendar.WorkingCalendarId))
-                            throw new BusinessException("该日期已存在工作日历");
+                            throw new BusinessException("该工厂下该日期已存在工作日历，请检查。");
 
+                        calendar.SiteId = dto.SiteId;
                         calendar.TargetDate = dto.TargetDate;
                         calendar.IsWorkDay = dto.IsWorkDay;
                         calendar.IsLegalHoliday = dto.IsLegalHoliday;
-                    }
-
-                    foreach (var old in calendar.ShiftSchedule.ToList())
-                    {
-                        if (dto.ShiftSchedule == null ||
-                            !dto.ShiftSchedule.Any(x => x.ShiftScheduleId == old.ShiftScheduleId && old.ShiftScheduleId > 0))
-                            _DbContext.ShiftSchedule.Remove(old);
-                    }
-
-                    if (dto.ShiftSchedule != null)
-                    {
-                        foreach (var item in dto.ShiftSchedule)
-                        {
-                            if (item == null) continue;
-                            if (item.SiteId <= 0) throw new BusinessException("工厂不能为空");
-                            if (item.WorkShiftId <= 0) throw new BusinessException("班次不能为空");
-                            if (!_DbContext.Site.Any(x => x.SiteId == item.SiteId))
-                                throw new BusinessException("工厂不存在");
-                            if (!_DbContext.WorkShift.Any(x => x.WorkShiftId == item.WorkShiftId))
-                                throw new BusinessException("班次不存在");
-
-                            var existing = item.ShiftScheduleId > 0
-                                ? calendar.ShiftSchedule.FirstOrDefault(x => x.ShiftScheduleId == item.ShiftScheduleId)
-                                : null;
-                            if (existing == null)
-                            {
-                                _DbContext.ShiftSchedule.Add(new ShiftSchedule
-                                {
-                                    WorkingCalendarId = calendar.WorkingCalendarId,
-                                    SiteId = item.SiteId,
-                                    WorkShiftId = item.WorkShiftId,
-                                    IsExclusion = item.IsExclusion
-                                });
-                            }
-                            else
-                            {
-                                existing.SiteId = item.SiteId;
-                                existing.WorkShiftId = item.WorkShiftId;
-                                existing.IsExclusion = item.IsExclusion;
-                            }
-                        }
                     }
 
                     _DbContext.SaveChanges();
@@ -360,11 +315,14 @@ namespace Scutum.Service
             }
         }
 
-        public void SyncCalendar(int year)
+        public void SyncCalendar(int year, int siteId)
         {
             try
             {
-                //获取Calendar
+                if (siteId <= 0) throw new BusinessException("工厂不能为空，请检查。");
+                if (!_DbContext.Site.Any(x => x.SiteId == siteId))
+                    throw new BusinessException("所选工厂不存在，请检查。");
+
                 CalendarResponse calendarDays = new CalendarResponse();
 
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -372,25 +330,23 @@ namespace Scutum.Service
                     List<WorkingCalendar> list = new List<WorkingCalendar>();
                     foreach (var item in calendarDays.data.list)
                     {
-                        List<Site> sites = _DbContext.Site.ToList();
-                        foreach (var itemSite in sites)
+                        var mYear = item.date.ToString().Substring(0, 4);
+                        var mMonth = item.date.ToString().Substring(4, 2);
+                        var mDay = item.date.ToString().Substring(6, 2);
+                        var mDate = DateOnly.FromDateTime(Convert.ToDateTime(mYear + "-" + mMonth + "-" + mDay));
+                        if (mDate.Year != year) continue;
+
+                        var calendar = _DbContext.WorkingCalendar
+                            .FirstOrDefault(m => m.SiteId == siteId && m.TargetDate == mDate);
+                        if (calendar == null)
                         {
-                            var mYear = item.date.ToString().Substring(0, 4);
-                            var mMonth = item.date.ToString().Substring(4, 2);
-                            var mDay = item.date.ToString().Substring(6, 2);
-                            var mDate = DateOnly.FromDateTime(Convert.ToDateTime(mYear + "-" + mMonth + "-" + mDay));
-                            var calendar = _DbContext.WorkingCalendar.Where(m => m.TargetDate == mDate).FirstOrDefault();
-                            //只有不存在的记录才进行补全
-                            if (calendar == null)
+                            list.Add(new WorkingCalendar
                             {
-                                list.Add(new WorkingCalendar()
-                                {
-                                    WorkingCalendarId = 0,
-                                    TargetDate = mDate,
-                                    IsLegalHoliday = item.holiday_recess == 1 ? true : false,
-                                    IsWorkDay = item.workday == 1 ? true : false
-                                });
-                            }
+                                SiteId = siteId,
+                                TargetDate = mDate,
+                                IsLegalHoliday = item.holiday_recess == 1,
+                                IsWorkDay = item.workday == 1
+                            });
                         }
                     }
                     if (list.Count > 0)

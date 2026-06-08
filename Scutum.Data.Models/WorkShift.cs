@@ -24,8 +24,4 @@ public partial class WorkShift
     public virtual ICollection<LineShiftSchedule> LineShiftSchedule { get; set; } = new List<LineShiftSchedule>();
 
     public virtual ICollection<LineStartRecord> LineStartRecord { get; set; } = new List<LineStartRecord>();
-
-    public virtual ICollection<ShiftSchedule> ShiftSchedule { get; set; } = new List<ShiftSchedule>();
-
-    public virtual ICollection<WorkingCalendarDef> WorkingCalendarDef { get; set; } = new List<WorkingCalendarDef>();
 }

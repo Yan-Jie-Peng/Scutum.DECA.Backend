@@ -58,17 +58,18 @@ namespace Scutum.Api.Controllers
         #region WorkingSchedule
 
         /// <summary>
-        /// ͬ同步年度日历
+        /// 同步指定工厂的年度日历
         /// </summary>
         /// <param name="year">需要同步的年份</param>
+        /// <param name="siteId">工厂</param>
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult SyncCalendar(int year)
+        public ExecResult SyncCalendar(int year, int siteId)
         {
             if (year < DateTime.Now.Year)
                 throw new Exception("不可同步过去的年份日历");
-            _Service.SyncCalendar(year);
+            _Service.SyncCalendar(year, siteId);
             return ExecResult.Success();
         }
 

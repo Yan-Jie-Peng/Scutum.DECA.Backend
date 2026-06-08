@@ -138,8 +138,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<EqUnitAsgmt> EqUnitAsgmt { get; set; }
 
-    public virtual DbSet<Frame> Frame { get; set; }
-
     public virtual DbSet<Granularity> Granularity { get; set; }
 
     public virtual DbSet<HaltExecPolicy> HaltExecPolicy { get; set; }
@@ -298,8 +296,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<SerialChannel> SerialChannel { get; set; }
 
-    public virtual DbSet<ShiftSchedule> ShiftSchedule { get; set; }
-
     public virtual DbSet<Sip> Sip { get; set; }
 
     public virtual DbSet<SipInspItem> SipInspItem { get; set; }
@@ -391,8 +387,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkUnit> WorkUnit { get; set; }
 
     public virtual DbSet<WorkingCalendar> WorkingCalendar { get; set; }
-
-    public virtual DbSet<WorkingCalendarDef> WorkingCalendarDef { get; set; }
 
     public virtual DbSet<ts_alarm> ts_alarm { get; set; }
 
@@ -1805,23 +1799,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.WorkUnitId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_equa_ref_workunit");
-        });
-
-        modelBuilder.Entity<Frame>(entity =>
-        {
-            entity.HasKey(e => e.FrameId).HasName("pk_frame");
-
-            entity.Property(e => e.FrameId).HasDefaultValueSql("\"nextval\"('\"Frame_FrameId_seq\"'::\"regclass\")");
-            entity.Property(e => e.FrameAddress)
-                .IsRequired()
-                .HasMaxLength(250);
-            entity.Property(e => e.FrameName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.FrameType).HasComment("Common/Popup");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
         });
 
         modelBuilder.Entity<Granularity>(entity =>
@@ -3609,28 +3586,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_serialch_ref_ch");
         });
 
-        modelBuilder.Entity<ShiftSchedule>(entity =>
-        {
-            entity.HasKey(e => e.ShiftScheduleId).HasName("pk_shiftschedule");
-
-            entity.Property(e => e.ShiftScheduleId).HasDefaultValueSql("\"nextval\"('\"ShiftSchedule_ShiftScheduleId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Site).WithMany(p => p.ShiftSchedule)
-                .HasForeignKey(d => d.SiteId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_shiftsch_ref_site");
-
-            entity.HasOne(d => d.WorkShift).WithMany(p => p.ShiftSchedule)
-                .HasForeignKey(d => d.WorkShiftId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_shiftscd_ref_ws");
-
-            entity.HasOne(d => d.WorkingCalendar).WithMany(p => p.ShiftSchedule)
-                .HasForeignKey(d => d.WorkingCalendarId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_shiftscd_ref_wkcal");
-        });
-
         modelBuilder.Entity<Sip>(entity =>
         {
             entity.HasKey(e => e.SipId).HasName("PK_SIP");
@@ -4671,26 +4626,16 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<WorkingCalendar>(entity =>
         {
-            entity.HasKey(e => e.WorkingCalendarId).HasName("pk_workingcalendar");
+            entity.HasKey(e => e.WorkingCalendarId).HasName("PK_WORKINGCALENDAR");
 
             entity.Property(e => e.WorkingCalendarId).HasDefaultValueSql("\"nextval\"('\"WorkingCalendar_WorkingCalendarId_seq\"'::\"regclass\")");
-        });
+            entity.Property(e => e.IsLegalHoliday).HasComment("是否法定节假日");
+            entity.Property(e => e.IsWorkDay).HasComment("是否工作日");
 
-        modelBuilder.Entity<WorkingCalendarDef>(entity =>
-        {
-            entity.HasKey(e => e.WorkingCalendarDefId).HasName("pk_workingcalendardef");
-
-            entity.Property(e => e.WorkingCalendarDefId).HasDefaultValueSql("\"nextval\"('\"WorkingCalendarDef_WorkingCalendarDefId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Site).WithMany(p => p.WorkingCalendarDef)
+            entity.HasOne(d => d.Site).WithMany(p => p.WorkingCalendar)
                 .HasForeignKey(d => d.SiteId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_workingc_reference_site");
-
-            entity.HasOne(d => d.WorkShift).WithMany(p => p.WorkingCalendarDef)
-                .HasForeignKey(d => d.WorkShiftId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wkcaldef_ref_ws");
+                .HasConstraintName("FK_WKCALD_REF_SITE");
         });
 
         modelBuilder.Entity<ts_alarm>(entity =>

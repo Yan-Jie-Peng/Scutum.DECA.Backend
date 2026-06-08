@@ -36,7 +36,5 @@ public partial class Site
 
     public virtual ICollection<MfgOrder> MfgOrder { get; set; } = new List<MfgOrder>();
 
-    public virtual ICollection<ShiftSchedule> ShiftSchedule { get; set; } = new List<ShiftSchedule>();
-
-    public virtual ICollection<WorkingCalendarDef> WorkingCalendarDef { get; set; } = new List<WorkingCalendarDef>();
+    public virtual ICollection<WorkingCalendar> WorkingCalendar { get; set; } = new List<WorkingCalendar>();
 }

@@ -2985,7 +2985,6 @@ namespace Scutum.Service
                         {
                             StorageUnitId = 0,
                             StorageZoneId = model.StorageZoneId,
-                            StorageUnitCode = "",
                             StorageUnitName = "",
                             StorageRowCount = 1,
                             StorageColCount = 1,
@@ -2995,33 +2994,15 @@ namespace Scutum.Service
                             Memo = "",
                         };
 
-                        var storageRow = new StorageRow()
-                        {
-                            StorageRowId = 0,
-                            StorageUnitId = unit.StorageUnitId,
-                            StorageRowName = "",
-                            StorageRowIndex = 1,
-                        };
-                        unit.StorageRow.Add(storageRow);
-
-                        var storageCol = new StorageCol()
-                        {
-                            StorageColId = 0,
-                            StorageUnitId = unit.StorageUnitId,
-                            StorageColName = "",
-                            StorageColIndex = 1,
-                        };
-                        unit.StorageCol.Add(storageCol);
-
                         var storageCell = new StorageCell()
                         {
                             StorageCellId = 0,
                             StorageUnitId = unit.StorageUnitId,
                             StorageCellName = "",
-                            StorageRowIndexBegin = 1,
-                            StorageColIndexBegin = 1,
-                            StorageRowIndexEnd = 1,
-                            StorageColIndexEnd = 1,
+                            StorageTopIndex = 1,
+                            StorageLeftIndex = 1,
+                            StorageRightIndex = 1,
+                            StorageBottomIndex = 1,
                         };
                         unit.StorageCell.Add(storageCell);
 
@@ -3068,7 +3049,6 @@ namespace Scutum.Service
                             {
                                 StorageUnitId = 0,
                                 StorageZoneId = entity.StorageZoneId,
-                                StorageUnitCode = "",
                                 StorageUnitName = "",
                                 StorageRowCount = 1,
                                 StorageColCount = 1,
@@ -3078,33 +3058,15 @@ namespace Scutum.Service
                                 Memo = "",
                             };
 
-                            var storageRow = new StorageRow()
-                            {
-                                StorageRowId = 0,
-                                StorageUnitId = unit.StorageUnitId,
-                                StorageRowName = "",
-                                StorageRowIndex = 1,
-                            };
-                            unit.StorageRow.Add(storageRow);
-
-                            var storageCol = new StorageCol()
-                            {
-                                StorageColId = 0,
-                                StorageUnitId = unit.StorageUnitId,
-                                StorageColName = "",
-                                StorageColIndex = 1,
-                            };
-                            unit.StorageCol.Add(storageCol);
-
                             var storageCell = new StorageCell()
                             {
                                 StorageCellId = 0,
                                 StorageUnitId = unit.StorageUnitId,
                                 StorageCellName = "",
-                                StorageRowIndexBegin = 1,
-                                StorageColIndexBegin = 1,
-                                StorageRowIndexEnd = 1,
-                                StorageColIndexEnd = 1,
+                                StorageTopIndex = 1,
+                                StorageLeftIndex = 1,
+                                StorageRightIndex = 1,
+                                StorageBottomIndex = 1,
                             };
                             unit.StorageCell.Add(storageCell);
 
@@ -3122,10 +3084,6 @@ namespace Scutum.Service
                             var storageUnitIDs = _DbContext.StorageUnit.Where(x => x.StorageZoneId == entity.StorageZoneId).Select(x => x.StorageUnitId).ToList();
 
                             _DbContext.StorageCell.RemoveRange(_DbContext.StorageCell.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
-                            _DbContext.SaveChanges();
-                            _DbContext.StorageCol.RemoveRange(_DbContext.StorageCol.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
-                            _DbContext.SaveChanges();
-                            _DbContext.StorageRow.RemoveRange(_DbContext.StorageRow.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
                             _DbContext.SaveChanges();
                             _DbContext.StorageUnit.RemoveRange(_DbContext.StorageUnit.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
                             _DbContext.SaveChanges();
@@ -3156,10 +3114,6 @@ namespace Scutum.Service
                         var storageUnitIDs = _DbContext.StorageUnit.Where(x => x.StorageZoneId == id).Select(x => x.StorageUnitId).ToList();
 
                         _DbContext.StorageCell.RemoveRange(_DbContext.StorageCell.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
-                        _DbContext.SaveChanges();
-                        _DbContext.StorageCol.RemoveRange(_DbContext.StorageCol.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
-                        _DbContext.SaveChanges();
-                        _DbContext.StorageRow.RemoveRange(_DbContext.StorageRow.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
                         _DbContext.SaveChanges();
                         _DbContext.StorageUnit.RemoveRange(_DbContext.StorageUnit.Where(x => storageUnitIDs.Contains(x.StorageUnitId)));
                         _DbContext.SaveChanges();
@@ -3245,14 +3199,13 @@ namespace Scutum.Service
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    if (_DbContext.StorageUnit.Any(m => m.StorageUnitCode == entity.StorageUnitCode && m.StorageZoneId == entity.StorageZoneId))
-                        throw new BusinessException("ģ�߻�λ���벻���ظ���");
+                    if (_DbContext.StorageUnit.Any(m => m.StorageUnitName == entity.StorageUnitName && m.StorageZoneId == entity.StorageZoneId))
+                        throw new BusinessException("存储单元名称不能重复！");
 
                     var model = new StorageUnit()
                     {
                         StorageUnitId = 0,
                         StorageZoneId = entity.StorageZoneId,
-                        StorageUnitCode = entity.StorageUnitCode,
                         StorageUnitName = entity.StorageUnitName,
                         StorageRowCount = entity.StorageRowCount,
                         StorageColCount = entity.StorageColCount,
@@ -3261,38 +3214,6 @@ namespace Scutum.Service
                         Height = entity.Height,
                         Memo = entity.Memo ?? "",
                     };
-
-                    if (entity.StorageRow != null && entity.StorageRow.Count > 0)
-                    {
-                        foreach (var item in entity.StorageRow)
-                        {
-                            var storageRow = new StorageRow()
-                            {
-                                StorageRowId = 0,
-                                StorageUnitId = model.StorageUnitId,
-                                StorageRowName = item.StorageRowName,
-                                StorageRowIndex = item.StorageRowIndex,
-                            };
-
-                            model.StorageRow.Add(storageRow);
-                        }
-                    }
-
-                    if (entity.StorageCol != null && entity.StorageCol.Count > 0)
-                    {
-                        foreach (var item in entity.StorageCol)
-                        {
-                            var storageCol = new StorageCol()
-                            {
-                                StorageColId = 0,
-                                StorageUnitId = model.StorageUnitId,
-                                StorageColName = item.StorageColName,
-                                StorageColIndex = item.StorageColIndex,
-                            };
-
-                            model.StorageCol.Add(storageCol);
-                        }
-                    }
 
                     if (entity.StorageCell != null && entity.StorageCell.Count > 0)
                     {
@@ -3303,10 +3224,10 @@ namespace Scutum.Service
                                 StorageCellId = 0,
                                 StorageUnitId = model.StorageUnitId,
                                 StorageCellName = item.StorageCellName,
-                                StorageRowIndexBegin = item.StorageRowIndexBegin,
-                                StorageRowIndexEnd = item.StorageRowIndexEnd,
-                                StorageColIndexBegin = item.StorageColIndexBegin,
-                                StorageColIndexEnd = item.StorageColIndexEnd
+                                StorageTopIndex = item.StorageTopIndex,
+                                StorageLeftIndex = item.StorageLeftIndex,
+                                StorageRightIndex = item.StorageRightIndex,
+                                StorageBottomIndex = item.StorageBottomIndex
                             };
 
                             model.StorageCell.Add(storageCell);
@@ -3332,18 +3253,15 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var model = _DbContext.StorageUnit
-                        .Include(a => a.StorageRow)
-                        .Include(a => a.StorageCol)
                         .Include(a => a.StorageCell)
                         .FirstOrDefault(a => a.StorageUnitId == entity.StorageUnitId);
                     if (model == null)
                         throw new BusinessException("Service.Mold_RecordNotExist");
 
-                    if (_DbContext.StorageUnit.Any(m => m.StorageUnitCode == entity.StorageUnitCode && m.StorageUnitId != entity.StorageUnitId))
-                        throw new BusinessException("ģ�߱��벻���ظ���");
+                    if (_DbContext.StorageUnit.Any(m => m.StorageUnitName == entity.StorageUnitName && m.StorageZoneId == entity.StorageZoneId && m.StorageUnitId != entity.StorageUnitId))
+                        throw new BusinessException("存储单元名称不能重复！");
 
                     model.StorageZoneId = entity.StorageZoneId;
-                    model.StorageUnitCode = entity.StorageUnitCode;
                     model.StorageUnitName = entity.StorageUnitName;
                     model.StorageRowCount = entity.StorageRowCount;
                     model.StorageColCount = entity.StorageColCount;
@@ -3352,78 +3270,6 @@ namespace Scutum.Service
                     model.Height = entity.Height;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
-
-                    foreach (var itemOld in model.StorageRow)
-                    {
-                        if (!entity.StorageRow.Any(m => m.StorageRowId == itemOld.StorageRowId))
-                        {
-                            _DbContext.StorageRow.Remove(itemOld);
-                        }
-                    }
-                    _DbContext.SaveChanges();
-
-                    if (entity.StorageRow != null && entity.StorageRow.Count > 0)
-                    {
-                        foreach (var item in entity.StorageRow)
-                        {
-                            var storageRow = model.StorageRow.FirstOrDefault(m => m.StorageRowId == item.StorageRowId);
-                            if (storageRow == null)
-                            {
-                                var row = new StorageRow()
-                                {
-                                    StorageRowId = 0,
-                                    StorageUnitId = model.StorageUnitId,
-                                    StorageRowName = item.StorageRowName,
-                                    StorageRowIndex = item.StorageRowIndex,
-                                };
-
-                                model.StorageRow.Add(row);
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                storageRow.StorageRowName = item.StorageRowName;
-                                storageRow.StorageRowIndex = item.StorageRowIndex;
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
-
-                    foreach (var itemOld in model.StorageCol)
-                    {
-                        if (!entity.StorageCol.Any(m => m.StorageColId == itemOld.StorageColId))
-                        {
-                            _DbContext.StorageCol.Remove(itemOld);
-                        }
-                    }
-                    _DbContext.SaveChanges();
-
-                    if (entity.StorageCol != null && entity.StorageCol.Count > 0)
-                    {
-                        foreach (var item in entity.StorageCol)
-                        {
-                            var storageCol = model.StorageCol.FirstOrDefault(m => m.StorageColId == item.StorageColId);
-                            if (storageCol == null)
-                            {
-                                var col = new StorageCol()
-                                {
-                                    StorageColId = 0,
-                                    StorageUnitId = model.StorageUnitId,
-                                    StorageColName = item.StorageColName,
-                                    StorageColIndex = item.StorageColIndex,
-                                };
-
-                                model.StorageCol.Add(col);
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                storageCol.StorageColName = item.StorageColName;
-                                storageCol.StorageColIndex = item.StorageColIndex;
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
 
                     foreach (var itemOld in model.StorageCell)
                     {
@@ -3446,10 +3292,10 @@ namespace Scutum.Service
                                     StorageCellId = 0,
                                     StorageUnitId = model.StorageUnitId,
                                     StorageCellName = item.StorageCellName,
-                                    StorageRowIndexBegin = item.StorageRowIndexBegin,
-                                    StorageRowIndexEnd = item.StorageRowIndexEnd,
-                                    StorageColIndexBegin = item.StorageColIndexBegin,
-                                    StorageColIndexEnd = item.StorageColIndexEnd
+                                    StorageTopIndex = item.StorageTopIndex,
+                                    StorageLeftIndex = item.StorageLeftIndex,
+                                    StorageRightIndex = item.StorageRightIndex,
+                                    StorageBottomIndex = item.StorageBottomIndex
                                 };
 
                                 model.StorageCell.Add(cell);
@@ -3458,10 +3304,10 @@ namespace Scutum.Service
                             else
                             {
                                 storageCell.StorageCellName = item.StorageCellName;
-                                storageCell.StorageRowIndexBegin = item.StorageRowIndexBegin;
-                                storageCell.StorageRowIndexEnd = item.StorageRowIndexEnd;
-                                storageCell.StorageColIndexBegin = item.StorageColIndexBegin;
-                                storageCell.StorageColIndexEnd = item.StorageColIndexEnd;
+                                storageCell.StorageTopIndex = item.StorageTopIndex;
+                                storageCell.StorageLeftIndex = item.StorageLeftIndex;
+                                storageCell.StorageRightIndex = item.StorageRightIndex;
+                                storageCell.StorageBottomIndex = item.StorageBottomIndex;
                                 _DbContext.SaveChanges();
                             }
                         }
@@ -3484,15 +3330,9 @@ namespace Scutum.Service
                 {
                     var model = _DbContext.StorageUnit.Find(id);
                     if (model == null)
-                        throw new BusinessException("�设备不存在������");
+                        throw new BusinessException("设备不存在，请检查");
 
                     _DbContext.StorageCell.RemoveRange(_DbContext.StorageCell.Where(a => a.StorageUnitId == model.StorageUnitId));
-                    _DbContext.SaveChanges();
-
-                    _DbContext.StorageCol.RemoveRange(_DbContext.StorageCol.Where(a => a.StorageUnitId == model.StorageUnitId));
-                    _DbContext.SaveChanges();
-
-                    _DbContext.StorageRow.RemoveRange(_DbContext.StorageRow.Where(a => a.StorageUnitId == model.StorageUnitId));
                     _DbContext.SaveChanges();
 
                     _DbContext.StorageUnit.Remove(model);
@@ -3517,7 +3357,6 @@ namespace Scutum.Service
                             {
                                 StorageUnitId = a.StorageUnitId,
                                 StorageZoneId = a.StorageZoneId,
-                                StorageUnitCode = a.StorageUnitCode,
                                 StorageUnitName = a.StorageUnitName,
                                 StorageRowCount = a.StorageRowCount,
                                 StorageColCount = a.StorageColCount,
@@ -3525,24 +3364,6 @@ namespace Scutum.Service
                                 Width = a.Width,
                                 Height = a.Height,
                                 Memo = a.Memo,
-                                StorageRow = (from aa in _DbContext.StorageRow
-                                              where aa.StorageUnitId == a.StorageUnitId
-                                              select new StorageRowDto
-                                              {
-                                                  StorageRowId = aa.StorageRowId,
-                                                  StorageUnitId = aa.StorageUnitId,
-                                                  StorageRowName = aa.StorageRowName,
-                                                  StorageRowIndex = aa.StorageRowIndex,
-                                              }).ToList(),
-                                StorageCol = (from ba in _DbContext.StorageCol
-                                              where ba.StorageUnitId == a.StorageUnitId
-                                              select new StorageColDto
-                                              {
-                                                  StorageColId = ba.StorageColId,
-                                                  StorageUnitId = ba.StorageUnitId,
-                                                  StorageColName = ba.StorageColName,
-                                                  StorageColIndex = ba.StorageColIndex,
-                                              }).ToList(),
                                 StorageCell = (from ca in _DbContext.StorageCell
                                                where ca.StorageUnitId == a.StorageUnitId
                                                select new StorageCellDto
@@ -3550,10 +3371,10 @@ namespace Scutum.Service
                                                    StorageCellId = ca.StorageCellId,
                                                    StorageUnitId = ca.StorageUnitId,
                                                    StorageCellName = ca.StorageCellName,
-                                                   StorageRowIndexBegin = ca.StorageRowIndexBegin,
-                                                   StorageColIndexBegin = ca.StorageColIndexBegin,
-                                                   StorageRowIndexEnd = ca.StorageRowIndexEnd,
-                                                   StorageColIndexEnd = ca.StorageColIndexEnd,
+                                                   StorageTopIndex = ca.StorageTopIndex,
+                                                   StorageLeftIndex = ca.StorageLeftIndex,
+                                                   StorageRightIndex = ca.StorageRightIndex,
+                                                   StorageBottomIndex = ca.StorageBottomIndex,
                                                }).ToList(),
                             };
 
@@ -3578,7 +3399,6 @@ namespace Scutum.Service
                             {
                                 StorageUnitId = a.StorageUnitId,
                                 StorageZoneId = a.StorageZoneId,
-                                StorageUnitCode = a.StorageUnitCode,
                                 StorageUnitName = a.StorageUnitName,
                                 StorageRowCount = a.StorageRowCount,
                                 StorageColCount = a.StorageColCount,
@@ -3586,24 +3406,6 @@ namespace Scutum.Service
                                 Width = a.Width,
                                 Height = a.Height,
                                 Memo = a.Memo,
-                                StorageRow = (from aa in _DbContext.StorageRow
-                                              where aa.StorageUnitId == a.StorageUnitId
-                                              select new StorageRowDto
-                                              {
-                                                  StorageRowId = aa.StorageRowId,
-                                                  StorageUnitId = aa.StorageUnitId,
-                                                  StorageRowName = aa.StorageRowName,
-                                                  StorageRowIndex = aa.StorageRowIndex,
-                                              }).ToList(),
-                                StorageCol = (from ba in _DbContext.StorageCol
-                                              where ba.StorageUnitId == a.StorageUnitId
-                                              select new StorageColDto
-                                              {
-                                                  StorageColId = ba.StorageColId,
-                                                  StorageUnitId = ba.StorageUnitId,
-                                                  StorageColName = ba.StorageColName,
-                                                  StorageColIndex = ba.StorageColIndex,
-                                              }).ToList(),
                                 StorageCell = (from ca in _DbContext.StorageCell
                                                where ca.StorageUnitId == a.StorageUnitId
                                                select new StorageCellDto
@@ -3611,10 +3413,10 @@ namespace Scutum.Service
                                                    StorageCellId = ca.StorageCellId,
                                                    StorageUnitId = ca.StorageUnitId,
                                                    StorageCellName = ca.StorageCellName,
-                                                   StorageRowIndexBegin = ca.StorageRowIndexBegin,
-                                                   StorageColIndexBegin = ca.StorageColIndexEnd,
-                                                   StorageRowIndexEnd = ca.StorageRowIndexEnd,
-                                                   StorageColIndexEnd = ca.StorageColIndexEnd,
+                                                   StorageTopIndex = ca.StorageTopIndex,
+                                                   StorageLeftIndex = ca.StorageLeftIndex,
+                                                   StorageRightIndex = ca.StorageRightIndex,
+                                                   StorageBottomIndex = ca.StorageBottomIndex,
                                                }).ToList(),
                             };
 

@@ -10,6 +10,10 @@ public partial class StorageUnitDto
 
     public string StorageUnitName { get; set; }
 
+    public int StorageRowCount { get; set; }
+
+    public int StorageColCount { get; set; }
+
     public decimal Depth { get; set; }
 
     public decimal Width { get; set; }

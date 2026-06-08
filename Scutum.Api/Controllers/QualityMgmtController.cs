@@ -30,13 +30,9 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());
 
-        /// <summary>不良原因-缺陷等级</summary>
+        /// <summary>缺陷严重度</summary>
         [HttpPost]
-        public ExecResult GetInspDefectSeverityList() => ExecResult.Success(_Service.GetInspDefectSeverityList());
-
-        /// <summary>不良原因-缺陷类别</summary>
-        [HttpPost]
-        public ExecResult GetInspDefectCategoryList() => ExecResult.Success(_Service.GetInspDefectCategoryList());
+        public ExecResult GetDefectSeverityList() => ExecResult.Success(_Service.GetDefectSeverityList());
 
         /// <summary>质检规程类型（来料检/过程检/终检/出货检）</summary>
         [HttpPost]
@@ -46,13 +42,9 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult GetInspTypeList() => ExecResult.Success(_Service.GetInspTypeList());
 
-        /// <summary>抽样方法（系统抽样/随机抽样）</summary>
+        /// <summary>抽样类型</summary>
         [HttpPost]
-        public ExecResult GetSamplingMethodList() => ExecResult.Success(_Service.GetSamplingMethodList());
-
-        /// <summary>抽检间隔类型（无/数量/时间）</summary>
-        [HttpPost]
-        public ExecResult GetSamplingIntervalTypeList() => ExecResult.Success(_Service.GetSamplingIntervalTypeList());
+        public ExecResult GetSamplingTypeList() => ExecResult.Success(_Service.GetSamplingTypeList());
 
         /// <summary>质检单状态</summary>
         [HttpPost]
@@ -60,35 +52,64 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region 不良原因 InspDefect
+        #region 缺陷 Defect
 
         [HttpPost]
-        public ExecResult CreateInspDefect(InspDefectDto entity)
+        public ExecResult CreateDefect(DefectDto entity)
         {
-            _Service.CreateInspDefect(entity);
+            _Service.CreateDefect(entity);
             return ExecResult.Success();
         }
 
         [HttpPost]
-        public ExecResult UpdateInspDefect(InspDefectDto entity)
+        public ExecResult UpdateDefect(DefectDto entity)
         {
-            _Service.UpdateInspDefect(entity);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult DeleteInspDefectById(int id)
-        {
-            _Service.DeleteInspDefectById(id);
+            _Service.UpdateDefect(entity);
             return ExecResult.Success();
         }
 
         [HttpGet]
-        public ExecResult GetInspDefectById(int id) => ExecResult.Success(_Service.GetInspDefectById(id));
+        public ExecResult DeleteDefectById(int id)
+        {
+            _Service.DeleteDefectById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetDefectById(int id) => ExecResult.Success(_Service.GetDefectById(id));
 
         [HttpPost]
-        public ExecResult GetInspDefectList(QueryCondition queryCondition) =>
-            ExecResult.Success(_Service.GetInspDefectList(queryCondition));
+        public ExecResult GetDefectList(QueryCondition queryCondition) =>
+            ExecResult.Success(_Service.GetDefectList(queryCondition));
+
+        #endregion
+
+        #region 抽样方案 SamplingPlan
+
+        [HttpPost]
+        public ExecResult CreateSamplingPlan(SamplingPlanDto entity) =>
+            ExecResult.Success(_Service.CreateSamplingPlan(entity));
+
+        [HttpPost]
+        public ExecResult UpdateSamplingPlan(SamplingPlanDto entity)
+        {
+            _Service.UpdateSamplingPlan(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteSamplingPlanById(int id)
+        {
+            _Service.DeleteSamplingPlanById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetSamplingPlanById(int id) => ExecResult.Success(_Service.GetSamplingPlanById(id));
+
+        [HttpPost]
+        public ExecResult GetSamplingPlanList(QueryCondition queryCondition) =>
+            ExecResult.Success(_Service.GetSamplingPlanList(queryCondition));
 
         #endregion
 

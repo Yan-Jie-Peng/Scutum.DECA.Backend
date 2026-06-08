@@ -15,33 +15,43 @@ namespace Scutum.IService
 
         List<EnumEntry<InspValueType, int>> GetInspValueTypeList();
 
-        List<EnumEntry<InspDefectSeverity, int>> GetInspDefectSeverityList();
-
-        List<EnumEntry<InspDefectCategory, int>> GetInspDefectCategoryList();
+        List<EnumEntry<DefectSeverity, int>> GetDefectSeverityList();
 
         List<EnumEntry<SipType, int>> GetSipTypeList();
 
         List<EnumEntry<InspType, int>> GetInspTypeList();
 
-        List<EnumEntry<SipSamplingMethod, int>> GetSamplingMethodList();
-
-        List<EnumEntry<SamplingIntervalType, int>> GetSamplingIntervalTypeList();
+        List<EnumEntry<SamplingType, int>> GetSamplingTypeList();
 
         List<EnumEntry<InspOrderStatus, int>> GetInspOrderStatusList();
 
         #endregion
 
-        #region 不良原因 InspDefect
+        #region 缺陷 Defect
 
-        void CreateInspDefect(InspDefectDto entity);
+        void CreateDefect(DefectDto entity);
 
-        void UpdateInspDefect(InspDefectDto entity);
+        void UpdateDefect(DefectDto entity);
 
-        void DeleteInspDefectById(int id);
+        void DeleteDefectById(int id);
 
-        InspDefectDto GetInspDefectById(int id);
+        DefectDto GetDefectById(int id);
 
-        QueryResult<InspDefectDto> GetInspDefectList(QueryCondition queryCondition);
+        QueryResult<DefectDto> GetDefectList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region 抽样方案 SamplingPlan
+
+        int CreateSamplingPlan(SamplingPlanDto entity);
+
+        void UpdateSamplingPlan(SamplingPlanDto entity);
+
+        void DeleteSamplingPlanById(int id);
+
+        SamplingPlanDto GetSamplingPlanById(int id);
+
+        QueryResult<SamplingPlanDto> GetSamplingPlanList(QueryCondition queryCondition);
 
         #endregion
 

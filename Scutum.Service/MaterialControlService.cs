@@ -458,7 +458,7 @@ namespace Scutum.Service
                             MaterialName = m.InventoryName,
                             StorageZoneCode = sz.StorageZoneCode,
                             StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitCode = su.StorageUnitName,
                             StorageUnitName = su.StorageUnitName,
                         };
 
@@ -486,7 +486,7 @@ namespace Scutum.Service
                             MaterialName = m.InventoryName,
                             StorageZoneCode = sz.StorageZoneCode,
                             StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitCode = su.StorageUnitName,
                             StorageUnitName = su.StorageUnitName,
                         };
 
@@ -580,7 +580,7 @@ namespace Scutum.Service
                             MaterialName = m.InventoryName,
                             StorageZoneCode = sz.StorageZoneCode,
                             StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitCode = su.StorageUnitName,
                             StorageUnitName = su.StorageUnitName,
                             OpUserName = u != null ? u.UserName : ""
                         };
@@ -615,7 +615,7 @@ namespace Scutum.Service
                             MaterialName = m.InventoryName,
                             StorageZoneCode = sz.StorageZoneCode,
                             StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitCode = su.StorageUnitName,
                             StorageUnitName = su.StorageUnitName,
                             OpUserName = u != null ? u.UserName : ""
                         };
@@ -690,7 +690,7 @@ namespace Scutum.Service
                             MaterialName = m.InventoryName,
                             StorageZoneCode = sz.StorageZoneCode,
                             StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitCode = su.StorageUnitName,
                             StorageUnitName = su.StorageUnitName,
                         };
 
@@ -717,7 +717,7 @@ namespace Scutum.Service
                             MaterialName = m.InventoryName,
                             StorageZoneCode = sz.StorageZoneCode,
                             StorageZoneName = sz.StorageZoneName,
-                            StorageUnitCode = su.StorageUnitCode,
+                            StorageUnitCode = su.StorageUnitName,
                             StorageUnitName = su.StorageUnitName,
                         };
 

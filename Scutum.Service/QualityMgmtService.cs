@@ -32,11 +32,8 @@ namespace Scutum.Service
         public List<EnumEntry<InspValueType, int>> GetInspValueTypeList() =>
             EnumHelper.ConvertEnumToEntryList<InspValueType, int>();
 
-        public List<EnumEntry<InspDefectSeverity, int>> GetInspDefectSeverityList() =>
-            EnumHelper.ConvertEnumToEntryList<InspDefectSeverity, int>();
-
-        public List<EnumEntry<InspDefectCategory, int>> GetInspDefectCategoryList() =>
-            EnumHelper.ConvertEnumToEntryList<InspDefectCategory, int>();
+        public List<EnumEntry<DefectSeverity, int>> GetDefectSeverityList() =>
+            EnumHelper.ConvertEnumToEntryList<DefectSeverity, int>();
 
         public List<EnumEntry<SipType, int>> GetSipTypeList() =>
             EnumHelper.ConvertEnumToEntryList<SipType, int>();
@@ -44,32 +41,33 @@ namespace Scutum.Service
         public List<EnumEntry<InspType, int>> GetInspTypeList() =>
             EnumHelper.ConvertEnumToEntryList<InspType, int>();
 
-        public List<EnumEntry<SipSamplingMethod, int>> GetSamplingMethodList() =>
-            EnumHelper.ConvertEnumToEntryList<SipSamplingMethod, int>();
-
-        public List<EnumEntry<SamplingIntervalType, int>> GetSamplingIntervalTypeList() =>
-            EnumHelper.ConvertEnumToEntryList<SamplingIntervalType, int>();
+        public List<EnumEntry<SamplingType, int>> GetSamplingTypeList() =>
+            EnumHelper.ConvertEnumToEntryList<SamplingType, int>();
 
         public List<EnumEntry<InspOrderStatus, int>> GetInspOrderStatusList() =>
             EnumHelper.ConvertEnumToEntryList<InspOrderStatus, int>();
 
         #endregion
 
-        #region 不良原因 InspDefect
+        #region 缺陷 Defect
 
-        public void CreateInspDefect(InspDefectDto entity)
+        public void CreateDefect(DefectDto entity)
         {
             try
             {
-                var model = new InspDefect
+                if (entity == null) throw new BusinessException("缺陷数据不能为空");
+                if (string.IsNullOrWhiteSpace(entity.DefectCode)) throw new BusinessException("缺陷编码不能为空");
+                if (string.IsNullOrWhiteSpace(entity.DefectName)) throw new BusinessException("缺陷名称不能为空");
+                if (_DbContext.Defect.Any(x => x.DefectCode == entity.DefectCode))
+                    throw new BusinessException("缺陷编码不能重复");
+
+                var model = new Defect
                 {
-                    InspDefectSeverity = entity.InspDefectSeverity,
-                    InspDefectCode = entity.InspDefectCode,
-                    InspDefectName = entity.InspDefectName,
-                    SuggestedAction = entity.SuggestedAction,
+                    DefectCode = entity.DefectCode,
+                    DefectName = entity.DefectName,
                     Memo = entity.Memo
                 };
-                _DbContext.InspDefect.Add(model);
+                _DbContext.Defect.Add(model);
                 _DbContext.SaveChanges();
             }
             catch (Exception ex)
@@ -78,16 +76,20 @@ namespace Scutum.Service
             }
         }
 
-        public void UpdateInspDefect(InspDefectDto entity)
+        public void UpdateDefect(DefectDto entity)
         {
             try
             {
-                var model = _DbContext.InspDefect.Find(entity.InspDefectId);
-                if (model == null) throw new BusinessException("不良原因不存在");
-                model.InspDefectSeverity = entity.InspDefectSeverity;
-                model.InspDefectCode = entity.InspDefectCode;
-                model.InspDefectName = entity.InspDefectName;
-                model.SuggestedAction = entity.SuggestedAction;
+                if (entity == null || entity.DefectId <= 0) throw new BusinessException("数据无效");
+                var model = _DbContext.Defect.Find(entity.DefectId);
+                if (model == null) throw new BusinessException("缺陷不存在");
+                if (string.IsNullOrWhiteSpace(entity.DefectCode)) throw new BusinessException("缺陷编码不能为空");
+                if (string.IsNullOrWhiteSpace(entity.DefectName)) throw new BusinessException("缺陷名称不能为空");
+                if (_DbContext.Defect.Any(x => x.DefectCode == entity.DefectCode && x.DefectId != entity.DefectId))
+                    throw new BusinessException("缺陷编码不能重复");
+
+                model.DefectCode = entity.DefectCode;
+                model.DefectName = entity.DefectName;
                 model.Memo = entity.Memo;
                 _DbContext.SaveChanges();
             }
@@ -97,13 +99,15 @@ namespace Scutum.Service
             }
         }
 
-        public void DeleteInspDefectById(int id)
+        public void DeleteDefectById(int id)
         {
             try
             {
-                var model = _DbContext.InspDefect.Find(id);
-                if (model == null) throw new BusinessException("不良原因不存在");
-                _DbContext.InspDefect.Remove(model);
+                var model = _DbContext.Defect.Find(id);
+                if (model == null) throw new BusinessException("缺陷不存在");
+                if (_DbContext.ControlPlanDefect.Any(x => x.DefectId == id))
+                    throw new BusinessException("缺陷已被控制计划引用，不能删除");
+                _DbContext.Defect.Remove(model);
                 _DbContext.SaveChanges();
             }
             catch (Exception ex)
@@ -112,31 +116,207 @@ namespace Scutum.Service
             }
         }
 
-        public InspDefectDto GetInspDefectById(int id)
+        public DefectDto GetDefectById(int id)
         {
-            var model = _DbContext.InspDefect.AsNoTracking().FirstOrDefault(x => x.InspDefectId == id);
+            var model = _DbContext.Defect.AsNoTracking().FirstOrDefault(x => x.DefectId == id);
             if (model == null) return null;
-            return new InspDefectDto
+            return new DefectDto
             {
-                InspDefectId = model.InspDefectId,
-                InspDefectSeverity = model.InspDefectSeverity,
-                InspDefectCode = model.InspDefectCode,
-                InspDefectName = model.InspDefectName,
-                SuggestedAction = model.SuggestedAction,
+                DefectId = model.DefectId,
+                DefectCode = model.DefectCode,
+                DefectName = model.DefectName,
                 Memo = model.Memo
             };
         }
 
-        public QueryResult<InspDefectDto> GetInspDefectList(QueryCondition queryCondition)
+        public QueryResult<DefectDto> GetDefectList(QueryCondition queryCondition)
         {
-            var query = _DbContext.InspDefect.AsNoTracking()
-                .Select(x => new InspDefectDto
+            var query = _DbContext.Defect.AsNoTracking()
+                .Select(x => new DefectDto
                 {
-                    InspDefectId = x.InspDefectId,
-                    InspDefectSeverity = x.InspDefectSeverity,
-                    InspDefectCode = x.InspDefectCode,
-                    InspDefectName = x.InspDefectName,
-                    SuggestedAction = x.SuggestedAction,
+                    DefectId = x.DefectId,
+                    DefectCode = x.DefectCode,
+                    DefectName = x.DefectName,
+                    Memo = x.Memo
+                });
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+        }
+
+        #endregion
+
+        #region 抽样方案 SamplingPlan
+
+        public int CreateSamplingPlan(SamplingPlanDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("抽样方案数据不能为空");
+                if (string.IsNullOrWhiteSpace(entity.SamplingPlanNo)) throw new BusinessException("抽样方案编号不能为空");
+                if (_DbContext.SamplingPlan.Any(x => x.SamplingPlanNo == entity.SamplingPlanNo))
+                    throw new BusinessException("抽样方案编号不能重复");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var model = new SamplingPlan
+                    {
+                        SamplingPlanNo = entity.SamplingPlanNo,
+                        SamplingPlanStatus = entity.SamplingPlanStatus > 0
+                            ? entity.SamplingPlanStatus
+                            : (int)BomStatus.Design,
+                        Memo = entity.Memo
+                    };
+                    _DbContext.SamplingPlan.Add(model);
+                    _DbContext.SaveChanges();
+
+                    if (entity.SamplingPlanDetail != null)
+                    {
+                        foreach (var item in entity.SamplingPlanDetail)
+                        {
+                            _DbContext.SamplingPlanDetail.Add(new SamplingPlanDetail
+                            {
+                                SamplingPlanId = model.SamplingPlanId,
+                                InspLevel = item.InspLevel,
+                                LotSizeMin = item.LotSizeMin,
+                                LotSizeMax = item.LotSizeMax,
+                                SampleSize = item.SampleSize,
+                                AqlValue = item.AqlValue,
+                                AcceptPoint = item.AcceptPoint,
+                                RejectPoint = item.RejectPoint
+                            });
+                        }
+                        _DbContext.SaveChanges();
+                    }
+
+                    ts.Commit();
+                    return model.SamplingPlanId;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UpdateSamplingPlan(SamplingPlanDto entity)
+        {
+            try
+            {
+                if (entity == null || entity.SamplingPlanId <= 0) throw new BusinessException("数据无效");
+                var model = _DbContext.SamplingPlan
+                    .Include(x => x.SamplingPlanDetail)
+                    .FirstOrDefault(x => x.SamplingPlanId == entity.SamplingPlanId);
+                if (model == null) throw new BusinessException("抽样方案不存在");
+                if (string.IsNullOrWhiteSpace(entity.SamplingPlanNo)) throw new BusinessException("抽样方案编号不能为空");
+                if (_DbContext.SamplingPlan.Any(x => x.SamplingPlanNo == entity.SamplingPlanNo && x.SamplingPlanId != entity.SamplingPlanId))
+                    throw new BusinessException("抽样方案编号不能重复");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    model.SamplingPlanNo = entity.SamplingPlanNo;
+                    model.SamplingPlanStatus = entity.SamplingPlanStatus;
+                    model.Memo = entity.Memo;
+
+                    foreach (var old in model.SamplingPlanDetail.ToList())
+                    {
+                        if (entity.SamplingPlanDetail == null || !entity.SamplingPlanDetail.Any(x => x.SamplingPlanDetailId == old.SamplingPlanDetailId))
+                            _DbContext.SamplingPlanDetail.Remove(old);
+                    }
+                    _DbContext.SaveChanges();
+
+                    if (entity.SamplingPlanDetail != null)
+                    {
+                        foreach (var item in entity.SamplingPlanDetail)
+                        {
+                            var detail = model.SamplingPlanDetail.FirstOrDefault(x => x.SamplingPlanDetailId == item.SamplingPlanDetailId && item.SamplingPlanDetailId > 0);
+                            if (detail == null)
+                            {
+                                _DbContext.SamplingPlanDetail.Add(new SamplingPlanDetail
+                                {
+                                    SamplingPlanId = model.SamplingPlanId,
+                                    InspLevel = item.InspLevel,
+                                    LotSizeMin = item.LotSizeMin,
+                                    LotSizeMax = item.LotSizeMax,
+                                    SampleSize = item.SampleSize,
+                                    AqlValue = item.AqlValue,
+                                    AcceptPoint = item.AcceptPoint,
+                                    RejectPoint = item.RejectPoint
+                                });
+                            }
+                            else
+                            {
+                                detail.InspLevel = item.InspLevel;
+                                detail.LotSizeMin = item.LotSizeMin;
+                                detail.LotSizeMax = item.LotSizeMax;
+                                detail.SampleSize = item.SampleSize;
+                                detail.AqlValue = item.AqlValue;
+                                detail.AcceptPoint = item.AcceptPoint;
+                                detail.RejectPoint = item.RejectPoint;
+                            }
+                        }
+                        _DbContext.SaveChanges();
+                    }
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void DeleteSamplingPlanById(int id)
+        {
+            try
+            {
+                var model = _DbContext.SamplingPlan.Find(id);
+                if (model == null) throw new BusinessException("抽样方案不存在");
+                _DbContext.SamplingPlanDetail.RemoveRange(_DbContext.SamplingPlanDetail.Where(x => x.SamplingPlanId == id));
+                _DbContext.SamplingPlan.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public SamplingPlanDto GetSamplingPlanById(int id)
+        {
+            var model = _DbContext.SamplingPlan.AsNoTracking()
+                .Include(x => x.SamplingPlanDetail)
+                .FirstOrDefault(x => x.SamplingPlanId == id);
+            if (model == null) return null;
+
+            return new SamplingPlanDto
+            {
+                SamplingPlanId = model.SamplingPlanId,
+                SamplingPlanNo = model.SamplingPlanNo,
+                SamplingPlanStatus = model.SamplingPlanStatus,
+                Memo = model.Memo,
+                SamplingPlanDetail = model.SamplingPlanDetail.Select(x => new SamplingPlanDetailDto
+                {
+                    SamplingPlanDetailId = x.SamplingPlanDetailId,
+                    SamplingPlanId = x.SamplingPlanId,
+                    InspLevel = x.InspLevel,
+                    LotSizeMin = x.LotSizeMin,
+                    LotSizeMax = x.LotSizeMax,
+                    SampleSize = x.SampleSize,
+                    AqlValue = x.AqlValue,
+                    AcceptPoint = x.AcceptPoint,
+                    RejectPoint = x.RejectPoint
+                }).ToList()
+            };
+        }
+
+        public QueryResult<SamplingPlanDto> GetSamplingPlanList(QueryCondition queryCondition)
+        {
+            var query = _DbContext.SamplingPlan.AsNoTracking()
+                .Select(x => new SamplingPlanDto
+                {
+                    SamplingPlanId = x.SamplingPlanId,
+                    SamplingPlanNo = x.SamplingPlanNo,
+                    SamplingPlanStatus = x.SamplingPlanStatus,
                     Memo = x.Memo
                 });
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());

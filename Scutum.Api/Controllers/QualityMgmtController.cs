@@ -50,6 +50,22 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult GetInspOrderStatusList() => ExecResult.Success(_Service.GetInspOrderStatusList());
 
+        /// <summary>控制计划类型</summary>
+        [HttpPost]
+        public ExecResult GetControlPlanTypeList() => ExecResult.Success(_Service.GetControlPlanTypeList());
+
+        /// <summary>控制计划状态</summary>
+        [HttpPost]
+        public ExecResult GetControlPlanStatusList() => ExecResult.Success(_Service.GetControlPlanStatusList());
+
+        /// <summary>控制计划阶段</summary>
+        [HttpPost]
+        public ExecResult GetControlPlanStageList() => ExecResult.Success(_Service.GetControlPlanStageList());
+
+        /// <summary>控制计划特性类型</summary>
+        [HttpPost]
+        public ExecResult GetCharacteristicTypeList() => ExecResult.Success(_Service.GetCharacteristicTypeList());
+
         #endregion
 
         #region 缺陷 Defect
@@ -152,6 +168,75 @@ namespace Scutum.Api.Controllers
             _Service.UnApproveSip(id, userId);
             return ExecResult.Success();
         }
+
+        #endregion
+
+        #region 控制计划 ControlPlan
+
+        [HttpPost]
+        public ExecResult CreateControlPlan(ControlPlanDto entity) =>
+            ExecResult.Success(_Service.CreateControlPlan(entity));
+
+        [HttpPost]
+        public ExecResult UpdateControlPlan(ControlPlanDto entity)
+        {
+            _Service.UpdateControlPlan(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteControlPlanById(int id)
+        {
+            _Service.DeleteControlPlanById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetControlPlanById(int id) => ExecResult.Success(_Service.GetControlPlanById(id));
+
+        [HttpPost]
+        public ExecResult GetControlPlanList(QueryCondition queryCondition) =>
+            ExecResult.Success(_Service.GetControlPlanList(queryCondition));
+
+        [HttpGet]
+        public ExecResult ApproveControlPlan(int id, int userId)
+        {
+            _Service.ApproveControlPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnApproveControlPlan(int id, int userId)
+        {
+            _Service.UnApproveControlPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult CreateControlPlanDefect(ControlPlanDefectDto entity) =>
+            ExecResult.Success(_Service.CreateControlPlanDefect(entity));
+
+        [HttpPost]
+        public ExecResult UpdateControlPlanDefect(ControlPlanDefectDto entity)
+        {
+            _Service.UpdateControlPlanDefect(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteControlPlanDefectById(int id)
+        {
+            _Service.DeleteControlPlanDefectById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetControlPlanDefectById(int id) =>
+            ExecResult.Success(_Service.GetControlPlanDefectById(id));
+
+        [HttpPost]
+        public ExecResult GetControlPlanDefectList(QueryCondition queryCondition) =>
+            ExecResult.Success(_Service.GetControlPlanDefectList(queryCondition));
 
         #endregion
 

@@ -25,6 +25,14 @@ namespace Scutum.IService
 
         List<EnumEntry<InspOrderStatus, int>> GetInspOrderStatusList();
 
+        List<EnumEntry<ControlPlanType, int>> GetControlPlanTypeList();
+
+        List<EnumEntry<ControlPlanStatus, int>> GetControlPlanStatusList();
+
+        List<EnumEntry<ControlPlanStage, int>> GetControlPlanStageList();
+
+        List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList();
+
         #endregion
 
         #region 缺陷 Defect
@@ -70,6 +78,34 @@ namespace Scutum.IService
         SipDto GetSipById(int id);
 
         QueryResult<SipDto> GetSipList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region 控制计划 ControlPlan
+
+        int CreateControlPlan(ControlPlanDto entity);
+
+        void UpdateControlPlan(ControlPlanDto entity);
+
+        void DeleteControlPlanById(int id);
+
+        void ApproveControlPlan(int id, int userId);
+
+        void UnApproveControlPlan(int id, int userId);
+
+        ControlPlanDto GetControlPlanById(int id);
+
+        QueryResult<ControlPlanDto> GetControlPlanList(QueryCondition queryCondition);
+
+        int CreateControlPlanDefect(ControlPlanDefectDto entity);
+
+        void UpdateControlPlanDefect(ControlPlanDefectDto entity);
+
+        void DeleteControlPlanDefectById(int id);
+
+        ControlPlanDefectDto GetControlPlanDefectById(int id);
+
+        QueryResult<ControlPlanDefectDto> GetControlPlanDefectList(QueryCondition queryCondition);
 
         #endregion
 

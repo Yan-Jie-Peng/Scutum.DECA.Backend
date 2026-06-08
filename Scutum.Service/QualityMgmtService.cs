@@ -47,6 +47,18 @@ namespace Scutum.Service
         public List<EnumEntry<InspOrderStatus, int>> GetInspOrderStatusList() =>
             EnumHelper.ConvertEnumToEntryList<InspOrderStatus, int>();
 
+        public List<EnumEntry<ControlPlanType, int>> GetControlPlanTypeList() =>
+            EnumHelper.ConvertEnumToEntryList<ControlPlanType, int>();
+
+        public List<EnumEntry<ControlPlanStatus, int>> GetControlPlanStatusList() =>
+            EnumHelper.ConvertEnumToEntryList<ControlPlanStatus, int>();
+
+        public List<EnumEntry<ControlPlanStage, int>> GetControlPlanStageList() =>
+            EnumHelper.ConvertEnumToEntryList<ControlPlanStage, int>();
+
+        public List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList() =>
+            EnumHelper.ConvertEnumToEntryList<CharacteristicType, int>();
+
         #endregion
 
         #region 缺陷 Defect
@@ -686,6 +698,527 @@ namespace Scutum.Service
             {
                 throw ex;
             }
+        }
+
+        #endregion
+
+        #region 控制计划 ControlPlan
+
+        private static ControlPlanItem MapControlPlanItem(ControlPlanItemDto item, int controlPlanId)
+        {
+            return new ControlPlanItem
+            {
+                ControlPlanItemId = item.ControlPlanItemId,
+                ControlPlanId = controlPlanId,
+                ControlPlanStage = item.ControlPlanStage,
+                RoutingId = item.RoutingId,
+                OperationId = item.OperationId,
+                CharacteristicType = item.CharacteristicType,
+                CharacteristicName = item.CharacteristicName,
+                Specification = item.Specification,
+                MeasurementDevice = item.MeasurementDevice,
+                ControlMethod = item.ControlMethod,
+                SamplingType = item.SamplingType,
+                SampleSize = item.SampleSize,
+                InspLevel = item.InspLevel,
+                AqlValue = item.AqlValue,
+                SamplingInterval = item.SamplingInterval,
+                ReactionPlan = item.ReactionPlan,
+                Memo = item.Memo
+            };
+        }
+
+        private static void ApplyControlPlanItem(ControlPlanItem target, ControlPlanItemDto item)
+        {
+            target.ControlPlanStage = item.ControlPlanStage;
+            target.RoutingId = item.RoutingId;
+            target.OperationId = item.OperationId;
+            target.CharacteristicType = item.CharacteristicType;
+            target.CharacteristicName = item.CharacteristicName;
+            target.Specification = item.Specification;
+            target.MeasurementDevice = item.MeasurementDevice;
+            target.ControlMethod = item.ControlMethod;
+            target.SamplingType = item.SamplingType;
+            target.SampleSize = item.SampleSize;
+            target.InspLevel = item.InspLevel;
+            target.AqlValue = item.AqlValue;
+            target.SamplingInterval = item.SamplingInterval;
+            target.ReactionPlan = item.ReactionPlan;
+            target.Memo = item.Memo;
+        }
+
+        private static ControlPlanItemDto ToControlPlanItemDto(ControlPlanItem item, Routing routing, RoutingOperation operation)
+        {
+            return new ControlPlanItemDto
+            {
+                ControlPlanItemId = item.ControlPlanItemId,
+                ControlPlanId = item.ControlPlanId,
+                ControlPlanStage = item.ControlPlanStage,
+                RoutingId = item.RoutingId,
+                RoutingName = routing?.RoutingName,
+                OperationId = item.OperationId,
+                OperationName = operation?.OperationName,
+                CharacteristicType = item.CharacteristicType,
+                CharacteristicName = item.CharacteristicName,
+                Specification = item.Specification,
+                MeasurementDevice = item.MeasurementDevice,
+                ControlMethod = item.ControlMethod,
+                SamplingType = item.SamplingType,
+                SampleSize = item.SampleSize,
+                InspLevel = item.InspLevel,
+                AqlValue = item.AqlValue,
+                SamplingInterval = item.SamplingInterval,
+                ReactionPlan = item.ReactionPlan,
+                Memo = item.Memo
+            };
+        }
+
+        private static ControlPlanDto ToControlPlanDto(ControlPlan plan, Inventory product)
+        {
+            return new ControlPlanDto
+            {
+                ControlPlanId = plan.ControlPlanId,
+                ProductId = plan.ProductId,
+                ProductCode = product?.InventoryCode,
+                ProductName = product?.InventoryName,
+                ControlPlanType = plan.ControlPlanType,
+                ControlPlanName = plan.ControlPlanName,
+                ControlPlanStatus = plan.ControlPlanStatus,
+                ControlPlanVersion = plan.ControlPlanVersion,
+                Memo = plan.Memo
+            };
+        }
+
+        private void EnsureControlPlanItemRouting(ControlPlanItemDto item, int productId)
+        {
+            if (item == null) return;
+            if (item.ControlPlanStage == (int)ControlPlanStage.IPQC)
+            {
+                if (!item.RoutingId.HasValue || item.RoutingId <= 0)
+                    throw new BusinessException("过程检控制计划项必须指定工艺路线");
+                if (!item.OperationId.HasValue || item.OperationId <= 0)
+                    throw new BusinessException("过程检控制计划项必须指定工序");
+
+                var routing = _DbContext.Routing.AsNoTracking()
+                    .FirstOrDefault(x => x.RoutingId == item.RoutingId);
+                if (routing == null)
+                    throw new BusinessException("工艺路线不存在");
+                if (routing.ProductId != productId)
+                    throw new BusinessException("工艺路线与产品不匹配");
+
+                var operation = _DbContext.RoutingOperation.AsNoTracking()
+                    .FirstOrDefault(x => x.OperationId == item.OperationId && x.RoutingId == item.RoutingId);
+                if (operation == null)
+                    throw new BusinessException("工序不存在或不属于指定工艺路线");
+            }
+            else
+            {
+                item.RoutingId = null;
+                item.OperationId = null;
+            }
+        }
+
+        public int CreateControlPlan(ControlPlanDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("控制计划数据不能为空");
+                if (entity.ProductId <= 0) throw new BusinessException("产品不能为空");
+                if (string.IsNullOrWhiteSpace(entity.ControlPlanName)) throw new BusinessException("控制计划名称不能为空");
+                if (!_DbContext.Inventory.Any(x => x.InventoryId == entity.ProductId))
+                    throw new BusinessException("产品不存在");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = new ControlPlan
+                    {
+                        ProductId = entity.ProductId,
+                        ControlPlanType = entity.ControlPlanType,
+                        ControlPlanName = entity.ControlPlanName,
+                        ControlPlanStatus = (int)ControlPlanStatus.Design,
+                        ControlPlanVersion = entity.ControlPlanVersion ?? "",
+                        Memo = entity.Memo
+                    };
+                    _DbContext.ControlPlan.Add(plan);
+                    _DbContext.SaveChanges();
+
+                    _DbContext.ControlPlanTransRcd.Add(new ControlPlanTransRcd
+                    {
+                        ControlPlanId = plan.ControlPlanId,
+                        ControlPlanStatus = ControlPlanStatus.Design.ToInt32(),
+                        OpUserId = entity.OpUserId,
+                        OpDateTime = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now
+                    });
+
+                    if (entity.ControlPlanItem != null)
+                    {
+                        foreach (var item in entity.ControlPlanItem)
+                        {
+                            if (item == null) continue;
+                            EnsureControlPlanItemRouting(item, entity.ProductId);
+                            var model = MapControlPlanItem(item, plan.ControlPlanId);
+                            model.ControlPlanItemId = 0;
+                            _DbContext.ControlPlanItem.Add(model);
+                        }
+                    }
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                    return plan.ControlPlanId;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UpdateControlPlan(ControlPlanDto entity)
+        {
+            try
+            {
+                if (entity == null || entity.ControlPlanId <= 0) throw new BusinessException("数据无效");
+                if (string.IsNullOrWhiteSpace(entity.ControlPlanName)) throw new BusinessException("控制计划名称不能为空");
+
+                var plan = _DbContext.ControlPlan
+                    .Include(x => x.ControlPlanItem)
+                    .FirstOrDefault(x => x.ControlPlanId == entity.ControlPlanId);
+                if (plan == null) throw new BusinessException("控制计划不存在");
+                if (plan.ControlPlanStatus != (int)ControlPlanStatus.Design)
+                    throw new BusinessException("只有设计状态的控制计划才能修改");
+
+                var productId = entity.ProductId > 0 ? entity.ProductId : plan.ProductId;
+                if (productId <= 0 || !_DbContext.Inventory.Any(x => x.InventoryId == productId))
+                    throw new BusinessException("产品不存在");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    plan.ProductId = productId;
+                    plan.ControlPlanType = entity.ControlPlanType;
+                    plan.ControlPlanName = entity.ControlPlanName;
+                    plan.ControlPlanVersion = entity.ControlPlanVersion ?? plan.ControlPlanVersion;
+                    plan.Memo = entity.Memo;
+
+                    foreach (var old in plan.ControlPlanItem.ToList())
+                    {
+                        if (entity.ControlPlanItem == null ||
+                            !entity.ControlPlanItem.Any(x => x.ControlPlanItemId == old.ControlPlanItemId && old.ControlPlanItemId > 0))
+                        {
+                            _DbContext.ControlPlanDefect.RemoveRange(
+                                _DbContext.ControlPlanDefect.Where(x => x.ControlPlanItemId == old.ControlPlanItemId));
+                            _DbContext.ControlPlanItem.Remove(old);
+                        }
+                    }
+                    _DbContext.SaveChanges();
+
+                    if (entity.ControlPlanItem != null)
+                    {
+                        foreach (var item in entity.ControlPlanItem)
+                        {
+                            if (item == null) continue;
+                            EnsureControlPlanItemRouting(item, productId);
+                            var existing = item.ControlPlanItemId > 0
+                                ? plan.ControlPlanItem.FirstOrDefault(x => x.ControlPlanItemId == item.ControlPlanItemId)
+                                : null;
+                            if (existing == null)
+                            {
+                                var model = MapControlPlanItem(item, plan.ControlPlanId);
+                                model.ControlPlanItemId = 0;
+                                _DbContext.ControlPlanItem.Add(model);
+                            }
+                            else
+                            {
+                                ApplyControlPlanItem(existing, item);
+                            }
+                        }
+                    }
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void DeleteControlPlanById(int id)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = _DbContext.ControlPlan.Find(id);
+                    if (plan == null) throw new BusinessException("控制计划不存在");
+                    if (plan.ControlPlanStatus != (int)ControlPlanStatus.Design)
+                        throw new BusinessException("只有设计状态的控制计划才能删除");
+
+                    var itemIds = _DbContext.ControlPlanItem.Where(x => x.ControlPlanId == id).Select(x => x.ControlPlanItemId).ToList();
+                    if (itemIds.Count > 0)
+                        _DbContext.ControlPlanDefect.RemoveRange(_DbContext.ControlPlanDefect.Where(x => itemIds.Contains(x.ControlPlanItemId)));
+                    _DbContext.ControlPlanItem.RemoveRange(_DbContext.ControlPlanItem.Where(x => x.ControlPlanId == id));
+                    _DbContext.ControlPlanTransRcd.RemoveRange(_DbContext.ControlPlanTransRcd.Where(x => x.ControlPlanId == id));
+                    _DbContext.ControlPlan.Remove(plan);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public ControlPlanDto GetControlPlanById(int id)
+        {
+            var plan = _DbContext.ControlPlan.AsNoTracking()
+                .Include(x => x.Product)
+                .Include(x => x.ControlPlanItem)
+                .FirstOrDefault(x => x.ControlPlanId == id);
+            if (plan == null) return null;
+
+            var routingIds = plan.ControlPlanItem.Where(x => x.RoutingId.HasValue).Select(x => x.RoutingId.Value).Distinct().ToList();
+            var operationIds = plan.ControlPlanItem.Where(x => x.OperationId.HasValue).Select(x => x.OperationId.Value).Distinct().ToList();
+            var routings = routingIds.Count > 0
+                ? _DbContext.Routing.AsNoTracking().Where(x => routingIds.Contains(x.RoutingId)).ToDictionary(x => x.RoutingId)
+                : new Dictionary<int, Routing>();
+            var operations = operationIds.Count > 0
+                ? _DbContext.RoutingOperation.AsNoTracking().Where(x => operationIds.Contains(x.OperationId)).ToDictionary(x => x.OperationId)
+                : new Dictionary<int, RoutingOperation>();
+
+            var dto = ToControlPlanDto(plan, plan.Product);
+            dto.ControlPlanItem = plan.ControlPlanItem
+                .OrderBy(x => x.ControlPlanStage)
+                .ThenBy(x => x.ControlPlanItemId)
+                .Select(x =>
+                {
+                    routings.TryGetValue(x.RoutingId ?? 0, out var routing);
+                    operations.TryGetValue(x.OperationId ?? 0, out var operation);
+                    return ToControlPlanItemDto(x, routing, operation);
+                })
+                .ToList();
+
+            var lastTrans = _DbContext.ControlPlanTransRcd.AsNoTracking()
+                .Where(x => x.ControlPlanId == id)
+                .OrderByDescending(x => x.OpDateTime)
+                .FirstOrDefault();
+            if (lastTrans != null)
+            {
+                dto.OpUserId = lastTrans.OpUserId;
+                dto.OpDateTime = lastTrans.OpDateTime;
+            }
+
+            return dto;
+        }
+
+        public QueryResult<ControlPlanDto> GetControlPlanList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.ControlPlan.AsNoTracking()
+                        join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId into prod
+                        from b in prod.DefaultIfEmpty()
+                        select new ControlPlanDto
+                        {
+                            ControlPlanId = a.ControlPlanId,
+                            ProductId = a.ProductId,
+                            ProductCode = b.InventoryCode,
+                            ProductName = b.InventoryName,
+                            ControlPlanType = a.ControlPlanType,
+                            ControlPlanName = a.ControlPlanName,
+                            ControlPlanStatus = a.ControlPlanStatus,
+                            ControlPlanVersion = a.ControlPlanVersion,
+                            Memo = a.Memo
+                        };
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+        }
+
+        public void ApproveControlPlan(int id, int userId)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = _DbContext.ControlPlan.Find(id);
+                    if (plan == null) throw new BusinessException("控制计划不存在");
+                    if (plan.ControlPlanStatus != (int)ControlPlanStatus.Design)
+                        throw new BusinessException("只有设计状态的控制计划才能发布");
+
+                    plan.ControlPlanStatus = (int)ControlPlanStatus.Release;
+                    _DbContext.SaveChanges();
+
+                    _DbContext.ControlPlanTransRcd.Add(new ControlPlanTransRcd
+                    {
+                        ControlPlanId = plan.ControlPlanId,
+                        ControlPlanStatus = ControlPlanStatus.Release.ToInt32(),
+                        OpUserId = userId,
+                        OpDateTime = DateTime.Now
+                    });
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UnApproveControlPlan(int id, int userId)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = _DbContext.ControlPlan.Find(id);
+                    if (plan == null) throw new BusinessException("控制计划不存在");
+                    if (plan.ControlPlanStatus != (int)ControlPlanStatus.Release)
+                        throw new BusinessException("只有已发布的控制计划才允许取消发布");
+
+                    plan.ControlPlanStatus = (int)ControlPlanStatus.Design;
+                    _DbContext.SaveChanges();
+
+                    _DbContext.ControlPlanTransRcd.Add(new ControlPlanTransRcd
+                    {
+                        ControlPlanId = plan.ControlPlanId,
+                        ControlPlanStatus = ControlPlanStatus.Design.ToInt32(),
+                        OpUserId = userId,
+                        OpDateTime = DateTime.Now
+                    });
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public int CreateControlPlanDefect(ControlPlanDefectDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("控制计划缺陷关联数据不能为空");
+                if (entity.ControlPlanItemId <= 0) throw new BusinessException("控制计划项不能为空");
+                if (entity.DefectId <= 0) throw new BusinessException("缺陷不能为空");
+
+                var item = _DbContext.ControlPlanItem
+                    .Include(x => x.ControlPlan)
+                    .FirstOrDefault(x => x.ControlPlanItemId == entity.ControlPlanItemId);
+                if (item == null) throw new BusinessException("控制计划项不存在");
+                if (item.ControlPlan.ControlPlanStatus != (int)ControlPlanStatus.Design)
+                    throw new BusinessException("只有设计状态的控制计划才能维护缺陷关联");
+                if (!_DbContext.Defect.Any(x => x.DefectId == entity.DefectId))
+                    throw new BusinessException("缺陷不存在");
+                if (_DbContext.ControlPlanDefect.Any(x =>
+                        x.ControlPlanItemId == entity.ControlPlanItemId && x.DefectId == entity.DefectId))
+                    throw new BusinessException("该控制计划项已关联此缺陷");
+
+                var model = new ControlPlanDefect
+                {
+                    ControlPlanItemId = entity.ControlPlanItemId,
+                    DefectId = entity.DefectId,
+                    DefectSeverity = entity.DefectSeverity
+                };
+                _DbContext.ControlPlanDefect.Add(model);
+                _DbContext.SaveChanges();
+                return model.Id;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UpdateControlPlanDefect(ControlPlanDefectDto entity)
+        {
+            try
+            {
+                if (entity == null || entity.Id <= 0) throw new BusinessException("数据无效");
+
+                var model = _DbContext.ControlPlanDefect
+                    .Include(x => x.ControlPlanItem)
+                    .ThenInclude(x => x.ControlPlan)
+                    .FirstOrDefault(x => x.Id == entity.Id);
+                if (model == null) throw new BusinessException("控制计划缺陷关联不存在");
+                if (model.ControlPlanItem.ControlPlan.ControlPlanStatus != (int)ControlPlanStatus.Design)
+                    throw new BusinessException("只有设计状态的控制计划才能维护缺陷关联");
+
+                if (entity.DefectId > 0 && entity.DefectId != model.DefectId)
+                {
+                    if (!_DbContext.Defect.Any(x => x.DefectId == entity.DefectId))
+                        throw new BusinessException("缺陷不存在");
+                    if (_DbContext.ControlPlanDefect.Any(x =>
+                            x.ControlPlanItemId == model.ControlPlanItemId &&
+                            x.DefectId == entity.DefectId &&
+                            x.Id != entity.Id))
+                        throw new BusinessException("该控制计划项已关联此缺陷");
+                    model.DefectId = entity.DefectId;
+                }
+
+                model.DefectSeverity = entity.DefectSeverity;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void DeleteControlPlanDefectById(int id)
+        {
+            try
+            {
+                var model = _DbContext.ControlPlanDefect
+                    .Include(x => x.ControlPlanItem)
+                    .ThenInclude(x => x.ControlPlan)
+                    .FirstOrDefault(x => x.Id == id);
+                if (model == null) throw new BusinessException("控制计划缺陷关联不存在");
+                if (model.ControlPlanItem.ControlPlan.ControlPlanStatus != (int)ControlPlanStatus.Design)
+                    throw new BusinessException("只有设计状态的控制计划才能维护缺陷关联");
+
+                _DbContext.ControlPlanDefect.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public ControlPlanDefectDto GetControlPlanDefectById(int id)
+        {
+            var model = _DbContext.ControlPlanDefect.AsNoTracking()
+                .Include(x => x.Defect)
+                .FirstOrDefault(x => x.Id == id);
+            if (model == null) return null;
+
+            return new ControlPlanDefectDto
+            {
+                Id = model.Id,
+                ControlPlanItemId = model.ControlPlanItemId,
+                DefectId = model.DefectId,
+                DefectCode = model.Defect?.DefectCode,
+                DefectName = model.Defect?.DefectName,
+                DefectSeverity = model.DefectSeverity
+            };
+        }
+
+        public QueryResult<ControlPlanDefectDto> GetControlPlanDefectList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.ControlPlanDefect.AsNoTracking()
+                        join b in _DbContext.Defect.AsNoTracking() on a.DefectId equals b.DefectId into defect
+                        from b in defect.DefaultIfEmpty()
+                        select new ControlPlanDefectDto
+                        {
+                            Id = a.Id,
+                            ControlPlanItemId = a.ControlPlanItemId,
+                            DefectId = a.DefectId,
+                            DefectCode = b.DefectCode,
+                            DefectName = b.DefectName,
+                            DefectSeverity = a.DefectSeverity
+                        };
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
         #endregion

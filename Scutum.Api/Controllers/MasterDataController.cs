@@ -569,6 +569,15 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
+        /// 查询工单类型列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetWorkOrderTypeList()
+        {
+            return ExecResult.Success(_Service.GetWorkOrderTypeList());
+        }
+
+        /// <summary>
         /// 创建人员
         /// </summary>
         [HttpPost]

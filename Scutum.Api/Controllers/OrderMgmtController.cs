@@ -210,17 +210,6 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region WorkOrderType
-
-        [HttpPost]
-        public ExecResult GetWorkOrderTypeList(QueryCondition queryCondition)
-        {
-            var result = _Service.GetWorkOrderTypeList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
         #region WorkOrder
 
         /// <summary>
@@ -526,6 +515,57 @@ namespace Scutum.Api.Controllers
         {
             var result = _Service.GetWorkCpltOrderList(queryCondition);
             return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region ProdCpltOrder
+
+        [HttpPost]
+        public ExecResult CreateProdCpltOrder(ProdCpltOrderDto entity)
+        {
+            _Service.CreateProdCpltOrder(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UpdateProdCpltOrder(ProdCpltOrderDto entity)
+        {
+            _Service.UpdateProdCpltOrder(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteProdCpltOrderById(int id)
+        {
+            _Service.DeleteProdCpltOrderByID(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult CheckProdCpltOrder(int id, int userId)
+        {
+            _Service.CheckProdCpltOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnCheckProdCpltOrder(int id, int userId)
+        {
+            _Service.UnCheckProdCpltOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult GetProdCpltOrderById(int id)
+        {
+            return ExecResult.Success(_Service.GetProdCpltOrderByID(id));
+        }
+
+        [HttpPost]
+        public ExecResult GetProdCpltOrderList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetProdCpltOrderList(queryCondition));
         }
 
         #endregion

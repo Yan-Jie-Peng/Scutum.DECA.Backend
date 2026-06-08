@@ -1372,6 +1372,11 @@ namespace Scutum.Service
             return EnumHelper.ConvertEnumToEntryList<EmpContractType, int>();
         }
 
+        public List<EnumEntry<WorkOrderType, int>> GetWorkOrderTypeList()
+        {
+            return EnumHelper.ConvertEnumToEntryList<WorkOrderType, int>();
+        }
+
         public void CreateEmployee(EmployeeDto entity)
         {
             if (_DbContext.Employee.Any(m => m.EmplCode == entity.EmplCode))

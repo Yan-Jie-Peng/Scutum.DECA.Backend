@@ -133,6 +133,8 @@ namespace Scutum.IService
 
         List<EnumEntry<EmpContractType, int>> GetEmpContractTypeList();
 
+        List<EnumEntry<WorkOrderType, int>> GetWorkOrderTypeList();
+
         void CreateEmployee(EmployeeDto entity);
 
         void UpdateEmployee(EmployeeDto entity);

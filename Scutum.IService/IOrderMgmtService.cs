@@ -52,8 +52,6 @@ namespace Scutum.IService
 
         #region WorkOrder
 
-        QueryResult<WorkOrderTypeDto> GetWorkOrderTypeList(QueryCondition queryCondition);
-
         void CreateWorkOrder(WorkOrderDto entity);
 
         void UpdateWorkOrder(WorkOrderDto entity);
@@ -105,6 +103,24 @@ namespace Scutum.IService
         WorkCpltOrderDto GetWorkCpltOrderByID(int id);
 
         QueryResult<WorkCpltOrderDto> GetWorkCpltOrderList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region ProdCpltOrder
+
+        void CreateProdCpltOrder(ProdCpltOrderDto entity);
+
+        void UpdateProdCpltOrder(ProdCpltOrderDto entity);
+
+        void DeleteProdCpltOrderByID(int id);
+
+        void CheckProdCpltOrder(int id, int userId);
+
+        void UnCheckProdCpltOrder(int id, int userId);
+
+        ProdCpltOrderDto GetProdCpltOrderByID(int id);
+
+        QueryResult<ProdCpltOrderDto> GetProdCpltOrderList(QueryCondition queryCondition);
 
         #endregion
 

@@ -166,7 +166,7 @@ namespace Scutum.Service
                                 WorkOrderId = a.WorkOrderId,
                                 MfgOrderId = a.MfgOrderId,
                                 MfgOrderNo = b.MfgOrderNo,
-                                WorkOrderTypeId = a.WorkOrderTypeId,
+                                WorkOrderType = a.WorkOrderType,
                                 OperationId = a.OperationId,
                                 OperationName = d != null ? d.OperationName : "",
                                 OperationSn = d != null ? d.OperationSn : 0,

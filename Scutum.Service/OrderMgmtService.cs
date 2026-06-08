@@ -772,31 +772,6 @@ namespace Scutum.Service
 
         #endregion
 
-        #region WorkOrderType
-
-        public QueryResult<WorkOrderTypeDto> GetWorkOrderTypeList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.WorkOrderType.AsNoTracking()
-                            select new WorkOrderTypeDto
-                            {
-                                WorkOrderTypeId = a.WorkOrderTypeId,
-                                WorkOrderTypeCode = a.WorkOrderTypeCode,
-                                WorkOrderTypeName = a.WorkOrderTypeName,
-                                Memo = a.Memo,
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
-
         #region WorkOrder
 
         /// <summary>
@@ -824,7 +799,8 @@ namespace Scutum.Service
                         WorkOrderId = 0,
                         MfgOrderId = entity.MfgOrderId,
                         ProductId = entity.ProductId,
-                        WorkOrderTypeId = entity.WorkOrderTypeId,
+                        WorkOrderType = entity.WorkOrderType > 0 ? entity.WorkOrderType : WorkOrderType.Common.ToInt32(),
+                        LinkedWorkOrderId = entity.LinkedWorkOrderId,
                         OperationId = entity.OperationId,
                         WorkOrderNo = entity.WorkOrderNo,
                         WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
@@ -899,7 +875,8 @@ namespace Scutum.Service
                 {
                     //更新生产订单
                     model.MfgOrderId = entity.MfgOrderId;
-                    model.WorkOrderTypeId = entity.WorkOrderTypeId;
+                    model.WorkOrderType = entity.WorkOrderType;
+                    model.LinkedWorkOrderId = entity.LinkedWorkOrderId;
                     model.OperationId = entity.OperationId;
                     model.ProductId = entity.ProductId;
                     model.WorkOrderDate = entity.WorkOrderDate;
@@ -1025,7 +1002,8 @@ namespace Scutum.Service
                                 WorkOrderId = a.WorkOrderId,
                                 MfgOrderId = a.MfgOrderId,
                                 MfgOrderNo = b.MfgOrderNo,
-                                WorkOrderTypeId = a.WorkOrderTypeId,
+                                WorkOrderType = a.WorkOrderType,
+                                LinkedWorkOrderId = a.LinkedWorkOrderId,
                                 OperationId = a.OperationId,
                                 OperationName = ds == null ? "" : ds.OperationName,
                                 OperationSn = ds == null ? 0 : ds.OperationSn,
@@ -1055,11 +1033,11 @@ namespace Scutum.Service
                                 Qty = a.Qty,
 
                                 CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
-                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Review).Sum(m => m.Qty),
-                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Created).Sum(m => m.Qty),
+                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.Qty),
+                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.Qty),
                                 CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId).Sum(m => m.BadQty),
-                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Review).Sum(m => m.BadQty),
-                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Created).Sum(m => m.BadQty),
+                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.BadQty),
+                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.BadQty),
                                 StartDateTime = a.StartDateTime,
                                 EndDateTime = a.EndDateTime,
                                 Memo = a.Memo,
@@ -1108,7 +1086,8 @@ namespace Scutum.Service
                                 WorkOrderId = a.WorkOrderId,
                                 MfgOrderId = a.MfgOrderId,
                                 MfgOrderNo = b.MfgOrderNo,
-                                WorkOrderTypeId = a.WorkOrderTypeId,
+                                WorkOrderType = a.WorkOrderType,
+                                LinkedWorkOrderId = a.LinkedWorkOrderId,
                                 OperationId = a.OperationId,
                                 OperationName = ds == null ? "" : ds.OperationName,
                                 OperationSn = ds == null ? 0 : ds.OperationSn,
@@ -1135,11 +1114,11 @@ namespace Scutum.Service
                                 Qty = a.Qty,
 
                                 CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
-                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Review).Sum(m => m.Qty),
-                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Created).Sum(m => m.Qty),
+                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.Qty),
+                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.Qty),
                                 CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId).Sum(m => m.BadQty),
-                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Review).Sum(m => m.BadQty),
-                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkCpltOrderStatus == (int)WorkCpltOrderStatus.Created).Sum(m => m.BadQty),
+                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.BadQty),
+                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.BadQty),
                                 StartDateTime = a.StartDateTime,
                                 EndDateTime = a.EndDateTime,
                                 Memo = a.Memo,
@@ -1355,7 +1334,7 @@ namespace Scutum.Service
                                 WorkOrderId = 0,
                                 MfgOrderId = entity.MfgOrderId,
                                 ProductId = entity.ProductId,
-                                WorkOrderTypeId = entity.WorkOrderTypeId,
+                                WorkOrderType = entity.WorkOrderType,
                                 OperationId = entity.OperationId,
                                 WorkOrderNo = entity.WorkOrderNo,
                                 WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
@@ -1406,7 +1385,7 @@ namespace Scutum.Service
 
                             //更新生产订单
                             model.MfgOrderId = entity.MfgOrderId;
-                            model.WorkOrderTypeId = entity.WorkOrderTypeId;
+                            model.WorkOrderType = entity.WorkOrderType;
                             model.OperationId = entity.OperationId;
                             model.ProductId = entity.ProductId;
                             model.WorkOrderDate = entity.WorkOrderDate;
@@ -1489,7 +1468,7 @@ namespace Scutum.Service
                             throw new BusinessException($"当前生产订单不是新建、下达或者挂起状态，不可保存");
 
                         //更新生产订单
-                        model.WorkOrderTypeId = entity.WorkOrderTypeId;
+                        model.WorkOrderType = entity.WorkOrderType;
                         model.ProductId = entity.ProductId;
                         model.WorkOrderDate = entity.WorkOrderDate;
                         model.WorkOrderNo = entity.WorkOrderNo;
@@ -1867,35 +1846,13 @@ namespace Scutum.Service
                         moldId = mold.ToolingId;
                     }
 
-                    // 生产工单类型
-                    int workOrderTypeId = 0;
-                    var workOrderType = _DbContext.WorkOrderType.FirstOrDefault();
-                    if (workOrderType == null)
-                    {
-                        var orderType = new WorkOrderType()
-                        {
-                            WorkOrderTypeId = 0,
-                            WorkOrderTypeCode = "Common",
-                            WorkOrderTypeName = "普通",
-                            Memo = "",
-                        };
-                        _DbContext.WorkOrderType.Add(orderType);
-                        _DbContext.SaveChanges();
-
-                        workOrderTypeId = orderType.WorkOrderTypeId;
-                    }
-                    else
-                    {
-                        workOrderTypeId = workOrderType.WorkOrderTypeId;
-                    }
-
                     // 生产工单
                     var model = new WorkOrder()
                     {
                         WorkOrderId = 0,
                         MfgOrderId = mfgOrder.MfgOrderId,
                         ProductId = entity.ProductId,
-                        WorkOrderTypeId = workOrderTypeId,
+                        WorkOrderType = WorkOrderType.Common.ToInt32(),
                         WorkOrderNo = entity.WorkOrderNo,
                         WorkOrderStatus = WorkOrderStatus.InProcess.ToInt32(),
                         WorkOrderDate = entity.WorkOrderDate,
@@ -2019,38 +1976,30 @@ namespace Scutum.Service
         {
             try
             {
-                //尽量晚启动事务
+                if (entity == null) throw new BusinessException("完工单数据不能为空");
+                var createdBy = entity.CreatedBy > 0 ? entity.CreatedBy : entity.OpUserId;
+                if (createdBy <= 0) throw new BusinessException("创建人不能为空");
+                var createdAt = entity.CreatedAt != default ? entity.CreatedAt
+                    : (entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now);
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    //完工单
-                    var model = new WorkCpltOrder()
+                    var model = new WorkCpltOrder
                     {
                         WorkCpltOrderId = 0,
                         WorkOrderId = entity.WorkOrderId,
                         WorkCpltOrderDate = entity.WorkCpltOrderDate,
-                        WorkCpltOrderStatus = WorkCpltOrderStatus.Created.ToInt32(),
                         ProductId = entity.ProductId,
                         WorkCenterId = entity.WorkCenterId,
                         Qty = entity.Qty,
                         BadQty = entity.BadQty,
+                        CreatedBy = createdBy,
+                        CreatedAt = createdAt,
                         Memo = entity.Memo,
                     };
 
                     _DbContext.WorkCpltOrder.Add(model);
                     _DbContext.SaveChanges();
-
-                    //创建完工单的操作记录
-                    var orderTransRcd = new WorkCpltOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkCpltOrderId = model.WorkCpltOrderId,
-                        WorkCpltOrderStatus = WorkCpltOrderStatus.Created.ToInt32(),
-                        OpUserId = entity.OpUserId,
-                        OpDateTime = entity.OpDateTime,
-                    };
-                    _DbContext.WorkCpltOrderTransRcd.Add(orderTransRcd);
-                    _DbContext.SaveChanges();
-
                     ts.Commit();
                 }
             }
@@ -2064,16 +2013,15 @@ namespace Scutum.Service
         {
             try
             {
-                //完工单存在性检查
                 var model = _DbContext.WorkCpltOrder
                     .FirstOrDefault(a => a.WorkCpltOrderId == entity.WorkCpltOrderId);
                 if (model == null)
-                    throw new BusinessException($"当前完工单不存在");
+                    throw new BusinessException("当前完工单不存在");
+                if (model.ReviewedAt != null)
+                    throw new BusinessException("已审核的完工单不可修改");
 
-                //尽量晚启动事务
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    //更新完工单
                     model.WorkOrderId = entity.WorkOrderId;
                     model.WorkCpltOrderDate = entity.WorkCpltOrderDate;
                     model.ProductId = entity.ProductId;
@@ -2082,7 +2030,6 @@ namespace Scutum.Service
                     model.BadQty = entity.BadQty;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
-
                     ts.Commit();
                 }
             }
@@ -2096,22 +2043,16 @@ namespace Scutum.Service
         {
             try
             {
-                //完工单存在性检查
                 var model = _DbContext.WorkCpltOrder.Find(id);
                 if (model == null)
-                    throw new BusinessException($"当前完工单不存在");
+                    throw new BusinessException("当前完工单不存在");
+                if (model.ReviewedAt != null)
+                    throw new BusinessException("已审核的完工单不可删除");
 
-                //尽量晚启动事务
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    //删除完工单
-                    _DbContext.WorkCpltOrderTransRcd.RemoveRange(_DbContext.WorkCpltOrderTransRcd.Where(a => a.WorkCpltOrderId == model.WorkCpltOrderId));
-                    _DbContext.SaveChanges();
-
-                    //删除完工单
                     _DbContext.WorkCpltOrder.Remove(model);
                     _DbContext.SaveChanges();
-
                     ts.Commit();
                 }
             }
@@ -2127,25 +2068,14 @@ namespace Scutum.Service
             {
                 var model = _DbContext.WorkCpltOrder.Find(id);
                 if (model == null)
-                    throw new BusinessException($"当前工单不存在");
-
-                if (model.WorkCpltOrderStatus != WorkOrderStatus.Created.ToInt32())
-                    throw new BusinessException($"当前工单不是新建状态，不可发布");
+                    throw new BusinessException("当前完工单不存在");
+                if (model.ReviewedAt != null)
+                    throw new BusinessException("当前完工单已审核");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    model.WorkCpltOrderStatus = WorkCpltOrderStatus.Review.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkCpltOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkCpltOrderId = model.WorkCpltOrderId,
-                        WorkCpltOrderStatus = WorkCpltOrderStatus.Review.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.WorkCpltOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = userId;
+                    model.ReviewedAt = DateTime.Now;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -2162,25 +2092,14 @@ namespace Scutum.Service
             {
                 var model = _DbContext.WorkCpltOrder.Find(id);
                 if (model == null)
-                    throw new BusinessException($"当前工单不存在");
-
-                if (model.WorkCpltOrderStatus != WorkCpltOrderStatus.Review.ToInt32())
-                    throw new BusinessException($"当前工单不是下达状态，不可取消发布");
+                    throw new BusinessException("当前完工单不存在");
+                if (model.ReviewedAt == null)
+                    throw new BusinessException("当前完工单未审核");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    model.WorkCpltOrderStatus = WorkCpltOrderStatus.Created.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkCpltOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkCpltOrderId = model.WorkCpltOrderId,
-                        WorkCpltOrderStatus = WorkCpltOrderStatus.Created.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.WorkCpltOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = null;
+                    model.ReviewedAt = null;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -2199,6 +2118,10 @@ namespace Scutum.Service
                             join b in _DbContext.WorkOrder.AsNoTracking() on a.WorkOrderId equals b.WorkOrderId
                             join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                             join d in _DbContext.WorkCenter.AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
+                            join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                            from cu in cuGrp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                            from ru in ruGrp.DefaultIfEmpty()
                             where a.WorkCpltOrderId == id
                             select new WorkCpltOrderDto
                             {
@@ -2206,7 +2129,6 @@ namespace Scutum.Service
                                 WorkOrderId = a.WorkOrderId,
                                 WorkOrderNo = b.WorkOrderNo,
                                 WorkCpltOrderDate = a.WorkCpltOrderDate,
-                                WorkCpltOrderStatus = a.WorkCpltOrderStatus,
                                 ProductId = a.ProductId,
                                 ProductCode = c.InventoryCode,
                                 ProductName = c.InventoryName,
@@ -2216,15 +2138,21 @@ namespace Scutum.Service
                                 WorkCenterName = d.WorkCenterName,
                                 Qty = a.Qty,
                                 BadQty = a.BadQty,
+                                CreatedBy = a.CreatedBy,
+                                CreatedByName = cu != null ? cu.UserName : "",
+                                CreatedAt = a.CreatedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedByName = ru != null ? ru.UserName : "",
+                                ReviewedAt = a.ReviewedAt,
                                 Memo = a.Memo,
-                                OpUserId = _DbContext.WorkCpltOrderTransRcd.FirstOrDefault(m => m.WorkCpltOrderId == a.WorkCpltOrderId && m.WorkCpltOrderStatus == WorkOrderStatus.Created.ToInt32()).OpUserId,
-                                OpUserName = _DbContext.User.FirstOrDefault(m => m.UserId == _DbContext.WorkCpltOrderTransRcd.FirstOrDefault(m => m.WorkCpltOrderId == a.WorkCpltOrderId && m.WorkCpltOrderStatus == WorkOrderStatus.Created.ToInt32()).OpUserId).UserName,
-                                OpDateTime = _DbContext.WorkCpltOrderTransRcd.FirstOrDefault(m => m.WorkCpltOrderId == a.WorkCpltOrderId && m.WorkCpltOrderStatus == WorkOrderStatus.Created.ToInt32()).OpDateTime,
+                                OpUserId = a.CreatedBy,
+                                OpUserName = cu != null ? cu.UserName : "",
+                                OpDateTime = a.CreatedAt,
                             };
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException($"查询的完工单不存在");
+                    throw new BusinessException("查询的完工单不存在");
 
                 return model;
             }
@@ -2242,13 +2170,16 @@ namespace Scutum.Service
                             join b in _DbContext.WorkOrder.AsNoTracking() on a.WorkOrderId equals b.WorkOrderId
                             join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                             join d in _DbContext.WorkCenter.AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
+                            join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                            from cu in cuGrp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                            from ru in ruGrp.DefaultIfEmpty()
                             select new WorkCpltOrderDto
                             {
                                 WorkCpltOrderId = a.WorkCpltOrderId,
                                 WorkOrderId = a.WorkOrderId,
                                 WorkOrderNo = b.WorkOrderNo,
                                 WorkCpltOrderDate = a.WorkCpltOrderDate,
-                                WorkCpltOrderStatus = a.WorkCpltOrderStatus,
                                 ProductId = a.ProductId,
                                 ProductCode = c.InventoryCode,
                                 ProductName = c.InventoryName,
@@ -2258,10 +2189,16 @@ namespace Scutum.Service
                                 WorkCenterName = d.WorkCenterName,
                                 Qty = a.Qty,
                                 BadQty = a.BadQty,
+                                CreatedBy = a.CreatedBy,
+                                CreatedByName = cu != null ? cu.UserName : "",
+                                CreatedAt = a.CreatedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedByName = ru != null ? ru.UserName : "",
+                                ReviewedAt = a.ReviewedAt,
                                 Memo = a.Memo,
-                                OpUserId = _DbContext.WorkCpltOrderTransRcd.FirstOrDefault(m => m.WorkCpltOrderId == a.WorkCpltOrderId && m.WorkCpltOrderStatus == WorkOrderStatus.Created.ToInt32()).OpUserId,
-                                OpUserName = _DbContext.User.FirstOrDefault(m => m.UserId == _DbContext.WorkCpltOrderTransRcd.FirstOrDefault(m => m.WorkCpltOrderId == a.WorkCpltOrderId && m.WorkCpltOrderStatus == WorkOrderStatus.Created.ToInt32()).OpUserId).UserName,
-                                OpDateTime = _DbContext.WorkCpltOrderTransRcd.FirstOrDefault(m => m.WorkCpltOrderId == a.WorkCpltOrderId && m.WorkCpltOrderStatus == WorkOrderStatus.Created.ToInt32()).OpDateTime,
+                                OpUserId = a.CreatedBy,
+                                OpUserName = cu != null ? cu.UserName : "",
+                                OpDateTime = a.CreatedAt,
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);
@@ -2270,6 +2207,205 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        #endregion
+
+        #region ProdCpltOrder
+
+        public void CreateProdCpltOrder(ProdCpltOrderDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("成品完工单数据不能为空");
+                var createdBy = entity.CreatedBy > 0 ? entity.CreatedBy : 0;
+                if (createdBy <= 0) throw new BusinessException("创建人不能为空");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var model = new ProdCpltOrder
+                    {
+                        ProdCpltOrderId = 0,
+                        MfgOrderId = entity.MfgOrderId,
+                        ProductId = entity.ProductId,
+                        AreaId = entity.AreaId,
+                        StorageZoneId = entity.StorageZoneId,
+                        ProdCpltOrderDate = entity.ProdCpltOrderDate,
+                        Qty = entity.Qty,
+                        CreatedBy = createdBy,
+                        CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
+                        Memo = entity.Memo,
+                    };
+                    _DbContext.ProdCpltOrder.Add(model);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UpdateProdCpltOrder(ProdCpltOrderDto entity)
+        {
+            try
+            {
+                var model = _DbContext.ProdCpltOrder.Find(entity.ProdCpltOrderId);
+                if (model == null) throw new BusinessException("成品完工单不存在");
+                if (model.ReviewedAt != null) throw new BusinessException("已审核的成品完工单不可修改");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    model.MfgOrderId = entity.MfgOrderId;
+                    model.ProductId = entity.ProductId;
+                    model.AreaId = entity.AreaId;
+                    model.StorageZoneId = entity.StorageZoneId;
+                    model.ProdCpltOrderDate = entity.ProdCpltOrderDate;
+                    model.Qty = entity.Qty;
+                    model.Memo = entity.Memo;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteProdCpltOrderByID(int id)
+        {
+            try
+            {
+                var model = _DbContext.ProdCpltOrder.Find(id);
+                if (model == null) throw new BusinessException("成品完工单不存在");
+                if (model.ReviewedAt != null) throw new BusinessException("已审核的成品完工单不可删除");
+
+                _DbContext.ProdCpltOrder.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void CheckProdCpltOrder(int id, int userId)
+        {
+            try
+            {
+                var model = _DbContext.ProdCpltOrder.Find(id);
+                if (model == null) throw new BusinessException("成品完工单不存在");
+                if (model.ReviewedAt != null) throw new BusinessException("当前成品完工单已审核");
+
+                model.ReviewedBy = userId;
+                model.ReviewedAt = DateTime.Now;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void UnCheckProdCpltOrder(int id, int userId)
+        {
+            try
+            {
+                var model = _DbContext.ProdCpltOrder.Find(id);
+                if (model == null) throw new BusinessException("成品完工单不存在");
+                if (model.ReviewedAt == null) throw new BusinessException("当前成品完工单未审核");
+
+                model.ReviewedBy = null;
+                model.ReviewedAt = null;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public ProdCpltOrderDto GetProdCpltOrderByID(int id)
+        {
+            var query = from a in _DbContext.ProdCpltOrder.AsNoTracking()
+                        join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                        join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
+                        join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
+                        join e in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
+                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                        from cu in cuGrp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                        from ru in ruGrp.DefaultIfEmpty()
+                        where a.ProdCpltOrderId == id
+                        select new ProdCpltOrderDto
+                        {
+                            ProdCpltOrderId = a.ProdCpltOrderId,
+                            MfgOrderId = a.MfgOrderId,
+                            MfgOrderNo = b.MfgOrderNo,
+                            ProductId = a.ProductId,
+                            ProductCode = c.InventoryCode,
+                            ProductName = c.InventoryName,
+                            AreaId = a.AreaId,
+                            AreaCode = d.AreaCode,
+                            AreaName = d.AreaName,
+                            StorageZoneId = a.StorageZoneId,
+                            StorageZoneCode = e.StorageZoneCode,
+                            StorageZoneName = e.StorageZoneName,
+                            ProdCpltOrderDate = a.ProdCpltOrderDate,
+                            Qty = a.Qty,
+                            CreatedBy = a.CreatedBy,
+                            CreatedByName = cu != null ? cu.UserName : "",
+                            CreatedAt = a.CreatedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedByName = ru != null ? ru.UserName : "",
+                            ReviewedAt = a.ReviewedAt,
+                            Memo = a.Memo,
+                        };
+
+            var model = query.FirstOrDefault();
+            if (model == null) throw new BusinessException("成品完工单不存在");
+            return model;
+        }
+
+        public QueryResult<ProdCpltOrderDto> GetProdCpltOrderList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.ProdCpltOrder.AsNoTracking()
+                        join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                        join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
+                        join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
+                        join e in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
+                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                        from cu in cuGrp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                        from ru in ruGrp.DefaultIfEmpty()
+                        select new ProdCpltOrderDto
+                        {
+                            ProdCpltOrderId = a.ProdCpltOrderId,
+                            MfgOrderId = a.MfgOrderId,
+                            MfgOrderNo = b.MfgOrderNo,
+                            ProductId = a.ProductId,
+                            ProductCode = c.InventoryCode,
+                            ProductName = c.InventoryName,
+                            AreaId = a.AreaId,
+                            AreaCode = d.AreaCode,
+                            AreaName = d.AreaName,
+                            StorageZoneId = a.StorageZoneId,
+                            StorageZoneCode = e.StorageZoneCode,
+                            StorageZoneName = e.StorageZoneName,
+                            ProdCpltOrderDate = a.ProdCpltOrderDate,
+                            Qty = a.Qty,
+                            CreatedBy = a.CreatedBy,
+                            CreatedByName = cu != null ? cu.UserName : "",
+                            CreatedAt = a.CreatedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedByName = ru != null ? ru.UserName : "",
+                            ReviewedAt = a.ReviewedAt,
+                            Memo = a.Memo,
+                        };
+
+            return query.ToQueryResultByCondition(queryCondition);
         }
 
         #endregion

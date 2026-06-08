@@ -1445,6 +1445,18 @@ namespace Scutum.Service
 
         #region OrderNoCfg
 
+        public List<Core.EnumEntry<Core.OrderType, int>> GetOrderTypeList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.OrderType, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         public List<Core.EnumEntry<Core.OrderNoPeriod, int>> GetOrderNoPeriodList()
         {
             try

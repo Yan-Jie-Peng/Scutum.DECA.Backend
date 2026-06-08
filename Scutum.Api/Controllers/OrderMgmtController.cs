@@ -27,9 +27,9 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult GetOrderTypeList()
+        public ExecResult GetWorkOrderTypeList()
         {
-            var result = _Service.GetOrderTypeList();
+            var result = _Service.GetWorkOrderTypeList();
             return ExecResult.Success(result);
         }
 

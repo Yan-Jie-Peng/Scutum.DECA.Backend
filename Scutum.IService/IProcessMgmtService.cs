@@ -172,5 +172,6 @@ namespace Scutum.IService
         QueryResult<SopDto> GetSopList(QueryCondition queryCondition);
 
         #endregion
+
     }
 }

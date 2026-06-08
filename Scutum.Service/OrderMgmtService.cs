@@ -26,11 +26,11 @@ namespace Scutum.Service
             _HttpContext = httpContext;
         }
 
-        public List<Core.EnumEntry<Core.OrderType, int>> GetOrderTypeList()
+        public List<Core.EnumEntry<Core.WorkOrderType, int>> GetWorkOrderTypeList()
         {
             try
             {
-                return Core.EnumHelper.ConvertEnumToEntryList<Core.OrderType, int>();
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.WorkOrderType, int>();
             }
             catch
             {
@@ -44,10 +44,8 @@ namespace Scutum.Service
         {
             try
             {
-                //�������������
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    //��������
                     var model = new MfgOrderType()
                     {
                         MfgOrderTypeId = 0,
@@ -88,28 +86,23 @@ namespace Scutum.Service
         {
             try
             {
-                //�������������Լ��
                 var model = _DbContext.MfgOrderType
                     .Include(a => a.MfgOrderPropTmpl)
                     .FirstOrDefault(a => a.MfgOrderTypeId == entity.MfgOrderTypeId);
                 if (model == null)
                     throw new BusinessException($"��ǰ��������������");
 
-                //�������������
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    //������������
                     model.MfgOrderTypeCode = entity.MfgOrderTypeCode;
                     model.MfgOrderTypeName = entity.MfgOrderTypeName;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
 
-                    //�Ѿ���ϸΪĿ��ȡ��ɾ����ϸ
                     foreach (var itemOld in model.MfgOrderPropTmpl)
                     {
                         if (!entity.MfgOrderPropTmpl.Any(m => m.MfgOrderPropTmplId == itemOld.MfgOrderPropTmplId))
                         {
-                            // 删除��MfgOrderPropTmpl
                             _DbContext.MfgOrderPropTmpl.Remove(itemOld);
                         }
                     }
@@ -117,7 +110,6 @@ namespace Scutum.Service
 
                     if (entity.MfgOrderPropTmpl != null && entity.MfgOrderPropTmpl.Count > 0)
                     {
-                        //������ϸΪĿ��ִ�����������
                         foreach (var item in entity.MfgOrderPropTmpl)
                         {
                             var propTmpl = model.MfgOrderPropTmpl.FirstOrDefault(m => m.MfgOrderPropTmplId == item.MfgOrderPropTmplId);
@@ -156,18 +148,15 @@ namespace Scutum.Service
         {
             try
             {
-                //�������������Լ��
                 var model = _DbContext.MfgOrderType.Find(id);
                 if (model == null)
                     throw new BusinessException($"��ǰ��������������");
 
-                //�������������
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     _DbContext.MfgOrderPropTmpl.RemoveRange(_DbContext.MfgOrderPropTmpl.Where(a => a.MfgOrderTypeId == id));
                     _DbContext.SaveChanges();
 
-                    // 删除����������
                     _DbContext.MfgOrderType.Remove(model);
                     _DbContext.SaveChanges();
 

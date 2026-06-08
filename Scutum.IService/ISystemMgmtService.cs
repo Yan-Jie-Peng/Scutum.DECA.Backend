@@ -180,6 +180,8 @@ namespace Scutum.IService
 
         #region OrderNoCfg
 
+        List<Core.EnumEntry<Core.OrderType, int>> GetOrderTypeList();
+
         List<Core.EnumEntry<Core.OrderNoPeriod, int>> GetOrderNoPeriodList();
 
         void CreateOrderNoCfg(OrderNoCfgDto entity);

@@ -12,7 +12,10 @@ namespace Scutum.IService
     /// </summary>
     public interface IOrderMgmtService
     {
-        List<Core.EnumEntry<Core.OrderType, int>> GetOrderTypeList();
+        #region 枚举
+        List<Core.EnumEntry<Core.WorkOrderType, int>> GetWorkOrderTypeList();
+
+        #endregion
 
         #region MfgOrderType
 

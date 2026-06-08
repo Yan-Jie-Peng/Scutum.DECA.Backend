@@ -9,22 +9,40 @@ namespace Scutum.IService
     /// </summary>
     public interface IApsService
     {
+        #region WorkingSchedule
+
+        /// <summary>
+        /// 同步指定年份的标准工作日历
+        /// </summary>
+        /// <param name="year">年份</param>
+        void SyncCalendar(int year);
+
+        /// <summary>
+        /// 获取工作日历
+        /// </summary>
+        /// <param name="queryCondition">查询条件</param>
+        /// <returns></returns>
+        QueryResult<WorkingCalendarDto> GetWorkingCalendar(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 单独设置工作日历
+        /// </summary>
+        /// <param name="dto"></param>
+        void SetWorkingCalendar(WorkingCalendarDto dto);
+
+        #endregion
+
 
         #region ProdPlan
 
         List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(QueryCondition queryCondition);
 
+
         List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder();
 
         #endregion
 
-        #region WorkingSchedule
 
-        void SyncCalendar(int year);
-
-        QueryResult<WorkingCalendarDto> GetWorkingCalendar(QueryCondition queryCondition);
-
-        #endregion
 
     }
 }

@@ -85,6 +85,19 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 单独设置工作日历
+        /// </summary>
+        /// <param name="dto"></param>
+        /// <returns></returns>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult SetWorkingCalendar(WorkingCalendarDto dto)
+        {
+            _Service.SetWorkingCalendar(dto);
+            return ExecResult.Success();
+        }
+
         #endregion
     }
 }

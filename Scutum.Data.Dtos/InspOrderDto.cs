@@ -24,6 +24,11 @@ public class InspOrderDto
     public int SourceId { get; set; }
 
     /// <summary>
+    /// 来源单号（查询展示，如工单号/制令单号）
+    /// </summary>
+    public string SourceNo { get; set; }
+
+    /// <summary>
     /// 控制计划阶段：ControlPlanStage 枚举
     /// </summary>
     public int ControlPlanStage { get; set; }

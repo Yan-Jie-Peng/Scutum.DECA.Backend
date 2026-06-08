@@ -21,6 +21,12 @@ public class InspOrderDetailDto
 
     public int SipInspItemId { get; set; }
 
+    public int InspItemType { get; set; }
+
+    public string InspItemName { get; set; }
+
+    public int ValueType { get; set; }
+
     public string InspItemValue { get; set; }
 
     /// <summary>

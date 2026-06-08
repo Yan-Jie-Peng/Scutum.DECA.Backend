@@ -53,8 +53,6 @@ public partial class MfgOrderUnscheduledDto
 
     public DateTime OpDateTime { get; set; }
 
-    public virtual ICollection<MfgOrderPropItemDto> MfgOrderPropItem { get; set; } = new List<MfgOrderPropItemDto>();
-
     public virtual ICollection<WorkOrderUnscheduledDto> WorkOrderUnscheduledList { get; set; } = new List<WorkOrderUnscheduledDto>();
 
 }

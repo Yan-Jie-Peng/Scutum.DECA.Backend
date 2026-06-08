@@ -19,8 +19,6 @@ public partial class WorkShift
 
     public string Memo { get; set; }
 
-    public virtual ICollection<LaborSchedule> LaborSchedule { get; set; } = new List<LaborSchedule>();
-
     public virtual ICollection<LineEndRecord> LineEndRecord { get; set; } = new List<LineEndRecord>();
 
     public virtual ICollection<LineShiftSchedule> LineShiftSchedule { get; set; } = new List<LineShiftSchedule>();

@@ -13,7 +13,5 @@ public partial class WorkingCalendar
 
     public bool IsWorkDay { get; set; }
 
-    public virtual ICollection<LaborSchedule> LaborSchedule { get; set; } = new List<LaborSchedule>();
-
     public virtual ICollection<ShiftSchedule> ShiftSchedule { get; set; } = new List<ShiftSchedule>();
 }

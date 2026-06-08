@@ -14,6 +14,4 @@ public partial class MfgOrderType
     public string Memo { get; set; }
 
     public virtual ICollection<MfgOrder> MfgOrder { get; set; } = new List<MfgOrder>();
-
-    public virtual ICollection<MfgOrderPropTmpl> MfgOrderPropTmpl { get; set; } = new List<MfgOrderPropTmpl>();
 }

@@ -51,10 +51,6 @@ public partial class Prop
 
     public virtual ICollection<DigitalEntityPropTmpl> DigitalEntityPropTmpl { get; set; } = new List<DigitalEntityPropTmpl>();
 
-    public virtual ICollection<MfgOrderPropItem> MfgOrderPropItem { get; set; } = new List<MfgOrderPropItem>();
-
-    public virtual ICollection<MfgOrderPropTmpl> MfgOrderPropTmpl { get; set; } = new List<MfgOrderPropTmpl>();
-
     public virtual ICollection<PropDict> PropDict { get; set; } = new List<PropDict>();
 
     public virtual ICollection<PropRange> PropRange { get; set; } = new List<PropRange>();

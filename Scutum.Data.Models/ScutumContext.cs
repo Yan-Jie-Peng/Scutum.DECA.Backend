@@ -168,8 +168,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<InventoryType> InventoryType { get; set; }
 
-    public virtual DbSet<LaborSchedule> LaborSchedule { get; set; }
-
     public virtual DbSet<LineEndRecord> LineEndRecord { get; set; }
 
     public virtual DbSet<LineShiftSchedule> LineShiftSchedule { get; set; }
@@ -205,10 +203,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<MetricStatsData> MetricStatsData { get; set; }
 
     public virtual DbSet<MfgOrder> MfgOrder { get; set; }
-
-    public virtual DbSet<MfgOrderPropItem> MfgOrderPropItem { get; set; }
-
-    public virtual DbSet<MfgOrderPropTmpl> MfgOrderPropTmpl { get; set; }
 
     public virtual DbSet<MfgOrderTransRcd> MfgOrderTransRcd { get; set; }
 
@@ -2169,28 +2163,6 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(500);
         });
 
-        modelBuilder.Entity<LaborSchedule>(entity =>
-        {
-            entity.HasKey(e => e.LaborScheduleId).HasName("pk_laborschedule");
-
-            entity.Property(e => e.LaborScheduleId).HasDefaultValueSql("\"nextval\"('\"LaborSchedule_LaborScheduleId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Site).WithMany(p => p.LaborSchedule)
-                .HasForeignKey(d => d.SiteId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_laborsch_ref_site");
-
-            entity.HasOne(d => d.WorkShift).WithMany(p => p.LaborSchedule)
-                .HasForeignKey(d => d.WorkShiftId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_staffscd_ref_ws");
-
-            entity.HasOne(d => d.WorkingCalendar).WithMany(p => p.LaborSchedule)
-                .HasForeignKey(d => d.WorkingCalendarId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_laborscd_ref_wkcal");
-        });
-
         modelBuilder.Entity<LineEndRecord>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("PK_LINEENDRECORD");
@@ -2654,46 +2626,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.SiteId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_mo_ref_site");
-        });
-
-        modelBuilder.Entity<MfgOrderPropItem>(entity =>
-        {
-            entity.HasKey(e => e.MfgOrderPropItemId).HasName("pk_mfgorderpropitem");
-
-            entity.Property(e => e.MfgOrderPropItemId).HasDefaultValueSql("\"nextval\"('\"MfgOrderPropItem_MfgOrderPropItemId_seq\"'::\"regclass\")");
-            entity.Property(e => e.PropValue)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.MfgOrder).WithMany(p => p.MfgOrderPropItem)
-                .HasForeignKey(d => d.MfgOrderId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mopropitem_ref_mo");
-
-            entity.HasOne(d => d.Prop).WithMany(p => p.MfgOrderPropItem)
-                .HasForeignKey(d => d.PropId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mopropitem_ref_prop");
-        });
-
-        modelBuilder.Entity<MfgOrderPropTmpl>(entity =>
-        {
-            entity.HasKey(e => e.MfgOrderPropTmplId).HasName("pk_mfgorderproptmpl");
-
-            entity.Property(e => e.MfgOrderPropTmplId).HasDefaultValueSql("\"nextval\"('\"MfgOrderPropTmpl_MfgOrderPropTmplId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-
-            entity.HasOne(d => d.MfgOrderType).WithMany(p => p.MfgOrderPropTmpl)
-                .HasForeignKey(d => d.MfgOrderTypeId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_moproptmpl_ref_motype");
-
-            entity.HasOne(d => d.Prop).WithMany(p => p.MfgOrderPropTmpl)
-                .HasForeignKey(d => d.PropId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_moproptmpl_ref_prop");
         });
 
         modelBuilder.Entity<MfgOrderTransRcd>(entity =>

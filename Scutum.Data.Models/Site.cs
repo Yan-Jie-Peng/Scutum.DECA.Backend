@@ -32,8 +32,6 @@ public partial class Site
 
     public virtual Enterprise Enterprise { get; set; }
 
-    public virtual ICollection<LaborSchedule> LaborSchedule { get; set; } = new List<LaborSchedule>();
-
     public virtual ICollection<MeterSiteAsgmt> MeterSiteAsgmt { get; set; } = new List<MeterSiteAsgmt>();
 
     public virtual ICollection<MfgOrder> MfgOrder { get; set; } = new List<MfgOrder>();

@@ -70,6 +70,4 @@ public partial class MfgOrderDto
     public string OpUserName { get; set; }
 
     public DateTime OpDateTime { get; set; }
-
-    public virtual ICollection<MfgOrderPropItemDto> MfgOrderPropItem { get; set; } = new List<MfgOrderPropItemDto>();
 }

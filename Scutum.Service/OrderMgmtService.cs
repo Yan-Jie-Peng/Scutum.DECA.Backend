@@ -54,22 +54,6 @@ namespace Scutum.Service
                         Memo = entity.Memo,
                     };
 
-                    if (entity.MfgOrderPropTmpl != null && entity.MfgOrderPropTmpl.Count > 0)
-                    {
-                        foreach (var item in entity.MfgOrderPropTmpl)
-                        {
-                            var propTmpl = new MfgOrderPropTmpl()
-                            {
-                                MfgOrderPropTmplId = 0,
-                                MfgOrderTypeId = model.MfgOrderTypeId,
-                                PropId = item.PropId,
-                                Memo = item.Memo,
-                            };
-
-                            model.MfgOrderPropTmpl.Add(propTmpl);
-                        }
-                    }
-
                     _DbContext.MfgOrderType.Add(model);
                     _DbContext.SaveChanges();
 
@@ -87,7 +71,6 @@ namespace Scutum.Service
             try
             {
                 var model = _DbContext.MfgOrderType
-                    .Include(a => a.MfgOrderPropTmpl)
                     .FirstOrDefault(a => a.MfgOrderTypeId == entity.MfgOrderTypeId);
                 if (model == null)
                     throw new BusinessException($"��ǰ��������������");
@@ -98,42 +81,6 @@ namespace Scutum.Service
                     model.MfgOrderTypeName = entity.MfgOrderTypeName;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
-
-                    foreach (var itemOld in model.MfgOrderPropTmpl)
-                    {
-                        if (!entity.MfgOrderPropTmpl.Any(m => m.MfgOrderPropTmplId == itemOld.MfgOrderPropTmplId))
-                        {
-                            _DbContext.MfgOrderPropTmpl.Remove(itemOld);
-                        }
-                    }
-                    _DbContext.SaveChanges();
-
-                    if (entity.MfgOrderPropTmpl != null && entity.MfgOrderPropTmpl.Count > 0)
-                    {
-                        foreach (var item in entity.MfgOrderPropTmpl)
-                        {
-                            var propTmpl = model.MfgOrderPropTmpl.FirstOrDefault(m => m.MfgOrderPropTmplId == item.MfgOrderPropTmplId);
-                            if (propTmpl == null)
-                            {
-                                var propTmplModel = new MfgOrderPropTmpl()
-                                {
-                                    MfgOrderPropTmplId = 0,
-                                    MfgOrderTypeId = model.MfgOrderTypeId,
-                                    PropId = item.PropId,
-                                    Memo = item.Memo,
-                                };
-
-                                model.MfgOrderPropTmpl.Add(propTmplModel);
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                propTmpl.PropId = item.PropId;
-                                propTmpl.Memo = item.Memo;
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
 
                     ts.Commit();
                 }
@@ -154,9 +101,6 @@ namespace Scutum.Service
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    _DbContext.MfgOrderPropTmpl.RemoveRange(_DbContext.MfgOrderPropTmpl.Where(a => a.MfgOrderTypeId == id));
-                    _DbContext.SaveChanges();
-
                     _DbContext.MfgOrderType.Remove(model);
                     _DbContext.SaveChanges();
 
@@ -181,17 +125,6 @@ namespace Scutum.Service
                                 MfgOrderTypeCode = a.MfgOrderTypeCode,
                                 MfgOrderTypeName = a.MfgOrderTypeName,
                                 Memo = a.Memo,
-                                MfgOrderPropTmpl = (from aa in _DbContext.MfgOrderPropTmpl.AsNoTracking()
-                                                    join ab in _DbContext.Prop.AsNoTracking() on aa.PropId equals ab.PropId
-                                                    where aa.MfgOrderTypeId == a.MfgOrderTypeId
-                                                    select new MfgOrderPropTmplDto
-                                                    {
-                                                        MfgOrderPropTmplId = aa.MfgOrderPropTmplId,
-                                                        MfgOrderTypeId = aa.MfgOrderTypeId,
-                                                        PropId = aa.PropId,
-                                                        PropName = ab.PropName,
-                                                        Memo = aa.Memo,
-                                                    }).ToList(),
                             };
 
                 var model = query.FirstOrDefault();
@@ -217,17 +150,6 @@ namespace Scutum.Service
                                 MfgOrderTypeCode = a.MfgOrderTypeCode,
                                 MfgOrderTypeName = a.MfgOrderTypeName,
                                 Memo = a.Memo,
-                                MfgOrderPropTmpl = (from aa in _DbContext.MfgOrderPropTmpl.AsNoTracking()
-                                                    join ab in _DbContext.Prop.AsNoTracking() on aa.PropId equals ab.PropId
-                                                    where aa.MfgOrderTypeId == a.MfgOrderTypeId
-                                                    select new MfgOrderPropTmplDto
-                                                    {
-                                                        MfgOrderPropTmplId = aa.MfgOrderPropTmplId,
-                                                        MfgOrderTypeId = aa.MfgOrderTypeId,
-                                                        PropId = aa.PropId,
-                                                        PropName = ab.PropName,
-                                                        Memo = aa.Memo,
-                                                    }).ToList(),
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);
@@ -269,20 +191,6 @@ namespace Scutum.Service
                         Memo = entity.Memo ?? "",
                     };
 
-                    if (entity.MfgOrderPropItem != null && entity.MfgOrderPropItem.Count > 0)
-                    {
-                        foreach (var item in entity.MfgOrderPropItem)
-                        {
-                            model.MfgOrderPropItem.Add(new MfgOrderPropItem()
-                            {
-                                MfgOrderPropItemId = 0,
-                                MfgOrderId = model.MfgOrderId,
-                                PropId = item.PropId,
-                                PropValue = item.PropValue,
-                            });
-                        }
-                    }
-
                     _DbContext.MfgOrder.Add(model);
                     _DbContext.SaveChanges();
 
@@ -315,7 +223,6 @@ namespace Scutum.Service
                 {
                     //生产订单存在性检查
                     var model = _DbContext.MfgOrder
-                        .Include(a => a.MfgOrderPropItem)
                         .FirstOrDefault(a => a.MfgOrderId == entity.MfgOrderId);
                     if (model == null)
                         throw new BusinessException($"当前生产订单不存在");
@@ -339,45 +246,6 @@ namespace Scutum.Service
                     model.EndDateTime = entity.EndDateTime;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
-
-                    //已旧明细为目标取得删除明细
-                    foreach (var itemOld in model.MfgOrderPropItem)
-                    {
-                        if (!entity.MfgOrderPropItem.Any(m => m.MfgOrderPropItemId == itemOld.MfgOrderPropItemId))
-                        {
-                            //删除MfgOrderPropItem
-                            _DbContext.MfgOrderPropItem.Remove(itemOld);
-                        }
-                    }
-                    _DbContext.SaveChanges();
-
-                    if (entity.MfgOrderPropItem != null && entity.MfgOrderPropItem.Count > 0)
-                    {
-                        //已新明细为目标执行新增与更新
-                        foreach (var item in entity.MfgOrderPropItem)
-                        {
-                            var propItem = model.MfgOrderPropItem.FirstOrDefault(m => m.MfgOrderPropItemId == item.MfgOrderPropItemId);
-                            if (propItem == null)
-                            {
-                                var propItemModel = new MfgOrderPropItem()
-                                {
-                                    MfgOrderPropItemId = 0,
-                                    MfgOrderId = model.MfgOrderId,
-                                    PropId = item.PropId,
-                                    PropValue = item.PropValue,
-                                };
-
-                                model.MfgOrderPropItem.Add(propItemModel);
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                propItem.PropId = item.PropId;
-                                propItem.PropValue = item.PropValue;
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
 
                     ts.Commit();
                 }
@@ -537,17 +405,6 @@ namespace Scutum.Service
                                 StartDateTime = a.StartDateTime,
                                 EndDateTime = a.EndDateTime,
                                 Memo = a.Memo,
-                                MfgOrderPropItem = (from aa in _DbContext.MfgOrderPropItem.AsNoTracking()
-                                                    join ab in _DbContext.Prop.AsNoTracking() on aa.PropId equals ab.PropId
-                                                    where aa.MfgOrderId == a.MfgOrderId
-                                                    select new MfgOrderPropItemDto
-                                                    {
-                                                        MfgOrderPropItemId = aa.MfgOrderPropItemId,
-                                                        MfgOrderId = aa.MfgOrderId,
-                                                        PropId = aa.PropId,
-                                                        PropName = ab.PropName,
-                                                        PropValue = aa.PropValue,
-                                                    }).ToList(),
                             };
 
                 var model = query.FirstOrDefault();
@@ -598,17 +455,6 @@ namespace Scutum.Service
                                 StartDateTime = a.StartDateTime,
                                 EndDateTime = a.EndDateTime,
                                 Memo = a.Memo,
-                                MfgOrderPropItem = (from aa in _DbContext.MfgOrderPropItem.AsNoTracking()
-                                                    join ab in _DbContext.Prop.AsNoTracking() on aa.PropId equals ab.PropId
-                                                    where aa.MfgOrderId == a.MfgOrderId
-                                                    select new MfgOrderPropItemDto
-                                                    {
-                                                        MfgOrderPropItemId = aa.MfgOrderPropItemId,
-                                                        MfgOrderId = aa.MfgOrderId,
-                                                        PropId = aa.PropId,
-                                                        PropName = ab.PropName,
-                                                        PropValue = aa.PropValue,
-                                                    }).ToList(),
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);

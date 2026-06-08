@@ -50,8 +50,6 @@ public partial class MfgOrder
 
     public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
 
-    public virtual ICollection<MfgOrderPropItem> MfgOrderPropItem { get; set; } = new List<MfgOrderPropItem>();
-
     public virtual ICollection<MfgOrderTransRcd> MfgOrderTransRcd { get; set; } = new List<MfgOrderTransRcd>();
 
     public virtual MfgOrderType MfgOrderType { get; set; }

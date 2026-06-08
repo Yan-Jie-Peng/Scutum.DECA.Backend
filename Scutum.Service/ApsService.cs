@@ -66,16 +66,6 @@ namespace Scutum.Service
                                         _DbContext.User.First(m => m.UserId == _DbContext.MfgOrderTransRcd.Where(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created).First().OpUserId).UserName : "",
                                         OpDateTime = _DbContext.MfgOrderTransRcd.Any(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created) ?
                                         _DbContext.MfgOrderTransRcd.Where(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created).First().OpDateTime : DateTime.MinValue,
-                                        MfgOrderPropItem = (from b in _DbContext.MfgOrderPropItem.AsNoTracking()
-                                                            where b.MfgOrderId == a.MfgOrderId
-                                                            select new MfgOrderPropItemDto()
-                                                            {
-                                                                MfgOrderId = b.MfgOrderId,
-                                                                MfgOrderPropItemId = b.MfgOrderPropItemId,
-                                                                PropId = b.PropId,
-                                                                PropName = b.Prop.PropName,
-                                                                PropValue = b.PropValue
-                                                            }).ToList()
                                     };
 
                 if (queryCondition != null && queryCondition.FilterConditions != null && queryCondition.FilterConditions.Count > 0)
@@ -251,16 +241,6 @@ namespace Scutum.Service
                                 TargetDate = a.TargetDate,
                                 IsWorkDay = a.IsWorkDay,
                                 IsLegalHoliday = a.IsLegalHoliday,
-                                LaborSchedule = (from b in _DbContext.LaborSchedule
-                                                 where b.WorkingCalendarId == a.WorkingCalendarId
-                                                 select new LaborScheduleDto()
-                                                 {
-                                                     LaborScheduleId = b.LaborScheduleId,
-                                                     WorkingCalendarId = b.WorkingCalendarId,
-                                                     SiteId = b.SiteId,
-                                                     WorkShiftId = b.WorkShiftId,
-                                                     LaborCount = b.LaborCount
-                                                 }).ToList(),
                                 ShiftSchedule = (from c in _DbContext.ShiftSchedule
                                                  where c.WorkingCalendarId == a.WorkingCalendarId
                                                  select new ShiftScheduleDto()
@@ -293,7 +273,6 @@ namespace Scutum.Service
                     if (dto.WorkingCalendarId > 0)
                     {
                         calendar = _DbContext.WorkingCalendar
-                            .Include(x => x.LaborSchedule)
                             .Include(x => x.ShiftSchedule)
                             .FirstOrDefault(x => x.WorkingCalendarId == dto.WorkingCalendarId);
                         if (calendar == null) throw new BusinessException("工作日历不存在");
@@ -301,7 +280,6 @@ namespace Scutum.Service
                     else
                     {
                         calendar = _DbContext.WorkingCalendar
-                            .Include(x => x.LaborSchedule)
                             .Include(x => x.ShiftSchedule)
                             .FirstOrDefault(x => x.TargetDate == dto.TargetDate);
                     }
@@ -328,48 +306,6 @@ namespace Scutum.Service
                         calendar.TargetDate = dto.TargetDate;
                         calendar.IsWorkDay = dto.IsWorkDay;
                         calendar.IsLegalHoliday = dto.IsLegalHoliday;
-                    }
-
-                    foreach (var old in calendar.LaborSchedule.ToList())
-                    {
-                        if (dto.LaborSchedule == null ||
-                            !dto.LaborSchedule.Any(x => x.LaborScheduleId == old.LaborScheduleId && old.LaborScheduleId > 0))
-                            _DbContext.LaborSchedule.Remove(old);
-                    }
-
-                    if (dto.LaborSchedule != null)
-                    {
-                        foreach (var item in dto.LaborSchedule)
-                        {
-                            if (item == null) continue;
-                            if (item.SiteId <= 0) throw new BusinessException("工厂不能为空");
-                            if (item.WorkShiftId <= 0) throw new BusinessException("班次不能为空");
-                            if (item.LaborCount < 0) throw new BusinessException("人员数量不能为负数");
-                            if (!_DbContext.Site.Any(x => x.SiteId == item.SiteId))
-                                throw new BusinessException("工厂不存在");
-                            if (!_DbContext.WorkShift.Any(x => x.WorkShiftId == item.WorkShiftId))
-                                throw new BusinessException("班次不存在");
-
-                            var existing = item.LaborScheduleId > 0
-                                ? calendar.LaborSchedule.FirstOrDefault(x => x.LaborScheduleId == item.LaborScheduleId)
-                                : null;
-                            if (existing == null)
-                            {
-                                _DbContext.LaborSchedule.Add(new LaborSchedule
-                                {
-                                    WorkingCalendarId = calendar.WorkingCalendarId,
-                                    SiteId = item.SiteId,
-                                    WorkShiftId = item.WorkShiftId,
-                                    LaborCount = item.LaborCount
-                                });
-                            }
-                            else
-                            {
-                                existing.SiteId = item.SiteId;
-                                existing.WorkShiftId = item.WorkShiftId;
-                                existing.LaborCount = item.LaborCount;
-                            }
-                        }
                     }
 
                     foreach (var old in calendar.ShiftSchedule.ToList())

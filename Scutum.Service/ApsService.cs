@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -363,7 +364,7 @@ namespace Scutum.Service
         {
             try
             {
-                //获取Calendar Todo
+                //获取Calendar
                 CalendarResponse calendarDays = new CalendarResponse();
 
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -371,26 +372,25 @@ namespace Scutum.Service
                     List<WorkingCalendar> list = new List<WorkingCalendar>();
                     foreach (var item in calendarDays.data.list)
                     {
-                        var mYear = item.date.ToString().Substring(0, 4);
-                        var mMonth = item.date.ToString().Substring(4, 2);
-                        var mDay = item.date.ToString().Substring(6, 2);
-                        var mDate = DateOnly.FromDateTime(Convert.ToDateTime(mYear + "-" + mMonth + "-" + mDay));
-                        var calendar = _DbContext.WorkingCalendar.Where(m => m.TargetDate == mDate).FirstOrDefault();
-                        if (calendar == null)
+                        List<Site> sites = _DbContext.Site.ToList();
+                        foreach (var itemSite in sites)
                         {
-                            list.Add(new WorkingCalendar()
+                            var mYear = item.date.ToString().Substring(0, 4);
+                            var mMonth = item.date.ToString().Substring(4, 2);
+                            var mDay = item.date.ToString().Substring(6, 2);
+                            var mDate = DateOnly.FromDateTime(Convert.ToDateTime(mYear + "-" + mMonth + "-" + mDay));
+                            var calendar = _DbContext.WorkingCalendar.Where(m => m.TargetDate == mDate).FirstOrDefault();
+                            //只有不存在的记录才进行补全
+                            if (calendar == null)
                             {
-                                WorkingCalendarId = 0,
-                                TargetDate = mDate,
-                                IsLegalHoliday = item.holiday_recess == 1 ? true : false,
-                                IsWorkDay = item.workday == 1 ? true : false
-                            });
-                        }
-                        else
-                        {
-                            calendar.IsLegalHoliday = item.holiday_recess == 1 ? true : false;
-                            calendar.IsWorkDay = item.workday == 1 ? true : false;
-                            _DbContext.SaveChanges();
+                                list.Add(new WorkingCalendar()
+                                {
+                                    WorkingCalendarId = 0,
+                                    TargetDate = mDate,
+                                    IsLegalHoliday = item.holiday_recess == 1 ? true : false,
+                                    IsWorkDay = item.workday == 1 ? true : false
+                                });
+                            }
                         }
                     }
                     if (list.Count > 0)

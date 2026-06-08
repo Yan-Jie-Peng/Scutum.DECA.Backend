@@ -512,6 +512,13 @@ namespace Scutum.Api.Controllers
         #region OrderNoCfg
 
         [HttpPost]
+        public ExecResult GetOrderTypeList()
+        {
+            var result = _Service.GetOrderTypeList();
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
         public ExecResult GetOrderNoPeriodList()
         {
             var result = _Service.GetOrderNoPeriodList();

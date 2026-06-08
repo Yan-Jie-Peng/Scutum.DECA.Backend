@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 
@@ -15,7 +15,7 @@ namespace Scutum.IService
 
         #endregion
 
-        #region MaterialRequirement 物料需求
+        #region 物料需求
 
         int CreateMaterialRequirement(MaterialRequirementDto entity);
 
@@ -126,5 +126,6 @@ namespace Scutum.IService
         QueryResult<OnsiteStorageZoneDto> GetOnsiteStorageZoneList(QueryCondition queryCondition);
 
         #endregion
+
     }
 }

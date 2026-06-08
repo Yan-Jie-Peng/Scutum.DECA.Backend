@@ -324,228 +324,111 @@ namespace Scutum.Service
 
         #endregion
 
-        #region 检测项目 InspItem
+        #region 质检规程 Sip
 
-        public void CreateInspItem(InspItemDto entity)
+        private static SipInspItem MapSipInspItem(SipInspItemDto item, int sipId)
         {
-            try
+            return new SipInspItem
             {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    if (entity == null)
-                        throw new BusinessException("检测项目数据不能为空");
-
-                    var model = new InspItem()
-                    {
-                        InspItemId = 0,
-                        InspItemType = entity.InspItemType,
-                        ValueType = entity.ValueType,
-                        ValuePrecision = entity.ValuePrecision,
-                        ValueDefault = entity.ValueDefault,
-                        InspItemCode = entity.InspItemCode,
-                        InspItemName = entity.InspItemName,
-                        IsEnable = entity.IsEnable,
-                        Memo = entity.Memo
-                    };
-                    _DbContext.InspItem.Add(model);
-                    _DbContext.SaveChanges();
-
-                    if (entity.InspItemDefect != null && entity.InspItemDefect.Count > 0)
-                    {
-                        foreach (var defect in entity.InspItemDefect)
-                        {
-                            if (defect == null || defect.InspDefectId <= 0) continue;
-                            _DbContext.InspItemDefect.Add(new InspItemDefect
-                            {
-                                InspItemId = model.InspItemId,
-                                InspDefectId = defect.InspDefectId
-                            });
-                        }
-                        _DbContext.SaveChanges();
-                    }
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public void UpdateInspItem(InspItemDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    if (entity == null || entity.InspItemId <= 0) throw new BusinessException("数据无效");
-                    var model = _DbContext.InspItem.Find(entity.InspItemId);
-                    if (model == null) throw new BusinessException("检测项目不存在");
-                    model.InspItemType = entity.InspItemType;
-                    model.ValueType = entity.ValueType;
-                    model.ValuePrecision = entity.ValuePrecision;
-                    model.ValueDefault = entity.ValueDefault;
-                    model.InspItemCode = entity.InspItemCode;
-                    model.InspItemName = entity.InspItemName;
-                    model.IsEnable = entity.IsEnable;
-                    model.Memo = entity.Memo;
-
-                    // 精细同步 InspItemDefect（按 InspDefectId 比对增删）
-                    var existingDefects = _DbContext.InspItemDefect.Where(x => x.InspItemId == entity.InspItemId).ToList();
-                    var existingDefectIds = existingDefects.Select(d => d.InspDefectId).ToHashSet();
-                    var incomingDefectIds = (entity.InspItemDefect ?? new List<InspDefectDto>())
-                        .Where(d => d != null)
-                        .Select(d => d.InspDefectId)
-                        .ToHashSet();
-
-                    // 需要新增的缺陷关联
-                    var toAdd = incomingDefectIds.Except(existingDefectIds).ToList();
-                    foreach (var defectId in toAdd)
-                    {
-                        _DbContext.InspItemDefect.Add(new InspItemDefect
-                        {
-                            InspItemId = model.InspItemId,
-                            InspDefectId = defectId
-                        });
-                    }
-
-                    // 需要删除的缺陷关联
-                    var toRemove = existingDefects.Where(d => !incomingDefectIds.Contains(d.InspDefectId)).ToList();
-                    if (toRemove.Count > 0)
-                    {
-                        _DbContext.InspItemDefect.RemoveRange(toRemove);
-                    }
-
-                    _DbContext.SaveChanges();
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public void DeleteInspItemById(int id)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.InspItem.Find(id);
-                    if (model == null) throw new BusinessException("检测项目不存在");
-                    _DbContext.InspItemDefect.RemoveRange(_DbContext.InspItemDefect.Where(x => x.InspItemId == id));
-                    _DbContext.InspItem.Remove(model);
-                    _DbContext.SaveChanges();
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public InspItemDto GetInspItemById(int id)
-        {
-            var model = _DbContext.InspItem.AsNoTracking().FirstOrDefault(x => x.InspItemId == id);
-            if (model == null) return null;
-            var defects = _DbContext.InspItemDefect.AsNoTracking()
-                .Where(x => x.InspItemId == id)
-                .Join(_DbContext.InspDefect.AsNoTracking(),
-                    lid => lid.InspDefectId,
-                    rid => rid.InspDefectId,
-                    (lid, rid) => new InspDefectDto
-                    {
-                        InspDefectId = rid.InspDefectId,
-                        InspDefectSeverity = rid.InspDefectSeverity,
-                        InspDefectCode = rid.InspDefectCode,
-                        InspDefectName = rid.InspDefectName,
-                        SuggestedAction = rid.SuggestedAction,
-                        Memo = rid.Memo
-                    })
-                .ToList();
-            return new InspItemDto
-            {
-                InspItemId = model.InspItemId,
-                InspItemType = model.InspItemType,
-                ValueType = model.ValueType,
-                ValueDefault = model.ValueDefault,
-                ValuePrecision = model.ValuePrecision,
-                InspItemCode = model.InspItemCode,
-                InspItemName = model.InspItemName,
-                IsEnable = model.IsEnable,
-                Memo = model.Memo,
-                InspItemDefect = defects
+                SipInspItemId = item.SipInspItemId,
+                SipId = sipId,
+                InspItemType = item.InspItemType,
+                InspItemSn = item.InspItemSn,
+                InspItemName = item.InspItemName,
+                ValueType = item.ValueType,
+                ValuePrecision = item.ValuePrecision,
+                ValueDefault = item.ValueDefault,
+                Specification = item.Specification,
+                MeasurementDevice = item.MeasurementDevice,
+                InspMethodDesc = item.InspMethodDesc,
+                NominalValue = item.NominalValue,
+                LslValue = item.LslValue,
+                UslValue = item.UslValue,
+                AqlValue = item.AqlValue,
+                AcceptPoint = item.AcceptPoint,
+                RejectPoint = item.RejectPoint,
+                IsSpcItem = item.IsSpcItem,
+                Memo = item.Memo
             };
         }
 
-        public QueryResult<InspItemDto> GetInspItemList(QueryCondition queryCondition)
+        private static void ApplySipInspItem(SipInspItem target, SipInspItemDto item)
         {
-            var query = _DbContext.InspItem.AsNoTracking()
-                .Select(x => new InspItemDto
-                {
-                    InspItemId = x.InspItemId,
-                    InspItemType = x.InspItemType,
-                    ValueType = x.ValueType,
-                    ValueDefault = x.ValueDefault,
-                    ValuePrecision = x.ValuePrecision,
-                    InspItemCode = x.InspItemCode,
-                    InspItemName = x.InspItemName,
-                    IsEnable = x.IsEnable,
-                    Memo = x.Memo
-                });
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-
-            if (result?.Collection != null && result.Collection.Count > 0)
-            {
-                var itemIds = result.Collection.Select(i => i.InspItemId).ToList();
-                var defectRows = _DbContext.InspItemDefect.AsNoTracking()
-                    .Where(x => itemIds.Contains(x.InspItemId))
-                    .Join(_DbContext.InspDefect.AsNoTracking(),
-                        lid => lid.InspDefectId,
-                        rid => rid.InspDefectId,
-                        (lid, rid) => new
-                        {
-                            lid.InspItemId,
-                            Defect = new InspDefectDto
-                            {
-                                InspDefectId = rid.InspDefectId,
-                                InspDefectSeverity = rid.InspDefectSeverity,
-                                InspDefectCode = rid.InspDefectCode,
-                                InspDefectName = rid.InspDefectName,
-                                SuggestedAction = rid.SuggestedAction,
-                                Memo = rid.Memo
-                            }
-                        })
-                    .ToList();
-
-                var defectsByItemId = defectRows
-                    .GroupBy(x => x.InspItemId)
-                    .ToDictionary(g => g.Key, g => g.Select(z => z.Defect).ToList());
-
-                foreach (var item in result.Collection)
-                {
-                    if (defectsByItemId.TryGetValue(item.InspItemId, out var list))
-                        item.InspItemDefect = list;
-                    else
-                        item.InspItemDefect = new List<InspDefectDto>();
-                }
-            }
-
-            return result;
+            target.InspItemType = item.InspItemType;
+            target.InspItemSn = item.InspItemSn;
+            target.InspItemName = item.InspItemName;
+            target.ValueType = item.ValueType;
+            target.ValuePrecision = item.ValuePrecision;
+            target.ValueDefault = item.ValueDefault;
+            target.Specification = item.Specification;
+            target.MeasurementDevice = item.MeasurementDevice;
+            target.InspMethodDesc = item.InspMethodDesc;
+            target.NominalValue = item.NominalValue;
+            target.LslValue = item.LslValue;
+            target.UslValue = item.UslValue;
+            target.AqlValue = item.AqlValue;
+            target.AcceptPoint = item.AcceptPoint;
+            target.RejectPoint = item.RejectPoint;
+            target.IsSpcItem = item.IsSpcItem;
+            target.Memo = item.Memo;
         }
 
-        #endregion
+        private static SipInspItemDto ToSipInspItemDto(SipInspItem item)
+        {
+            return new SipInspItemDto
+            {
+                SipInspItemId = item.SipInspItemId,
+                SipId = item.SipId,
+                InspItemType = item.InspItemType,
+                InspItemSn = item.InspItemSn,
+                InspItemName = item.InspItemName,
+                ValueType = item.ValueType,
+                ValuePrecision = item.ValuePrecision,
+                ValueDefault = item.ValueDefault,
+                Specification = item.Specification,
+                MeasurementDevice = item.MeasurementDevice,
+                NominalValue = item.NominalValue,
+                LslValue = item.LslValue,
+                UslValue = item.UslValue,
+                AqlValue = item.AqlValue,
+                AcceptPoint = item.AcceptPoint,
+                RejectPoint = item.RejectPoint,
+                InspMethodDesc = item.InspMethodDesc,
+                IsSpcItem = item.IsSpcItem,
+                Memo = item.Memo
+            };
+        }
 
-        #region 质检规程 Sip
+        private static SipDto ToSipDto(Sip sip, Inventory inventory)
+        {
+            return new SipDto
+            {
+                SipId = sip.SipId,
+                SipType = sip.SipType,
+                InspType = sip.InspType,
+                SamplingPlanNo = sip.SamplingPlanNo,
+                SamplingType = sip.SamplingType,
+                SampleSize = sip.SampleSize,
+                InspLevel = sip.InspLevel,
+                AqlValue = sip.AqlValue,
+                SamplingInterval = sip.SamplingInterval,
+                InventoryId = sip.InventoryId,
+                InventoryCode = inventory?.InventoryCode,
+                InventoryName = inventory?.InventoryName,
+                SipName = sip.SipName,
+                SipStatus = sip.SipStatus,
+                SipVersion = sip.SipVersion,
+                Memo = sip.Memo
+            };
+        }
 
         public int CreateSip(SipDto entity)
         {
             try
             {
                 if (entity == null) throw new BusinessException("质检规程数据不能为空");
+                if (string.IsNullOrWhiteSpace(entity.SipName)) throw new BusinessException("质检规程名称不能为空");
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var sip = new Sip
@@ -553,12 +436,12 @@ namespace Scutum.Service
                         SipType = entity.SipType,
                         InspType = entity.InspType,
                         SamplingPlanNo = entity.SamplingPlanNo,
-                        SamplingSize = entity.SamplingSize,
-                        SamplingIntervalType = entity.SamplingIntervalType,
+                        SamplingType = entity.SamplingType,
+                        SampleSize = entity.SampleSize,
+                        InspLevel = entity.InspLevel,
+                        AqlValue = entity.AqlValue,
                         SamplingInterval = entity.SamplingInterval,
-                        SamplingMethodDesc = entity.SamplingMethodDesc,
                         InventoryId = entity.InventoryId,
-                        SipCode = entity.SipCode,
                         SipName = entity.SipName,
                         SipStatus = (int)SipStatus.Create,
                         SipVersion = entity.SipVersion ?? "",
@@ -567,51 +450,25 @@ namespace Scutum.Service
                     _DbContext.Sip.Add(sip);
                     _DbContext.SaveChanges();
 
-                    var sipTransRcd = new SipTransRcd()
+                    _DbContext.SipTransRcd.Add(new SipTransRcd
                     {
-                        Id = 0,
                         SipId = sip.SipId,
                         SipStatus = SipStatus.Create.ToInt32(),
                         OpUserId = entity.OpUserId,
-                        OpDateTime = entity.OpDateTime,
-                    };
-                    _DbContext.SipTransRcd.Add(sipTransRcd);
-                    _DbContext.SaveChanges();
+                        OpDateTime = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now,
+                    });
 
-                    if (entity.SipProp != null)
-                    {
-                        foreach (var p in entity.SipProp)
-                        {
-                            _DbContext.SipProp.Add(new SipProp
-                            {
-                                SipId = sip.SipId,
-                                PropId = p.PropId,
-                                IsKey = p.IsKey,
-                                DefaultPropValue = p.DefaultPropValue
-                            });
-                        }
-                    }
                     if (entity.SipInspItem != null)
                     {
                         foreach (var item in entity.SipInspItem)
                         {
-                            _DbContext.SipInspItem.Add(new SipInspItem
-                            {
-                                SipId = sip.SipId,
-                                InspItemId = item.InspItemId,
-                                InspItemSn = item.InspItemSn,
-                                NominalValue = item.NominalValue,
-                                LslValue = item.LslValue,
-                                UslValue = item.UslValue,
-                                AqlValue = item.AqlValue,
-                                AcceptPoint = item.AcceptPoint,
-                                RejectPoint = item.RejectPoint,
-                                Memo = item.Memo,
-                                InspMethodDesc = item.InspMethodDesc,
-                                IsSpcItem = item.IsSpcItem
-                            });
+                            if (item == null) continue;
+                            var model = MapSipInspItem(item, sip.SipId);
+                            model.SipInspItemId = 0;
+                            _DbContext.SipInspItem.Add(model);
                         }
                     }
+
                     _DbContext.SaveChanges();
                     ts.Commit();
                     return sip.SipId;
@@ -628,55 +485,56 @@ namespace Scutum.Service
             try
             {
                 if (entity == null || entity.SipId <= 0) throw new BusinessException("数据无效");
-                var sip = _DbContext.Sip.Find(entity.SipId);
+                var sip = _DbContext.Sip
+                    .Include(x => x.SipInspItem)
+                    .FirstOrDefault(x => x.SipId == entity.SipId);
                 if (sip == null) throw new BusinessException("质检规程不存在");
                 if (sip.SipStatus != (int)SipStatus.Create) throw new BusinessException("只有状态为创建的质检规程才能修改");
+                if (string.IsNullOrWhiteSpace(entity.SipName)) throw new BusinessException("质检规程名称不能为空");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     sip.SipType = entity.SipType;
                     sip.InspType = entity.InspType;
-                    sip.SamplingIntervalType = entity.SamplingIntervalType;
+                    sip.SamplingPlanNo = entity.SamplingPlanNo;
+                    sip.SamplingType = entity.SamplingType;
+                    sip.SampleSize = entity.SampleSize;
+                    sip.InspLevel = entity.InspLevel;
+                    sip.AqlValue = entity.AqlValue;
                     sip.SamplingInterval = entity.SamplingInterval;
-                    sip.SamplingMethodDesc = entity.SamplingMethodDesc;
-                    sip.SamplingSize = entity.SamplingSize;
                     sip.InventoryId = entity.InventoryId;
-                    sip.SipCode = entity.SipCode;
                     sip.SipName = entity.SipName;
                     sip.SipVersion = entity.SipVersion ?? sip.SipVersion;
                     sip.Memo = entity.Memo;
 
-                    _DbContext.SipProp.RemoveRange(_DbContext.SipProp.Where(x => x.SipId == entity.SipId));
-                    if (entity.SipProp != null)
+                    foreach (var old in sip.SipInspItem.ToList())
                     {
-                        foreach (var p in entity.SipProp)
-                        {
-                            _DbContext.SipProp.Add(new SipProp { SipId = sip.SipId, PropId = p.PropId, IsKey = p.IsKey, DefaultPropValue = p.DefaultPropValue });
-                        }
+                        if (entity.SipInspItem == null || !entity.SipInspItem.Any(x => x.SipInspItemId == old.SipInspItemId && old.SipInspItemId > 0))
+                            _DbContext.SipInspItem.Remove(old);
                     }
+                    _DbContext.SaveChanges();
 
-                    _DbContext.SipInspItem.RemoveRange(_DbContext.SipInspItem.Where(x => x.SipId == entity.SipId));
                     if (entity.SipInspItem != null)
                     {
                         foreach (var item in entity.SipInspItem)
                         {
-                            _DbContext.SipInspItem.Add(new SipInspItem
+                            if (item == null) continue;
+                            var existing = item.SipInspItemId > 0
+                                ? sip.SipInspItem.FirstOrDefault(x => x.SipInspItemId == item.SipInspItemId)
+                                : null;
+                            if (existing == null)
                             {
-                                SipId = sip.SipId,
-                                InspItemId = item.InspItemId,
-                                InspItemSn = item.InspItemSn,
-                                NominalValue = item.NominalValue,
-                                LslValue = item.LslValue,
-                                UslValue = item.UslValue,
-                                AqlValue = item.AqlValue,
-                                AcceptPoint = item.AcceptPoint,
-                                RejectPoint = item.RejectPoint,
-                                Memo = item.Memo,
-                                InspMethodDesc = item.InspMethodDesc,
-                                IsSpcItem = item.IsSpcItem
-                            });
+                                var model = MapSipInspItem(item, sip.SipId);
+                                model.SipInspItemId = 0;
+                                _DbContext.SipInspItem.Add(model);
+                            }
+                            else
+                            {
+                                ApplySipInspItem(existing, item);
+                            }
                         }
                     }
+
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -696,12 +554,10 @@ namespace Scutum.Service
                     var sip = _DbContext.Sip.Find(id);
                     if (sip == null)
                         throw new BusinessException("质检规程不存在");
-
                     if (sip.SipStatus != (int)SipStatus.Create)
                         throw new BusinessException("只有状态为创建的质检规程才能删除");
 
                     _DbContext.SipTransRcd.RemoveRange(_DbContext.SipTransRcd.Where(x => x.SipId == id));
-                    _DbContext.SipProp.RemoveRange(_DbContext.SipProp.Where(x => x.SipId == id));
                     _DbContext.SipInspItem.RemoveRange(_DbContext.SipInspItem.Where(x => x.SipId == id));
                     _DbContext.Sip.Remove(sip);
                     _DbContext.SaveChanges();
@@ -716,59 +572,28 @@ namespace Scutum.Service
 
         public SipDto GetSipById(int id)
         {
-            var sip = _DbContext.Sip.AsNoTracking().Include(x => x.Inventory).FirstOrDefault(x => x.SipId == id);
+            var sip = _DbContext.Sip.AsNoTracking()
+                .Include(x => x.Inventory)
+                .Include(x => x.SipInspItem)
+                .FirstOrDefault(x => x.SipId == id);
             if (sip == null) return null;
-            var dto = new SipDto
+
+            var dto = ToSipDto(sip, sip.Inventory);
+            dto.SipInspItem = sip.SipInspItem
+                .OrderBy(x => x.InspItemSn)
+                .Select(ToSipInspItemDto)
+                .ToList();
+
+            var lastTrans = _DbContext.SipTransRcd.AsNoTracking()
+                .Where(x => x.SipId == id)
+                .OrderByDescending(x => x.OpDateTime)
+                .FirstOrDefault();
+            if (lastTrans != null)
             {
-                SipId = sip.SipId,
-                SipType = sip.SipType,
-                InspType = sip.InspType,
-                SamplingIntervalType = sip.SamplingIntervalType,
-                SamplingInterval = sip.SamplingInterval,
-                SamplingSize = sip.SamplingSize,
-                SamplingMethodDesc = sip.SamplingMethodDesc,
-                InventoryId = sip.InventoryId,
-                InventoryCode = sip.Inventory?.InventoryCode,
-                InventoryName = sip.Inventory?.InventoryName,
-                SipCode = sip.SipCode,
-                SipName = sip.SipName,
-                SipStatus = sip.SipStatus,
-                SipVersion = sip.SipVersion,
-                Memo = sip.Memo
-            };
-            var props = _DbContext.SipProp.AsNoTracking().Where(x => x.SipId == id).Include(x => x.Prop).ToList();
-            dto.SipProp = props.Select(p => new SipPropDto
-            {
-                SipPropId = p.SipPropId,
-                SipId = p.SipId,
-                PropId = p.PropId,
-                PropCode = p.Prop?.PropCode,
-                PropName = p.Prop?.PropName,
-                IsKey = p.IsKey,
-                DefaultPropValue = p.DefaultPropValue
-            }).ToList();
-            var items = _DbContext.SipInspItem.AsNoTracking().Where(x => x.SipId == id).Include(x => x.InspItem).ToList();
-            dto.SipInspItem = items.Select(i => new SipInspItemDto
-            {
-                SipInspItemId = i.SipInspItemId,
-                SipId = i.SipId,
-                InspItemId = i.InspItemId,
-                InspItemCode = i.InspItem.InspItemCode,
-                InspItemName = i.InspItem.InspItemName,
-                ValueDefault = i.InspItem.ValueDefault,
-                ValuePrecision = i.InspItem.ValuePrecision,
-                ValueType = i.InspItem.ValueType,
-                InspItemSn = i.InspItemSn,
-                NominalValue = i.NominalValue,
-                LslValue = i.LslValue,
-                UslValue = i.UslValue,
-                AqlValue = i.AqlValue,
-                AcceptPoint = i.AcceptPoint,
-                RejectPoint = i.RejectPoint,
-                InspMethodDesc = i.InspMethodDesc,
-                Memo = i.Memo,
-                IsSpcItem = i.IsSpcItem
-            }).ToList();
+                dto.OpUserId = lastTrans.OpUserId;
+                dto.OpDateTime = lastTrans.OpDateTime;
+            }
+
             return dto;
         }
 
@@ -782,14 +607,15 @@ namespace Scutum.Service
                             SipId = a.SipId,
                             SipType = a.SipType,
                             InspType = a.InspType,
-                            SamplingIntervalType = a.SamplingIntervalType,
+                            SamplingPlanNo = a.SamplingPlanNo,
+                            SamplingType = a.SamplingType,
+                            SampleSize = a.SampleSize,
+                            InspLevel = a.InspLevel,
+                            AqlValue = a.AqlValue,
                             SamplingInterval = a.SamplingInterval,
-                            SamplingMethodDesc = a.SamplingMethodDesc,
-                            SamplingSize = a.SamplingSize,
                             InventoryId = a.InventoryId,
                             InventoryCode = b.InventoryCode,
                             InventoryName = b.InventoryName,
-                            SipCode = a.SipCode,
                             SipName = a.SipName,
                             SipStatus = a.SipStatus,
                             SipVersion = a.SipVersion,

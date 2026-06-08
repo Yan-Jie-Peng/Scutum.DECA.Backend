@@ -113,38 +113,6 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region 检测项目 InspItem
-
-        [HttpPost]
-        public ExecResult CreateInspItem(InspItemDto entity)
-        {
-            _Service.CreateInspItem(entity);
-            return ExecResult.Success();
-        }
-
-        [HttpPost]
-        public ExecResult UpdateInspItem(InspItemDto entity)
-        {
-            _Service.UpdateInspItem(entity);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult DeleteInspItemById(int id)
-        {
-            _Service.DeleteInspItemById(id);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult GetInspItemById(int id) => ExecResult.Success(_Service.GetInspItemById(id));
-
-        [HttpPost]
-        public ExecResult GetInspItemList(QueryCondition queryCondition) =>
-            ExecResult.Success(_Service.GetInspItemList(queryCondition));
-
-        #endregion
-
         #region 质检规程 Sip
 
         [HttpPost]

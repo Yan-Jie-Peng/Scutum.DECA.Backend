@@ -55,20 +55,6 @@ namespace Scutum.IService
 
         #endregion
 
-        #region 检测项目 InspItem
-
-        void CreateInspItem(InspItemDto entity);
-
-        void UpdateInspItem(InspItemDto entity);
-
-        void DeleteInspItemById(int id);
-
-        InspItemDto GetInspItemById(int id);
-
-        QueryResult<InspItemDto> GetInspItemList(QueryCondition queryCondition);
-
-        #endregion
-
         #region 质检规程 Sip
 
         int CreateSip(SipDto entity);

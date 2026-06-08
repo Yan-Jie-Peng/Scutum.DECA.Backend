@@ -306,6 +306,18 @@ namespace Scutum.Core
         Closed = 400
     }
 
+    public enum LineShiftRunStatus
+    {
+        [Display(Name = "未开班")]
+        NotStarted = 0,
+
+        [Display(Name = "进行中")]
+        InProgress = 100,
+
+        [Display(Name = "已结班")]
+        Ended = 200
+    }
+
     public enum WorkOrderStatus
     {
         [Display(Name = "创建")]

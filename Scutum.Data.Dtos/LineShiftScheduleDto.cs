@@ -31,4 +31,29 @@ public partial class LineShiftScheduleDto
     public string WorkGroupName { get; set; }
 
     public string CreatedByUserName { get; set; }
+
+    /// <summary>
+    /// 开班运行状态，见 <see cref="Core.LineShiftRunStatus"/>
+    /// </summary>
+    public int ShiftRunStatus { get; set; }
+
+    public int StartRecordId { get; set; }
+
+    public int EndRecordId { get; set; }
+
+    public DateTime StartAt { get; set; }
+
+    public int StartLeaderUserId { get; set; }
+
+    public string StartLeaderUserCode { get; set; }
+
+    public string StartLeaderUserName { get; set; }
+
+    public DateTime EndAt { get; set; }
+
+    public int EndLeaderUserId { get; set; }
+
+    public string EndLeaderUserCode { get; set; }
+
+    public string EndLeaderUserName { get; set; }
 }

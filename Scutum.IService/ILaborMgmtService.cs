@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 
@@ -19,6 +20,8 @@ namespace Scutum.IService
         LineShiftScheduleDto GetLineShiftScheduleByID(int id);
 
         QueryResult<LineShiftScheduleDto> GetLineShiftScheduleList(QueryCondition queryCondition);
+
+        List<EnumEntry<LineShiftRunStatus, int>> GetLineShiftRunStatusList();
 
         #endregion
 

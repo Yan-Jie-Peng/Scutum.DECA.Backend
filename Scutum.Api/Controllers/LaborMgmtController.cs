@@ -57,6 +57,13 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        [HttpGet]
+        public ExecResult GetLineShiftRunStatusList()
+        {
+            var result = _Service.GetLineShiftRunStatusList();
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region LineStartRecord

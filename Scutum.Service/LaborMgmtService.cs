@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
@@ -114,6 +115,11 @@ namespace Scutum.Service
             return QueryLineShiftSchedule().ToQueryResultByCondition(queryCondition);
         }
 
+        public List<EnumEntry<LineShiftRunStatus, int>> GetLineShiftRunStatusList()
+        {
+            return EnumHelper.ConvertEnumToEntryList<LineShiftRunStatus, int>();
+        }
+
         private IQueryable<LineShiftScheduleDto> QueryLineShiftSchedule()
         {
             return from a in _DbContext.LineShiftSchedule.AsNoTracking()
@@ -122,6 +128,25 @@ namespace Scutum.Service
                    join groupItem in _DbContext.WorkGroup.AsNoTracking() on a.WorkGroupId equals groupItem.WorkGroupId
                    join user in _DbContext.User.AsNoTracking() on a.CreatedBy equals user.UserId into userGroup
                    from user in userGroup.DefaultIfEmpty()
+                   let startRecordId =
+                       _DbContext.LineStartRecord
+                           .Where(s => s.ScheduleId == a.Id && !_DbContext.LineEndRecord.Any(e => e.StartRecordId == s.Id))
+                           .OrderByDescending(s => s.StartAt)
+                           .Select(s => (int?)s.Id)
+                           .FirstOrDefault()
+                       ?? _DbContext.LineStartRecord
+                           .Where(s => s.ScheduleId == a.Id && _DbContext.LineEndRecord.Any(e => e.StartRecordId == s.Id))
+                           .OrderByDescending(s => s.StartAt)
+                           .Select(s => (int?)s.Id)
+                           .FirstOrDefault()
+                   join start in _DbContext.LineStartRecord.AsNoTracking() on startRecordId equals (int?)start.Id into startGroup
+                   from start in startGroup.DefaultIfEmpty()
+                   join startUser in _DbContext.User.AsNoTracking() on start.LeaderUserId equals startUser.UserId into startUserGroup
+                   from startUser in startUserGroup.DefaultIfEmpty()
+                   join endRec in _DbContext.LineEndRecord.AsNoTracking() on start.Id equals endRec.StartRecordId into endGroup
+                   from endRec in endGroup.DefaultIfEmpty()
+                   join endUser in _DbContext.User.AsNoTracking() on endRec.LeaderUserId equals endUser.UserId into endUserGroup
+                   from endUser in endUserGroup.DefaultIfEmpty()
                    select new LineShiftScheduleDto
                    {
                        Id = a.Id,
@@ -137,7 +162,22 @@ namespace Scutum.Service
                        WorkShiftName = shift.WorkShiftName,
                        WorkGroupCode = groupItem.WorkGroupCode,
                        WorkGroupName = groupItem.WorkGroupName,
-                       CreatedByUserName = user != null ? user.UserName : ""
+                       CreatedByUserName = user != null ? user.UserName : "",
+                       ShiftRunStatus = startRecordId == null
+                           ? (int)LineShiftRunStatus.NotStarted
+                           : endRec == null
+                               ? (int)LineShiftRunStatus.InProgress
+                               : (int)LineShiftRunStatus.Ended,
+                       StartRecordId = start != null ? start.Id : 0,
+                       EndRecordId = endRec != null ? endRec.Id : 0,
+                       StartAt = start != null ? start.StartAt : default,
+                       StartLeaderUserId = start != null ? start.LeaderUserId : 0,
+                       StartLeaderUserCode = startUser != null ? startUser.UserCode : "",
+                       StartLeaderUserName = startUser != null ? startUser.UserName : "",
+                       EndAt = endRec != null ? endRec.EndAt : default,
+                       EndLeaderUserId = endRec != null ? endRec.LeaderUserId : 0,
+                       EndLeaderUserCode = endUser != null ? endUser.UserCode : "",
+                       EndLeaderUserName = endUser != null ? endUser.UserName : ""
                    };
         }
 

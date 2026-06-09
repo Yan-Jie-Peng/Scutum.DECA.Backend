@@ -61,13 +61,35 @@ public partial class Sip
 
     public string SipVersion { get; set; }
 
+    public DateTime DesignedAt { get; set; }
+
+    public int DesignedBy { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    public int? ReleasedBy { get; set; }
+
+    public DateTime? ObsoletedAt { get; set; }
+
+    public int? ObsoletedBy { get; set; }
+
     public string Memo { get; set; }
+
+    public virtual User DesignedByNavigation { get; set; }
 
     public virtual ICollection<InspOrder> InspOrder { get; set; } = new List<InspOrder>();
 
     public virtual Inventory Inventory { get; set; }
 
-    public virtual ICollection<SipInspItem> SipInspItem { get; set; } = new List<SipInspItem>();
+    public virtual User ObsoletedByNavigation { get; set; }
 
-    public virtual ICollection<SipTransRcd> SipTransRcd { get; set; } = new List<SipTransRcd>();
+    public virtual User ReleasedByNavigation { get; set; }
+
+    public virtual User ReviewedByNavigation { get; set; }
+
+    public virtual ICollection<SipInspItem> SipInspItem { get; set; } = new List<SipInspItem>();
 }

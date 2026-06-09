@@ -46,6 +46,10 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult GetSamplingTypeList() => ExecResult.Success(_Service.GetSamplingTypeList());
 
+        /// <summary>质检规程状态</summary>
+        [HttpPost]
+        public ExecResult GetSipStatusList() => ExecResult.Success(_Service.GetSipStatusList());
+
         /// <summary>质检单状态</summary>
         [HttpPost]
         public ExecResult GetInspOrderStatusList() => ExecResult.Success(_Service.GetInspOrderStatusList());
@@ -160,16 +164,37 @@ namespace Scutum.Api.Controllers
             ExecResult.Success(_Service.GetSipList(queryCondition));
 
         [HttpGet]
-        public ExecResult ApproveSip(int id, int userId)
+        public ExecResult ReviewSip(int id, int userId)
         {
-            _Service.ApproveSip(id, userId);
+            _Service.ReviewSip(id, userId);
             return ExecResult.Success();
         }
 
         [HttpGet]
-        public ExecResult UnApproveSip(int id, int userId)
+        public ExecResult UnReviewSip(int id, int userId)
         {
-            _Service.UnApproveSip(id, userId);
+            _Service.UnReviewSip(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ReleaseSip(int id, int userId)
+        {
+            _Service.ReleaseSip(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnReleaseSip(int id, int userId)
+        {
+            _Service.UnReleaseSip(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ObsoleteSip(int id, int userId)
+        {
+            _Service.ObsoleteSip(id, userId);
             return ExecResult.Success();
         }
 
@@ -203,16 +228,37 @@ namespace Scutum.Api.Controllers
             ExecResult.Success(_Service.GetControlPlanList(queryCondition));
 
         [HttpGet]
-        public ExecResult ApproveControlPlan(int id, int userId)
+        public ExecResult ReviewControlPlan(int id, int userId)
         {
-            _Service.ApproveControlPlan(id, userId);
+            _Service.ReviewControlPlan(id, userId);
             return ExecResult.Success();
         }
 
         [HttpGet]
-        public ExecResult UnApproveControlPlan(int id, int userId)
+        public ExecResult UnReviewControlPlan(int id, int userId)
         {
-            _Service.UnApproveControlPlan(id, userId);
+            _Service.UnReviewControlPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ReleaseControlPlan(int id, int userId)
+        {
+            _Service.ReleaseControlPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnReleaseControlPlan(int id, int userId)
+        {
+            _Service.UnReleaseControlPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ObsoleteControlPlan(int id, int userId)
+        {
+            _Service.ObsoleteControlPlan(id, userId);
             return ExecResult.Success();
         }
 
@@ -270,31 +316,10 @@ namespace Scutum.Api.Controllers
         public ExecResult GetInspOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetInspOrderList(queryCondition));
 
-        [HttpGet]
-        public ExecResult StartInspOrder(int id, int userId)
-        {
-            _Service.StartInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
         [HttpPost]
         public ExecResult SaveInspOrder(InspOrderDto entity)
         {
             _Service.SaveInspOrder(entity);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult SubmitInspOrder(int id, int userId)
-        {
-            _Service.SubmitInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult UnSubmitInspOrder(int id, int userId)
-        {
-            _Service.UnSubmitInspOrder(id, userId);
             return ExecResult.Success();
         }
 
@@ -306,9 +331,30 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult CloseInspOrder(int id, int userId)
+        public ExecResult UnReviewInspOrder(int id, int userId)
         {
-            _Service.CloseInspOrder(id, userId);
+            _Service.UnReviewInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ReleaseInspOrder(int id, int userId)
+        {
+            _Service.ReleaseInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnReleaseInspOrder(int id, int userId)
+        {
+            _Service.UnReleaseInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ObsoleteInspOrder(int id, int userId)
+        {
+            _Service.ObsoleteInspOrder(id, userId);
             return ExecResult.Success();
         }
 

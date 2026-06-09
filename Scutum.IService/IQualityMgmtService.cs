@@ -23,6 +23,8 @@ namespace Scutum.IService
 
         List<EnumEntry<SamplingType, int>> GetSamplingTypeList();
 
+        List<EnumEntry<SipStatus, int>> GetSipStatusList();
+
         List<EnumEntry<InspOrderStatus, int>> GetInspOrderStatusList();
 
         List<EnumEntry<ControlPlanType, int>> GetControlPlanTypeList();
@@ -73,9 +75,15 @@ namespace Scutum.IService
 
         void DeleteSipById(int id);
 
-        void ApproveSip(int id, int userId);
+        void ReviewSip(int id, int userId);
 
-        void UnApproveSip(int id, int userId);
+        void UnReviewSip(int id, int userId);
+
+        void ReleaseSip(int id, int userId);
+
+        void UnReleaseSip(int id, int userId);
+
+        void ObsoleteSip(int id, int userId);
 
         SipDto GetSipById(int id);
 
@@ -91,9 +99,15 @@ namespace Scutum.IService
 
         void DeleteControlPlanById(int id);
 
-        void ApproveControlPlan(int id, int userId);
+        void ReviewControlPlan(int id, int userId);
 
-        void UnApproveControlPlan(int id, int userId);
+        void UnReviewControlPlan(int id, int userId);
+
+        void ReleaseControlPlan(int id, int userId);
+
+        void UnReleaseControlPlan(int id, int userId);
+
+        void ObsoleteControlPlan(int id, int userId);
 
         ControlPlanDto GetControlPlanById(int id);
 
@@ -119,17 +133,17 @@ namespace Scutum.IService
 
         void DeleteInspOrderById(int id);
 
-        void StartInspOrder(int id, int userId);
-
         void SaveInspOrder(InspOrderDto entity);
-
-        void SubmitInspOrder(int id, int userId);
-
-        void UnSubmitInspOrder(int id, int userId);
 
         void ReviewInspOrder(int id, int userId);
 
-        void CloseInspOrder(int id, int userId);
+        void UnReviewInspOrder(int id, int userId);
+
+        void ReleaseInspOrder(int id, int userId);
+
+        void UnReleaseInspOrder(int id, int userId);
+
+        void ObsoleteInspOrder(int id, int userId);
 
         InspOrderDto GetInspOrderById(int id);
 

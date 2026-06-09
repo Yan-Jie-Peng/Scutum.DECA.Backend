@@ -30,9 +30,21 @@ public partial class User
 
     public virtual ICollection<AlarmMsgToUser> AlarmMsgToUser { get; set; } = new List<AlarmMsgToUser>();
 
+    public virtual ICollection<ControlPlan> ControlPlanDesignedByNavigation { get; set; } = new List<ControlPlan>();
+
+    public virtual ICollection<ControlPlan> ControlPlanObsoletedByNavigation { get; set; } = new List<ControlPlan>();
+
+    public virtual ICollection<ControlPlan> ControlPlanReleasedByNavigation { get; set; } = new List<ControlPlan>();
+
+    public virtual ICollection<ControlPlan> ControlPlanReviewedByNavigation { get; set; } = new List<ControlPlan>();
+
     public virtual ICollection<CrossRptPolicy> CrossRptPolicy { get; set; } = new List<CrossRptPolicy>();
 
     public virtual ICollection<Employee> Employee { get; set; } = new List<Employee>();
+
+    public virtual ICollection<InspOrder> InspOrderCreatedByNavigation { get; set; } = new List<InspOrder>();
+
+    public virtual ICollection<InspOrder> InspOrderReviewedByNavigation { get; set; } = new List<InspOrder>();
 
     public virtual ICollection<LineEndRecord> LineEndRecord { get; set; } = new List<LineEndRecord>();
 
@@ -45,6 +57,20 @@ public partial class User
     public virtual ICollection<MaterialRequirement> MaterialRequirement { get; set; } = new List<MaterialRequirement>();
 
     public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
+
+    public virtual ICollection<SamplingPlan> SamplingPlanDesignedByNavigation { get; set; } = new List<SamplingPlan>();
+
+    public virtual ICollection<SamplingPlan> SamplingPlanObsoletedByNavigation { get; set; } = new List<SamplingPlan>();
+
+    public virtual ICollection<SamplingPlan> SamplingPlanReviewedByNavigation { get; set; } = new List<SamplingPlan>();
+
+    public virtual ICollection<Sip> SipDesignedByNavigation { get; set; } = new List<Sip>();
+
+    public virtual ICollection<Sip> SipObsoletedByNavigation { get; set; } = new List<Sip>();
+
+    public virtual ICollection<Sip> SipReleasedByNavigation { get; set; } = new List<Sip>();
+
+    public virtual ICollection<Sip> SipReviewedByNavigation { get; set; } = new List<Sip>();
 
     public virtual ICollection<ToolingSetupRecord> ToolingSetupRecord { get; set; } = new List<ToolingSetupRecord>();
 

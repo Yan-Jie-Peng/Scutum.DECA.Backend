@@ -14,6 +14,9 @@ public partial class InspOrder
 
     public string InspOrderNo { get; set; }
 
+    /// <summary>
+    /// 创建Create、审核Review
+    /// </summary>
     public int InspOrderStatus { get; set; }
 
     public string SourceType { get; set; }
@@ -47,13 +50,23 @@ public partial class InspOrder
     /// </summary>
     public decimal QualifiedQty { get; set; }
 
+    public DateTime CreatedAt { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
     public string Memo { get; set; }
+
+    public virtual User CreatedByNavigation { get; set; }
 
     public virtual ICollection<InspOrderDetail> InspOrderDetail { get; set; } = new List<InspOrderDetail>();
 
-    public virtual ICollection<InspOrderTransRcd> InspOrderTransRcd { get; set; } = new List<InspOrderTransRcd>();
-
     public virtual Inventory Inventory { get; set; }
+
+    public virtual User ReviewedByNavigation { get; set; }
 
     public virtual Sip Sip { get; set; }
 }

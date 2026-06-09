@@ -15,7 +15,7 @@ public partial class InspOrderDetail
     public int InspSn { get; set; }
 
     /// <summary>
-    /// 序列号
+    /// 序列���
     /// </summary>
     public string InventorySn { get; set; }
 

@@ -599,28 +599,33 @@ namespace Scutum.Core
     #region
 
     /// <summary>
-    /// 质检单状态
+    /// 质检规程状态
     /// </summary>
     public enum SipStatus
     {
-        [Display(Name = "待审核")]
-        Create = 100,
-        [Display(Name = "已审核")]
+        [Display(Name = "设计")]
+        Design = 100,
+        [Display(Name = "审核")]
         Review = 200,
+        [Display(Name = "发布")]
+        Release = 300,
+        [Display(Name = "废止")]
+        Obsolete = 500,
     }
 
+    /// <summary>
+    /// 质检单状态
+    /// </summary>
     public enum InspOrderStatus
     {
-        [Display(Name = "创建")]
-        Waiting = 100,
-        [Display(Name = "检验")]
-        Inspecting = 200,
-        [Display(Name = "待评审")]
-        Review = 300,
-        [Display(Name = "完成")]
-        Completed = 400,
-        [Display(Name = "关闭")]
-        Closed = 500,
+        [Display(Name = "设计")]
+        Design = 100,
+        [Display(Name = "审核")]
+        Review = 200,
+        [Display(Name = "发布")]
+        Release = 300,
+        [Display(Name = "废止")]
+        Obsolete = 500,
     }
 
     /// <summary>

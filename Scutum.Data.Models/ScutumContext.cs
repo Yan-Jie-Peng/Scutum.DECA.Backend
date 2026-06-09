@@ -62,8 +62,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<ControlPlanItem> ControlPlanItem { get; set; }
 
-    public virtual DbSet<ControlPlanTransRcd> ControlPlanTransRcd { get; set; }
-
     public virtual DbSet<CrossRptPolicy> CrossRptPolicy { get; set; }
 
     public virtual DbSet<Customer> Customer { get; set; }
@@ -153,8 +151,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<InspOrder> InspOrder { get; set; }
 
     public virtual DbSet<InspOrderDetail> InspOrderDetail { get; set; }
-
-    public virtual DbSet<InspOrderTransRcd> InspOrderTransRcd { get; set; }
 
     public virtual DbSet<Inventory> Inventory { get; set; }
 
@@ -299,8 +295,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<Sip> Sip { get; set; }
 
     public virtual DbSet<SipInspItem> SipInspItem { get; set; }
-
-    public virtual DbSet<SipTransRcd> SipTransRcd { get; set; }
 
     public virtual DbSet<Site> Site { get; set; }
 
@@ -876,14 +870,38 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(10)
                 .HasComment("控制计划版本");
+            entity.Property(e => e.DesignedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.ObsoletedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReleasedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.DesignedByNavigation).WithMany(p => p.ControlPlanDesignedByNavigation)
+                .HasForeignKey(d => d.DesignedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CP_REF_DUSER");
+
+            entity.HasOne(d => d.ObsoletedByNavigation).WithMany(p => p.ControlPlanObsoletedByNavigation)
+                .HasForeignKey(d => d.ObsoletedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CP_REF_OUSER");
 
             entity.HasOne(d => d.Product).WithMany(p => p.ControlPlan)
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_CP_REF_INV");
+
+            entity.HasOne(d => d.ReleasedByNavigation).WithMany(p => p.ControlPlanReleasedByNavigation)
+                .HasForeignKey(d => d.ReleasedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CP_REF_RLUSER");
+
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.ControlPlanReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_CP_REF_RVUSER");
         });
 
         modelBuilder.Entity<ControlPlanDefect>(entity =>
@@ -958,20 +976,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.RoutingId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_CPI_REF_ROUTING");
-        });
-
-        modelBuilder.Entity<ControlPlanTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK_CONTROLPLANTRANSRCD");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"ControlPlanTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.ControlPlanStatus).HasComment("控制计划状态：设计Design-审核Review-发布Release-验证Validation-废止Obsolete");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.ControlPlan).WithMany(p => p.ControlPlanTransRcd)
-                .HasForeignKey(d => d.ControlPlanId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_CPTR_REF_CP");
         });
 
         modelBuilder.Entity<CrossRptPolicy>(entity =>
@@ -1944,9 +1948,11 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50)
                 .HasComment("产品批次");
             entity.Property(e => e.ControlPlanStage).HasComment("IQC, IPQC, FQC, OQC​");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.InspOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.InspOrderStatus).HasComment("创建Create、审核Review");
             entity.Property(e => e.InventoryId).HasComment("检测产品");
             entity.Property(e => e.Memo)
                 .IsRequired()
@@ -1957,14 +1963,25 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.QualifiedQty)
                 .HasPrecision(18, 6)
                 .HasComment("合格数量");
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.SourceType)
                 .IsRequired()
                 .HasMaxLength(50);
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InspOrderCreatedByNavigation)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_INSPORDER_REF_CUSER");
 
             entity.HasOne(d => d.Inventory).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_QCOrder_REF_INV");
+
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.InspOrderReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_INSPORDER_REF_RUSER");
 
             entity.HasOne(d => d.Sip).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.SipId)
@@ -1985,7 +2002,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.InventorySn)
                 .IsRequired()
                 .HasMaxLength(50)
-                .HasComment("序列号");
+                .HasComment("序列���");
 
             entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderDetail)
                 .HasForeignKey(d => d.InspOrderId)
@@ -1996,19 +2013,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.SipInspItemId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_QCPI_REF_PARAM");
-        });
-
-        modelBuilder.Entity<InspOrderTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK_INSPORDERTRANSRCD");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InspOrderTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderTransRcd)
-                .HasForeignKey(d => d.InspOrderId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_INSPOTR_REF_INSPO");
         });
 
         modelBuilder.Entity<Inventory>(entity =>
@@ -3534,20 +3538,38 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("抽样方案"));
 
             entity.Property(e => e.SamplingPlanId).ValueGeneratedNever();
+            entity.Property(e => e.DesignedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.ObsoletedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.SamplingPlanNo)
                 .IsRequired()
                 .HasMaxLength(25);
-            entity.Property(e => e.SamplingPlanStatus).HasComment("设计Design-审核Review-发布Release-废止Obsolete");
+            entity.Property(e => e.SamplingPlanStatus).HasComment("设计Design-审核Review-废止Obsolete");
+
+            entity.HasOne(d => d.DesignedByNavigation).WithMany(p => p.SamplingPlanDesignedByNavigation)
+                .HasForeignKey(d => d.DesignedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SAMPP_REF_DUSER");
+
+            entity.HasOne(d => d.ObsoletedByNavigation).WithMany(p => p.SamplingPlanObsoletedByNavigation)
+                .HasForeignKey(d => d.ObsoletedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SAMPP_REF_OUSER");
+
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.SamplingPlanReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SAMPP_REF_RUSER");
         });
 
         modelBuilder.Entity<SamplingPlanDetail>(entity =>
         {
             entity.HasKey(e => e.SamplingPlanDetailId).HasName("PK_SAMPLINGPLANDETAIL");
 
-            entity.Property(e => e.SamplingPlanDetailId).ValueGeneratedNever();
+            entity.Property(e => e.SamplingPlanDetailId).HasDefaultValueSql("\"nextval\"('\"SamplingPlanDetail_SamplingPlanDetailId_seq\"'::\"regclass\")");
             entity.Property(e => e.AcceptPoint).HasComment("Ac接受限");
             entity.Property(e => e.AqlValue)
                 .HasPrecision(5, 3)
@@ -3594,11 +3616,15 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.AqlValue)
                 .HasPrecision(5, 3)
                 .HasComment("Acceptable Quality Limit");
+            entity.Property(e => e.DesignedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.InspLevel).HasComment("检验等级：S1＜S2＜S3＜S4；Ⅰ＜Ⅱ＜Ⅲ；Default Ⅱ");
             entity.Property(e => e.InspType).HasComment("检验类型：首件First Article Inspection、巡检Patrol Inspection、末件Last Article Inspection、全检Full Inspection、抽样检Sampling Inspection、*免检Exemption Inspection");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.ObsoletedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReleasedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.SampleSize).HasComment("样本数量");
             entity.Property(e => e.SamplingInterval).HasComment("抽检间隔：Defalult 0");
             entity.Property(e => e.SamplingPlanNo)
@@ -3616,10 +3642,30 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(10);
 
+            entity.HasOne(d => d.DesignedByNavigation).WithMany(p => p.SipDesignedByNavigation)
+                .HasForeignKey(d => d.DesignedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SIP_REF_DUSER");
+
             entity.HasOne(d => d.Inventory).WithMany(p => p.Sip)
                 .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_SIP_REF_INV");
+
+            entity.HasOne(d => d.ObsoletedByNavigation).WithMany(p => p.SipObsoletedByNavigation)
+                .HasForeignKey(d => d.ObsoletedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SIP_REF_OUSER");
+
+            entity.HasOne(d => d.ReleasedByNavigation).WithMany(p => p.SipReleasedByNavigation)
+                .HasForeignKey(d => d.ReleasedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SIP_REF_RLUSER");
+
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.SipReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_SIP_REF_RVUSER");
         });
 
         modelBuilder.Entity<SipInspItem>(entity =>
@@ -3678,19 +3724,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.SipId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_SIPII_REF_SIP");
-        });
-
-        modelBuilder.Entity<SipTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK_SIPTRANSRCD");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"SipTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.Sip).WithMany(p => p.SipTransRcd)
-                .HasForeignKey(d => d.SipId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_SIPTR_REF_SIP");
         });
 
         modelBuilder.Entity<Site>(entity =>

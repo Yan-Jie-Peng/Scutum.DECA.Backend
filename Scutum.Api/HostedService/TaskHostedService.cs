@@ -96,25 +96,6 @@ namespace Scutum.Api.HostedService
                 //计划执行
                 await _scheduler.ScheduleJob(job, trigger, cancellationToken);
             }
-
-            string sAggEnergyConsTaskExp = _configuration["ScheduledTask:AggEnergyConsTask"];
-            if (!string.IsNullOrEmpty(sAggEnergyConsTaskExp))
-            {
-                //Create Job
-                var job = JobBuilder
-                    .Create(typeof(AggEnergyConsTask))
-                    .WithIdentity("AggEnergyConsTask")
-                    .Build();
-                //Create Trigger
-                var trigger = TriggerBuilder
-                .Create()
-                .WithIdentity("AggEnergyConsTask.Trigger")
-                .WithCronSchedule(sAggEnergyConsTaskExp)
-                .Build();
-                //计划执行
-                await _scheduler.ScheduleJob(job, trigger, cancellationToken);
-            }
-
             await _scheduler.Start(cancellationToken);
         }
 

@@ -14,7 +14,7 @@ using Scutum.IService;
 
 namespace Scutum.Service
 {
-    public partial class FactoryModelService : IFactoryModelService
+    public class FactoryModelService : IFactoryModelService
     {
         private readonly ScutumContext _DbContext;
         private readonly IOptions<AppSettingArgs> _Appsetting;

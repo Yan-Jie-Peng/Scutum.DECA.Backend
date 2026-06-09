@@ -58,6 +58,10 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult GetControlPlanStatusList() => ExecResult.Success(_Service.GetControlPlanStatusList());
 
+        /// <summary>抽样方案状态</summary>
+        [HttpPost]
+        public ExecResult GetSamplingPlanStatusList() => ExecResult.Success(_Service.GetSamplingPlanStatusList());
+
         /// <summary>控制计划阶段</summary>
         [HttpPost]
         public ExecResult GetControlPlanStageList() => ExecResult.Success(_Service.GetControlPlanStageList());

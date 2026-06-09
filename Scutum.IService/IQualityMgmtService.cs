@@ -29,6 +29,8 @@ namespace Scutum.IService
 
         List<EnumEntry<ControlPlanStatus, int>> GetControlPlanStatusList();
 
+        List<EnumEntry<SamplingPlanStatus, int>> GetSamplingPlanStatusList();
+
         List<EnumEntry<ControlPlanStage, int>> GetControlPlanStageList();
 
         List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList();

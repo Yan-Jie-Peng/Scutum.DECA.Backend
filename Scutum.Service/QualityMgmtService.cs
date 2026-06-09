@@ -53,6 +53,9 @@ namespace Scutum.Service
         public List<EnumEntry<ControlPlanStatus, int>> GetControlPlanStatusList() =>
             EnumHelper.ConvertEnumToEntryList<ControlPlanStatus, int>();
 
+        public List<EnumEntry<SamplingPlanStatus, int>> GetSamplingPlanStatusList() =>
+            EnumHelper.ConvertEnumToEntryList<SamplingPlanStatus, int>();
+
         public List<EnumEntry<ControlPlanStage, int>> GetControlPlanStageList() =>
             EnumHelper.ConvertEnumToEntryList<ControlPlanStage, int>();
 
@@ -174,7 +177,7 @@ namespace Scutum.Service
                         SamplingPlanNo = entity.SamplingPlanNo,
                         SamplingPlanStatus = entity.SamplingPlanStatus > 0
                             ? entity.SamplingPlanStatus
-                            : (int)BomStatus.Design,
+                            : (int)SamplingPlanStatus.Design,
                         Memo = entity.Memo
                     };
                     _DbContext.SamplingPlan.Add(model);

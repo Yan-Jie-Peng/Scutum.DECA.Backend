@@ -699,6 +699,19 @@ namespace Scutum.Core
     }
 
     /// <summary>
+    /// 抽样方案状态
+    /// </summary>
+    public enum SamplingPlanStatus
+    {
+        [Display(Name = "设计")]
+        Design = 100,
+        [Display(Name = "审核")]
+        Review = 200,
+        [Display(Name = "废止")]
+        Obsolete = 500
+    }
+
+    /// <summary>
     /// 控制计划阶段（IQC/IPQC/FQC/OQC，与 SipType 取值一致）
     /// </summary>
     public enum ControlPlanStage

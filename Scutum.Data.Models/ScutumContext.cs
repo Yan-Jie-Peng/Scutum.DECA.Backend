@@ -859,7 +859,7 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.ControlPlanId).HasName("PK_CONTROLPLAN");
 
-            entity.Property(e => e.ControlPlanId).ValueGeneratedNever();
+            entity.Property(e => e.ControlPlanId).HasDefaultValueSql("\"nextval\"('\"ControlPlan_ControlPlanId_seq\"'::\"regclass\")");
             entity.Property(e => e.ControlPlanName)
                 .IsRequired()
                 .HasMaxLength(50)
@@ -908,7 +908,7 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("PK_CONTROLPLANDEFECT");
 
-            entity.Property(e => e.Id).ValueGeneratedNever();
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"ControlPlanDefect_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.DefectSeverity).HasComment("缺陷等级：1，致命缺陷（不允许），2，主要缺陷（2.5），3，次要缺陷（4.0）");
 
             entity.HasOne(d => d.ControlPlanItem).WithMany(p => p.ControlPlanDefect)
@@ -926,7 +926,7 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.ControlPlanItemId).HasName("PK_CONTROLPLANITEM");
 
-            entity.Property(e => e.ControlPlanItemId).ValueGeneratedNever();
+            entity.Property(e => e.ControlPlanItemId).HasDefaultValueSql("\"nextval\"('\"ControlPlanItem_ControlPlanItemId_seq\"'::\"regclass\")");
             entity.Property(e => e.AqlValue)
                 .HasPrecision(5, 3)
                 .HasComment("Acceptable Quality Limit");

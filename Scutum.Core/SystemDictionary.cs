@@ -504,6 +504,109 @@ namespace Scutum.Core
         Offline = 3040
     }
 
+    /// <summary>
+    /// 设备规程状态（点检/保养）
+    /// </summary>
+    public enum EqSpecStatus
+    {
+        [Display(Name = "设计")]
+        Design = 100,
+        [Display(Name = "审核")]
+        Review = 200,
+        [Display(Name = "发布")]
+        Release = 300,
+        [Display(Name = "废止")]
+        Obsolete = 500
+    }
+
+    /// <summary>
+    /// 设备点检单状态
+    /// </summary>
+    public enum EqInspOrderStatus
+    {
+        [Display(Name = "建立")]
+        Created = 100,
+        [Display(Name = "执行中")]
+        InProcess = 200,
+        [Display(Name = "已完成")]
+        Completed = 300,
+        [Display(Name = "已关闭")]
+        Closed = 400
+    }
+
+    /// <summary>
+    /// 设备保养单状态
+    /// </summary>
+    public enum EqMaintOrderStatus
+    {
+        [Display(Name = "建立")]
+        Created = 100,
+        [Display(Name = "执行中")]
+        InProcess = 200,
+        [Display(Name = "已完成")]
+        Completed = 300,
+        [Display(Name = "已关闭")]
+        Closed = 400
+    }
+
+    /// <summary>
+    /// 设备维修申请状态
+    /// </summary>
+    public enum EqRepairReqStatus
+    {
+        [Display(Name = "建立")]
+        Created = 100,
+        [Display(Name = "已审核")]
+        Approved = 200,
+        [Display(Name = "已关闭")]
+        Closed = 300
+    }
+
+    /// <summary>
+    /// 设备维修单状态
+    /// </summary>
+    public enum EqRepairOrderStatus
+    {
+        [Display(Name = "建立")]
+        Created = 100,
+        [Display(Name = "维修中")]
+        InRepair = 200,
+        [Display(Name = "已完成")]
+        Completed = 300,
+        [Display(Name = "已关闭")]
+        Closed = 400
+    }
+
+    /// <summary>
+    /// 设备保养/点检周期类型
+    /// </summary>
+    public enum EqMaintCycleType
+    {
+        [Display(Name = "按天")]
+        Daily = 1000,
+        [Display(Name = "按周")]
+        Weekly = 2000,
+        [Display(Name = "按月")]
+        Monthly = 3000,
+        [Display(Name = "按运行小时")]
+        RunHour = 4000
+    }
+
+    /// <summary>
+    /// 设备维修优先级
+    /// </summary>
+    public enum EqRepairPriority
+    {
+        [Display(Name = "低")]
+        Low = 1000,
+        [Display(Name = "中")]
+        Medium = 2000,
+        [Display(Name = "高")]
+        High = 3000,
+        [Display(Name = "紧急")]
+        Urgent = 4000
+    }
+
     #endregion
 
     #region 工艺管理

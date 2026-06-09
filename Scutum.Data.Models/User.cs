@@ -42,6 +42,38 @@ public partial class User
 
     public virtual ICollection<Employee> Employee { get; set; } = new List<Employee>();
 
+    public virtual ICollection<EqInspOrder> EqInspOrderCreatedByNavigation { get; set; } = new List<EqInspOrder>();
+
+    public virtual ICollection<EqInspOrder> EqInspOrderExecutor { get; set; } = new List<EqInspOrder>();
+
+    public virtual ICollection<EqInspSpec> EqInspSpecDesignedByNavigation { get; set; } = new List<EqInspSpec>();
+
+    public virtual ICollection<EqInspSpec> EqInspSpecObsoletedByNavigation { get; set; } = new List<EqInspSpec>();
+
+    public virtual ICollection<EqInspSpec> EqInspSpecReleasedByNavigation { get; set; } = new List<EqInspSpec>();
+
+    public virtual ICollection<EqInspSpec> EqInspSpecReviewedByNavigation { get; set; } = new List<EqInspSpec>();
+
+    public virtual ICollection<EqMaintOrder> EqMaintOrderCreatedByNavigation { get; set; } = new List<EqMaintOrder>();
+
+    public virtual ICollection<EqMaintOrder> EqMaintOrderExecutor { get; set; } = new List<EqMaintOrder>();
+
+    public virtual ICollection<EqMaintSpec> EqMaintSpecDesignedByNavigation { get; set; } = new List<EqMaintSpec>();
+
+    public virtual ICollection<EqMaintSpec> EqMaintSpecObsoletedByNavigation { get; set; } = new List<EqMaintSpec>();
+
+    public virtual ICollection<EqMaintSpec> EqMaintSpecReleasedByNavigation { get; set; } = new List<EqMaintSpec>();
+
+    public virtual ICollection<EqMaintSpec> EqMaintSpecReviewedByNavigation { get; set; } = new List<EqMaintSpec>();
+
+    public virtual ICollection<EqRepairOrder> EqRepairOrderAssignToNavigation { get; set; } = new List<EqRepairOrder>();
+
+    public virtual ICollection<EqRepairOrder> EqRepairOrderCreatedByNavigation { get; set; } = new List<EqRepairOrder>();
+
+    public virtual ICollection<EqRepairReq> EqRepairReqApprovedByNavigation { get; set; } = new List<EqRepairReq>();
+
+    public virtual ICollection<EqRepairReq> EqRepairReqCreatedByNavigation { get; set; } = new List<EqRepairReq>();
+
     public virtual ICollection<InspOrder> InspOrderCreatedByNavigation { get; set; } = new List<InspOrder>();
 
     public virtual ICollection<InspOrder> InspOrderReviewedByNavigation { get; set; } = new List<InspOrder>();

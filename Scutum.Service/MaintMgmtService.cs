@@ -71,7 +71,7 @@ namespace Scutum.Service
             try
             {
                 if (_DbContext.EqClass.Any(a => a.EqClassCode == entity.EqClassCode))
-                    throw new BusinessException("设备分类编码重复，请检查");
+                    throw new BusinessException("编码已存在.");
 
                 var model = new EqClass()
                 {
@@ -97,10 +97,10 @@ namespace Scutum.Service
             {
                 var model = _DbContext.EqClass.Find(entity.EqClassId);
                 if (model == null)
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
 
                 if (_DbContext.EqClass.Any(a => a.EqClassCode == entity.EqClassCode && a.EqClassId != entity.EqClassId))
-                    throw new BusinessException("设备分类编码重复，请检查");
+                    throw new BusinessException("编码已存在.");
 
                 model.EqClassCode = entity.EqClassCode;
                 model.EqClassName = entity.EqClassName;
@@ -121,7 +121,7 @@ namespace Scutum.Service
             {
                 var entity = _DbContext.EqClass.Find(id);
                 if (entity == null)
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
 
                 if (_DbContext.Eq.Any(m => m.EqClassId == id))
                     throw new BusinessException("设备分类下存在设备信息，不允许删除");
@@ -152,7 +152,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -213,7 +213,7 @@ namespace Scutum.Service
                 if (string.IsNullOrWhiteSpace(entity.EqFailureName)) throw new BusinessException("故障代码名称不能为空");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
                 if (_DbContext.EqFailure.Any(x => x.EqFailureCode == entity.EqFailureCode))
                     throw new BusinessException("编码已存在.");
 
@@ -243,7 +243,7 @@ namespace Scutum.Service
                 if (model == null) throw new BusinessException("未找到记录.");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
                 if (_DbContext.EqFailure.Any(x => x.EqFailureCode == entity.EqFailureCode && x.EqFailureId != entity.EqFailureId))
                     throw new BusinessException("编码已存在.");
 
@@ -267,7 +267,7 @@ namespace Scutum.Service
                 var model = _DbContext.EqFailure.Find(id);
                 if (model == null) throw new BusinessException("未找到记录.");
                 if (_DbContext.EqRepairReq.Any(x => x.EqFailureId == id))
-                    throw new BusinessException("故障代码已被维修申请引用，不能删除");
+                    throw new BusinessException("故障代码已被维修申请引用，不能删除.");
                 _DbContext.EqFailure.Remove(model);
                 _DbContext.SaveChanges();
             }
@@ -327,7 +327,7 @@ namespace Scutum.Service
                 if (string.IsNullOrWhiteSpace(entity.EqInspSpecName)) throw new BusinessException("规程名称不能为空");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
                 EnsureOpUserExists(entity.OpUserId);
 
                 var version = entity.EqInspSpecVersion ?? "";
@@ -395,10 +395,10 @@ namespace Scutum.Service
                     .FirstOrDefault(x => x.EqInspSpecId == entity.EqInspSpecId);
                 if (spec == null) throw new BusinessException("未找到记录.");
                 if (spec.EqInspSpecStatus != (int)EqSpecStatus.Design)
-                    throw new BusinessException("只有设计状态的点检规程才能修改");
+                    throw new BusinessException("只有设计状态的点检规程才能修改.");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
-                    throw new BusinessException("设备分类不存在，请检查");
+                    throw new BusinessException("未找到记录.");
 
                 var version = entity.EqInspSpecVersion ?? spec.EqInspSpecVersion;
                 if (_DbContext.EqInspSpec.Any(x => x.EqInspSpecCode == entity.EqInspSpecCode && x.EqInspSpecVersion == version && x.EqInspSpecId != entity.EqInspSpecId))
@@ -483,7 +483,7 @@ namespace Scutum.Service
                     if (spec.EqInspSpecStatus != (int)EqSpecStatus.Design)
                         throw new BusinessException("不在建立状态，不能删除.");
                     if (_DbContext.EqInspOrder.Any(x => x.EqInspSpecId == id))
-                        throw new BusinessException("点检规程已被点检单引用，不能删除");
+                        throw new BusinessException("点检规程已被点检单引用，不能删除.");
 
                     _DbContext.EqInspItem.RemoveRange(_DbContext.EqInspItem.Where(x => x.EqInspSpecId == id));
                     _DbContext.EqInspSpec.Remove(spec);
@@ -767,7 +767,7 @@ namespace Scutum.Service
                     .FirstOrDefault(x => x.EqMaintSpecId == entity.EqMaintSpecId);
                 if (spec == null) throw new BusinessException("未找到记录.");
                 if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Design)
-                    throw new BusinessException("只有设计状态的保养规程才能修改");
+                    throw new BusinessException("只有设计状态的保养规程才能修改.");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("未找到设备组.");
@@ -847,7 +847,7 @@ namespace Scutum.Service
                     if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Design)
                         throw new BusinessException("不在建立状态，不能删除.");
                     if (_DbContext.EqMaintOrder.Any(x => x.EqMaintSpecId == id))
-                        throw new BusinessException("保养规程已被保养单引用，不能删除");
+                        throw new BusinessException("保养规程已被保养单引用，不能删除.");
 
                     _DbContext.EqMaintItem.RemoveRange(_DbContext.EqMaintItem.Where(x => x.EqMaintSpecId == id));
                     _DbContext.EqMaintSpec.Remove(spec);
@@ -1103,20 +1103,20 @@ namespace Scutum.Service
                 var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
 
                 if (_DbContext.EqInspOrder.Any(x => x.OrderNO == entity.OrderNO))
-                    throw new BusinessException("点检单号已存在");
+                    throw new BusinessException("点检单号已存在.");
 
                 var eq = _DbContext.Eq.Find(entity.EqId);
                 if (eq == null) throw new BusinessException("未找到设备.");
 
                 var spec = _DbContext.EqInspSpec.Include(x => x.EqInspItem)
                     .FirstOrDefault(x => x.EqInspSpecId == entity.EqInspSpecId);
-                if (spec == null) throw new BusinessException("未找到点检规程");
+                if (spec == null) throw new BusinessException("未找到点检规程.");
                 if (spec.EqInspSpecStatus != (int)EqSpecStatus.Release)
-                    throw new BusinessException("只有已发布的点检规程才能创建点检单");
+                    throw new BusinessException("只有已发布的点检规程才能创建点检单.");
                 if (spec.EqClassId != eq.EqClassId)
                     throw new BusinessException("点检规程与设备分类不匹配");
                 if (!spec.EqInspItem.Any())
-                    throw new BusinessException("点检规程未维护检验项目");
+                    throw new BusinessException("点检规程未维护检验项目.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -1169,7 +1169,7 @@ namespace Scutum.Service
                 if (order == null) throw new BusinessException("未找到任何记录.");
                 if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Created &&
                     order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
-                    throw new BusinessException("当前状态不允许修改点检单");
+                    throw new BusinessException("当前状态不允许修改点检单.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -1306,7 +1306,7 @@ namespace Scutum.Service
                     var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
                     if (order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
-                        throw new BusinessException("不是执行中状态，不能完成点检");
+                        throw new BusinessException("不是执行中状态，不能完成点检.");
 
                     order.EqInspOrderStatus = (int)EqInspOrderStatus.Completed;
                     order.CompletedAt = DateTime.Now;
@@ -1330,9 +1330,9 @@ namespace Scutum.Service
                     var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
                     if (order.EqInspOrderStatus == (int)EqInspOrderStatus.Closed)
-                        throw new BusinessException("点检单已关闭");
+                        throw new BusinessException("点检单已关闭.");
                     if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Completed)
-                        throw new BusinessException("只有已完成状态的点检单才能关闭");
+                        throw new BusinessException("只有已完成状态的点检单才能关闭.");
 
                     order.EqInspOrderStatus = (int)EqInspOrderStatus.Closed;
                     order.ClosedAt = DateTime.Now;
@@ -1405,13 +1405,13 @@ namespace Scutum.Service
 
                 var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintItem)
                     .FirstOrDefault(x => x.EqMaintSpecId == entity.EqMaintSpecId);
-                if (spec == null) throw new BusinessException("未找到保养规程");
+                if (spec == null) throw new BusinessException("未找到保养规程.");
                 if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Release)
                     throw new BusinessException("只有已发布的保养规程才能创建保养单");
                 if (spec.EqClassId != eq.EqClassId)
                     throw new BusinessException("保养规程与设备分类不匹配");
                 if (!spec.EqMaintItem.Any())
-                    throw new BusinessException("保养规程未维护保养项目");
+                    throw new BusinessException("保养规程未维护保养项目.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -1463,7 +1463,7 @@ namespace Scutum.Service
                 if (order == null) throw new BusinessException("未找到记录.");
                 if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Created &&
                     order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
-                    throw new BusinessException("当前状态不允许修改保养单");
+                    throw new BusinessException("当前状态不允许修改保养单.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -1623,9 +1623,9 @@ namespace Scutum.Service
                     var order = _DbContext.EqMaintOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到记录.");
                     if (order.EqMaintOrderStatus == (int)EqMaintOrderStatus.Closed)
-                        throw new BusinessException("保养单已关闭");
+                        throw new BusinessException("保养单已关闭.");
                     if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Completed)
-                        throw new BusinessException("只有已完成状态的保养单才能关闭");
+                        throw new BusinessException("只有已完成状态的保养单才能关闭.");
 
                     order.EqMaintOrderStatus = (int)EqMaintOrderStatus.Closed;
                     order.ClosedAt = DateTime.Now;
@@ -1661,7 +1661,7 @@ namespace Scutum.Service
                     throw new BusinessException("未找到设备.");
 
                 if (!_DbContext.EqFailure.Any(x => x.EqFailureId == entity.EqFailureId))
-                    throw new BusinessException("未找到故障代码");
+                    throw new BusinessException("未找到故障代码.");
 
                 var model = new EqRepairReq
                 {
@@ -1696,7 +1696,7 @@ namespace Scutum.Service
 
                 if (entity.EqFailureId <= 0) throw new BusinessException("故障代码不能为空");
                 if (!_DbContext.EqFailure.Any(x => x.EqFailureId == entity.EqFailureId))
-                    throw new BusinessException("未找到故障代码");
+                    throw new BusinessException("未找到故障代码.");
 
                 model.EqFailureId = entity.EqFailureId;
                 model.EqFailureDesc = entity.EqFailureDesc ?? "";
@@ -1718,7 +1718,7 @@ namespace Scutum.Service
                 if (model.EqRepairReqStatus != (int)EqRepairReqStatus.Created)
                     throw new BusinessException("不是新建状态.");
                 if (_DbContext.EqRepairOrder.Any(x => x.EqRepairReqId == id))
-                    throw new BusinessException("维修申请已生成维修单，不能删除");
+                    throw new BusinessException("维修申请已生成维修单.");
 
                 _DbContext.EqRepairReq.Remove(model);
                 _DbContext.SaveChanges();
@@ -1831,7 +1831,7 @@ namespace Scutum.Service
                     if (req.EqRepairReqStatus != (int)EqRepairReqStatus.Approved)
                         throw new BusinessException("不是已审核状态，不能撤审");
                     if (_DbContext.EqRepairOrder.Any(x => x.EqRepairReqId == id))
-                        throw new BusinessException("维修申请已生成维修单，不能撤审");
+                        throw new BusinessException("维修申请已生成维修单.");
 
                     req.EqRepairReqStatus = (int)EqRepairReqStatus.Created;
                     req.ApprovedAt = null;
@@ -1910,7 +1910,7 @@ namespace Scutum.Service
                 if (order == null) throw new BusinessException("未找到任何记录.");
                 if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Created &&
                     order.EqRepairOrderStatus != (int)EqRepairOrderStatus.InRepair)
-                    throw new BusinessException("当前状态不允许修改维修单");
+                    throw new BusinessException("当前状态不允许修改维修单.");
 
                 if (entity.AssignTo.HasValue && entity.AssignTo > 0 &&
                     !_DbContext.User.Any(x => x.UserId == entity.AssignTo))
@@ -2032,7 +2032,7 @@ namespace Scutum.Service
                     var order = _DbContext.EqRepairOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
                     if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.InRepair)
-                        throw new BusinessException("不是维修中状态，不能完成维修");
+                        throw new BusinessException("不是维修中状态，不能完成维修.");
 
                     order.EqRepairOrderStatus = (int)EqRepairOrderStatus.Completed;
                     order.CompletedAt = DateTime.Now;

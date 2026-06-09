@@ -18,16 +18,19 @@
     <Compile Remove="Attribute\**" />
     <Compile Remove="CodeGenerator\**" />
     <Compile Remove="Entities\**" />
+    <Compile Remove="en\**" />
     <Compile Remove="Log\**" />
     <Compile Remove="Route\**" />
     <EmbeddedResource Remove="Attribute\**" />
     <EmbeddedResource Remove="CodeGenerator\**" />
     <EmbeddedResource Remove="Entities\**" />
+    <EmbeddedResource Remove="en\**" />
     <EmbeddedResource Remove="Log\**" />
     <EmbeddedResource Remove="Route\**" />
     <None Remove="Attribute\**" />
     <None Remove="CodeGenerator\**" />
     <None Remove="Entities\**" />
+    <None Remove="en\**" />
     <None Remove="Log\**" />
     <None Remove="Route\**" />
   </ItemGroup>
@@ -53,7 +56,6 @@
     <Compile Remove="TreeHelper.cs" />
   </ItemGroup>
   <ItemGroup>
-    <None Remove="en\EquipmentParamTemplate.json" />
     <None Remove="Permissions.json" />
     <None Remove="Scutum.Common.Core.csproj.vspscc" />
     <None Remove="zh-CN\DatabaseStorageStrategy.json" />
@@ -63,16 +65,6 @@
     <None Remove="zh-CN\EquipmentParamTemplate.json~RF1c769d0.TMP" />
     <None Remove="zh-CN\FunctionItems.json" />
     <None Remove="zh-CN\Products.json" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="en\EquipmentParamTemplate.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-    <EmbeddedResource Include="zh-CN\Information.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="zh-CN\DatabaseStorageStrategy.json">
@@ -101,9 +93,6 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="zh-CN\SystemFunction.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="en\SystemModule.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <None Update="zh-CN\NavigationItem.json">

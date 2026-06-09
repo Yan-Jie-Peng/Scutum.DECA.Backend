@@ -58,7 +58,7 @@ namespace Scutum.Service
             {
                 var model = _DbContext.ToolingType.FirstOrDefault(a => a.ToolingTypeId == entity.ToolingTypeId);
                 if (model == null)
-                    throw new BusinessException("Service.ToolingType_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 if (_DbContext.ToolingType.Any(m => m.ToolingTypeCode == entity.ToolingTypeCode && m.ToolingTypeId != entity.ToolingTypeId))
                     throw new BusinessException("工装类型编号已存在");
@@ -84,7 +84,7 @@ namespace Scutum.Service
             {
                 var model = _DbContext.ToolingType.Find(id);
                 if (model == null)
-                    throw new BusinessException("Service.ToolingType_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 // 检查是否有关联的工装
                 if (_DbContext.Tooling.Any(m => m.ToolingTypeId == id))
@@ -123,7 +123,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.ToolingType_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -316,7 +316,7 @@ namespace Scutum.Service
                         .Include(a => a.InjectionMold)
                         .FirstOrDefault(a => a.ToolingId == entity.ToolingId);
                     if (model == null)
-                        throw new BusinessException("Service.Tooling_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     if (_DbContext.Tooling.Any(m => m.ToolingCode == entity.ToolingCode && m.ToolingId != entity.ToolingId))
                         throw new BusinessException("工装编号已存在");
@@ -418,7 +418,7 @@ namespace Scutum.Service
                 {
                     var model = _DbContext.Tooling.Find(id);
                     if (model == null)
-                        throw new BusinessException("Service.Tooling_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     // 删除相关的库存记录
                     _DbContext.ToolingStockRecord.RemoveRange(_DbContext.ToolingStockRecord.Where(a => a.ToolingId == id));
@@ -490,7 +490,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.Tooling_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -534,7 +534,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.Tooling_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -621,7 +621,7 @@ namespace Scutum.Service
             {
                 var model = _DbContext.ToolingStorageZone.FirstOrDefault(a => a.ToolingStorageZoneId == entity.ToolingStorageZoneId);
                 if (model == null)
-                    throw new BusinessException("Service.ToolingStorageZone_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 if (!_DbContext.ToolingType.Any(m => m.ToolingTypeId == entity.ToolingTypeId))
                     throw new BusinessException("工装类型不存在");
@@ -648,7 +648,7 @@ namespace Scutum.Service
             {
                 var model = _DbContext.ToolingStorageZone.Find(id);
                 if (model == null)
-                    throw new BusinessException("Service.ToolingStorageZone_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 _DbContext.ToolingStorageZone.Remove(model);
                 _DbContext.SaveChanges();
@@ -676,7 +676,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.ToolingStorageZone_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -882,7 +882,7 @@ namespace Scutum.Service
                     var model = _DbContext.ToolingStockRecord.Find(entity.ToolingStockRecordId);
                     if (model == null)
                     {
-                        throw new BusinessException("Service.ToolingStockRecord_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
                     }
 
                     if (!_DbContext.Tooling.Any(m => m.ToolingId == entity.ToolingId))
@@ -944,7 +944,7 @@ namespace Scutum.Service
                 var model = _DbContext.ToolingStockRecord.Find(id);
                 if (model == null)
                 {
-                    throw new BusinessException("Service.ToolingStockRecord_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
                 }
 
                 _DbContext.ToolingStockRecord.Remove(model);
@@ -980,7 +980,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.ToolingStockRecord_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }

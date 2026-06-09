@@ -79,15 +79,15 @@ namespace Scutum.Service
         {
             // 存在性检查
             var model = _DbContext.User.Find(entity.UserId)
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             // 检验UserCode是否包含敏感字符admin
             if (entity.UserCode.ToUpper() == "ADMIN")
-                throw new BusinessException("Service.User_Admin_Cannot_update");
+                throw new BusinessException("Admin为内置账号，无法修改");
 
             // 校验用户编码是否重复
             if (_DbContext.User.Any(u => u.UserCode == entity.UserCode && u.UserId != entity.UserId))
-                throw new BusinessException("Service.User_DuplicateCode");
+                throw new BusinessException("编码已存在.");
 
             model.UserCode = entity.UserCode;
             model.UserName = entity.UserName;
@@ -102,10 +102,10 @@ namespace Scutum.Service
         public void DeleteUserById(int id)
         {
             var model = _DbContext.User.Find(id)
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             if (model.UserCode.ToUpper() == "ADMIN")
-                throw new BusinessException("Service.User_Admin_Cannot_delete");
+                throw new BusinessException("Admin为内置账号，无法删除");
 
             // 逻辑删除
             model.IsDelete = true;
@@ -115,10 +115,10 @@ namespace Scutum.Service
         public void DisableUser(int id)
         {
             var model = _DbContext.User.Find(id)
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             if (model.UserCode.ToUpper() == "ADMIN")
-                throw new BusinessException("Service.User_Admin_Cannot_UnUsed");
+                throw new BusinessException("Admin为内置账号，无法使用");
 
             model.IsEnable = false;
             _DbContext.SaveChanges();
@@ -127,10 +127,10 @@ namespace Scutum.Service
         public void EnableUser(int id)
         {
             var model = _DbContext.User.Find(id)
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             if (model.UserCode.ToUpper() == "ADMIN")
-                throw new BusinessException("Service.User_Admin_Cannot_UnUsed");
+                throw new BusinessException("Admin为内置账号，无法使用");
 
             model.IsEnable = true;
             _DbContext.SaveChanges();
@@ -155,7 +155,7 @@ namespace Scutum.Service
                         };
 
             return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public UserDto GetUserByCode(string code)
@@ -177,7 +177,7 @@ namespace Scutum.Service
                         };
 
             return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<UserDto> GetUserList(QueryCondition queryCondition)
@@ -271,10 +271,10 @@ namespace Scutum.Service
         public void ChangePassword(int id, string oldPwd, string newPwd)
         {
             var model = _DbContext.User.Find(id)
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             if (model.Password != oldPwd)
-                throw new BusinessException("Service.User_ChangePassword");
+                throw new BusinessException("旧密码不正确.");
 
             model.Password = newPwd;
             _DbContext.SaveChanges();
@@ -283,7 +283,7 @@ namespace Scutum.Service
         public void ResetPassword(int id, string defaultPwd)
         {
             var model = _DbContext.User.Find(id)
-                ?? throw new BusinessException("Service.User_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.Password = defaultPwd;
             _DbContext.SaveChanges();
@@ -343,7 +343,7 @@ namespace Scutum.Service
                 {
                     var model = _DbContext.Role.Find(entity.RoleId);
                     if (model == null)
-                        throw new BusinessException("Service.Role_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     model.RoleName = entity.RoleName;
                     model.Memo = entity.Memo;
@@ -386,7 +386,7 @@ namespace Scutum.Service
             {
                 var model = _DbContext.Role.Find(id);
                 if (model == null)
-                    throw new BusinessException("Service.Role_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 // 删除��Ȩ������
                 _DbContext.Acl.RemoveRange(_DbContext.Acl.Where(a => a.VisitorType == "Role" && a.VisitorId == model.RoleId));
@@ -430,7 +430,7 @@ namespace Scutum.Service
                 var model = query.FirstOrDefault();
                 if (model == null)
                 {
-                    throw new BusinessException("Service.Role_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
                 }
 
                 return model;
@@ -976,7 +976,7 @@ namespace Scutum.Service
                 var mEntity = _DbContext.NavItem
                     .FirstOrDefault(b => b.NavItemName == entity.NavItemName && b.ParentId == entity.ParentId);
                 if (mEntity != null)
-                    throw new BusinessException("Service.NavigationItem_DuplicateName");
+                    throw new BusinessException("名称已存在.");
 
                 var model = new NavItem()
                 {
@@ -1015,14 +1015,14 @@ namespace Scutum.Service
                 //存在性检查
                 var model = _DbContext.NavItem.Find(entity.NavItemId);
                 if (model == null)
-                    throw new BusinessException("Service.NavigationItem_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 //检查重复名称
                 if (_DbContext.NavItem.FirstOrDefault(b => b.NavItemName == entity.NavItemName
                 && b.NavItemId != entity.NavItemId
                 && b.ParentId == entity.ParentId) != null)
                 {
-                    throw new BusinessException("Service.NavigationItem_DuplicateName");
+                    throw new BusinessException("名称已存在.");
                 }
 
                 //更新导航菜单
@@ -1092,7 +1092,7 @@ namespace Scutum.Service
                 //存在性检查
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.NavigationItem_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -1475,7 +1475,7 @@ namespace Scutum.Service
             {
                 //���ݺ����õ����Ͳ����ظ�
                 if (_DbContext.OrderNoCfg.Any(a => a.OrderType == entity.OrderType))
-                    throw new BusinessException("Service.OrderNo_BusinessTypeDuplicate");
+                    throw new BusinessException("业务类型已存在.");
 
                 var model = new OrderNoCfg()
                 {
@@ -1509,10 +1509,10 @@ namespace Scutum.Service
                 var model = _DbContext.OrderNoCfg.Find(entity.OrderNoCfgId);
                 //�����Լ��
                 if (model == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 if (_DbContext.OrderNoCfg.Any(a => a.OrderType == entity.OrderType && a.OrderNoCfgId != model.OrderNoCfgId))
-                    throw new BusinessException("Service.OrderNo_BusinessTypeDuplicate");
+                    throw new BusinessException("业务类型已存在.");
 
                 model.OrderType = entity.OrderType;
                 model.PrefixFormat = entity.PrefixFormat;
@@ -1541,7 +1541,7 @@ namespace Scutum.Service
                 var entity = _DbContext.OrderNoCfg.Find(id);
                 //�����Լ��
                 if (entity == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 _DbContext.OrderNoCfg.Remove(entity);
                 _DbContext.SaveChanges();
@@ -1576,7 +1576,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -1627,7 +1627,7 @@ namespace Scutum.Service
 
                     var model = _DbContext.OrderNoCfg.AsTracking().Where(p => p.OrderType == orderType).FirstOrDefault();
                     if (model == null)
-                        throw new BusinessException("Service.OrderNo_NotSetting");
+                        throw new BusinessException("单号规则未配置.");
 
                     switch (model.OrderNoPeriod)
                     {
@@ -1722,7 +1722,7 @@ namespace Scutum.Service
                     //��ѯ��ǰ���ݿ����õĲ���
                     var model = _DbContext.OrderNoCfg.AsTracking().Where(p => p.OrderType == orderType).FirstOrDefault();
                     if (model == null)
-                        throw new BusinessException("Service.OrderNo_NotSetting");
+                        throw new BusinessException("单号规则未配置.");
 
                     for (int i = 0; i < count; i++)
                     {

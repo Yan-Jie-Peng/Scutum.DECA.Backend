@@ -327,7 +327,7 @@ namespace Scutum.Service.SystemManagement
                     var model = _DbContext.Prop.Find(entity.PropId);
                     //�����Լ��
                     if (model == null)
-                        throw new BusinessException("Service.OrderNo_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     model.PropCode = entity.PropCode;
                     model.PropName = entity.PropName;
@@ -398,7 +398,7 @@ namespace Scutum.Service.SystemManagement
                 var model = _DbContext.Prop.Find(id);
                 //�����Լ��
                 if (model == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 _DbContext.PropRange.RemoveRange(_DbContext.PropRange.Where(a => a.PropId == model.PropId));
                 _DbContext.SaveChanges();
@@ -459,7 +459,7 @@ namespace Scutum.Service.SystemManagement
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -597,7 +597,7 @@ namespace Scutum.Service.SystemManagement
                     var model = _DbContext.Param.Find(entity.ParamId);
                     //�����Լ��
                     if (model == null)
-                        throw new BusinessException("Service.OrderNo_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     model.ParamCode = entity.ParamCode;
                     model.ParamName = entity.ParamName;
@@ -668,7 +668,7 @@ namespace Scutum.Service.SystemManagement
                 var model = _DbContext.Param.Find(id);
                 //�����Լ��
                 if (model == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 _DbContext.ParamRange.RemoveRange(_DbContext.ParamRange.Where(a => a.ParamId == model.ParamId));
                 _DbContext.SaveChanges();
@@ -729,7 +729,7 @@ namespace Scutum.Service.SystemManagement
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.OrderNo_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }

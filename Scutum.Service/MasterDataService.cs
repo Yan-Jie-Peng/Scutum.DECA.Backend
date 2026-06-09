@@ -700,7 +700,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.UnitGroup_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -757,11 +757,11 @@ namespace Scutum.Service
                     //Retrieve UnitGroupDto By ID
                     UnitGroup mUnitGroup = _DbContext.UnitGroup.FirstOrDefault(a => a.UnitGroupCode == entity.UnitGroupCode);
                     if (mUnitGroup == null)
-                        throw new BusinessException("Service.Unit_UnitGroupRecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     //Check Code is Already Exist
                     if (_DbContext.Unit.Any(m => m.UnitGroupId == mUnitGroup.UnitGroupId && m.UnitCode == entity.UnitCode))
-                        throw new BusinessException("Service.Unit_DuplicateCode");
+                        throw new BusinessException("编码已存在.");
 
                     //Check if any BasicUnit exist already for this UnitGroup
                     if (mUnitGroup.IsFixedExchangeRate)
@@ -769,13 +769,13 @@ namespace Scutum.Service
                         if (entity.IsBasicUnit)
                         {
                             if (_DbContext.Unit.Any(m => m.UnitGroupId == mUnitGroup.UnitGroupId && m.IsBasicUnit == true))
-                                throw new BusinessException("Service.Unit_BasicUnitExist");
+                                throw new BusinessException("基本单位已存在.");
                         }
                     }
                     else
                     {
                         if (entity.IsBasicUnit)
-                            throw new BusinessException("Service.Unit_NoFixedExchangeRate");
+                            throw new BusinessException("未设置固定换算率.");
                     }
 
                     var model = new Unit()
@@ -805,11 +805,11 @@ namespace Scutum.Service
                 //Retrieve UnitGroupDto By ID
                 UnitGroup mUnitGroup = _DbContext.UnitGroup.Find(entity.UnitGroupId);
                 if (mUnitGroup == null)
-                    throw new BusinessException("Service.Unit_UnitGroupRecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 //Check Code is Already Exist
                 if (_DbContext.Unit.Any(m => m.UnitCode == entity.UnitCode))
-                    throw new BusinessException("Service.Unit_DuplicateCode");
+                    throw new BusinessException("编码已存在.");
 
                 //Check if any BasicUnit exist already for this UnitGroup
                 if (mUnitGroup.IsFixedExchangeRate)
@@ -817,13 +817,13 @@ namespace Scutum.Service
                     if (entity.IsBasicUnit)
                     {
                         if (_DbContext.Unit.Any(m => m.UnitGroupId == entity.UnitGroupId && m.IsBasicUnit == true))
-                            throw new BusinessException("Service.Unit_BasicUnitExist");
+                            throw new BusinessException("基本单位已存在.");
                     }
                 }
                 else
                 {
                     if (entity.IsBasicUnit)
-                        throw new BusinessException("Service.Unit_NoFixedExchangeRate");
+                        throw new BusinessException("未设置固定换算率.");
                 }
 
                 var model = new Unit()
@@ -851,14 +851,14 @@ namespace Scutum.Service
             {
                 Unit mUnit = _DbContext.Unit.Find(entity.UnitId);
                 if (mUnit == null)
-                    throw new BusinessException("Service.Unit_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 if (_DbContext.Unit.Any(m => m.UnitCode == entity.UnitCode && m.UnitId != mUnit.UnitId))
-                    throw new BusinessException("Service.Unit_DuplicateCode");
+                    throw new BusinessException("编码已存在.");
 
                 UnitGroup mUnitGroup = _DbContext.UnitGroup.Find(entity.UnitGroupId);
                 if (mUnitGroup == null)
-                    throw new BusinessException("Service.Unit_UnitGroupRecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 //Check if Basic Unit exist already for this UnitGroup
                 if (mUnitGroup.IsFixedExchangeRate)
@@ -866,13 +866,13 @@ namespace Scutum.Service
                     if (entity.IsBasicUnit)
                     {
                         if (_DbContext.Unit.Any(m => m.IsBasicUnit == entity.IsBasicUnit && m.UnitGroupId == mUnitGroup.UnitGroupId && m.UnitId != mUnit.UnitId))
-                            throw new BusinessException("Service.Unit_BasicUnitExist");
+                            throw new BusinessException("基本单位已存在.");
                     }
                 }
                 else
                 {
                     if (entity.IsBasicUnit)
-                        throw new BusinessException("Service.Unit_NoFixedExchangeRate");
+                        throw new BusinessException("未设置固定换算率.");
                 }
 
                 mUnit.UnitCode = entity.UnitCode;
@@ -896,7 +896,7 @@ namespace Scutum.Service
                 var mEntity = _DbContext.Unit.Find(id);
 
                 if (mEntity == null)
-                    throw new BusinessException("Service.Unit_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 _DbContext.Unit.Remove(mEntity);
                 _DbContext.SaveChanges();

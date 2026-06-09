@@ -3155,7 +3155,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.Mold_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }
@@ -3256,7 +3256,7 @@ namespace Scutum.Service
                         .Include(a => a.StorageCell)
                         .FirstOrDefault(a => a.StorageUnitId == entity.StorageUnitId);
                     if (model == null)
-                        throw new BusinessException("Service.Mold_RecordNotExist");
+                        throw new BusinessException("未找到记录.");
 
                     if (_DbContext.StorageUnit.Any(m => m.StorageUnitName == entity.StorageUnitName && m.StorageZoneId == entity.StorageZoneId && m.StorageUnitId != entity.StorageUnitId))
                         throw new BusinessException("存储单元名称不能重复！");
@@ -3380,7 +3380,7 @@ namespace Scutum.Service
 
                 var model = query.FirstOrDefault();
                 if (model == null)
-                    throw new BusinessException("Service.Mold_RecordNotExist");
+                    throw new BusinessException("未找到记录.");
 
                 return model;
             }

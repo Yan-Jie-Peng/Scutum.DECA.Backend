@@ -62,7 +62,7 @@ namespace Scutum.Service
         public void UpdateMaterialRequirement(MaterialRequirementDto entity)
         {
             var model = _DbContext.MaterialRequirement.Find(entity.Id)
-                ?? throw new BusinessException("Service.MaterialRequirement_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
@@ -80,7 +80,7 @@ namespace Scutum.Service
         public void DeleteMaterialRequirementByID(int id)
         {
             var model = _DbContext.MaterialRequirement.Find(id)
-                ?? throw new BusinessException("Service.MaterialRequirement_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.MaterialRequirement.Remove(model);
             _DbContext.SaveChanges();
@@ -89,7 +89,7 @@ namespace Scutum.Service
         public MaterialRequirementDto GetMaterialRequirementByID(int id)
         {
             return QueryMaterialRequirement().Where(r => r.Id == id).FirstOrDefault()
-                ?? throw new BusinessException("Service.MaterialRequirement_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<MaterialRequirementDto> GetMaterialRequirementList(QueryCondition queryCondition)
@@ -150,7 +150,7 @@ namespace Scutum.Service
         public void UpdateMaterialRecive(MaterialReciveDto entity)
         {
             var model = _DbContext.MaterialRecive.Find(entity.Id)
-                ?? throw new BusinessException("Service.MaterialRecive_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
@@ -168,7 +168,7 @@ namespace Scutum.Service
         public void DeleteMaterialReciveByID(int id)
         {
             var model = _DbContext.MaterialRecive.Find(id)
-                ?? throw new BusinessException("Service.MaterialRecive_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.MaterialRecive.Remove(model);
             _DbContext.SaveChanges();
@@ -177,7 +177,7 @@ namespace Scutum.Service
         public MaterialReciveDto GetMaterialReciveByID(int id)
         {
             return QueryMaterialRecive().Where(r => r.Id == id).FirstOrDefault()
-                ?? throw new BusinessException("Service.MaterialRecive_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<MaterialReciveDto> GetMaterialReciveList(QueryCondition queryCondition)
@@ -239,7 +239,7 @@ namespace Scutum.Service
         public void UpdateMaterialConsumption(MaterialConsumptionDto entity)
         {
             var model = _DbContext.MaterialConsumption.Find(entity.Id)
-                ?? throw new BusinessException("Service.MaterialConsumption_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
@@ -258,7 +258,7 @@ namespace Scutum.Service
         public void DeleteMaterialConsumptionByID(int id)
         {
             var model = _DbContext.MaterialConsumption.Find(id)
-                ?? throw new BusinessException("Service.MaterialConsumption_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.MaterialConsumption.Remove(model);
             _DbContext.SaveChanges();
@@ -267,7 +267,7 @@ namespace Scutum.Service
         public MaterialConsumptionDto GetMaterialConsumptionByID(int id)
         {
             return QueryMaterialConsumption().Where(r => r.Id == id).FirstOrDefault()
-                ?? throw new BusinessException("Service.MaterialConsumption_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<MaterialConsumptionDto> GetMaterialConsumptionList(QueryCondition queryCondition)
@@ -329,7 +329,7 @@ namespace Scutum.Service
         public void UpdateMaterialReturn(MaterialReturnDto entity)
         {
             var model = _DbContext.MaterialReturn.Find(entity.Id)
-                ?? throw new BusinessException("Service.MaterialReturn_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.MfgOrderId = entity.MfgOrderId;
             model.InventoryId = entity.InventoryId;
@@ -347,7 +347,7 @@ namespace Scutum.Service
         public void DeleteMaterialReturnByID(int id)
         {
             var model = _DbContext.MaterialReturn.Find(id)
-                ?? throw new BusinessException("Service.MaterialReturn_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.MaterialReturn.Remove(model);
             _DbContext.SaveChanges();
@@ -356,7 +356,7 @@ namespace Scutum.Service
         public MaterialReturnDto GetMaterialReturnByID(int id)
         {
             return QueryMaterialReturn().Where(r => r.Id == id).FirstOrDefault()
-                ?? throw new BusinessException("Service.MaterialReturn_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<MaterialReturnDto> GetMaterialReturnList(QueryCondition queryCondition)
@@ -417,7 +417,7 @@ namespace Scutum.Service
         public void UpdateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
         {
             var model = _DbContext.OnsiteCurrentStock.Find(entity.OnsiteCurrentStockId)
-                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.MaterialId = entity.MaterialId;
             model.StorageZoneId = entity.StorageZoneId;
@@ -431,7 +431,7 @@ namespace Scutum.Service
         public void DeleteOnsiteCurrentStockByID(int id)
         {
             var model = _DbContext.OnsiteCurrentStock.Find(id)
-                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.OnsiteCurrentStock.Remove(model);
             _DbContext.SaveChanges();
@@ -463,7 +463,7 @@ namespace Scutum.Service
                         };
 
             return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.OnsiteCurrentStock_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<OnsiteCurrentStockDto> GetOnsiteCurrentStockList(QueryCondition queryCondition)
@@ -526,7 +526,7 @@ namespace Scutum.Service
         public void UpdateOnsiteStockRecord(OnsiteStockRecordDto entity)
         {
             var model = _DbContext.OnsiteStockRecord.Find(entity.OnsiteStockRecordId)
-                ?? throw new BusinessException("Service.OnsiteStockRecord_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.OnsiteStockBizType = entity.OnsiteStockBizType;
             model.StorageZoneId = entity.StorageZoneId;
@@ -546,7 +546,7 @@ namespace Scutum.Service
             using var ts = _DbContext.Database.BeginTransaction();
 
             var model = _DbContext.OnsiteStockRecord.Find(id)
-                ?? throw new BusinessException("Service.OnsiteStockRecord_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.OnsiteStockRecord.Remove(model);
             _DbContext.SaveChanges();
@@ -586,7 +586,7 @@ namespace Scutum.Service
                         };
 
             return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.OnsiteStockRecord_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<OnsiteStockRecordDto> GetOnsiteStockRecordList(QueryCondition queryCondition)
@@ -651,7 +651,7 @@ namespace Scutum.Service
         public void UpdateOnsiteStorageMateriaDef(OnsiteStorageMateriaDefDto entity)
         {
             var model = _DbContext.OnsiteStorageMateriaDef.Find(entity.Id)
-                ?? throw new BusinessException("Service.OnsiteStorageMateriaDef_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.StorageZoneId = entity.StorageZoneId;
             model.StorageUnitId = entity.StorageUnitId;
@@ -664,7 +664,7 @@ namespace Scutum.Service
         public void DeleteOnsiteStorageMateriaDefByID(int id)
         {
             var model = _DbContext.OnsiteStorageMateriaDef.Find(id)
-                ?? throw new BusinessException("Service.OnsiteStorageMateriaDef_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.OnsiteStorageMateriaDef.Remove(model);
             _DbContext.SaveChanges();
@@ -695,7 +695,7 @@ namespace Scutum.Service
                         };
 
             return query.FirstOrDefault()
-                ?? throw new BusinessException("Service.OnsiteStorageMateriaDef_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
         }
 
         public QueryResult<OnsiteStorageMateriaDefDto> GetOnsiteStorageMateriaDefList(QueryCondition queryCondition)
@@ -750,7 +750,7 @@ namespace Scutum.Service
         public void UpdateOnsiteStorageZone(OnsiteStorageZoneDto entity)
         {
             var model = _DbContext.OnsiteStorageZone.Find(entity.OnsiteStorageZoneId)
-                ?? throw new BusinessException("Service.OnsiteStorageZone_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             model.StorageZoneId = entity.StorageZoneId;
             model.IsShared = entity.IsShared;
@@ -761,7 +761,7 @@ namespace Scutum.Service
         public void DeleteOnsiteStorageZoneByID(int id)
         {
             var model = _DbContext.OnsiteStorageZone.Find(id)
-                ?? throw new BusinessException("Service.OnsiteStorageZone_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             _DbContext.OnsiteStorageZone.Remove(model);
             _DbContext.SaveChanges();
@@ -770,7 +770,7 @@ namespace Scutum.Service
         public OnsiteStorageZoneDto GetOnsiteStorageZoneByID(int id)
         {
             var model = _DbContext.OnsiteStorageZone.AsNoTracking().FirstOrDefault(a => a.OnsiteStorageZoneId == id)
-                ?? throw new BusinessException("Service.OnsiteStorageZone_RecordNotExist");
+                ?? throw new BusinessException("未找到记录.");
 
             return new OnsiteStorageZoneDto
             {

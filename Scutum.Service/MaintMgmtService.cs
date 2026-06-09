@@ -205,7 +205,9 @@ namespace Scutum.Service
             }
         }
 
-#region EqFailure
+        #endregion
+
+        #region EqFailure
 
         public void CreateEqFailure(EqFailureDto entity)
         {
@@ -326,7 +328,7 @@ namespace Scutum.Service
 
         #endregion
 
-#region EqInspSpec
+        #region EqInspSpec
 
         private static EqInspSpecItem MapEqInspSpecItem(EqInspSpecItemDto item, int specId)
         {
@@ -696,7 +698,7 @@ namespace Scutum.Service
 
         #endregion
 
-#region EqMaintSpec
+        #region EqMaintSpec
 
         private static EqMaintSpecItem MapEqMaintSpecItem(EqMaintSpecItemDto item, int specId)
         {
@@ -1051,7 +1053,7 @@ namespace Scutum.Service
 
         #endregion
 
-#region EqInspOrder
+        #region EqInspOrder
 
         private EqInspOrderDto BuildEqInspOrderDto(EqInspOrder order)
         {
@@ -1350,7 +1352,7 @@ namespace Scutum.Service
 
         #endregion
 
-#region EqMaintOrder
+        #region EqMaintOrder
 
         private EqMaintOrderDto BuildEqMaintOrderDto(EqMaintOrder order)
         {
@@ -1645,7 +1647,7 @@ namespace Scutum.Service
 
         #endregion
 
-#region EqRepairReq
+        #region EqRepairReq
 
         public int CreateEqRepairReq(EqRepairReqDto entity)
         {

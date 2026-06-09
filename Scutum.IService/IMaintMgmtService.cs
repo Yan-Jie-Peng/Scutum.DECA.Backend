@@ -25,8 +25,6 @@ namespace Scutum.IService
 
         List<EnumEntry<EqMaintCycleType, int>> GetEqMaintCycleTypeList();
 
-        List<EnumEntry<EqRepairPriority, int>> GetEqRepairPriorityList();
-
         List<EnumEntry<InspItemType, int>> GetInspItemTypeList();
 
         List<EnumEntry<InspValueType, int>> GetInspValueTypeList();

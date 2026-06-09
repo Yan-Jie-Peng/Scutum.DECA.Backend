@@ -10,17 +10,21 @@ public partial class EqInspOrder
 {
     public int EqInspOrderId { get; set; }
 
-    public string OrderNo { get; set; }
-
     public int EqId { get; set; }
 
     public int EqInspSpecId { get; set; }
 
     public DateOnly PlanDate { get; set; }
 
+    public string OrderNO { get; set; }
+
     public int EqInspOrderStatus { get; set; }
 
-    public int? ExecutorId { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public int? OperatorId { get; set; }
 
     public DateTime? StartedAt { get; set; }
 
@@ -28,19 +32,15 @@ public partial class EqInspOrder
 
     public DateTime? ClosedAt { get; set; }
 
-    public DateTime CreatedAt { get; set; }
-
-    public int CreatedBy { get; set; }
-
     public string Memo { get; set; }
 
     public virtual User CreatedByNavigation { get; set; }
 
     public virtual Eq Eq { get; set; }
 
-    public virtual ICollection<EqInspOrderDetail> EqInspOrderDetail { get; set; } = new List<EqInspOrderDetail>();
+    public virtual ICollection<EqInspDetail> EqInspDetail { get; set; } = new List<EqInspDetail>();
 
     public virtual EqInspSpec EqInspSpec { get; set; }
 
-    public virtual User Executor { get; set; }
+    public virtual User Operator { get; set; }
 }

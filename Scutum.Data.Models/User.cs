@@ -44,7 +44,7 @@ public partial class User
 
     public virtual ICollection<EqInspOrder> EqInspOrderCreatedByNavigation { get; set; } = new List<EqInspOrder>();
 
-    public virtual ICollection<EqInspOrder> EqInspOrderExecutor { get; set; } = new List<EqInspOrder>();
+    public virtual ICollection<EqInspOrder> EqInspOrderOperator { get; set; } = new List<EqInspOrder>();
 
     public virtual ICollection<EqInspSpec> EqInspSpecDesignedByNavigation { get; set; } = new List<EqInspSpec>();
 
@@ -56,7 +56,7 @@ public partial class User
 
     public virtual ICollection<EqMaintOrder> EqMaintOrderCreatedByNavigation { get; set; } = new List<EqMaintOrder>();
 
-    public virtual ICollection<EqMaintOrder> EqMaintOrderExecutor { get; set; } = new List<EqMaintOrder>();
+    public virtual ICollection<EqMaintOrder> EqMaintOrderOperator { get; set; } = new List<EqMaintOrder>();
 
     public virtual ICollection<EqMaintSpec> EqMaintSpecDesignedByNavigation { get; set; } = new List<EqMaintSpec>();
 

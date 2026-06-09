@@ -6,7 +6,7 @@ public class EqRepairReqDto
 {
     public int EqRepairReqId { get; set; }
 
-    public string ReqNo { get; set; }
+    public string EqRepairReqNO { get; set; }
 
     public int EqId { get; set; }
 
@@ -14,15 +14,13 @@ public class EqRepairReqDto
 
     public string EqName { get; set; }
 
-    public int? EqFailureId { get; set; }
+    public int EqFailureId { get; set; }
 
-    public string FailureCode { get; set; }
+    public string EqFailureCode { get; set; }
 
-    public string FailureName { get; set; }
+    public string EqFailureName { get; set; }
 
-    public string FaultDesc { get; set; }
-
-    public int Priority { get; set; }
+    public string EqFailureDesc { get; set; }
 
     public int EqRepairReqStatus { get; set; }
 

@@ -6,13 +6,13 @@ public class EqMaintOrderDetailDto
 
     public int EqMaintOrderId { get; set; }
 
-    public int EqMaintSpecItemId { get; set; }
+    public int EqMaintItemId { get; set; }
 
-    public int MaintItemSn { get; set; }
+    public int EqMaintItemSn { get; set; }
 
-    public string MaintItemName { get; set; }
+    public string EqMaintItemName { get; set; }
 
-    public bool DoneFlag { get; set; }
+    public bool IsDone { get; set; }
 
     public string Remark { get; set; }
 }

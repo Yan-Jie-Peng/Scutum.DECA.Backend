@@ -12,17 +12,17 @@ public partial class EqInspSpec
 
     public int EqClassId { get; set; }
 
-    public string SpecCode { get; set; }
+    public string EqInspSpecCode { get; set; }
 
-    public string SpecName { get; set; }
+    public string EqInspSpecName { get; set; }
 
-    public string SpecVersion { get; set; }
+    public string EqInspSpecVersion { get; set; }
+
+    public int EqInspSpecStatus { get; set; }
 
     public int InspCycleType { get; set; }
 
     public int CycleValue { get; set; }
-
-    public int EqInspSpecStatus { get; set; }
 
     public DateTime DesignedAt { get; set; }
 
@@ -46,9 +46,9 @@ public partial class EqInspSpec
 
     public virtual EqClass EqClass { get; set; }
 
-    public virtual ICollection<EqInspOrder> EqInspOrder { get; set; } = new List<EqInspOrder>();
+    public virtual ICollection<EqInspItem> EqInspItem { get; set; } = new List<EqInspItem>();
 
-    public virtual ICollection<EqInspSpecItem> EqInspSpecItem { get; set; } = new List<EqInspSpecItem>();
+    public virtual ICollection<EqInspOrder> EqInspOrder { get; set; } = new List<EqInspOrder>();
 
     public virtual User ObsoletedByNavigation { get; set; }
 

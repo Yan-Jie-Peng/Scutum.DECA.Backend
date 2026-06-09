@@ -6,11 +6,11 @@ public class EqRepairOrderDto
 {
     public int EqRepairOrderId { get; set; }
 
-    public string OrderNo { get; set; }
+    public string EqRepairOrderNO { get; set; }
 
     public int EqRepairReqId { get; set; }
 
-    public string ReqNo { get; set; }
+    public string EqRepairReqNO { get; set; }
 
     public int EqId { get; set; }
 

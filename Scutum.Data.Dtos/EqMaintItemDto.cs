@@ -1,14 +1,14 @@
 namespace Scutum.Data.Dtos;
 
-public class EqMaintSpecItemDto
+public class EqMaintItemDto
 {
-    public int EqMaintSpecItemId { get; set; }
+    public int EqMaintItemId { get; set; }
 
     public int EqMaintSpecId { get; set; }
 
-    public int MaintItemSn { get; set; }
+    public int EqMaintItemSn { get; set; }
 
-    public string MaintItemName { get; set; }
+    public string EqMaintItemName { get; set; }
 
     public string MaintStandard { get; set; }
 

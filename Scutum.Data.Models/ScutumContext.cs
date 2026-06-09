@@ -128,27 +128,23 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<EqFailure> EqFailure { get; set; }
 
-    public virtual DbSet<EqGroup> EqGroup { get; set; }
-
-    public virtual DbSet<EqGroupToEq> EqGroupToEq { get; set; }
-
     public virtual DbSet<EqHhrAgg> EqHhrAgg { get; set; }
+
+    public virtual DbSet<EqInspDetail> EqInspDetail { get; set; }
+
+    public virtual DbSet<EqInspItem> EqInspItem { get; set; }
 
     public virtual DbSet<EqInspOrder> EqInspOrder { get; set; }
 
-    public virtual DbSet<EqInspOrderDetail> EqInspOrderDetail { get; set; }
-
     public virtual DbSet<EqInspSpec> EqInspSpec { get; set; }
 
-    public virtual DbSet<EqInspSpecItem> EqInspSpecItem { get; set; }
+    public virtual DbSet<EqMaintItem> EqMaintItem { get; set; }
 
     public virtual DbSet<EqMaintOrder> EqMaintOrder { get; set; }
 
     public virtual DbSet<EqMaintOrderDetail> EqMaintOrderDetail { get; set; }
 
     public virtual DbSet<EqMaintSpec> EqMaintSpec { get; set; }
-
-    public virtual DbSet<EqMaintSpecItem> EqMaintSpecItem { get; set; }
 
     public virtual DbSet<EqRepairOrder> EqRepairOrder { get; set; }
 
@@ -1737,65 +1733,24 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.EqFailureId).HasName("PK_EQFAILURE");
 
-            entity.ToTable(tb => tb.HasComment("设备故障代码"));
+            entity.ToTable(tb => tb.HasComment("设备故障"));
 
-            entity.HasIndex(e => e.FailureCode, "IX_EqFailure_Code").IsUnique();
-
-            entity.Property(e => e.EqFailureId).HasDefaultValueSql("\"nextval\"('\"EqFailure_EqFailureId_seq\"'::\"regclass\")");
-            entity.Property(e => e.FailureCode)
+            entity.Property(e => e.EqFailureId).HasDefaultValueSql("\"nextval\"('\"EqFailure_EqFailureId_seq1\"'::\"regclass\")");
+            entity.Property(e => e.EqFailureCode)
+                .IsRequired()
+                .HasMaxLength(25);
+            entity.Property(e => e.EqFailureName)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.FailureName)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.IsEnable).HasDefaultValue(true);
+            entity.Property(e => e.EqFailureSeverity).HasComment("等级");
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.Severity).HasDefaultValue(2000);
+                .HasMaxLength(500);
 
             entity.HasOne(d => d.EqClass).WithMany(p => p.EqFailure)
                 .HasForeignKey(d => d.EqClassId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQFAILURE_REF_EQCLASS");
-        });
-
-        modelBuilder.Entity<EqGroup>(entity =>
-        {
-            entity.HasKey(e => e.EqGroupId).HasName("pk_eqgroup");
-
-            entity.ToTable(tb => tb.HasComment("\r\n\r\n\r\n"));
-
-            entity.Property(e => e.EqGroupId).HasDefaultValueSql("\"nextval\"('\"EqGroup_EqGroupId_seq\"'::\"regclass\")");
-            entity.Property(e => e.EqGroupCode)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.EqGroupName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-        });
-
-        modelBuilder.Entity<EqGroupToEq>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_eqgrouptoeq");
-
-            entity.ToTable(tb => tb.HasComment("\r\n\r\n\r\n"));
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"EqGroupToEq_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.EqGroup).WithMany(p => p.EqGroupToEq)
-                .HasForeignKey(d => d.EqGroupId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_egteq_ref_eqgroup");
-
-            entity.HasOne(d => d.Eq).WithMany(p => p.EqGroupToEq)
-                .HasForeignKey(d => d.EqId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_egteq_ref_eq");
+                .HasConstraintName("FK_EQFAIL_REF_EQCLS");
         });
 
         modelBuilder.Entity<EqHhrAgg>(entity =>
@@ -1821,77 +1776,104 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_ehagg_ref_eq");
         });
 
+        modelBuilder.Entity<EqInspDetail>(entity =>
+        {
+            entity.HasKey(e => e.EqInspDetailId).HasName("PK_EQINSPDETAIL");
+
+            entity.Property(e => e.EqInspDetailId).HasDefaultValueSql("\"nextval\"('\"EqInspDetail_EqInspDetailId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqInspValue)
+                .IsRequired()
+                .HasMaxLength(100);
+            entity.Property(e => e.Remark)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.HasOne(d => d.EqInspItem).WithMany(p => p.EqInspDetail)
+                .HasForeignKey(d => d.EqInspItemId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQINSPDE_REFERENCE_EQINSPIT");
+
+            entity.HasOne(d => d.EqInspOrder).WithMany(p => p.EqInspDetail)
+                .HasForeignKey(d => d.EqInspOrderId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ECOPI_REF_ECO");
+        });
+
+        modelBuilder.Entity<EqInspItem>(entity =>
+        {
+            entity.HasKey(e => e.EqInspItemId).HasName("PK_EQINSPITEM");
+
+            entity.Property(e => e.EqInspItemId).HasDefaultValueSql("\"nextval\"('\"EqInspItem_EqInspItemId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqInspItemName)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.InspMethodDesc)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.IsRequired)
+                .HasDefaultValue(true)
+                .HasComment("必须检查项默认为true");
+            entity.Property(e => e.LslValue)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("下限LSL");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.NominalValue)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("目标值");
+            entity.Property(e => e.UslValue)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("上限USL");
+            entity.Property(e => e.ValuePrecision).HasComment("值精度");
+            entity.Property(e => e.ValueType).HasComment("值类型");
+
+            entity.HasOne(d => d.EqInspSpec).WithMany(p => p.EqInspItem)
+                .HasForeignKey(d => d.EqInspSpecId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQII_REF_EQIS");
+        });
+
         modelBuilder.Entity<EqInspOrder>(entity =>
         {
             entity.HasKey(e => e.EqInspOrderId).HasName("PK_EQINSPORDER");
 
             entity.ToTable(tb => tb.HasComment("设备点检单"));
 
-            entity.HasIndex(e => e.OrderNo, "IX_EqInspOrder_No").IsUnique();
-
-            entity.Property(e => e.EqInspOrderId).HasDefaultValueSql("\"nextval\"('\"EqInspOrder_EqInspOrderId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqInspOrderId).HasDefaultValueSql("\"nextval\"('\"EqInspOrder_EqInspOrderId_seq1\"'::\"regclass\")");
             entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CompletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EqInspOrderStatus).HasDefaultValue(100);
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.OrderNo)
+                .HasMaxLength(500);
+            entity.Property(e => e.OrderNO)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(20);
             entity.Property(e => e.StartedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqInspOrderCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPORDER_REF_CUSER");
+                .HasConstraintName("FK_EQIO_REF_CUSER");
 
             entity.HasOne(d => d.Eq).WithMany(p => p.EqInspOrder)
                 .HasForeignKey(d => d.EqId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPORDER_REF_EQ");
+                .HasConstraintName("FK_EQINSPOR_REFERENCE_EQ");
 
             entity.HasOne(d => d.EqInspSpec).WithMany(p => p.EqInspOrder)
                 .HasForeignKey(d => d.EqInspSpecId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPORDER_REF_SPEC");
+                .HasConstraintName("FK_EQIO_REF_EQIS");
 
-            entity.HasOne(d => d.Executor).WithMany(p => p.EqInspOrderExecutor)
-                .HasForeignKey(d => d.ExecutorId)
+            entity.HasOne(d => d.Operator).WithMany(p => p.EqInspOrderOperator)
+                .HasForeignKey(d => d.OperatorId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPORDER_REF_EXEC");
-        });
-
-        modelBuilder.Entity<EqInspOrderDetail>(entity =>
-        {
-            entity.HasKey(e => e.EqInspOrderDetailId).HasName("PK_EQINSPORDERDETAIL");
-
-            entity.ToTable(tb => tb.HasComment("设备点检单明细"));
-
-            entity.Property(e => e.EqInspOrderDetailId).HasDefaultValueSql("\"nextval\"('\"EqInspOrderDetail_EqInspOrderDetailId_seq\"'::\"regclass\")");
-            entity.Property(e => e.InspItemName)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.InspResult).HasDefaultValue(0);
-            entity.Property(e => e.ItemValue)
-                .IsRequired()
-                .HasMaxLength(100)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.Remark)
-                .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-
-            entity.HasOne(d => d.EqInspOrder).WithMany(p => p.EqInspOrderDetail)
-                .HasForeignKey(d => d.EqInspOrderId)
-                .HasConstraintName("FK_EQINSPORDERDETAIL_REF_ORDER");
-
-            entity.HasOne(d => d.EqInspSpecItem).WithMany(p => p.EqInspOrderDetail)
-                .HasForeignKey(d => d.EqInspSpecItemId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPORDERDETAIL_REF_ITEM");
+                .HasConstraintName("FK_EQIO_REF_OPUSER");
         });
 
         modelBuilder.Entity<EqInspSpec>(entity =>
@@ -1900,164 +1882,141 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("设备点检规程"));
 
-            entity.HasIndex(e => new { e.SpecCode, e.SpecVersion }, "IX_EqInspSpec_CodeVer").IsUnique();
-
-            entity.Property(e => e.EqInspSpecId).HasDefaultValueSql("\"nextval\"('\"EqInspSpec_EqInspSpecId_seq\"'::\"regclass\")");
-            entity.Property(e => e.CycleValue).HasDefaultValue(1);
+            entity.Property(e => e.EqInspSpecId).HasDefaultValueSql("\"nextval\"('\"EqInspSpec_EqInspSpecId_seq1\"'::\"regclass\")");
             entity.Property(e => e.DesignedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EqInspSpecStatus).HasDefaultValue(100);
-            entity.Property(e => e.InspCycleType).HasDefaultValue(1000);
+            entity.Property(e => e.EqInspSpecCode)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.EqInspSpecName)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.EqInspSpecVersion)
+                .IsRequired()
+                .HasMaxLength(30);
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(500);
             entity.Property(e => e.ObsoletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ReleasedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.SpecCode)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.SpecName)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.SpecVersion)
-                .IsRequired()
-                .HasMaxLength(10)
-                .HasDefaultValueSql("''::character varying");
 
             entity.HasOne(d => d.DesignedByNavigation).WithMany(p => p.EqInspSpecDesignedByNavigation)
                 .HasForeignKey(d => d.DesignedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPSPEC_REF_DUSER");
+                .HasConstraintName("FK_EQIS_REF_DUSER");
 
             entity.HasOne(d => d.EqClass).WithMany(p => p.EqInspSpec)
                 .HasForeignKey(d => d.EqClassId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPSPEC_REF_EQCLASS");
+                .HasConstraintName("FK_EQIS_REF_EQCLS");
 
             entity.HasOne(d => d.ObsoletedByNavigation).WithMany(p => p.EqInspSpecObsoletedByNavigation)
                 .HasForeignKey(d => d.ObsoletedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPSPEC_REF_OUSER");
+                .HasConstraintName("FK_EQIS_REF_OUSER");
 
             entity.HasOne(d => d.ReleasedByNavigation).WithMany(p => p.EqInspSpecReleasedByNavigation)
                 .HasForeignKey(d => d.ReleasedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPSPEC_REF_RLUSER");
+                .HasConstraintName("FK_EQIS_REF_RLUSER");
 
             entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.EqInspSpecReviewedByNavigation)
                 .HasForeignKey(d => d.ReviewedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQINSPSPEC_REF_RVUSER");
+                .HasConstraintName("FK_EQIS_REF_RVUSER");
         });
 
-        modelBuilder.Entity<EqInspSpecItem>(entity =>
+        modelBuilder.Entity<EqMaintItem>(entity =>
         {
-            entity.HasKey(e => e.EqInspSpecItemId).HasName("PK_EQINSPSPECITEM");
+            entity.HasKey(e => e.EqMaintItemId).HasName("PK_EQMAINTITEM");
 
-            entity.ToTable(tb => tb.HasComment("设备点检规程项目"));
+            entity.ToTable(tb => tb.HasComment("设备保养项目"));
 
-            entity.Property(e => e.EqInspSpecItemId).HasDefaultValueSql("\"nextval\"('\"EqInspSpecItem_EqInspSpecItemId_seq\"'::\"regclass\")");
-            entity.Property(e => e.InspItemName)
+            entity.Property(e => e.EqMaintItemId).HasDefaultValueSql("\"nextval\"('\"EqMaintItem_EqMaintItemId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqMaintItemName)
                 .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.InspItemType).HasDefaultValue(9900);
-            entity.Property(e => e.InspMethodDesc)
+                .HasMaxLength(50);
+            entity.Property(e => e.EstHours)
+                .HasPrecision(18, 6)
+                .HasComment("预估时间");
+            entity.Property(e => e.MaintStandard)
                 .IsRequired()
                 .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.IsRequired).HasDefaultValue(true);
-            entity.Property(e => e.LslValue)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasDefaultValueSql("''::character varying");
+                .HasComment("维护标准");
             entity.Property(e => e.Memo)
                 .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.ToolMaterialDesc)
+                .IsRequired()
                 .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.NominalValue)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.UslValue)
-                .IsRequired()
-                .HasMaxLength(50)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.ValuePrecision).HasDefaultValue(0);
-            entity.Property(e => e.ValueType).HasDefaultValue(3000);
+                .HasComment("工具物料描述");
 
-            entity.HasOne(d => d.EqInspSpec).WithMany(p => p.EqInspSpecItem)
-                .HasForeignKey(d => d.EqInspSpecId)
-                .HasConstraintName("FK_EQINSPSPECITEM_REF_SPEC");
+            entity.HasOne(d => d.EqMaintSpec).WithMany(p => p.EqMaintItem)
+                .HasForeignKey(d => d.EqMaintSpecId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EQMI_REF_EQMS");
         });
 
         modelBuilder.Entity<EqMaintOrder>(entity =>
         {
             entity.HasKey(e => e.EqMaintOrderId).HasName("PK_EQMAINTORDER");
 
-            entity.ToTable(tb => tb.HasComment("设备保养单"));
+            entity.HasIndex(e => e.EqId, "IX_EqMaintOrder_EqId");
 
-            entity.HasIndex(e => e.OrderNo, "IX_EqMaintOrder_No").IsUnique();
+            entity.HasIndex(e => e.EqMaintSpecId, "IX_EqMaintOrder_EqMaintSpecId");
 
-            entity.Property(e => e.EqMaintOrderId).HasDefaultValueSql("\"nextval\"('\"EqMaintOrder_EqMaintOrderId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqMaintOrderId).HasDefaultValueSql("\"nextval\"('\"EqMaintOrder_EqMaintOrderId_seq1\"'::\"regclass\")");
             entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CompletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EqMaintOrderStatus).HasDefaultValue(100);
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.OrderNo)
+                .HasMaxLength(500);
+            entity.Property(e => e.OrderNO)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(20);
             entity.Property(e => e.StartedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqMaintOrderCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTORDER_REF_CUSER");
+                .HasConstraintName("FK_EQMO_REF_CUSER");
 
             entity.HasOne(d => d.Eq).WithMany(p => p.EqMaintOrder)
                 .HasForeignKey(d => d.EqId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTORDER_REF_EQ");
+                .HasConstraintName("FK_EQMO_REF_EQ");
 
             entity.HasOne(d => d.EqMaintSpec).WithMany(p => p.EqMaintOrder)
                 .HasForeignKey(d => d.EqMaintSpecId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTORDER_REF_SPEC");
+                .HasConstraintName("FK_EQMO_REF_EQMS");
 
-            entity.HasOne(d => d.Executor).WithMany(p => p.EqMaintOrderExecutor)
-                .HasForeignKey(d => d.ExecutorId)
+            entity.HasOne(d => d.Operator).WithMany(p => p.EqMaintOrderOperator)
+                .HasForeignKey(d => d.OperatorId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTORDER_REF_EXEC");
+                .HasConstraintName("FK_EQMO_REF_OPUSER");
         });
 
         modelBuilder.Entity<EqMaintOrderDetail>(entity =>
         {
             entity.HasKey(e => e.EqMaintOrderDetailId).HasName("PK_EQMAINTORDERDETAIL");
 
-            entity.ToTable(tb => tb.HasComment("设备保养单明细"));
-
-            entity.Property(e => e.EqMaintOrderDetailId).HasDefaultValueSql("\"nextval\"('\"EqMaintOrderDetail_EqMaintOrderDetailId_seq\"'::\"regclass\")");
-            entity.Property(e => e.DoneFlag).HasDefaultValue(false);
-            entity.Property(e => e.MaintItemName)
-                .IsRequired()
-                .HasMaxLength(100);
+            entity.Property(e => e.EqMaintOrderDetailId).HasDefaultValueSql("\"nextval\"('\"EqMaintOrderDetail_EqMaintOrderDetailId_seq1\"'::\"regclass\")");
+            entity.Property(e => e.IsDone).HasComment("是否完成");
             entity.Property(e => e.Remark)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(500);
+
+            entity.HasOne(d => d.EqMaintItem).WithMany(p => p.EqMaintOrderDetail)
+                .HasForeignKey(d => d.EqMaintItemId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQMOD_REF_EQMI");
 
             entity.HasOne(d => d.EqMaintOrder).WithMany(p => p.EqMaintOrderDetail)
                 .HasForeignKey(d => d.EqMaintOrderId)
-                .HasConstraintName("FK_EQMAINTORDERDETAIL_REF_ORDER");
-
-            entity.HasOne(d => d.EqMaintSpecItem).WithMany(p => p.EqMaintOrderDetail)
-                .HasForeignKey(d => d.EqMaintSpecItemId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTORDERDETAIL_REF_ITEM");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EQMOD_REF_EQMO");
         });
 
         modelBuilder.Entity<EqMaintSpec>(entity =>
@@ -2066,137 +2025,86 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("设备保养规程"));
 
-            entity.HasIndex(e => new { e.SpecCode, e.SpecVersion }, "IX_EqMaintSpec_CodeVer").IsUnique();
-
-            entity.Property(e => e.EqMaintSpecId).HasDefaultValueSql("\"nextval\"('\"EqMaintSpec_EqMaintSpecId_seq\"'::\"regclass\")");
-            entity.Property(e => e.CycleValue).HasDefaultValue(1);
+            entity.Property(e => e.EqMaintSpecId).HasDefaultValueSql("\"nextval\"('\"EqMaintSpec_EqMaintSpecId_seq1\"'::\"regclass\")");
             entity.Property(e => e.DesignedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EqMaintSpecStatus).HasDefaultValue(100);
-            entity.Property(e => e.MaintCycleType).HasDefaultValue(1000);
+            entity.Property(e => e.EqMaintSpecCode)
+                .IsRequired()
+                .HasMaxLength(20);
+            entity.Property(e => e.EqMaintSpecName)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.EqMaintSpecVersion)
+                .IsRequired()
+                .HasMaxLength(30);
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(500);
             entity.Property(e => e.ObsoletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ReleasedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.SpecCode)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.SpecName)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.SpecVersion)
-                .IsRequired()
-                .HasMaxLength(10)
-                .HasDefaultValueSql("''::character varying");
 
             entity.HasOne(d => d.DesignedByNavigation).WithMany(p => p.EqMaintSpecDesignedByNavigation)
                 .HasForeignKey(d => d.DesignedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTSPEC_REF_DUSER");
+                .HasConstraintName("FK_EQMS_REF_DUSER");
 
             entity.HasOne(d => d.EqClass).WithMany(p => p.EqMaintSpec)
                 .HasForeignKey(d => d.EqClassId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTSPEC_REF_EQCLASS");
+                .HasConstraintName("FK_EQMS_REF_EQCLS");
 
             entity.HasOne(d => d.ObsoletedByNavigation).WithMany(p => p.EqMaintSpecObsoletedByNavigation)
                 .HasForeignKey(d => d.ObsoletedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTSPEC_REF_OUSER");
+                .HasConstraintName("FK_EQMS_REF_OUSER");
 
             entity.HasOne(d => d.ReleasedByNavigation).WithMany(p => p.EqMaintSpecReleasedByNavigation)
                 .HasForeignKey(d => d.ReleasedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTSPEC_REF_RLUSER");
+                .HasConstraintName("FK_EQMS_REF_RLUSER");
 
             entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.EqMaintSpecReviewedByNavigation)
                 .HasForeignKey(d => d.ReviewedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMAINTSPEC_REF_RVUSER");
-        });
-
-        modelBuilder.Entity<EqMaintSpecItem>(entity =>
-        {
-            entity.HasKey(e => e.EqMaintSpecItemId).HasName("PK_EQMAINTSPECITEM");
-
-            entity.ToTable(tb => tb.HasComment("设备保养规程项目"));
-
-            entity.Property(e => e.EqMaintSpecItemId).HasDefaultValueSql("\"nextval\"('\"EqMaintSpecItem_EqMaintSpecItemId_seq\"'::\"regclass\")");
-            entity.Property(e => e.EstHours).HasPrecision(8, 2);
-            entity.Property(e => e.MaintItemName)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.MaintStandard)
-                .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.ToolMaterialDesc)
-                .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-
-            entity.HasOne(d => d.EqMaintSpec).WithMany(p => p.EqMaintSpecItem)
-                .HasForeignKey(d => d.EqMaintSpecId)
-                .HasConstraintName("FK_EQMAINTSPECITEM_REF_SPEC");
+                .HasConstraintName("FK_EQMS_REF_RVUSER");
         });
 
         modelBuilder.Entity<EqRepairOrder>(entity =>
         {
             entity.HasKey(e => e.EqRepairOrderId).HasName("PK_EQREPAIRORDER");
 
-            entity.ToTable(tb => tb.HasComment("设备维修单"));
-
-            entity.HasIndex(e => e.OrderNo, "IX_EqRepairOrder_No").IsUnique();
-
-            entity.HasIndex(e => e.EqRepairReqId, "IX_EqRepairOrder_Req").IsUnique();
-
-            entity.Property(e => e.EqRepairOrderId).HasDefaultValueSql("\"nextval\"('\"EqRepairOrder_EqRepairOrderId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqRepairOrderId).HasDefaultValueSql("\"nextval\"('\"EqRepairOrder_EqRepairOrderId_seq1\"'::\"regclass\")");
             entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CompletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EqRepairOrderStatus).HasDefaultValue(100);
+            entity.Property(e => e.EqRepairOrderNO)
+                .IsRequired()
+                .HasMaxLength(20);
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.OrderNo)
-                .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(500);
             entity.Property(e => e.RootCause)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(500);
             entity.Property(e => e.Solution)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(500);
             entity.Property(e => e.StartedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.AssignToNavigation).WithMany(p => p.EqRepairOrderAssignToNavigation)
                 .HasForeignKey(d => d.AssignTo)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRORDER_REF_ASSIGN");
+                .HasConstraintName("FK_EQRO_REF_ASUSER");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqRepairOrderCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRORDER_REF_CUSER");
+                .HasConstraintName("FK_EQRO_REF_CUSER");
 
-            entity.HasOne(d => d.Eq).WithMany(p => p.EqRepairOrder)
-                .HasForeignKey(d => d.EqId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRORDER_REF_EQ");
-
-            entity.HasOne(d => d.EqRepairReq).WithOne(p => p.EqRepairOrder)
-                .HasForeignKey<EqRepairOrder>(d => d.EqRepairReqId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRORDER_REF_REQ");
+            entity.HasOne(d => d.EqRepairReq).WithMany(p => p.EqRepairOrder)
+                .HasForeignKey(d => d.EqRepairReqId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EQRO_REF_EQRR");
         });
 
         modelBuilder.Entity<EqRepairReq>(entity =>
@@ -2205,44 +2113,38 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("设备维修申请"));
 
-            entity.HasIndex(e => e.ReqNo, "IX_EqRepairReq_No").IsUnique();
-
-            entity.Property(e => e.EqRepairReqId).HasDefaultValueSql("\"nextval\"('\"EqRepairReq_EqRepairReqId_seq\"'::\"regclass\")");
+            entity.Property(e => e.EqRepairReqId).HasDefaultValueSql("\"nextval\"('\"EqRepairReq_EqRepairReqId_seq1\"'::\"regclass\")");
             entity.Property(e => e.ApprovedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EqRepairReqStatus).HasDefaultValue(100);
-            entity.Property(e => e.FaultDesc)
+            entity.Property(e => e.EqFailureDesc)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
+                .HasMaxLength(500);
+            entity.Property(e => e.EqRepairReqNO)
+                .IsRequired()
+                .HasMaxLength(20);
             entity.Property(e => e.Memo)
                 .IsRequired()
-                .HasMaxLength(500)
-                .HasDefaultValueSql("''::character varying");
-            entity.Property(e => e.Priority).HasDefaultValue(2000);
-            entity.Property(e => e.ReqNo)
-                .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(500);
 
             entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.EqRepairReqApprovedByNavigation)
                 .HasForeignKey(d => d.ApprovedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRREQ_REF_AUSER");
+                .HasConstraintName("FK_EQRR_REF_AUSER");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqRepairReqCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRREQ_REF_CUSER");
+                .HasConstraintName("FK_EQRR_REF_CUSER");
 
             entity.HasOne(d => d.EqFailure).WithMany(p => p.EqRepairReq)
                 .HasForeignKey(d => d.EqFailureId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRREQ_REF_FAILURE");
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_EQRR_REF_EQF");
 
             entity.HasOne(d => d.Eq).WithMany(p => p.EqRepairReq)
                 .HasForeignKey(d => d.EqId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQREPAIRREQ_REF_EQ");
+                .HasConstraintName("FK_EQREPAIR_REFERENCE_EQ");
         });
 
         modelBuilder.Entity<EqStatusConcat>(entity =>

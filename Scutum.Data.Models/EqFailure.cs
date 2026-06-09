@@ -4,21 +4,22 @@ using System.Collections.Generic;
 namespace Scutum.Data.Models;
 
 /// <summary>
-/// 设备故障代码
+/// 设备故障
 /// </summary>
 public partial class EqFailure
 {
     public int EqFailureId { get; set; }
 
-    public string FailureCode { get; set; }
+    public int EqClassId { get; set; }
 
-    public string FailureName { get; set; }
+    public string EqFailureCode { get; set; }
 
-    public int? EqClassId { get; set; }
+    public string EqFailureName { get; set; }
 
-    public int Severity { get; set; }
-
-    public bool IsEnable { get; set; }
+    /// <summary>
+    /// 等级
+    /// </summary>
+    public int EqFailureSeverity { get; set; }
 
     public string Memo { get; set; }
 

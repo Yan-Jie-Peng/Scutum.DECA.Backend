@@ -7,7 +7,7 @@ public class EqMaintOrderDto
 {
     public int EqMaintOrderId { get; set; }
 
-    public string OrderNo { get; set; }
+    public string OrderNO { get; set; }
 
     public int EqId { get; set; }
 
@@ -17,17 +17,17 @@ public class EqMaintOrderDto
 
     public int EqMaintSpecId { get; set; }
 
-    public string SpecCode { get; set; }
+    public string EqMaintSpecCode { get; set; }
 
-    public string SpecName { get; set; }
+    public string EqMaintSpecName { get; set; }
 
     public DateOnly PlanDate { get; set; }
 
     public int EqMaintOrderStatus { get; set; }
 
-    public int? ExecutorId { get; set; }
+    public int? OperatorId { get; set; }
 
-    public string ExecutorName { get; set; }
+    public string OperatorName { get; set; }
 
     public DateTime? StartedAt { get; set; }
 

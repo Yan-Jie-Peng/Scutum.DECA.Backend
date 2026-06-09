@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Linq.Dynamic.Core;
-using System.Net.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -54,9 +52,6 @@ namespace Scutum.Service
 
         public List<Core.EnumEntry<Core.EqMaintCycleType, int>> GetEqMaintCycleTypeList() =>
             Core.EnumHelper.ConvertEnumToEntryList<Core.EqMaintCycleType, int>();
-
-        public List<Core.EnumEntry<Core.EqRepairPriority, int>> GetEqRepairPriorityList() =>
-            Core.EnumHelper.ConvertEnumToEntryList<Core.EqRepairPriority, int>();
 
         public List<Core.EnumEntry<Core.InspItemType, int>> GetInspItemTypeList() =>
             Core.EnumHelper.ConvertEnumToEntryList<Core.InspItemType, int>();
@@ -214,22 +209,20 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("故障代码数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.FailureCode)) throw new BusinessException("故障代码编码不能为空");
-                if (string.IsNullOrWhiteSpace(entity.FailureName)) throw new BusinessException("故障代码名称不能为空");
-                if (_DbContext.EqFailure.Any(x => x.FailureCode == entity.FailureCode))
-                    throw new BusinessException("编码已存在.");
-
-                if (entity.EqClassId.HasValue && entity.EqClassId > 0 &&
-                    !_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
+                if (string.IsNullOrWhiteSpace(entity.EqFailureCode)) throw new BusinessException("故障代码编码不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqFailureName)) throw new BusinessException("故障代码名称不能为空");
+                if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
+                if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("设备分类不存在，请检查");
+                if (_DbContext.EqFailure.Any(x => x.EqFailureCode == entity.EqFailureCode))
+                    throw new BusinessException("编码已存在.");
 
                 var model = new EqFailure
                 {
-                    FailureCode = entity.FailureCode,
-                    FailureName = entity.FailureName,
-                    EqClassId = entity.EqClassId > 0 ? entity.EqClassId : null,
-                    Severity = entity.Severity > 0 ? entity.Severity : (int)DefectSeverity.Major,
-                    IsEnable = entity.IsEnable,
+                    EqClassId = entity.EqClassId,
+                    EqFailureCode = entity.EqFailureCode,
+                    EqFailureName = entity.EqFailureName,
+                    EqFailureSeverity = entity.EqFailureSeverity > 0 ? entity.EqFailureSeverity : (int)DefectSeverity.Major,
                     Memo = entity.Memo ?? ""
                 };
                 _DbContext.EqFailure.Add(model);
@@ -248,17 +241,16 @@ namespace Scutum.Service
                 if (entity == null || entity.EqFailureId <= 0) throw new BusinessException("数据无效");
                 var model = _DbContext.EqFailure.Find(entity.EqFailureId);
                 if (model == null) throw new BusinessException("未找到记录.");
-                if (_DbContext.EqFailure.Any(x => x.FailureCode == entity.FailureCode && x.EqFailureId != entity.EqFailureId))
-                    throw new BusinessException("编码已存在.");
-                if (entity.EqClassId.HasValue && entity.EqClassId > 0 &&
-                    !_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
+                if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
+                if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("设备分类不存在，请检查");
+                if (_DbContext.EqFailure.Any(x => x.EqFailureCode == entity.EqFailureCode && x.EqFailureId != entity.EqFailureId))
+                    throw new BusinessException("编码已存在.");
 
-                model.FailureCode = entity.FailureCode;
-                model.FailureName = entity.FailureName;
-                model.EqClassId = entity.EqClassId > 0 ? entity.EqClassId : null;
-                model.Severity = entity.Severity > 0 ? entity.Severity : model.Severity;
-                model.IsEnable = entity.IsEnable;
+                model.EqClassId = entity.EqClassId;
+                model.EqFailureCode = entity.EqFailureCode;
+                model.EqFailureName = entity.EqFailureName;
+                model.EqFailureSeverity = entity.EqFailureSeverity > 0 ? entity.EqFailureSeverity : model.EqFailureSeverity;
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
             }
@@ -288,19 +280,17 @@ namespace Scutum.Service
         public EqFailureDto GetEqFailureById(int id)
         {
             var query = from a in _DbContext.EqFailure.AsNoTracking()
-                        join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId into cls
-                        from c in cls.DefaultIfEmpty()
+                        join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId
                         where a.EqFailureId == id
                         select new EqFailureDto
                         {
                             EqFailureId = a.EqFailureId,
-                            FailureCode = a.FailureCode,
-                            FailureName = a.FailureName,
                             EqClassId = a.EqClassId,
                             EqClassCode = c.EqClassCode,
                             EqClassName = c.EqClassName,
-                            Severity = a.Severity,
-                            IsEnable = a.IsEnable,
+                            EqFailureCode = a.EqFailureCode,
+                            EqFailureName = a.EqFailureName,
+                            EqFailureSeverity = a.EqFailureSeverity,
                             Memo = a.Memo
                         };
             return query.FirstOrDefault();
@@ -309,18 +299,16 @@ namespace Scutum.Service
         public QueryResult<EqFailureDto> GetEqFailureList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.EqFailure.AsNoTracking()
-                        join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId into cls
-                        from c in cls.DefaultIfEmpty()
+                        join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId
                         select new EqFailureDto
                         {
                             EqFailureId = a.EqFailureId,
-                            FailureCode = a.FailureCode,
-                            FailureName = a.FailureName,
                             EqClassId = a.EqClassId,
                             EqClassCode = c.EqClassCode,
                             EqClassName = c.EqClassName,
-                            Severity = a.Severity,
-                            IsEnable = a.IsEnable,
+                            EqFailureCode = a.EqFailureCode,
+                            EqFailureName = a.EqFailureName,
+                            EqFailureSeverity = a.EqFailureSeverity,
                             Memo = a.Memo
                         };
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
@@ -330,54 +318,20 @@ namespace Scutum.Service
 
         #region EqInspSpec
 
-        private static EqInspSpecItem MapEqInspSpecItem(EqInspSpecItemDto item, int specId)
-        {
-            return new EqInspSpecItem
-            {
-                EqInspSpecId = specId,
-                InspItemType = item.InspItemType,
-                InspItemSn = item.InspItemSn,
-                InspItemName = item.InspItemName ?? "",
-                ValueType = item.ValueType > 0 ? item.ValueType : (int)InspValueType.String,
-                ValuePrecision = item.ValuePrecision,
-                NominalValue = item.NominalValue ?? "",
-                LslValue = item.LslValue ?? "",
-                UslValue = item.UslValue ?? "",
-                InspMethodDesc = item.InspMethodDesc ?? "",
-                IsRequired = item.IsRequired,
-                Memo = item.Memo ?? ""
-            };
-        }
-
-        private static void ApplyEqInspSpecItem(EqInspSpecItem target, EqInspSpecItemDto item)
-        {
-            target.InspItemType = item.InspItemType;
-            target.InspItemSn = item.InspItemSn;
-            target.InspItemName = item.InspItemName ?? "";
-            target.ValueType = item.ValueType > 0 ? item.ValueType : target.ValueType;
-            target.ValuePrecision = item.ValuePrecision;
-            target.NominalValue = item.NominalValue ?? "";
-            target.LslValue = item.LslValue ?? "";
-            target.UslValue = item.UslValue ?? "";
-            target.InspMethodDesc = item.InspMethodDesc ?? "";
-            target.IsRequired = item.IsRequired;
-            target.Memo = item.Memo ?? "";
-        }
-
         public int CreateEqInspSpec(EqInspSpecDto entity)
         {
             try
             {
                 if (entity == null) throw new BusinessException("点检规程数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.SpecCode)) throw new BusinessException("规程编码不能为空");
-                if (string.IsNullOrWhiteSpace(entity.SpecName)) throw new BusinessException("规程名称不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqInspSpecCode)) throw new BusinessException("规程编码不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqInspSpecName)) throw new BusinessException("规程名称不能为空");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("设备分类不存在，请检查");
                 EnsureOpUserExists(entity.OpUserId);
 
-                var version = entity.SpecVersion ?? "";
-                if (_DbContext.EqInspSpec.Any(x => x.SpecCode == entity.SpecCode && x.SpecVersion == version))
+                var version = entity.EqInspSpecVersion ?? "";
+                if (_DbContext.EqInspSpec.Any(x => x.EqInspSpecCode == entity.EqInspSpecCode && x.EqInspSpecVersion == version))
                     throw new BusinessException("编码已存在.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -386,9 +340,9 @@ namespace Scutum.Service
                     var spec = new EqInspSpec
                     {
                         EqClassId = entity.EqClassId,
-                        SpecCode = entity.SpecCode,
-                        SpecName = entity.SpecName,
-                        SpecVersion = version,
+                        EqInspSpecCode = entity.EqInspSpecCode,
+                        EqInspSpecName = entity.EqInspSpecName,
+                        EqInspSpecVersion = version,
                         InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : (int)EqMaintCycleType.Daily,
                         CycleValue = entity.CycleValue > 0 ? entity.CycleValue : 1,
                         EqInspSpecStatus = (int)EqSpecStatus.Design,
@@ -399,12 +353,25 @@ namespace Scutum.Service
                     _DbContext.EqInspSpec.Add(spec);
                     _DbContext.SaveChanges();
 
-                    if (entity.EqInspSpecItem != null)
+                    if (entity.EqInspItem != null)
                     {
-                        foreach (var item in entity.EqInspSpecItem)
+                        foreach (var item in entity.EqInspItem)
                         {
                             if (item == null) continue;
-                            _DbContext.EqInspSpecItem.Add(MapEqInspSpecItem(item, spec.EqInspSpecId));
+                            _DbContext.EqInspItem.Add(new EqInspItem
+                            {
+                                EqInspSpecId = spec.EqInspSpecId,
+                                EqInspItemSn = item.EqInspItemSn,
+                                EqInspItemName = item.EqInspItemName ?? "",
+                                ValueType = item.ValueType > 0 ? item.ValueType : (int)InspValueType.String,
+                                ValuePrecision = item.ValuePrecision,
+                                NominalValue = item.NominalValue ?? "",
+                                LslValue = item.LslValue ?? "",
+                                UslValue = item.UslValue ?? "",
+                                InspMethodDesc = item.InspMethodDesc ?? "",
+                                IsRequired = item.IsRequired,
+                                Memo = item.Memo ?? ""
+                            });
                         }
                     }
 
@@ -424,7 +391,7 @@ namespace Scutum.Service
             try
             {
                 if (entity == null || entity.EqInspSpecId <= 0) throw new BusinessException("数据无效");
-                var spec = _DbContext.EqInspSpec.Include(x => x.EqInspSpecItem)
+                var spec = _DbContext.EqInspSpec.Include(x => x.EqInspItem)
                     .FirstOrDefault(x => x.EqInspSpecId == entity.EqInspSpecId);
                 if (spec == null) throw new BusinessException("未找到记录.");
                 if (spec.EqInspSpecStatus != (int)EqSpecStatus.Design)
@@ -433,39 +400,65 @@ namespace Scutum.Service
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("设备分类不存在，请检查");
 
-                var version = entity.SpecVersion ?? spec.SpecVersion;
-                if (_DbContext.EqInspSpec.Any(x => x.SpecCode == entity.SpecCode && x.SpecVersion == version && x.EqInspSpecId != entity.EqInspSpecId))
+                var version = entity.EqInspSpecVersion ?? spec.EqInspSpecVersion;
+                if (_DbContext.EqInspSpec.Any(x => x.EqInspSpecCode == entity.EqInspSpecCode && x.EqInspSpecVersion == version && x.EqInspSpecId != entity.EqInspSpecId))
                     throw new BusinessException("编码已存在.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     spec.EqClassId = entity.EqClassId;
-                    spec.SpecCode = entity.SpecCode;
-                    spec.SpecName = entity.SpecName;
-                    spec.SpecVersion = version;
+                    spec.EqInspSpecCode = entity.EqInspSpecCode;
+                    spec.EqInspSpecName = entity.EqInspSpecName;
+                    spec.EqInspSpecVersion = version;
                     spec.InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : spec.InspCycleType;
                     spec.CycleValue = entity.CycleValue > 0 ? entity.CycleValue : spec.CycleValue;
                     spec.Memo = entity.Memo ?? "";
 
-                    foreach (var old in spec.EqInspSpecItem.ToList())
+                    foreach (var old in spec.EqInspItem.ToList())
                     {
-                        if (entity.EqInspSpecItem == null || !entity.EqInspSpecItem.Any(x => x.EqInspSpecItemId == old.EqInspSpecItemId && old.EqInspSpecItemId > 0))
-                            _DbContext.EqInspSpecItem.Remove(old);
+                        if (entity.EqInspItem == null || !entity.EqInspItem.Any(x => x.EqInspItemId == old.EqInspItemId && old.EqInspItemId > 0))
+                            _DbContext.EqInspItem.Remove(old);
                     }
                     _DbContext.SaveChanges();
 
-                    if (entity.EqInspSpecItem != null)
+                    if (entity.EqInspItem != null)
                     {
-                        foreach (var item in entity.EqInspSpecItem)
+                        foreach (var item in entity.EqInspItem)
                         {
                             if (item == null) continue;
-                            var existing = item.EqInspSpecItemId > 0
-                                ? spec.EqInspSpecItem.FirstOrDefault(x => x.EqInspSpecItemId == item.EqInspSpecItemId)
+                            var existing = item.EqInspItemId > 0
+                                ? spec.EqInspItem.FirstOrDefault(x => x.EqInspItemId == item.EqInspItemId)
                                 : null;
                             if (existing == null)
-                                _DbContext.EqInspSpecItem.Add(MapEqInspSpecItem(item, spec.EqInspSpecId));
+                            {
+                                _DbContext.EqInspItem.Add(new EqInspItem
+                                {
+                                    EqInspSpecId = spec.EqInspSpecId,
+                                    EqInspItemSn = item.EqInspItemSn,
+                                    EqInspItemName = item.EqInspItemName ?? "",
+                                    ValueType = item.ValueType > 0 ? item.ValueType : (int)InspValueType.String,
+                                    ValuePrecision = item.ValuePrecision,
+                                    NominalValue = item.NominalValue ?? "",
+                                    LslValue = item.LslValue ?? "",
+                                    UslValue = item.UslValue ?? "",
+                                    InspMethodDesc = item.InspMethodDesc ?? "",
+                                    IsRequired = item.IsRequired,
+                                    Memo = item.Memo ?? ""
+                                });
+                            }
                             else
-                                ApplyEqInspSpecItem(existing, item);
+                            {
+                                existing.EqInspItemSn = item.EqInspItemSn;
+                                existing.EqInspItemName = item.EqInspItemName ?? "";
+                                existing.ValueType = item.ValueType > 0 ? item.ValueType : existing.ValueType;
+                                existing.ValuePrecision = item.ValuePrecision;
+                                existing.NominalValue = item.NominalValue ?? "";
+                                existing.LslValue = item.LslValue ?? "";
+                                existing.UslValue = item.UslValue ?? "";
+                                existing.InspMethodDesc = item.InspMethodDesc ?? "";
+                                existing.IsRequired = item.IsRequired;
+                                existing.Memo = item.Memo ?? "";
+                            }
                         }
                     }
 
@@ -492,7 +485,7 @@ namespace Scutum.Service
                     if (_DbContext.EqInspOrder.Any(x => x.EqInspSpecId == id))
                         throw new BusinessException("点检规程已被点检单引用，不能删除");
 
-                    _DbContext.EqInspSpecItem.RemoveRange(_DbContext.EqInspSpecItem.Where(x => x.EqInspSpecId == id));
+                    _DbContext.EqInspItem.RemoveRange(_DbContext.EqInspItem.Where(x => x.EqInspSpecId == id));
                     _DbContext.EqInspSpec.Remove(spec);
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -508,7 +501,7 @@ namespace Scutum.Service
         {
             var spec = _DbContext.EqInspSpec.AsNoTracking()
                 .Include(x => x.EqClass)
-                .Include(x => x.EqInspSpecItem)
+                .Include(x => x.EqInspItem)
                 .FirstOrDefault(x => x.EqInspSpecId == id);
             if (spec == null) return null;
 
@@ -518,22 +511,21 @@ namespace Scutum.Service
                 EqClassId = spec.EqClassId,
                 EqClassCode = spec.EqClass?.EqClassCode,
                 EqClassName = spec.EqClass?.EqClassName,
-                SpecCode = spec.SpecCode,
-                SpecName = spec.SpecName,
-                SpecVersion = spec.SpecVersion,
+                EqInspSpecCode = spec.EqInspSpecCode,
+                EqInspSpecName = spec.EqInspSpecName,
+                EqInspSpecVersion = spec.EqInspSpecVersion,
                 InspCycleType = spec.InspCycleType,
                 CycleValue = spec.CycleValue,
                 EqInspSpecStatus = spec.EqInspSpecStatus,
                 Memo = spec.Memo,
                 OpUserId = spec.DesignedBy,
                 OpDateTime = spec.DesignedAt,
-                EqInspSpecItem = spec.EqInspSpecItem.OrderBy(x => x.InspItemSn).Select(x => new EqInspSpecItemDto
+                EqInspItem = spec.EqInspItem.OrderBy(x => x.EqInspItemSn).Select(x => new EqInspItemDto
                 {
-                    EqInspSpecItemId = x.EqInspSpecItemId,
+                    EqInspItemId = x.EqInspItemId,
                     EqInspSpecId = x.EqInspSpecId,
-                    InspItemType = x.InspItemType,
-                    InspItemSn = x.InspItemSn,
-                    InspItemName = x.InspItemName,
+                    EqInspItemSn = x.EqInspItemSn,
+                    EqInspItemName = x.EqInspItemName,
                     ValueType = x.ValueType,
                     ValuePrecision = x.ValuePrecision,
                     NominalValue = x.NominalValue,
@@ -556,9 +548,9 @@ namespace Scutum.Service
                             EqClassId = a.EqClassId,
                             EqClassCode = c.EqClassCode,
                             EqClassName = c.EqClassName,
-                            SpecCode = a.SpecCode,
-                            SpecName = a.SpecName,
-                            SpecVersion = a.SpecVersion,
+                            EqInspSpecCode = a.EqInspSpecCode,
+                            EqInspSpecName = a.EqInspSpecName,
+                            EqInspSpecVersion = a.EqInspSpecVersion,
                             InspCycleType = a.InspCycleType,
                             CycleValue = a.CycleValue,
                             EqInspSpecStatus = a.EqInspSpecStatus,
@@ -574,11 +566,11 @@ namespace Scutum.Service
                 EnsureOpUserExists(userId);
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var spec = _DbContext.EqInspSpec.Include(x => x.EqInspSpecItem).FirstOrDefault(x => x.EqInspSpecId == id);
+                    var spec = _DbContext.EqInspSpec.Include(x => x.EqInspItem).FirstOrDefault(x => x.EqInspSpecId == id);
                     if (spec == null) throw new BusinessException("未找到记录.");
                     if (spec.EqInspSpecStatus != (int)EqSpecStatus.Design)
                         throw new BusinessException("只有设计状态的点检规程才能审核");
-                    if (!spec.EqInspSpecItem.Any())
+                    if (!spec.EqInspItem.Any())
                         throw new BusinessException("点检规程未维护检验项目，不能审核");
 
                     spec.EqInspSpecStatus = (int)EqSpecStatus.Review;
@@ -626,10 +618,12 @@ namespace Scutum.Service
                 EnsureOpUserExists(userId);
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var spec = _DbContext.EqInspSpec.Find(id);
+                    var spec = _DbContext.EqInspSpec.Include(x => x.EqInspItem).FirstOrDefault(x => x.EqInspSpecId == id);
                     if (spec == null) throw new BusinessException("未找到记录.");
                     if (spec.EqInspSpecStatus != (int)EqSpecStatus.Review)
                         throw new BusinessException("只有审核状态的点检规程才能发布");
+                    if (!spec.EqInspItem.Any())
+                        throw new BusinessException("点检规程未维护检验项目，不能发布");
 
                     spec.EqInspSpecStatus = (int)EqSpecStatus.Release;
                     spec.ReleasedAt = DateTime.Now;
@@ -700,44 +694,20 @@ namespace Scutum.Service
 
         #region EqMaintSpec
 
-        private static EqMaintSpecItem MapEqMaintSpecItem(EqMaintSpecItemDto item, int specId)
-        {
-            return new EqMaintSpecItem
-            {
-                EqMaintSpecId = specId,
-                MaintItemSn = item.MaintItemSn,
-                MaintItemName = item.MaintItemName ?? "",
-                MaintStandard = item.MaintStandard ?? "",
-                EstHours = item.EstHours,
-                ToolMaterialDesc = item.ToolMaterialDesc ?? "",
-                Memo = item.Memo ?? ""
-            };
-        }
-
-        private static void ApplyEqMaintSpecItem(EqMaintSpecItem target, EqMaintSpecItemDto item)
-        {
-            target.MaintItemSn = item.MaintItemSn;
-            target.MaintItemName = item.MaintItemName ?? "";
-            target.MaintStandard = item.MaintStandard ?? "";
-            target.EstHours = item.EstHours;
-            target.ToolMaterialDesc = item.ToolMaterialDesc ?? "";
-            target.Memo = item.Memo ?? "";
-        }
-
         public int CreateEqMaintSpec(EqMaintSpecDto entity)
         {
             try
             {
                 if (entity == null) throw new BusinessException("保养规程数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.SpecCode)) throw new BusinessException("规程编码不能为空");
-                if (string.IsNullOrWhiteSpace(entity.SpecName)) throw new BusinessException("规程名称不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqMaintSpecCode)) throw new BusinessException("规程编码不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqMaintSpecName)) throw new BusinessException("规程名称不能为空");
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("未找到设备组.");
                 EnsureOpUserExists(entity.OpUserId);
 
-                var version = entity.SpecVersion ?? "";
-                if (_DbContext.EqMaintSpec.Any(x => x.SpecCode == entity.SpecCode && x.SpecVersion == version))
+                var version = entity.EqMaintSpecVersion ?? "";
+                if (_DbContext.EqMaintSpec.Any(x => x.EqMaintSpecCode == entity.EqMaintSpecCode && x.EqMaintSpecVersion == version))
                     throw new BusinessException("编码已存在.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -746,9 +716,9 @@ namespace Scutum.Service
                     var spec = new EqMaintSpec
                     {
                         EqClassId = entity.EqClassId,
-                        SpecCode = entity.SpecCode,
-                        SpecName = entity.SpecName,
-                        SpecVersion = version,
+                        EqMaintSpecCode = entity.EqMaintSpecCode,
+                        EqMaintSpecName = entity.EqMaintSpecName,
+                        EqMaintSpecVersion = version,
                         MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : (int)EqMaintCycleType.Daily,
                         CycleValue = entity.CycleValue > 0 ? entity.CycleValue : 1,
                         EqMaintSpecStatus = (int)EqSpecStatus.Design,
@@ -759,12 +729,21 @@ namespace Scutum.Service
                     _DbContext.EqMaintSpec.Add(spec);
                     _DbContext.SaveChanges();
 
-                    if (entity.EqMaintSpecItem != null)
+                    if (entity.EqMaintItem != null)
                     {
-                        foreach (var item in entity.EqMaintSpecItem)
+                        foreach (var item in entity.EqMaintItem)
                         {
                             if (item == null) continue;
-                            _DbContext.EqMaintSpecItem.Add(MapEqMaintSpecItem(item, spec.EqMaintSpecId));
+                            _DbContext.EqMaintItem.Add(new EqMaintItem
+                            {
+                                EqMaintSpecId = spec.EqMaintSpecId,
+                                EqMaintItemSn = item.EqMaintItemSn,
+                                EqMaintItemName = item.EqMaintItemName ?? "",
+                                MaintStandard = item.MaintStandard ?? "",
+                                EstHours = item.EstHours,
+                                ToolMaterialDesc = item.ToolMaterialDesc ?? "",
+                                Memo = item.Memo ?? ""
+                            });
                         }
                     }
 
@@ -784,7 +763,7 @@ namespace Scutum.Service
             try
             {
                 if (entity == null || entity.EqMaintSpecId <= 0) throw new BusinessException("数据无效");
-                var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintSpecItem)
+                var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintItem)
                     .FirstOrDefault(x => x.EqMaintSpecId == entity.EqMaintSpecId);
                 if (spec == null) throw new BusinessException("未找到记录.");
                 if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Design)
@@ -793,39 +772,57 @@ namespace Scutum.Service
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("未找到设备组.");
 
-                var version = entity.SpecVersion ?? spec.SpecVersion;
-                if (_DbContext.EqMaintSpec.Any(x => x.SpecCode == entity.SpecCode && x.SpecVersion == version && x.EqMaintSpecId != entity.EqMaintSpecId))
+                var version = entity.EqMaintSpecVersion ?? spec.EqMaintSpecVersion;
+                if (_DbContext.EqMaintSpec.Any(x => x.EqMaintSpecCode == entity.EqMaintSpecCode && x.EqMaintSpecVersion == version && x.EqMaintSpecId != entity.EqMaintSpecId))
                     throw new BusinessException("编码已存在.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     spec.EqClassId = entity.EqClassId;
-                    spec.SpecCode = entity.SpecCode;
-                    spec.SpecName = entity.SpecName;
-                    spec.SpecVersion = version;
+                    spec.EqMaintSpecCode = entity.EqMaintSpecCode;
+                    spec.EqMaintSpecName = entity.EqMaintSpecName;
+                    spec.EqMaintSpecVersion = version;
                     spec.MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : spec.MaintCycleType;
                     spec.CycleValue = entity.CycleValue > 0 ? entity.CycleValue : spec.CycleValue;
                     spec.Memo = entity.Memo ?? "";
 
-                    foreach (var old in spec.EqMaintSpecItem.ToList())
+                    foreach (var old in spec.EqMaintItem.ToList())
                     {
-                        if (entity.EqMaintSpecItem == null || !entity.EqMaintSpecItem.Any(x => x.EqMaintSpecItemId == old.EqMaintSpecItemId && old.EqMaintSpecItemId > 0))
-                            _DbContext.EqMaintSpecItem.Remove(old);
+                        if (entity.EqMaintItem == null || !entity.EqMaintItem.Any(x => x.EqMaintItemId == old.EqMaintItemId && old.EqMaintItemId > 0))
+                            _DbContext.EqMaintItem.Remove(old);
                     }
                     _DbContext.SaveChanges();
 
-                    if (entity.EqMaintSpecItem != null)
+                    if (entity.EqMaintItem != null)
                     {
-                        foreach (var item in entity.EqMaintSpecItem)
+                        foreach (var item in entity.EqMaintItem)
                         {
                             if (item == null) continue;
-                            var existing = item.EqMaintSpecItemId > 0
-                                ? spec.EqMaintSpecItem.FirstOrDefault(x => x.EqMaintSpecItemId == item.EqMaintSpecItemId)
+                            var existing = item.EqMaintItemId > 0
+                                ? spec.EqMaintItem.FirstOrDefault(x => x.EqMaintItemId == item.EqMaintItemId)
                                 : null;
                             if (existing == null)
-                                _DbContext.EqMaintSpecItem.Add(MapEqMaintSpecItem(item, spec.EqMaintSpecId));
+                            {
+                                _DbContext.EqMaintItem.Add(new EqMaintItem
+                                {
+                                    EqMaintSpecId = spec.EqMaintSpecId,
+                                    EqMaintItemSn = item.EqMaintItemSn,
+                                    EqMaintItemName = item.EqMaintItemName ?? "",
+                                    MaintStandard = item.MaintStandard ?? "",
+                                    EstHours = item.EstHours,
+                                    ToolMaterialDesc = item.ToolMaterialDesc ?? "",
+                                    Memo = item.Memo ?? ""
+                                });
+                            }
                             else
-                                ApplyEqMaintSpecItem(existing, item);
+                            {
+                                existing.EqMaintItemSn = item.EqMaintItemSn;
+                                existing.EqMaintItemName = item.EqMaintItemName ?? "";
+                                existing.MaintStandard = item.MaintStandard ?? "";
+                                existing.EstHours = item.EstHours;
+                                existing.ToolMaterialDesc = item.ToolMaterialDesc ?? "";
+                                existing.Memo = item.Memo ?? "";
+                            }
                         }
                     }
 
@@ -852,7 +849,7 @@ namespace Scutum.Service
                     if (_DbContext.EqMaintOrder.Any(x => x.EqMaintSpecId == id))
                         throw new BusinessException("保养规程已被保养单引用，不能删除");
 
-                    _DbContext.EqMaintSpecItem.RemoveRange(_DbContext.EqMaintSpecItem.Where(x => x.EqMaintSpecId == id));
+                    _DbContext.EqMaintItem.RemoveRange(_DbContext.EqMaintItem.Where(x => x.EqMaintSpecId == id));
                     _DbContext.EqMaintSpec.Remove(spec);
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -868,7 +865,7 @@ namespace Scutum.Service
         {
             var spec = _DbContext.EqMaintSpec.AsNoTracking()
                 .Include(x => x.EqClass)
-                .Include(x => x.EqMaintSpecItem)
+                .Include(x => x.EqMaintItem)
                 .FirstOrDefault(x => x.EqMaintSpecId == id);
             if (spec == null) return null;
 
@@ -878,21 +875,21 @@ namespace Scutum.Service
                 EqClassId = spec.EqClassId,
                 EqClassCode = spec.EqClass?.EqClassCode,
                 EqClassName = spec.EqClass?.EqClassName,
-                SpecCode = spec.SpecCode,
-                SpecName = spec.SpecName,
-                SpecVersion = spec.SpecVersion,
+                EqMaintSpecCode = spec.EqMaintSpecCode,
+                EqMaintSpecName = spec.EqMaintSpecName,
+                EqMaintSpecVersion = spec.EqMaintSpecVersion,
                 MaintCycleType = spec.MaintCycleType,
                 CycleValue = spec.CycleValue,
                 EqMaintSpecStatus = spec.EqMaintSpecStatus,
                 Memo = spec.Memo,
                 OpUserId = spec.DesignedBy,
                 OpDateTime = spec.DesignedAt,
-                EqMaintSpecItem = spec.EqMaintSpecItem.OrderBy(x => x.MaintItemSn).Select(x => new EqMaintSpecItemDto
+                EqMaintItem = spec.EqMaintItem.OrderBy(x => x.EqMaintItemSn).Select(x => new EqMaintItemDto
                 {
-                    EqMaintSpecItemId = x.EqMaintSpecItemId,
+                    EqMaintItemId = x.EqMaintItemId,
                     EqMaintSpecId = x.EqMaintSpecId,
-                    MaintItemSn = x.MaintItemSn,
-                    MaintItemName = x.MaintItemName,
+                    EqMaintItemSn = x.EqMaintItemSn,
+                    EqMaintItemName = x.EqMaintItemName,
                     MaintStandard = x.MaintStandard,
                     EstHours = x.EstHours,
                     ToolMaterialDesc = x.ToolMaterialDesc,
@@ -911,9 +908,9 @@ namespace Scutum.Service
                             EqClassId = a.EqClassId,
                             EqClassCode = c.EqClassCode,
                             EqClassName = c.EqClassName,
-                            SpecCode = a.SpecCode,
-                            SpecName = a.SpecName,
-                            SpecVersion = a.SpecVersion,
+                            EqMaintSpecCode = a.EqMaintSpecCode,
+                            EqMaintSpecName = a.EqMaintSpecName,
+                            EqMaintSpecVersion = a.EqMaintSpecVersion,
                             MaintCycleType = a.MaintCycleType,
                             CycleValue = a.CycleValue,
                             EqMaintSpecStatus = a.EqMaintSpecStatus,
@@ -929,11 +926,11 @@ namespace Scutum.Service
                 EnsureOpUserExists(userId);
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintSpecItem).FirstOrDefault(x => x.EqMaintSpecId == id);
+                    var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintItem).FirstOrDefault(x => x.EqMaintSpecId == id);
                     if (spec == null) throw new BusinessException("未找到记录.");
                     if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Design)
                         throw new BusinessException("只有设计状态的保养规程才能审核");
-                    if (!spec.EqMaintSpecItem.Any())
+                    if (!spec.EqMaintItem.Any())
                         throw new BusinessException("保养规程未维护保养项目，不能审核");
 
                     spec.EqMaintSpecStatus = (int)EqSpecStatus.Review;
@@ -981,10 +978,12 @@ namespace Scutum.Service
                 EnsureOpUserExists(userId);
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var spec = _DbContext.EqMaintSpec.Find(id);
+                    var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintItem).FirstOrDefault(x => x.EqMaintSpecId == id);
                     if (spec == null) throw new BusinessException("未找到记录.");
                     if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Review)
                         throw new BusinessException("只有审核状态的保养规程才能发布");
+                    if (!spec.EqMaintItem.Any())
+                        throw new BusinessException("保养规程未维护保养项目，不能发布");
 
                     spec.EqMaintSpecStatus = (int)EqSpecStatus.Release;
                     spec.ReleasedAt = DateTime.Now;
@@ -1060,17 +1059,17 @@ namespace Scutum.Service
             return new EqInspOrderDto
             {
                 EqInspOrderId = order.EqInspOrderId,
-                OrderNo = order.OrderNo,
+                OrderNO = order.OrderNO,
                 EqId = order.EqId,
                 EqCode = order.Eq?.EqCode,
                 EqName = order.Eq?.EqName,
                 EqInspSpecId = order.EqInspSpecId,
-                SpecCode = order.EqInspSpec?.SpecCode,
-                SpecName = order.EqInspSpec?.SpecName,
+                EqInspSpecCode = order.EqInspSpec?.EqInspSpecCode,
+                EqInspSpecName = order.EqInspSpec?.EqInspSpecName,
                 PlanDate = order.PlanDate,
                 EqInspOrderStatus = order.EqInspOrderStatus,
-                ExecutorId = order.ExecutorId,
-                ExecutorName = order.Executor?.UserName,
+                OperatorId = order.OperatorId,
+                OperatorName = order.Operator?.UserName,
                 StartedAt = order.StartedAt,
                 CompletedAt = order.CompletedAt,
                 ClosedAt = order.ClosedAt,
@@ -1078,15 +1077,15 @@ namespace Scutum.Service
                 CreatedByName = order.CreatedByNavigation?.UserName,
                 CreatedAt = order.CreatedAt,
                 Memo = order.Memo,
-                EqInspOrderDetail = order.EqInspOrderDetail.OrderBy(x => x.InspItemSn).Select(d => new EqInspOrderDetailDto
+                EqInspDetail = order.EqInspDetail.OrderBy(x => x.EqInspItem?.EqInspItemSn ?? 0).Select(d => new EqInspDetailDto
                 {
-                    EqInspOrderDetailId = d.EqInspOrderDetailId,
+                    EqInspDetailId = d.EqInspDetailId,
                     EqInspOrderId = d.EqInspOrderId,
-                    EqInspSpecItemId = d.EqInspSpecItemId,
-                    InspItemSn = d.InspItemSn,
-                    InspItemName = d.InspItemName,
-                    ItemValue = d.ItemValue,
-                    InspResult = d.InspResult,
+                    EqInspItemId = d.EqInspItemId,
+                    EqInspItemSn = d.EqInspItem?.EqInspItemSn ?? 0,
+                    EqInspItemName = d.EqInspItem?.EqInspItemName,
+                    EqInspValue = d.EqInspValue,
+                    EqInspResult = d.EqInspResult,
                     Remark = d.Remark
                 }).ToList()
             };
@@ -1097,26 +1096,26 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("点检单数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.OrderNo)) throw new BusinessException("点检单号不能为空");
+                if (string.IsNullOrWhiteSpace(entity.OrderNO)) throw new BusinessException("点检单号不能为空");
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqInspSpecId <= 0) throw new BusinessException("点检规程不能为空");
                 EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
                 var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
 
-                if (_DbContext.EqInspOrder.Any(x => x.OrderNo == entity.OrderNo))
+                if (_DbContext.EqInspOrder.Any(x => x.OrderNO == entity.OrderNO))
                     throw new BusinessException("点检单号已存在");
 
                 var eq = _DbContext.Eq.Find(entity.EqId);
                 if (eq == null) throw new BusinessException("未找到设备.");
 
-                var spec = _DbContext.EqInspSpec.Include(x => x.EqInspSpecItem)
+                var spec = _DbContext.EqInspSpec.Include(x => x.EqInspItem)
                     .FirstOrDefault(x => x.EqInspSpecId == entity.EqInspSpecId);
                 if (spec == null) throw new BusinessException("未找到点检规程");
                 if (spec.EqInspSpecStatus != (int)EqSpecStatus.Release)
                     throw new BusinessException("只有已发布的点检规程才能创建点检单");
                 if (spec.EqClassId != eq.EqClassId)
                     throw new BusinessException("点检规程与设备分类不匹配");
-                if (!spec.EqInspSpecItem.Any())
+                if (!spec.EqInspItem.Any())
                     throw new BusinessException("点检规程未维护检验项目");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -1124,12 +1123,12 @@ namespace Scutum.Service
                     var now = DateTime.Now;
                     var order = new EqInspOrder
                     {
-                        OrderNo = entity.OrderNo,
+                        OrderNO = entity.OrderNO,
                         EqId = entity.EqId,
                         EqInspSpecId = entity.EqInspSpecId,
                         PlanDate = entity.PlanDate != default ? entity.PlanDate : DateOnly.FromDateTime(now),
                         EqInspOrderStatus = (int)EqInspOrderStatus.Created,
-                        ExecutorId = entity.ExecutorId > 0 ? entity.ExecutorId : null,
+                        OperatorId = entity.OperatorId > 0 ? entity.OperatorId : null,
                         CreatedAt = now,
                         CreatedBy = userId,
                         Memo = entity.Memo ?? ""
@@ -1137,16 +1136,14 @@ namespace Scutum.Service
                     _DbContext.EqInspOrder.Add(order);
                     _DbContext.SaveChanges();
 
-                    foreach (var item in spec.EqInspSpecItem.OrderBy(x => x.InspItemSn))
+                    foreach (var item in spec.EqInspItem.OrderBy(x => x.EqInspItemSn))
                     {
-                        _DbContext.EqInspOrderDetail.Add(new EqInspOrderDetail
+                        _DbContext.EqInspDetail.Add(new EqInspDetail
                         {
                             EqInspOrderId = order.EqInspOrderId,
-                            EqInspSpecItemId = item.EqInspSpecItemId,
-                            InspItemSn = item.InspItemSn,
-                            InspItemName = item.InspItemName,
-                            ItemValue = "",
-                            InspResult = (int)InspResult.NotInspected,
+                            EqInspItemId = item.EqInspItemId,
+                            EqInspValue = "",
+                            EqInspResult = (int)InspResult.NotInspected,
                             Remark = ""
                         });
                     }
@@ -1167,7 +1164,7 @@ namespace Scutum.Service
             try
             {
                 if (entity == null || entity.EqInspOrderId <= 0) throw new BusinessException("数据无效");
-                var order = _DbContext.EqInspOrder.Include(x => x.EqInspOrderDetail)
+                var order = _DbContext.EqInspOrder.Include(x => x.EqInspDetail)
                     .FirstOrDefault(x => x.EqInspOrderId == entity.EqInspOrderId);
                 if (order == null) throw new BusinessException("未找到任何记录.");
                 if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Created &&
@@ -1177,20 +1174,20 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
-                    order.ExecutorId = entity.ExecutorId > 0 ? entity.ExecutorId : order.ExecutorId;
+                    order.OperatorId = entity.OperatorId > 0 ? entity.OperatorId : order.OperatorId;
                     order.Memo = entity.Memo ?? order.Memo;
 
-                    if (entity.EqInspOrderDetail != null)
+                    if (entity.EqInspDetail != null)
                     {
-                        foreach (var item in entity.EqInspOrderDetail)
+                        foreach (var item in entity.EqInspDetail)
                         {
                             if (item == null) continue;
-                            var detail = item.EqInspOrderDetailId > 0
-                                ? order.EqInspOrderDetail.FirstOrDefault(x => x.EqInspOrderDetailId == item.EqInspOrderDetailId)
+                            var detail = item.EqInspDetailId > 0
+                                ? order.EqInspDetail.FirstOrDefault(x => x.EqInspDetailId == item.EqInspDetailId)
                                 : null;
                             if (detail == null) continue;
-                            detail.ItemValue = item.ItemValue ?? "";
-                            detail.InspResult = item.InspResult;
+                            detail.EqInspValue = item.EqInspValue ?? "";
+                            detail.EqInspResult = item.EqInspResult;
                             detail.Remark = item.Remark ?? "";
                         }
                     }
@@ -1216,7 +1213,7 @@ namespace Scutum.Service
                     if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Created)
                         throw new BusinessException("不在建立状态，不能删除.");
 
-                    _DbContext.EqInspOrderDetail.RemoveRange(_DbContext.EqInspOrderDetail.Where(x => x.EqInspOrderId == id));
+                    _DbContext.EqInspDetail.RemoveRange(_DbContext.EqInspDetail.Where(x => x.EqInspOrderId == id));
                     _DbContext.EqInspOrder.Remove(order);
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -1233,9 +1230,9 @@ namespace Scutum.Service
             var order = _DbContext.EqInspOrder.AsNoTracking()
                 .Include(x => x.Eq)
                 .Include(x => x.EqInspSpec)
-                .Include(x => x.Executor)
+                .Include(x => x.Operator)
                 .Include(x => x.CreatedByNavigation)
-                .Include(x => x.EqInspOrderDetail)
+                .Include(x => x.EqInspDetail).ThenInclude(x => x.EqInspItem)
                 .FirstOrDefault(x => x.EqInspOrderId == id);
             return order == null ? null : BuildEqInspOrderDto(order);
         }
@@ -1247,22 +1244,22 @@ namespace Scutum.Service
                         join s in _DbContext.EqInspSpec.AsNoTracking() on a.EqInspSpecId equals s.EqInspSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
-                        join ex in _DbContext.User.AsNoTracking() on a.ExecutorId equals ex.UserId into eu
-                        from ex in eu.DefaultIfEmpty()
+                        join op in _DbContext.User.AsNoTracking() on a.OperatorId equals op.UserId into opu
+                        from op in opu.DefaultIfEmpty()
                         select new EqInspOrderDto
                         {
                             EqInspOrderId = a.EqInspOrderId,
-                            OrderNo = a.OrderNo,
+                            OrderNO = a.OrderNO,
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
                             EqInspSpecId = a.EqInspSpecId,
-                            SpecCode = s.SpecCode,
-                            SpecName = s.SpecName,
+                            EqInspSpecCode = s.EqInspSpecCode,
+                            EqInspSpecName = s.EqInspSpecName,
                             PlanDate = a.PlanDate,
                             EqInspOrderStatus = a.EqInspOrderStatus,
-                            ExecutorId = a.ExecutorId,
-                            ExecutorName = ex.UserName,
+                            OperatorId = a.OperatorId,
+                            OperatorName = op.UserName,
                             StartedAt = a.StartedAt,
                             CompletedAt = a.CompletedAt,
                             ClosedAt = a.ClosedAt,
@@ -1287,7 +1284,7 @@ namespace Scutum.Service
                         throw new BusinessException("不是新建状态，不能开始点检");
 
                     order.EqInspOrderStatus = (int)EqInspOrderStatus.InProcess;
-                    order.ExecutorId = userId;
+                    order.OperatorId = userId;
                     order.StartedAt = DateTime.Now;
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -1306,8 +1303,7 @@ namespace Scutum.Service
                 EnsureOpUserExists(userId);
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var order = _DbContext.EqInspOrder.Include(x => x.EqInspOrderDetail)
-                        .FirstOrDefault(x => x.EqInspOrderId == id);
+                    var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
                     if (order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
                         throw new BusinessException("不是执行中状态，不能完成点检");
@@ -1359,17 +1355,17 @@ namespace Scutum.Service
             return new EqMaintOrderDto
             {
                 EqMaintOrderId = order.EqMaintOrderId,
-                OrderNo = order.OrderNo,
+                OrderNO = order.OrderNO,
                 EqId = order.EqId,
                 EqCode = order.Eq?.EqCode,
                 EqName = order.Eq?.EqName,
                 EqMaintSpecId = order.EqMaintSpecId,
-                SpecCode = order.EqMaintSpec?.SpecCode,
-                SpecName = order.EqMaintSpec?.SpecName,
+                EqMaintSpecCode = order.EqMaintSpec?.EqMaintSpecCode,
+                EqMaintSpecName = order.EqMaintSpec?.EqMaintSpecName,
                 PlanDate = order.PlanDate,
                 EqMaintOrderStatus = order.EqMaintOrderStatus,
-                ExecutorId = order.ExecutorId,
-                ExecutorName = order.Executor?.UserName,
+                OperatorId = order.OperatorId,
+                OperatorName = order.Operator?.UserName,
                 StartedAt = order.StartedAt,
                 CompletedAt = order.CompletedAt,
                 ClosedAt = order.ClosedAt,
@@ -1377,14 +1373,14 @@ namespace Scutum.Service
                 CreatedByName = order.CreatedByNavigation?.UserName,
                 CreatedAt = order.CreatedAt,
                 Memo = order.Memo,
-                EqMaintOrderDetail = order.EqMaintOrderDetail.OrderBy(x => x.MaintItemSn).Select(d => new EqMaintOrderDetailDto
+                EqMaintOrderDetail = order.EqMaintOrderDetail.OrderBy(x => x.EqMaintItem?.EqMaintItemSn ?? 0).Select(d => new EqMaintOrderDetailDto
                 {
                     EqMaintOrderDetailId = d.EqMaintOrderDetailId,
                     EqMaintOrderId = d.EqMaintOrderId,
-                    EqMaintSpecItemId = d.EqMaintSpecItemId,
-                    MaintItemSn = d.MaintItemSn,
-                    MaintItemName = d.MaintItemName,
-                    DoneFlag = d.DoneFlag,
+                    EqMaintItemId = d.EqMaintItemId,
+                    EqMaintItemSn = d.EqMaintItem?.EqMaintItemSn ?? 0,
+                    EqMaintItemName = d.EqMaintItem?.EqMaintItemName,
+                    IsDone = d.IsDone,
                     Remark = d.Remark
                 }).ToList()
             };
@@ -1395,26 +1391,26 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("保养单数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.OrderNo)) throw new BusinessException("保养单号不能为空");
+                if (string.IsNullOrWhiteSpace(entity.OrderNO)) throw new BusinessException("保养单号不能为空");
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqMaintSpecId <= 0) throw new BusinessException("保养规程不能为空");
                 EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
                 var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
 
-                if (_DbContext.EqMaintOrder.Any(x => x.OrderNo == entity.OrderNo))
+                if (_DbContext.EqMaintOrder.Any(x => x.OrderNO == entity.OrderNO))
                     throw new BusinessException("编码已存在.");
 
                 var eq = _DbContext.Eq.Find(entity.EqId);
                 if (eq == null) throw new BusinessException("未找到设备.");
 
-                var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintSpecItem)
+                var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintItem)
                     .FirstOrDefault(x => x.EqMaintSpecId == entity.EqMaintSpecId);
                 if (spec == null) throw new BusinessException("未找到保养规程");
                 if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Release)
                     throw new BusinessException("只有已发布的保养规程才能创建保养单");
                 if (spec.EqClassId != eq.EqClassId)
                     throw new BusinessException("保养规程与设备分类不匹配");
-                if (!spec.EqMaintSpecItem.Any())
+                if (!spec.EqMaintItem.Any())
                     throw new BusinessException("保养规程未维护保养项目");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -1422,12 +1418,12 @@ namespace Scutum.Service
                     var now = DateTime.Now;
                     var order = new EqMaintOrder
                     {
-                        OrderNo = entity.OrderNo,
+                        OrderNO = entity.OrderNO,
                         EqId = entity.EqId,
                         EqMaintSpecId = entity.EqMaintSpecId,
                         PlanDate = entity.PlanDate != default ? entity.PlanDate : DateOnly.FromDateTime(now),
                         EqMaintOrderStatus = (int)EqMaintOrderStatus.Created,
-                        ExecutorId = entity.ExecutorId > 0 ? entity.ExecutorId : null,
+                        OperatorId = entity.OperatorId > 0 ? entity.OperatorId : null,
                         CreatedAt = now,
                         CreatedBy = userId,
                         Memo = entity.Memo ?? ""
@@ -1435,15 +1431,13 @@ namespace Scutum.Service
                     _DbContext.EqMaintOrder.Add(order);
                     _DbContext.SaveChanges();
 
-                    foreach (var item in spec.EqMaintSpecItem.OrderBy(x => x.MaintItemSn))
+                    foreach (var item in spec.EqMaintItem.OrderBy(x => x.EqMaintItemSn))
                     {
                         _DbContext.EqMaintOrderDetail.Add(new EqMaintOrderDetail
                         {
                             EqMaintOrderId = order.EqMaintOrderId,
-                            EqMaintSpecItemId = item.EqMaintSpecItemId,
-                            MaintItemSn = item.MaintItemSn,
-                            MaintItemName = item.MaintItemName,
-                            DoneFlag = false,
+                            EqMaintItemId = item.EqMaintItemId,
+                            IsDone = false,
                             Remark = ""
                         });
                     }
@@ -1474,7 +1468,7 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
-                    order.ExecutorId = entity.ExecutorId > 0 ? entity.ExecutorId : order.ExecutorId;
+                    order.OperatorId = entity.OperatorId > 0 ? entity.OperatorId : order.OperatorId;
                     order.Memo = entity.Memo ?? order.Memo;
 
                     if (entity.EqMaintOrderDetail != null)
@@ -1486,7 +1480,7 @@ namespace Scutum.Service
                                 ? order.EqMaintOrderDetail.FirstOrDefault(x => x.EqMaintOrderDetailId == item.EqMaintOrderDetailId)
                                 : null;
                             if (detail == null) continue;
-                            detail.DoneFlag = item.DoneFlag;
+                            detail.IsDone = item.IsDone;
                             detail.Remark = item.Remark ?? "";
                         }
                     }
@@ -1529,9 +1523,9 @@ namespace Scutum.Service
             var order = _DbContext.EqMaintOrder.AsNoTracking()
                 .Include(x => x.Eq)
                 .Include(x => x.EqMaintSpec)
-                .Include(x => x.Executor)
+                .Include(x => x.Operator)
                 .Include(x => x.CreatedByNavigation)
-                .Include(x => x.EqMaintOrderDetail)
+                .Include(x => x.EqMaintOrderDetail).ThenInclude(x => x.EqMaintItem)
                 .FirstOrDefault(x => x.EqMaintOrderId == id);
             return order == null ? null : BuildEqMaintOrderDto(order);
         }
@@ -1543,22 +1537,22 @@ namespace Scutum.Service
                         join s in _DbContext.EqMaintSpec.AsNoTracking() on a.EqMaintSpecId equals s.EqMaintSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
-                        join ex in _DbContext.User.AsNoTracking() on a.ExecutorId equals ex.UserId into eu
-                        from ex in eu.DefaultIfEmpty()
+                        join op in _DbContext.User.AsNoTracking() on a.OperatorId equals op.UserId into opu
+                        from op in opu.DefaultIfEmpty()
                         select new EqMaintOrderDto
                         {
                             EqMaintOrderId = a.EqMaintOrderId,
-                            OrderNo = a.OrderNo,
+                            OrderNO = a.OrderNO,
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
                             EqMaintSpecId = a.EqMaintSpecId,
-                            SpecCode = s.SpecCode,
-                            SpecName = s.SpecName,
+                            EqMaintSpecCode = s.EqMaintSpecCode,
+                            EqMaintSpecName = s.EqMaintSpecName,
                             PlanDate = a.PlanDate,
                             EqMaintOrderStatus = a.EqMaintOrderStatus,
-                            ExecutorId = a.ExecutorId,
-                            ExecutorName = ex.UserName,
+                            OperatorId = a.OperatorId,
+                            OperatorName = op.UserName,
                             StartedAt = a.StartedAt,
                             CompletedAt = a.CompletedAt,
                             ClosedAt = a.ClosedAt,
@@ -1583,7 +1577,7 @@ namespace Scutum.Service
                         throw new BusinessException("不是新建状态，不能开始保养");
 
                     order.EqMaintOrderStatus = (int)EqMaintOrderStatus.InProcess;
-                    order.ExecutorId = userId;
+                    order.OperatorId = userId;
                     order.StartedAt = DateTime.Now;
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -1654,28 +1648,27 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("维修申请数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.ReqNo)) throw new BusinessException("申请单号不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqRepairReqNO)) throw new BusinessException("申请单号不能为空");
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
+                if (entity.EqFailureId <= 0) throw new BusinessException("故障代码不能为空");
                 EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
                 var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
 
-                if (_DbContext.EqRepairReq.Any(x => x.ReqNo == entity.ReqNo))
+                if (_DbContext.EqRepairReq.Any(x => x.EqRepairReqNO == entity.EqRepairReqNO))
                     throw new BusinessException("订单号已存在.");
 
                 if (!_DbContext.Eq.Any(x => x.EqId == entity.EqId))
                     throw new BusinessException("未找到设备.");
 
-                if (entity.EqFailureId.HasValue && entity.EqFailureId > 0 &&
-                    !_DbContext.EqFailure.Any(x => x.EqFailureId == entity.EqFailureId))
+                if (!_DbContext.EqFailure.Any(x => x.EqFailureId == entity.EqFailureId))
                     throw new BusinessException("未找到故障代码");
 
                 var model = new EqRepairReq
                 {
-                    ReqNo = entity.ReqNo,
+                    EqRepairReqNO = entity.EqRepairReqNO,
                     EqId = entity.EqId,
-                    EqFailureId = entity.EqFailureId > 0 ? entity.EqFailureId : null,
-                    FaultDesc = entity.FaultDesc ?? "",
-                    Priority = entity.Priority > 0 ? entity.Priority : (int)EqRepairPriority.Medium,
+                    EqFailureId = entity.EqFailureId,
+                    EqFailureDesc = entity.EqFailureDesc ?? "",
                     EqRepairReqStatus = (int)EqRepairReqStatus.Created,
                     CreatedAt = DateTime.Now,
                     CreatedBy = userId,
@@ -1701,13 +1694,12 @@ namespace Scutum.Service
                 if (model.EqRepairReqStatus != (int)EqRepairReqStatus.Created)
                     throw new BusinessException("不是新建状态.");
 
-                if (entity.EqFailureId.HasValue && entity.EqFailureId > 0 &&
-                    !_DbContext.EqFailure.Any(x => x.EqFailureId == entity.EqFailureId))
+                if (entity.EqFailureId <= 0) throw new BusinessException("故障代码不能为空");
+                if (!_DbContext.EqFailure.Any(x => x.EqFailureId == entity.EqFailureId))
                     throw new BusinessException("未找到故障代码");
 
-                model.EqFailureId = entity.EqFailureId > 0 ? entity.EqFailureId : null;
-                model.FaultDesc = entity.FaultDesc ?? "";
-                model.Priority = entity.Priority > 0 ? entity.Priority : model.Priority;
+                model.EqFailureId = entity.EqFailureId;
+                model.EqFailureDesc = entity.EqFailureDesc ?? "";
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
             }
@@ -1741,8 +1733,7 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqRepairReq.AsNoTracking()
                         join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
-                        join f in _DbContext.EqFailure.AsNoTracking() on a.EqFailureId equals f.EqFailureId into ff
-                        from f in ff.DefaultIfEmpty()
+                        join f in _DbContext.EqFailure.AsNoTracking() on a.EqFailureId equals f.EqFailureId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuu
                         from cu in cuu.DefaultIfEmpty()
                         join au in _DbContext.User.AsNoTracking() on a.ApprovedBy equals au.UserId into auu
@@ -1751,15 +1742,14 @@ namespace Scutum.Service
                         select new EqRepairReqDto
                         {
                             EqRepairReqId = a.EqRepairReqId,
-                            ReqNo = a.ReqNo,
+                            EqRepairReqNO = a.EqRepairReqNO,
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
                             EqFailureId = a.EqFailureId,
-                            FailureCode = f.FailureCode,
-                            FailureName = f.FailureName,
-                            FaultDesc = a.FaultDesc,
-                            Priority = a.Priority,
+                            EqFailureCode = f.EqFailureCode,
+                            EqFailureName = f.EqFailureName,
+                            EqFailureDesc = a.EqFailureDesc,
                             EqRepairReqStatus = a.EqRepairReqStatus,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = cu.UserName,
@@ -1776,8 +1766,7 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqRepairReq.AsNoTracking()
                         join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
-                        join f in _DbContext.EqFailure.AsNoTracking() on a.EqFailureId equals f.EqFailureId into ff
-                        from f in ff.DefaultIfEmpty()
+                        join f in _DbContext.EqFailure.AsNoTracking() on a.EqFailureId equals f.EqFailureId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuu
                         from cu in cuu.DefaultIfEmpty()
                         join au in _DbContext.User.AsNoTracking() on a.ApprovedBy equals au.UserId into auu
@@ -1785,15 +1774,14 @@ namespace Scutum.Service
                         select new EqRepairReqDto
                         {
                             EqRepairReqId = a.EqRepairReqId,
-                            ReqNo = a.ReqNo,
+                            EqRepairReqNO = a.EqRepairReqNO,
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
                             EqFailureId = a.EqFailureId,
-                            FailureCode = f.FailureCode,
-                            FailureName = f.FailureName,
-                            FaultDesc = a.FaultDesc,
-                            Priority = a.Priority,
+                            EqFailureCode = f.EqFailureCode,
+                            EqFailureName = f.EqFailureName,
+                            EqFailureDesc = a.EqFailureDesc,
                             EqRepairReqStatus = a.EqRepairReqStatus,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = cu.UserName,
@@ -1863,7 +1851,7 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("维修单数据不能为空");
-                if (string.IsNullOrWhiteSpace(entity.OrderNo)) throw new BusinessException("维修单号不能为空");
+                if (string.IsNullOrWhiteSpace(entity.EqRepairOrderNO)) throw new BusinessException("维修单号不能为空");
                 EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
                 var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
 
@@ -1873,7 +1861,7 @@ namespace Scutum.Service
                     throw new BusinessException("只有已审核的维修申请才能生成维修单");
                 if (_DbContext.EqRepairOrder.Any(x => x.EqRepairReqId == eqRepairReqId))
                     throw new BusinessException("维修申请已生成维修单");
-                if (_DbContext.EqRepairOrder.Any(x => x.OrderNo == entity.OrderNo))
+                if (_DbContext.EqRepairOrder.Any(x => x.EqRepairOrderNO == entity.EqRepairOrderNO))
                     throw new BusinessException("维修单号已存在");
 
                 if (entity.AssignTo.HasValue && entity.AssignTo > 0 &&
@@ -1885,9 +1873,8 @@ namespace Scutum.Service
                     var now = DateTime.Now;
                     var order = new EqRepairOrder
                     {
-                        OrderNo = entity.OrderNo,
+                        EqRepairOrderNO = entity.EqRepairOrderNO,
                         EqRepairReqId = eqRepairReqId,
-                        EqId = req.EqId,
                         AssignTo = entity.AssignTo > 0 ? entity.AssignTo : null,
                         RootCause = entity.RootCause ?? "",
                         Solution = entity.Solution ?? "",
@@ -1945,7 +1932,7 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqRepairOrder.AsNoTracking()
                         join r in _DbContext.EqRepairReq.AsNoTracking() on a.EqRepairReqId equals r.EqRepairReqId
-                        join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking() on r.EqId equals e.EqId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
                         join at in _DbContext.User.AsNoTracking() on a.AssignTo equals at.UserId into atu
@@ -1954,10 +1941,10 @@ namespace Scutum.Service
                         select new EqRepairOrderDto
                         {
                             EqRepairOrderId = a.EqRepairOrderId,
-                            OrderNo = a.OrderNo,
+                            EqRepairOrderNO = a.EqRepairOrderNO,
                             EqRepairReqId = a.EqRepairReqId,
-                            ReqNo = r.ReqNo,
-                            EqId = a.EqId,
+                            EqRepairReqNO = r.EqRepairReqNO,
+                            EqId = r.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
                             AssignTo = a.AssignTo,
@@ -1980,7 +1967,7 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqRepairOrder.AsNoTracking()
                         join r in _DbContext.EqRepairReq.AsNoTracking() on a.EqRepairReqId equals r.EqRepairReqId
-                        join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking() on r.EqId equals e.EqId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
                         join at in _DbContext.User.AsNoTracking() on a.AssignTo equals at.UserId into atu
@@ -1988,10 +1975,10 @@ namespace Scutum.Service
                         select new EqRepairOrderDto
                         {
                             EqRepairOrderId = a.EqRepairOrderId,
-                            OrderNo = a.OrderNo,
+                            EqRepairOrderNO = a.EqRepairOrderNO,
                             EqRepairReqId = a.EqRepairReqId,
-                            ReqNo = r.ReqNo,
-                            EqId = a.EqId,
+                            EqRepairReqNO = r.EqRepairReqNO,
+                            EqId = r.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
                             AssignTo = a.AssignTo,

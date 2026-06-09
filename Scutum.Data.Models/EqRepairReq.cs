@@ -10,15 +10,13 @@ public partial class EqRepairReq
 {
     public int EqRepairReqId { get; set; }
 
-    public string ReqNo { get; set; }
-
     public int EqId { get; set; }
 
-    public int? EqFailureId { get; set; }
+    public string EqRepairReqNO { get; set; }
 
-    public string FaultDesc { get; set; }
+    public int EqFailureId { get; set; }
 
-    public int Priority { get; set; }
+    public string EqFailureDesc { get; set; }
 
     public int EqRepairReqStatus { get; set; }
 
@@ -40,5 +38,5 @@ public partial class EqRepairReq
 
     public virtual EqFailure EqFailure { get; set; }
 
-    public virtual EqRepairOrder EqRepairOrder { get; set; }
+    public virtual ICollection<EqRepairOrder> EqRepairOrder { get; set; } = new List<EqRepairOrder>();
 }

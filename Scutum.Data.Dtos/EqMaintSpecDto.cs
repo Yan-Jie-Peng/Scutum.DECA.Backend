@@ -13,17 +13,17 @@ public class EqMaintSpecDto
 
     public string EqClassName { get; set; }
 
-    public string SpecCode { get; set; }
+    public string EqMaintSpecCode { get; set; }
 
-    public string SpecName { get; set; }
+    public string EqMaintSpecName { get; set; }
 
-    public string SpecVersion { get; set; }
+    public string EqMaintSpecVersion { get; set; }
+
+    public int EqMaintSpecStatus { get; set; }
 
     public int MaintCycleType { get; set; }
 
     public int CycleValue { get; set; }
-
-    public int EqMaintSpecStatus { get; set; }
 
     public string Memo { get; set; }
 
@@ -31,5 +31,5 @@ public class EqMaintSpecDto
 
     public DateTime OpDateTime { get; set; }
 
-    public List<EqMaintSpecItemDto> EqMaintSpecItem { get; set; } = new List<EqMaintSpecItemDto>();
+    public List<EqMaintItemDto> EqMaintItem { get; set; } = new List<EqMaintItemDto>();
 }

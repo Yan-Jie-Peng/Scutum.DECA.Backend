@@ -47,9 +47,6 @@ namespace Scutum.Api.Controllers
         public ExecResult GetEqMaintCycleTypeList() => ExecResult.Success(_Service.GetEqMaintCycleTypeList());
 
         [HttpPost]
-        public ExecResult GetEqRepairPriorityList() => ExecResult.Success(_Service.GetEqRepairPriorityList());
-
-        [HttpPost]
         public ExecResult GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
 
         [HttpPost]

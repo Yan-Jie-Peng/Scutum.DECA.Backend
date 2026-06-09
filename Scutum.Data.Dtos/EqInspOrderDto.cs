@@ -7,7 +7,7 @@ public class EqInspOrderDto
 {
     public int EqInspOrderId { get; set; }
 
-    public string OrderNo { get; set; }
+    public string OrderNO { get; set; }
 
     public int EqId { get; set; }
 
@@ -17,17 +17,17 @@ public class EqInspOrderDto
 
     public int EqInspSpecId { get; set; }
 
-    public string SpecCode { get; set; }
+    public string EqInspSpecCode { get; set; }
 
-    public string SpecName { get; set; }
+    public string EqInspSpecName { get; set; }
 
     public DateOnly PlanDate { get; set; }
 
     public int EqInspOrderStatus { get; set; }
 
-    public int? ExecutorId { get; set; }
+    public int? OperatorId { get; set; }
 
-    public string ExecutorName { get; set; }
+    public string OperatorName { get; set; }
 
     public DateTime? StartedAt { get; set; }
 
@@ -45,5 +45,5 @@ public class EqInspOrderDto
 
     public int OpUserId { get; set; }
 
-    public List<EqInspOrderDetailDto> EqInspOrderDetail { get; set; } = new List<EqInspOrderDetailDto>();
+    public List<EqInspDetailDto> EqInspDetail { get; set; } = new List<EqInspDetailDto>();
 }

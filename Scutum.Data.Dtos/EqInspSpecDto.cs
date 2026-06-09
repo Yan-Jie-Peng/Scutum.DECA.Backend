@@ -13,17 +13,17 @@ public class EqInspSpecDto
 
     public string EqClassName { get; set; }
 
-    public string SpecCode { get; set; }
+    public string EqInspSpecCode { get; set; }
 
-    public string SpecName { get; set; }
+    public string EqInspSpecName { get; set; }
 
-    public string SpecVersion { get; set; }
+    public string EqInspSpecVersion { get; set; }
+
+    public int EqInspSpecStatus { get; set; }
 
     public int InspCycleType { get; set; }
 
     public int CycleValue { get; set; }
-
-    public int EqInspSpecStatus { get; set; }
 
     public string Memo { get; set; }
 
@@ -31,5 +31,5 @@ public class EqInspSpecDto
 
     public DateTime OpDateTime { get; set; }
 
-    public List<EqInspSpecItemDto> EqInspSpecItem { get; set; } = new List<EqInspSpecItemDto>();
+    public List<EqInspItemDto> EqInspItem { get; set; } = new List<EqInspItemDto>();
 }

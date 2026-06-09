@@ -758,6 +758,27 @@ namespace Scutum.Core
     }
 
     /// <summary>
+    /// 检验等级（GB/T 2828.1：S-1～S-4 特殊水平；Ⅰ～Ⅲ 一般水平，默认 Ⅱ）
+    /// </summary>
+    public enum InspLevel
+    {
+        [Display(Name = "S-1")]
+        S1 = 100,
+        [Display(Name = "S-2")]
+        S2 = 200,
+        [Display(Name = "S-3")]
+        S3 = 300,
+        [Display(Name = "S-4")]
+        S4 = 400,
+        [Display(Name = "Ⅰ")]
+        General1 = 1000,
+        [Display(Name = "Ⅱ")]
+        General2 = 2000,
+        [Display(Name = "Ⅲ")]
+        General3 = 3000
+    }
+
+    /// <summary>
     /// 缺陷严重度（用于 ControlPlanDefect）
     /// </summary>
     public enum DefectSeverity

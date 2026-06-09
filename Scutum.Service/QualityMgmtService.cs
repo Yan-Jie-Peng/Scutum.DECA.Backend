@@ -51,6 +51,9 @@ namespace Scutum.Service
         public List<EnumEntry<SamplingType, int>> GetSamplingTypeList() =>
             EnumHelper.ConvertEnumToEntryList<SamplingType, int>();
 
+        public List<EnumEntry<InspLevel, int>> GetInspLevelList() =>
+            EnumHelper.ConvertEnumToEntryList<InspLevel, int>();
+
         public List<EnumEntry<SipStatus, int>> GetSipStatusList() =>
             EnumHelper.ConvertEnumToEntryList<SipStatus, int>();
 
@@ -200,7 +203,7 @@ namespace Scutum.Service
                             _DbContext.SamplingPlanDetail.Add(new SamplingPlanDetail
                             {
                                 SamplingPlanId = model.SamplingPlanId,
-                                InspLevel = item.InspLevel,
+                                InspLevel = item.InspLevel > 0 ? item.InspLevel : (int)InspLevel.General2,
                                 LotSizeMin = item.LotSizeMin,
                                 LotSizeMax = item.LotSizeMax,
                                 SampleSize = item.SampleSize,
@@ -258,7 +261,7 @@ namespace Scutum.Service
                                 _DbContext.SamplingPlanDetail.Add(new SamplingPlanDetail
                                 {
                                     SamplingPlanId = model.SamplingPlanId,
-                                    InspLevel = item.InspLevel,
+                                    InspLevel = item.InspLevel > 0 ? item.InspLevel : (int)InspLevel.General2,
                                     LotSizeMin = item.LotSizeMin,
                                     LotSizeMax = item.LotSizeMax,
                                     SampleSize = item.SampleSize,
@@ -269,7 +272,7 @@ namespace Scutum.Service
                             }
                             else
                             {
-                                detail.InspLevel = item.InspLevel;
+                                detail.InspLevel = item.InspLevel > 0 ? item.InspLevel : (int)InspLevel.General2;
                                 detail.LotSizeMin = item.LotSizeMin;
                                 detail.LotSizeMax = item.LotSizeMax;
                                 detail.SampleSize = item.SampleSize;
@@ -465,7 +468,7 @@ namespace Scutum.Service
                         SamplingPlanNo = entity.SamplingPlanNo ?? "",
                         SamplingType = entity.SamplingType,
                         SampleSize = entity.SampleSize,
-                        InspLevel = entity.InspLevel,
+                        InspLevel = entity.InspLevel > 0 ? entity.InspLevel : (int)InspLevel.General2,
                         AqlValue = entity.AqlValue,
                         SamplingInterval = entity.SamplingInterval,
                         InventoryId = entity.InventoryId,
@@ -520,7 +523,7 @@ namespace Scutum.Service
                     sip.SamplingPlanNo = entity.SamplingPlanNo;
                     sip.SamplingType = entity.SamplingType;
                     sip.SampleSize = entity.SampleSize;
-                    sip.InspLevel = entity.InspLevel;
+                    sip.InspLevel = entity.InspLevel > 0 ? entity.InspLevel : sip.InspLevel;
                     sip.AqlValue = entity.AqlValue;
                     sip.SamplingInterval = entity.SamplingInterval;
                     sip.InventoryId = entity.InventoryId;
@@ -781,7 +784,7 @@ namespace Scutum.Service
                 ControlMethod = item.ControlMethod,
                 SamplingType = item.SamplingType,
                 SampleSize = item.SampleSize,
-                InspLevel = item.InspLevel,
+                InspLevel = item.InspLevel > 0 ? item.InspLevel : (int)InspLevel.General2,
                 AqlValue = item.AqlValue,
                 SamplingInterval = item.SamplingInterval,
                 ReactionPlan = item.ReactionPlan,
@@ -801,7 +804,7 @@ namespace Scutum.Service
             target.ControlMethod = item.ControlMethod;
             target.SamplingType = item.SamplingType;
             target.SampleSize = item.SampleSize;
-            target.InspLevel = item.InspLevel;
+            target.InspLevel = item.InspLevel > 0 ? item.InspLevel : target.InspLevel;
             target.AqlValue = item.AqlValue;
             target.SamplingInterval = item.SamplingInterval;
             target.ReactionPlan = item.ReactionPlan;

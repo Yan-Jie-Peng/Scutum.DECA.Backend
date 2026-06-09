@@ -23,6 +23,8 @@ namespace Scutum.IService
 
         List<EnumEntry<SamplingType, int>> GetSamplingTypeList();
 
+        List<EnumEntry<InspLevel, int>> GetInspLevelList();
+
         List<EnumEntry<SipStatus, int>> GetSipStatusList();
 
         List<EnumEntry<InspOrderStatus, int>> GetInspOrderStatusList();

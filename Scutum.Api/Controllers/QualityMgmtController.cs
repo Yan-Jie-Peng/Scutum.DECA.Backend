@@ -46,6 +46,10 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult GetSamplingTypeList() => ExecResult.Success(_Service.GetSamplingTypeList());
 
+        /// <summary>检验等级</summary>
+        [HttpPost]
+        public ExecResult GetInspLevelList() => ExecResult.Success(_Service.GetInspLevelList());
+
         /// <summary>质检规程状态</summary>
         [HttpPost]
         public ExecResult GetSipStatusList() => ExecResult.Success(_Service.GetSipStatusList());

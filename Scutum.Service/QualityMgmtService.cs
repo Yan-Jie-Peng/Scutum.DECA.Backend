@@ -1758,10 +1758,6 @@ namespace Scutum.Service
         {
             if (order.InspOrderStatus == (int)InspOrderStatus.Review)
                 throw new BusinessException("质检单已进入审核状态，无法修改");
-            if (order.InspOrderStatus == (int)InspOrderStatus.Release)
-                throw new BusinessException("质检单已发布，无法修改");
-            if (order.InspOrderStatus == (int)InspOrderStatus.Obsolete)
-                throw new BusinessException("质检单已废止，无法修改");
         }
 
         private decimal CalcQualifiedQtyFromDetails(int inspOrderId)
@@ -1800,7 +1796,7 @@ namespace Scutum.Service
                     {
                         InspOrderDate = entity.InspOrderDate,
                         InspOrderNo = orderNo,
-                        InspOrderStatus = (int)InspOrderStatus.Design,
+                        InspOrderStatus = (int)InspOrderStatus.Create,
                         SourceType = string.IsNullOrWhiteSpace(entity.SourceType) ? InspOrderSourceManual : entity.SourceType,
                         SourceId = entity.SourceId,
                         ControlPlanStage = entity.ControlPlanStage > 0 ? entity.ControlPlanStage : sip.SipType,
@@ -1840,8 +1836,8 @@ namespace Scutum.Service
                 if (order == null)
                     throw new BusinessException("质检单不存在");
                 EnsureInspOrderEditable(order);
-                if (order.InspOrderStatus != (int)InspOrderStatus.Design)
-                    throw new BusinessException("只有设计状态的质检单才能修改头信息");
+                if (order.InspOrderStatus != (int)InspOrderStatus.Create)
+                    throw new BusinessException("只有创建状态的质检单才能修改头信息");
 
                 ValidateInspOrderSource(entity.SourceType, entity.SourceId);
 
@@ -1878,8 +1874,8 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.InspOrder.Find(id);
                     if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Design)
-                        throw new BusinessException("只有设计状态的质检单才能删除");
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Create)
+                        throw new BusinessException("只有创建状态的质检单才能删除");
 
                     _DbContext.InspOrderDetail.RemoveRange(_DbContext.InspOrderDetail.Where(x => x.InspOrderId == id));
                     _DbContext.InspOrder.Remove(order);
@@ -1948,8 +1944,8 @@ namespace Scutum.Service
                 if (entity == null || entity.InspOrderId <= 0) throw new BusinessException("数据无效");
                 var order = _DbContext.InspOrder.Find(entity.InspOrderId);
                 if (order == null) throw new BusinessException("质检单不存在");
-                if (order.InspOrderStatus != (int)InspOrderStatus.Design)
-                    throw new BusinessException("只有设计状态的质检单可以保存");
+                if (order.InspOrderStatus != (int)InspOrderStatus.Create)
+                    throw new BusinessException("只有创建状态的质检单可以保存");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -1992,8 +1988,8 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.InspOrder.Find(id);
                     if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Design)
-                        throw new BusinessException("只有设计状态的质检单才能提交审核");
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Create)
+                        throw new BusinessException("只有创建状态的质检单才能审核");
 
                     EnsureInspOrderDetailsComplete(id, order.SipId);
                     order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
@@ -2022,79 +2018,9 @@ namespace Scutum.Service
                     if (order.InspOrderStatus != (int)InspOrderStatus.Review)
                         throw new BusinessException("只有审核状态的质检单才允许撤审");
 
-                    order.InspOrderStatus = (int)InspOrderStatus.Design;
+                    order.InspOrderStatus = (int)InspOrderStatus.Create;
                     order.ReviewedAt = null;
                     order.ReviewedBy = null;
-                    _DbContext.SaveChanges();
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public void ReleaseInspOrder(int id, int userId)
-        {
-            try
-            {
-                EnsureOpUserExists(userId);
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var order = _DbContext.InspOrder.Find(id);
-                    if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Review)
-                        throw new BusinessException("只有审核状态的质检单才能发布");
-
-                    order.InspOrderStatus = (int)InspOrderStatus.Release;
-                    _DbContext.SaveChanges();
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public void UnReleaseInspOrder(int id, int userId)
-        {
-            try
-            {
-                EnsureOpUserExists(userId);
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var order = _DbContext.InspOrder.Find(id);
-                    if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Release)
-                        throw new BusinessException("只有发布状态的质检单才允许取消发布");
-
-                    order.InspOrderStatus = (int)InspOrderStatus.Review;
-                    _DbContext.SaveChanges();
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
-
-        public void ObsoleteInspOrder(int id, int userId)
-        {
-            try
-            {
-                EnsureOpUserExists(userId);
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var order = _DbContext.InspOrder.Find(id);
-                    if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Review &&
-                        order.InspOrderStatus != (int)InspOrderStatus.Release)
-                        throw new BusinessException("只有审核或发布状态的质检单才能废止");
-
-                    order.InspOrderStatus = (int)InspOrderStatus.Obsolete;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }

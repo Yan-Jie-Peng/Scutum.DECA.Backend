@@ -362,27 +362,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        [HttpGet]
-        public ExecResult ReleaseInspOrder(int id, int userId)
-        {
-            _Service.ReleaseInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult UnReleaseInspOrder(int id, int userId)
-        {
-            _Service.UnReleaseInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult ObsoleteInspOrder(int id, int userId)
-        {
-            _Service.ObsoleteInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
         #endregion
     }
 }

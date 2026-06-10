@@ -721,14 +721,10 @@ namespace Scutum.Core
     /// </summary>
     public enum InspOrderStatus
     {
-        [Display(Name = "设计")]
-        Design = 100,
+        [Display(Name = "创建")]
+        Create = 100,
         [Display(Name = "审核")]
-        Review = 200,
-        [Display(Name = "发布")]
-        Release = 300,
-        [Display(Name = "废止")]
-        Obsolete = 500,
+        Review = 200
     }
 
     /// <summary>

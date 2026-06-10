@@ -147,12 +147,6 @@ namespace Scutum.IService
 
         void UnReviewInspOrder(int id, int userId);
 
-        void ReleaseInspOrder(int id, int userId);
-
-        void UnReleaseInspOrder(int id, int userId);
-
-        void ObsoleteInspOrder(int id, int userId);
-
         InspOrderDto GetInspOrderById(int id);
 
         QueryResult<InspOrderDto> GetInspOrderList(QueryCondition queryCondition);

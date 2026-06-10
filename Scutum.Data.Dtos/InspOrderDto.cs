@@ -15,7 +15,7 @@ public class InspOrderDto
     public string InspOrderNo { get; set; }
 
     /// <summary>
-    /// 状态：InspOrderStatus 枚举
+    /// 状态：InspOrderStatus 枚举（创建 Create / 审核 Review）
     /// </summary>
     public int InspOrderStatus { get; set; }
 

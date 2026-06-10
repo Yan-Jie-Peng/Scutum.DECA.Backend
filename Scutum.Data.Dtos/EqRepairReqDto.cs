@@ -37,6 +37,4 @@ public class EqRepairReqDto
     public DateTime? ApprovedAt { get; set; }
 
     public string Memo { get; set; }
-
-    public int OpUserId { get; set; }
 }

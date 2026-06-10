@@ -43,7 +43,5 @@ public class EqInspOrderDto
 
     public string Memo { get; set; }
 
-    public int OpUserId { get; set; }
-
     public List<EqInspDetailDto> EqInspDetail { get; set; } = new List<EqInspDetailDto>();
 }

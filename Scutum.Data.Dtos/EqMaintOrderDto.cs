@@ -43,7 +43,5 @@ public class EqMaintOrderDto
 
     public string Memo { get; set; }
 
-    public int OpUserId { get; set; }
-
     public List<EqMaintOrderDetailDto> EqMaintOrderDetail { get; set; } = new List<EqMaintOrderDetailDto>();
 }

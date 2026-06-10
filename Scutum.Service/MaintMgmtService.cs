@@ -33,6 +33,83 @@ namespace Scutum.Service
                 throw new BusinessException("操作人不存在，请检查。");
         }
 
+        private Dictionary<int, string> GetUserNameMap(IEnumerable<int> userIds)
+        {
+            var ids = userIds.Where(id => id > 0).Distinct().ToList();
+            if (ids.Count == 0) return new Dictionary<int, string>();
+            return _DbContext.User.AsNoTracking()
+                .Where(u => ids.Contains(u.UserId))
+                .ToDictionary(u => u.UserId, u => u.UserName);
+        }
+
+        private static string ResolveUserName(Dictionary<int, string> nameMap, int? userId) =>
+            userId.HasValue && userId > 0 && nameMap.TryGetValue(userId.Value, out var name) ? name : null;
+
+        private static string ResolveUserName(Dictionary<int, string> nameMap, int userId) =>
+            userId > 0 && nameMap.TryGetValue(userId, out var name) ? name : null;
+
+        private static void ApplyEqInspSpecAudit(EqInspSpecDto dto, EqInspSpec spec)
+        {
+            dto.DesignedBy = spec.DesignedBy;
+            dto.DesignedAt = spec.DesignedAt;
+            dto.ReviewedBy = spec.ReviewedBy;
+            dto.ReviewedAt = spec.ReviewedAt;
+            dto.ReleasedBy = spec.ReleasedBy;
+            dto.ReleasedAt = spec.ReleasedAt;
+            dto.ObsoletedBy = spec.ObsoletedBy;
+            dto.ObsoletedAt = spec.ObsoletedAt;
+        }
+
+        private void ApplyEqInspSpecUserNames(EqInspSpecDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private static void ApplyEqMaintSpecAudit(EqMaintSpecDto dto, EqMaintSpec spec)
+        {
+            dto.DesignedBy = spec.DesignedBy;
+            dto.DesignedAt = spec.DesignedAt;
+            dto.ReviewedBy = spec.ReviewedBy;
+            dto.ReviewedAt = spec.ReviewedAt;
+            dto.ReleasedBy = spec.ReleasedBy;
+            dto.ReleasedAt = spec.ReleasedAt;
+            dto.ObsoletedBy = spec.ObsoletedBy;
+            dto.ObsoletedAt = spec.ObsoletedAt;
+        }
+
+        private void ApplyEqMaintSpecUserNames(EqMaintSpecDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private static EqInspDetailDto ToEqInspDetailDto(EqInspDetail detail)
+        {
+            var item = detail.EqInspItem;
+            return new EqInspDetailDto
+            {
+                EqInspDetailId = detail.EqInspDetailId,
+                EqInspOrderId = detail.EqInspOrderId,
+                EqInspItemId = detail.EqInspItemId,
+                EqInspItemSn = item?.EqInspItemSn ?? 0,
+                EqInspItemName = item?.EqInspItemName,
+                ValueType = item?.ValueType ?? 0,
+                ValuePrecision = item?.ValuePrecision ?? 0,
+                NominalValue = item?.NominalValue,
+                LslValue = item?.LslValue,
+                UslValue = item?.UslValue,
+                IsRequired = item?.IsRequired ?? false,
+                EqInspValue = detail.EqInspValue,
+                EqInspResult = detail.EqInspResult,
+                Remark = detail.Remark
+            };
+        }
+
         #region 枚举
 
         public List<Core.EnumEntry<Core.EqSpecStatus, int>> GetEqSpecStatusList() =>
@@ -328,7 +405,7 @@ namespace Scutum.Service
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("未找到记录.");
-                EnsureOpUserExists(entity.OpUserId);
+                EnsureOpUserExists(entity.DesignedBy);
 
                 var version = entity.EqInspSpecVersion ?? "";
                 if (_DbContext.EqInspSpec.Any(x => x.EqInspSpecCode == entity.EqInspSpecCode && x.EqInspSpecVersion == version))
@@ -336,7 +413,6 @@ namespace Scutum.Service
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now;
                     var spec = new EqInspSpec
                     {
                         EqClassId = entity.EqClassId,
@@ -346,8 +422,8 @@ namespace Scutum.Service
                         InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : (int)EqMaintCycleType.Daily,
                         CycleValue = entity.CycleValue > 0 ? entity.CycleValue : 1,
                         EqInspSpecStatus = (int)EqSpecStatus.Design,
-                        DesignedAt = now,
-                        DesignedBy = entity.OpUserId,
+                        DesignedAt = DateTime.Now,
+                        DesignedBy = entity.DesignedBy,
                         Memo = entity.Memo ?? ""
                     };
                     _DbContext.EqInspSpec.Add(spec);
@@ -505,7 +581,7 @@ namespace Scutum.Service
                 .FirstOrDefault(x => x.EqInspSpecId == id);
             if (spec == null) return null;
 
-            return new EqInspSpecDto
+            var dto = new EqInspSpecDto
             {
                 EqInspSpecId = spec.EqInspSpecId,
                 EqClassId = spec.EqClassId,
@@ -518,8 +594,6 @@ namespace Scutum.Service
                 CycleValue = spec.CycleValue,
                 EqInspSpecStatus = spec.EqInspSpecStatus,
                 Memo = spec.Memo,
-                OpUserId = spec.DesignedBy,
-                OpDateTime = spec.DesignedAt,
                 EqInspItem = spec.EqInspItem.OrderBy(x => x.EqInspItemSn).Select(x => new EqInspItemDto
                 {
                     EqInspItemId = x.EqInspItemId,
@@ -536,6 +610,10 @@ namespace Scutum.Service
                     Memo = x.Memo
                 }).ToList()
             };
+            ApplyEqInspSpecAudit(dto, spec);
+            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
+            ApplyEqInspSpecUserNames(dto, nameMap);
+            return dto;
         }
 
         public QueryResult<EqInspSpecDto> GetEqInspSpecList(QueryCondition queryCondition)
@@ -554,9 +632,24 @@ namespace Scutum.Service
                             InspCycleType = a.InspCycleType,
                             CycleValue = a.CycleValue,
                             EqInspSpecStatus = a.EqInspSpecStatus,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            DesignedBy = a.DesignedBy,
+                            DesignedAt = a.DesignedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedAt = a.ReviewedAt,
+                            ReleasedBy = a.ReleasedBy,
+                            ReleasedAt = a.ReleasedAt,
+                            ObsoletedBy = a.ObsoletedBy,
+                            ObsoletedAt = a.ObsoletedAt
                         };
-            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            if (result?.Collection != null)
+            {
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplyEqInspSpecUserNames(item, nameMap);
+            }
+            return result;
         }
 
         public void ReviewEqInspSpec(int id, int userId)
@@ -704,7 +797,7 @@ namespace Scutum.Service
                 if (entity.EqClassId <= 0) throw new BusinessException("设备分类不能为空");
                 if (!_DbContext.EqClass.Any(x => x.EqClassId == entity.EqClassId))
                     throw new BusinessException("未找到设备组.");
-                EnsureOpUserExists(entity.OpUserId);
+                EnsureOpUserExists(entity.DesignedBy);
 
                 var version = entity.EqMaintSpecVersion ?? "";
                 if (_DbContext.EqMaintSpec.Any(x => x.EqMaintSpecCode == entity.EqMaintSpecCode && x.EqMaintSpecVersion == version))
@@ -712,7 +805,6 @@ namespace Scutum.Service
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now;
                     var spec = new EqMaintSpec
                     {
                         EqClassId = entity.EqClassId,
@@ -722,8 +814,8 @@ namespace Scutum.Service
                         MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : (int)EqMaintCycleType.Daily,
                         CycleValue = entity.CycleValue > 0 ? entity.CycleValue : 1,
                         EqMaintSpecStatus = (int)EqSpecStatus.Design,
-                        DesignedAt = now,
-                        DesignedBy = entity.OpUserId,
+                        DesignedAt = DateTime.Now,
+                        DesignedBy = entity.DesignedBy,
                         Memo = entity.Memo ?? ""
                     };
                     _DbContext.EqMaintSpec.Add(spec);
@@ -869,7 +961,7 @@ namespace Scutum.Service
                 .FirstOrDefault(x => x.EqMaintSpecId == id);
             if (spec == null) return null;
 
-            return new EqMaintSpecDto
+            var dto = new EqMaintSpecDto
             {
                 EqMaintSpecId = spec.EqMaintSpecId,
                 EqClassId = spec.EqClassId,
@@ -882,8 +974,6 @@ namespace Scutum.Service
                 CycleValue = spec.CycleValue,
                 EqMaintSpecStatus = spec.EqMaintSpecStatus,
                 Memo = spec.Memo,
-                OpUserId = spec.DesignedBy,
-                OpDateTime = spec.DesignedAt,
                 EqMaintItem = spec.EqMaintItem.OrderBy(x => x.EqMaintItemSn).Select(x => new EqMaintItemDto
                 {
                     EqMaintItemId = x.EqMaintItemId,
@@ -896,6 +986,10 @@ namespace Scutum.Service
                     Memo = x.Memo
                 }).ToList()
             };
+            ApplyEqMaintSpecAudit(dto, spec);
+            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
+            ApplyEqMaintSpecUserNames(dto, nameMap);
+            return dto;
         }
 
         public QueryResult<EqMaintSpecDto> GetEqMaintSpecList(QueryCondition queryCondition)
@@ -914,9 +1008,24 @@ namespace Scutum.Service
                             MaintCycleType = a.MaintCycleType,
                             CycleValue = a.CycleValue,
                             EqMaintSpecStatus = a.EqMaintSpecStatus,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            DesignedBy = a.DesignedBy,
+                            DesignedAt = a.DesignedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedAt = a.ReviewedAt,
+                            ReleasedBy = a.ReleasedBy,
+                            ReleasedAt = a.ReleasedAt,
+                            ObsoletedBy = a.ObsoletedBy,
+                            ObsoletedAt = a.ObsoletedAt
                         };
-            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            if (result?.Collection != null)
+            {
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplyEqMaintSpecUserNames(item, nameMap);
+            }
+            return result;
         }
 
         public void ReviewEqMaintSpec(int id, int userId)
@@ -1077,17 +1186,10 @@ namespace Scutum.Service
                 CreatedByName = order.CreatedByNavigation?.UserName,
                 CreatedAt = order.CreatedAt,
                 Memo = order.Memo,
-                EqInspDetail = order.EqInspDetail.OrderBy(x => x.EqInspItem?.EqInspItemSn ?? 0).Select(d => new EqInspDetailDto
-                {
-                    EqInspDetailId = d.EqInspDetailId,
-                    EqInspOrderId = d.EqInspOrderId,
-                    EqInspItemId = d.EqInspItemId,
-                    EqInspItemSn = d.EqInspItem?.EqInspItemSn ?? 0,
-                    EqInspItemName = d.EqInspItem?.EqInspItemName,
-                    EqInspValue = d.EqInspValue,
-                    EqInspResult = d.EqInspResult,
-                    Remark = d.Remark
-                }).ToList()
+                EqInspDetail = order.EqInspDetail
+                    .OrderBy(x => x.EqInspItem?.EqInspItemSn ?? 0)
+                    .Select(ToEqInspDetailDto)
+                    .ToList()
             };
         }
 
@@ -1099,8 +1201,7 @@ namespace Scutum.Service
                 if (string.IsNullOrWhiteSpace(entity.OrderNO)) throw new BusinessException("点检单号不能为空");
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqInspSpecId <= 0) throw new BusinessException("点检规程不能为空");
-                EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
-                var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
+                EnsureOpUserExists(entity.CreatedBy);
 
                 if (_DbContext.EqInspOrder.Any(x => x.OrderNO == entity.OrderNO))
                     throw new BusinessException("点检单号已存在.");
@@ -1130,7 +1231,7 @@ namespace Scutum.Service
                         EqInspOrderStatus = (int)EqInspOrderStatus.Created,
                         OperatorId = entity.OperatorId > 0 ? entity.OperatorId : null,
                         CreatedAt = now,
-                        CreatedBy = userId,
+                        CreatedBy = entity.CreatedBy,
                         Memo = entity.Memo ?? ""
                     };
                     _DbContext.EqInspOrder.Add(order);
@@ -1394,8 +1495,7 @@ namespace Scutum.Service
                 if (string.IsNullOrWhiteSpace(entity.OrderNO)) throw new BusinessException("保养单号不能为空");
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqMaintSpecId <= 0) throw new BusinessException("保养规程不能为空");
-                EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
-                var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
+                EnsureOpUserExists(entity.CreatedBy);
 
                 if (_DbContext.EqMaintOrder.Any(x => x.OrderNO == entity.OrderNO))
                     throw new BusinessException("编码已存在.");
@@ -1425,7 +1525,7 @@ namespace Scutum.Service
                         EqMaintOrderStatus = (int)EqMaintOrderStatus.Created,
                         OperatorId = entity.OperatorId > 0 ? entity.OperatorId : null,
                         CreatedAt = now,
-                        CreatedBy = userId,
+                        CreatedBy = entity.CreatedBy,
                         Memo = entity.Memo ?? ""
                     };
                     _DbContext.EqMaintOrder.Add(order);
@@ -1651,8 +1751,7 @@ namespace Scutum.Service
                 if (string.IsNullOrWhiteSpace(entity.EqRepairReqNO)) throw new BusinessException("申请单号不能为空");
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqFailureId <= 0) throw new BusinessException("故障代码不能为空");
-                EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
-                var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
+                EnsureOpUserExists(entity.CreatedBy);
 
                 if (_DbContext.EqRepairReq.Any(x => x.EqRepairReqNO == entity.EqRepairReqNO))
                     throw new BusinessException("订单号已存在.");
@@ -1671,7 +1770,7 @@ namespace Scutum.Service
                     EqFailureDesc = entity.EqFailureDesc ?? "",
                     EqRepairReqStatus = (int)EqRepairReqStatus.Created,
                     CreatedAt = DateTime.Now,
-                    CreatedBy = userId,
+                    CreatedBy = entity.CreatedBy,
                     Memo = entity.Memo ?? ""
                 };
                 _DbContext.EqRepairReq.Add(model);
@@ -1852,8 +1951,7 @@ namespace Scutum.Service
             {
                 if (entity == null) throw new BusinessException("维修单数据不能为空");
                 if (string.IsNullOrWhiteSpace(entity.EqRepairOrderNO)) throw new BusinessException("维修单号不能为空");
-                EnsureOpUserExists(entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy);
-                var userId = entity.OpUserId > 0 ? entity.OpUserId : entity.CreatedBy;
+                EnsureOpUserExists(entity.CreatedBy);
 
                 var req = _DbContext.EqRepairReq.Find(eqRepairReqId);
                 if (req == null) throw new BusinessException("未找到记录.");
@@ -1880,7 +1978,7 @@ namespace Scutum.Service
                         Solution = entity.Solution ?? "",
                         EqRepairOrderStatus = (int)EqRepairOrderStatus.Created,
                         CreatedAt = now,
-                        CreatedBy = userId,
+                        CreatedBy = entity.CreatedBy,
                         Memo = entity.Memo ?? ""
                     };
                     _DbContext.EqRepairOrder.Add(order);

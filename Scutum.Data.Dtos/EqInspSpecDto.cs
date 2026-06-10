@@ -27,9 +27,29 @@ public class EqInspSpecDto
 
     public string Memo { get; set; }
 
-    public int OpUserId { get; set; }
+    public int DesignedBy { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public string DesignedByName { get; set; }
+
+    public DateTime DesignedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReleasedBy { get; set; }
+
+    public string ReleasedByName { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    public int? ObsoletedBy { get; set; }
+
+    public string ObsoletedByName { get; set; }
+
+    public DateTime? ObsoletedAt { get; set; }
 
     public List<EqInspItemDto> EqInspItem { get; set; } = new List<EqInspItemDto>();
 }

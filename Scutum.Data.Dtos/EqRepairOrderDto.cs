@@ -41,6 +41,4 @@ public class EqRepairOrderDto
     public DateTime CreatedAt { get; set; }
 
     public string Memo { get; set; }
-
-    public int OpUserId { get; set; }
 }

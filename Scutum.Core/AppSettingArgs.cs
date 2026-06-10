@@ -34,5 +34,35 @@ namespace Scutum.Core
         public string SshUserName { get; set; }
 
         public string SshPassword { get; set; }
+
+        public string AdapterDbType { get; set; }
+
+        public string AdapterDbConnectionString { get; set; }
+
+        public bool AdapterSyncEnabled { get; set; } = true;
+
+        public int AdapterTxMaxRetry { get; set; } = 5;
+
+        public int AdapterTxRetryIntervalSec { get; set; } = 300;
+
+        /// <summary>
+        /// 入站同步默认站点 Id，0 表示取主库第一个站点
+        /// </summary>
+        public int AdapterDefaultSiteId { get; set; }
+
+        /// <summary>
+        /// 入站存货同步默认物料分类编码
+        /// </summary>
+        public string AdapterDefaultInventoryClassCode { get; set; }
+
+        /// <summary>
+        /// 入站存货同步默认物料类型名称
+        /// </summary>
+        public string AdapterDefaultInventoryTypeName { get; set; }
+
+        /// <summary>
+        /// 自动创建业务记录时使用的系统用户 Id
+        /// </summary>
+        public int AdapterSystemUserId { get; set; } = 1;
     }
 }

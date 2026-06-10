@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Scutum.AdapterDb.Extensions;
 using Scutum.Api.Profiles;
 using Scutum.Core;
 using Swashbuckle.AspNetCore.SwaggerUI;
@@ -50,6 +51,8 @@ namespace Scutum.Api
             cfgServiceBuilder.AddInvalidModelStateResponse();
             // 注册 DbContext
             cfgServiceBuilder.AddDbContext();
+            // 注册 AdapterDb 中间库同步
+            services.AddScutumAdapterDb(_Configuration);
             // 注册 QuartzJob 定时任务
             cfgServiceBuilder.AddQuartzJob();
             // 注入数采服务

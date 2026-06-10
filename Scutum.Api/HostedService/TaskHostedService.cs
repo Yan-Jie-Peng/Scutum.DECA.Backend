@@ -4,6 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Quartz;
 using Quartz.Impl;
+using Scutum.AdapterDb.Extensions;
+using Scutum.AdapterDb.Jobs;
 using Scutum.Api.Tasks;
 
 namespace Scutum.Api.HostedService
@@ -96,12 +98,34 @@ namespace Scutum.Api.HostedService
                 //计划执行
                 await _scheduler.ScheduleJob(job, trigger, cancellationToken);
             }
+
+            if (AdapterDbServiceCollectionExtensions.IsAdapterDbEnabled(_configuration))
+            {
+                await ScheduleAdapterJob<AdapterRxSyncJob>("AdapterRxSyncJob", _configuration["ScheduledTask:AdapterRxSyncJob"] ?? "0/30 * * * * ?", cancellationToken);
+                await ScheduleAdapterJob<AdapterTxProduceJob>("AdapterTxProduceJob", _configuration["ScheduledTask:AdapterTxProduceJob"] ?? "0 */5 * * * ?", cancellationToken);
+                await ScheduleAdapterJob<AdapterTxResultJob>("AdapterTxResultJob", _configuration["ScheduledTask:AdapterTxResultJob"] ?? "0 * * * * ?", cancellationToken);
+                await ScheduleAdapterJob<AdapterTxRetryJob>("AdapterTxRetryJob", _configuration["ScheduledTask:AdapterTxRetryJob"] ?? "0 */5 * * * ?", cancellationToken);
+            }
+
             await _scheduler.Start(cancellationToken);
         }
 
         public async Task StopAsync(CancellationToken cancellationToken)
         {
             await _scheduler?.Shutdown(cancellationToken);
+        }
+
+        private async Task ScheduleAdapterJob<T>(string jobName, string cron, CancellationToken cancellationToken) where T : IJob
+        {
+            if (string.IsNullOrWhiteSpace(cron))
+                return;
+
+            var job = JobBuilder.Create(typeof(T)).WithIdentity(jobName).Build();
+            var trigger = TriggerBuilder.Create()
+                .WithIdentity(jobName + ".Trigger")
+                .WithCronSchedule(cron)
+                .Build();
+            await _scheduler.ScheduleJob(job, trigger, cancellationToken);
         }
     }
 }

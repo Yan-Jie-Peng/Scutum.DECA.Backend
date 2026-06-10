@@ -18,6 +18,7 @@ namespace Scutum.IIoT
         #region 私有字段
 
         private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
+        private readonly AppSettingArgs _appSettings;
 
         // 南向服务列表
         private readonly List<ISouthboundInterface> _sbiServers = new();
@@ -50,9 +51,10 @@ namespace Scutum.IIoT
         /// <summary>
         /// 构造函数
         /// </summary>
-        public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory)
+        public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory, AppSettingArgs appSettings)
         {
             _dbContextFactory = dbContextFactory;
+            _appSettings = appSettings;
             _tagQueryHelper = new TagQueryHelper(dbContextFactory);
         }
 
@@ -91,9 +93,9 @@ namespace Scutum.IIoT
         private void InitializeNorthboundServices()
         {
             var mqttServer = new MqttServerNbi(
-                DataAcqArgs.AppSettings.MqttPort,
-                DataAcqArgs.AppSettings.MqttUserName,
-                DataAcqArgs.AppSettings.MqttPassword);
+                _appSettings.MqttPort,
+                _appSettings.MqttUserName,
+                _appSettings.MqttPassword);
             _nbiServers.Add(mqttServer);
         }
 

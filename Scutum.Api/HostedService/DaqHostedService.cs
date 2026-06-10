@@ -20,9 +20,7 @@ namespace Scutum.Api.HostedService
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            var settings = _appsetting.Value;
-            DataAcqArgs.AppSettings = settings;
-            DataCommitter.Instance.PoolSize = settings.PoolSize <= 0 ? 300 : settings.PoolSize;
+            DataCommitter.Instance.Configure(_appsetting.Value);
             _dataSupervisor.Startup();
             return Task.CompletedTask;
         }

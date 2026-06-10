@@ -20,8 +20,7 @@ namespace Scutum.Api.HostedService
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            var settings = _appsetting.Value;
-            DataAlarmArgs.AppSettings = settings;
+            DataCommitter.Instance.Configure(_appsetting.Value);
             _alarmSupervisor.Startup();
             return Task.CompletedTask;
         }

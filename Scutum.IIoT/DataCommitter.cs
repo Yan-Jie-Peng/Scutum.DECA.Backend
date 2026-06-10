@@ -1,6 +1,7 @@
 using System.Threading;
 using Newtonsoft.Json;
 using Npgsql;
+using Scutum.Core;
 
 namespace Scutum.IIoT
 {
@@ -20,11 +21,11 @@ namespace Scutum.IIoT
         //private Task _CrossSectionTask = null;
         private static DataCommitter _Instance = null;
 
-        // 数据池大小和提交间隔
+        private string _rdbmsConnectionString = string.Empty;
+
         public int PoolSize { get; set; }
         public int Interval { get; set; } = 1000;
 
-        //运行状态
         public bool IsRunning { get; set; }
 
         public static DataCommitter Instance
@@ -39,7 +40,15 @@ namespace Scutum.IIoT
 
         private DataCommitter()
         {
+        }
 
+        public void Configure(AppSettingArgs settings)
+        {
+            if (settings == null)
+                throw new ArgumentNullException(nameof(settings));
+
+            _rdbmsConnectionString = settings.RdbmsConnectionString ?? string.Empty;
+            PoolSize = settings.PoolSize <= 0 ? 300 : settings.PoolSize;
         }
 
         public void Startup()
@@ -170,9 +179,16 @@ namespace Scutum.IIoT
             if (ts_Tag_Origs.Count == 0)
                 return;
 
+            if (string.IsNullOrWhiteSpace(_rdbmsConnectionString))
+            {
+                DataAcqLogger.Logger.Error("【DataCommitter】RdbmsConnectionString 未配置，将本批回灌待提交队列");
+                RequeuePendingTags(tagsForCopy);
+                return;
+            }
+
             try
             {
-                using (var connection = new NpgsqlConnection(DataAcqArgs.AppSettings.RdbmsConnectionString))
+                using (var connection = new NpgsqlConnection(_rdbmsConnectionString))
                 {
                     connection.Open();
 
@@ -293,7 +309,7 @@ namespace Scutum.IIoT
 
             //        if (ts_Tag_Benchmarks != null && ts_Tag_Benchmarks.Count > 0)
             //        {
-            //            using (var connection = new NpgsqlConnection(DataAcqArgs.AppSettings.RdbmsConnectionString))
+            //            using (var connection = new NpgsqlConnection(_rdbmsConnectionString))
             //            {
             //                connection.Open();
 

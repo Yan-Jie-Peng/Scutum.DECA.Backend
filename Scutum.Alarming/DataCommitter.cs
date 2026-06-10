@@ -1,5 +1,6 @@
 using System.Threading;
 using Npgsql;
+using Scutum.Core;
 using Scutum.Data.Models;
 
 namespace Scutum.Alarming;
@@ -13,6 +14,7 @@ public class DataCommitter
 
     private Task? _task;
     private static DataCommitter? _instance;
+    private string _rdbmsConnectionString = string.Empty;
 
     public int PoolSize { get; set; }
     public int Interval { get; set; } = 1000;
@@ -25,6 +27,15 @@ public class DataCommitter
 
     private DataCommitter()
     {
+    }
+
+    public void Configure(AppSettingArgs settings)
+    {
+        if (settings == null)
+            throw new ArgumentNullException(nameof(settings));
+
+        _rdbmsConnectionString = settings.RdbmsConnectionString ?? string.Empty;
+        PoolSize = settings.PoolSize <= 0 ? 300 : settings.PoolSize;
     }
 
     public void Startup()
@@ -143,8 +154,7 @@ public class DataCommitter
         if (rows.Count == 0)
             return;
 
-        var connStr = DataAlarmArgs.AppSettings.RdbmsConnectionString;
-        if (string.IsNullOrWhiteSpace(connStr))
+        if (string.IsNullOrWhiteSpace(_rdbmsConnectionString))
         {
             DataAlarmLogger.Logger.Error("【AlarmDataCommitter】RdbmsConnectionString 未配置，回灌本批");
             RequeuePendingAlarms(batch);
@@ -153,7 +163,7 @@ public class DataCommitter
 
         try
         {
-            using var connection = new NpgsqlConnection(connStr);
+            using var connection = new NpgsqlConnection(_rdbmsConnectionString);
             connection.Open();
 
             using var writer = connection.BeginBinaryImport(

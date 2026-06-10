@@ -152,7 +152,6 @@ namespace Scutum.Api
                 c.SwaggerEndpoint("/swagger/Aps/swagger.json", "Aps");
                 c.SwaggerEndpoint("/swagger/Dashboard/swagger.json", "Dashboard");
                 c.SwaggerEndpoint("/swagger/DigitalEntity/swagger.json", "DigitalEntity");
-                c.SwaggerEndpoint("/swagger/EnergyMgmt/swagger.json", "EnergyMgmt");
                 c.SwaggerEndpoint("/swagger/FactoryModel/swagger.json", "FactoryModel");
                 c.SwaggerEndpoint("/swagger/Iot/swagger.json", "Iot");
                 c.SwaggerEndpoint("/swagger/MaintMgmt/swagger.json", "MaintMgmt");

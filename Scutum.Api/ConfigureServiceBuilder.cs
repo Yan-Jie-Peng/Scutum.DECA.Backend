@@ -158,12 +158,6 @@ namespace Scutum.Api
                     Version = "2.0",
                     Description = "数字化模型相关接口"
                 });
-                option.SwaggerDoc("EnergyMgmt", new OpenApiInfo
-                {
-                    Title = "能源管理",
-                    Version = "2.0",
-                    Description = "能源管理相关接口"
-                });
                 option.SwaggerDoc("FactoryModel", new OpenApiInfo
                 {
                     Title = "工厂模型",
@@ -236,12 +230,6 @@ namespace Scutum.Api
                     Version = "2.0",
                     Description = "质量管理相关接口"
                 });
-                option.SwaggerDoc("Scada", new OpenApiInfo
-                {
-                    Title = "组态",
-                    Version = "2.0",
-                    Description = "组态相关接口"
-                });
                 option.SwaggerDoc("Server", new OpenApiInfo
                 {
                     Title = "系统服务",
@@ -265,12 +253,6 @@ namespace Scutum.Api
                     Title = "打印模板",
                     Version = "2.0",
                     Description = "打印模板相关接口"
-                });
-                option.SwaggerDoc("Kingdee", new OpenApiInfo
-                {
-                    Title = "金蝶对接",
-                    Version = "2.0",
-                    Description = "金蝶对接相关接口"
                 });
                 
                 //添加头部锁内容

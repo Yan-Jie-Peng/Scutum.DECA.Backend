@@ -712,6 +712,8 @@ namespace Scutum.Service
                         throw new BusinessException("质检规程不存在");
                     if (sip.SipStatus != (int)SipStatus.Design)
                         throw new BusinessException("只有设计状态的质检规程才能删除");
+                    if (_DbContext.InspOrder.Any(x => x.SipId == id))
+                        throw new BusinessException("质检规程已被质检单引用，不能删除");
 
                     _DbContext.SipInspItem.RemoveRange(_DbContext.SipInspItem.Where(x => x.SipId == id));
                     _DbContext.Sip.Remove(sip);

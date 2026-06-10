@@ -17,8 +17,6 @@ public partial class BomDto
 
     public string UnitName { get; set; }
 
-    public string BomCode { get; set; }
-
     public string BomName { get; set; }
 
     public int BomStatus { get; set; }
@@ -29,9 +27,29 @@ public partial class BomDto
 
     public string Memo { get; set; }
 
-    public int OpUserId { get; set; }
+    public int DesignedBy { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public string DesignedByName { get; set; }
+
+    public DateTime DesignedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReleasedBy { get; set; }
+
+    public string ReleasedByName { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    public int? ObsoletedBy { get; set; }
+
+    public string ObsoletedByName { get; set; }
+
+    public DateTime? ObsoletedAt { get; set; }
 
     public virtual ICollection<BomComponentDto> BomComponent { get; set; } = new List<BomComponentDto>();
 

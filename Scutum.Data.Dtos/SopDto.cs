@@ -18,14 +18,35 @@ public partial class SopDto
 
     public string SopName { get; set; }
 
-    /// <summary>
-    /// 设计/审核/发布/验证/废止，参见 SopStatus
-    /// </summary>
     public int SopStatus { get; set; }
 
     public string SopVersion { get; set; }
 
     public string Memo { get; set; }
+
+    public int DesignedBy { get; set; }
+
+    public string DesignedByName { get; set; }
+
+    public DateTime DesignedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReleasedBy { get; set; }
+
+    public string ReleasedByName { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    public int? ObsoletedBy { get; set; }
+
+    public string ObsoletedByName { get; set; }
+
+    public DateTime? ObsoletedAt { get; set; }
 
     public virtual ICollection<WorkInstructionDto> WorkInstruction { get; set; } = new List<WorkInstructionDto>();
 }

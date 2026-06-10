@@ -45,8 +45,6 @@ public partial class MfgOrderDto
 
     public int? RoutingId { get; set; }
 
-    public string RoutingCode { get; set; }
-
     public string RoutingName { get; set; }
 
     public string RoutingDesignNo { get; set; }

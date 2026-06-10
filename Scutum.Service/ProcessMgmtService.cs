@@ -22,6 +22,81 @@ namespace Scutum.Service
             _Appsetting = settings;
         }
 
+        private Dictionary<int, string> GetUserNameMap(IEnumerable<int> userIds)
+        {
+            var ids = userIds.Where(id => id > 0).Distinct().ToList();
+            if (ids.Count == 0) return new Dictionary<int, string>();
+            return _DbContext.User.AsNoTracking()
+                .Where(u => ids.Contains(u.UserId))
+                .ToDictionary(u => u.UserId, u => u.UserName);
+        }
+
+        private static string ResolveUserName(Dictionary<int, string> nameMap, int? userId) =>
+            userId.HasValue && userId > 0 && nameMap.TryGetValue(userId.Value, out var name) ? name : null;
+
+        private static string ResolveUserName(Dictionary<int, string> nameMap, int userId) =>
+            userId > 0 && nameMap.TryGetValue(userId, out var name) ? name : null;
+
+        private static void ApplyBomAudit(BomDto dto, Bom model)
+        {
+            dto.DesignedBy = model.DesignedBy;
+            dto.DesignedAt = model.DesignedAt;
+            dto.ReviewedBy = model.ReviewedBy;
+            dto.ReviewedAt = model.ReviewedAt;
+            dto.ReleasedBy = model.ReleasedBy;
+            dto.ReleasedAt = model.ReleasedAt;
+            dto.ObsoletedBy = model.ObsoletedBy;
+            dto.ObsoletedAt = model.ObsoletedAt;
+        }
+
+        private void ApplyBomUserNames(BomDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private static void ApplyRoutingAudit(RoutingDto dto, Routing model)
+        {
+            dto.DesignedBy = model.DesignedBy;
+            dto.DesignedAt = model.DesignedAt;
+            dto.ReviewedBy = model.ReviewedBy;
+            dto.ReviewedAt = model.ReviewedAt;
+            dto.ReleasedBy = model.ReleasedBy;
+            dto.ReleasedAt = model.ReleasedAt;
+            dto.ObsoletedBy = model.ObsoletedBy;
+            dto.ObsoletedAt = model.ObsoletedAt;
+        }
+
+        private void ApplyRoutingUserNames(RoutingDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private static void ApplySopAudit(SopDto dto, Sop model)
+        {
+            dto.DesignedBy = model.DesignedBy;
+            dto.DesignedAt = model.DesignedAt;
+            dto.ReviewedBy = model.ReviewedBy;
+            dto.ReviewedAt = model.ReviewedAt;
+            dto.ReleasedBy = model.ReleasedBy;
+            dto.ReleasedAt = model.ReleasedAt;
+            dto.ObsoletedBy = model.ObsoletedBy;
+            dto.ObsoletedAt = model.ObsoletedAt;
+        }
+
+        private void ApplySopUserNames(SopDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
         #region Bom
 
         public List<Core.EnumEntry<Core.ToleranceCtlType, int>> GetToleranceCtlTypeList()
@@ -67,11 +142,12 @@ namespace Scutum.Service
                     {
                         BomId = 0,
                         ProductId = entity.ProductId,
-                        BomCode = entity.BomCode,
                         BomName = entity.BomName,
                         BomStatus = Core.BomStatus.Design.ToInt32(),
                         BomDesignNo = entity.BomDesignNo,
                         BomVersion = entity.BomVersion,
+                        DesignedBy = entity.DesignedBy,
+                        DesignedAt = DateTime.Now,
                         Memo = entity.Memo ?? "",
                     };
 
@@ -174,7 +250,6 @@ namespace Scutum.Service
 
                     // Bom编辑
                     model.ProductId = entity.ProductId;
-                    model.BomCode = entity.BomCode;
                     model.BomName = entity.BomName;
                     model.BomDesignNo = entity.BomDesignNo;
                     model.BomVersion = entity.BomVersion;
@@ -313,6 +388,8 @@ namespace Scutum.Service
                     throw new BusinessException("当前选择的Bom不是设计状态，不可审核。");
 
                 model.BomStatus = Core.BomStatus.Review.ToInt32();
+                model.ReviewedBy = userid;
+                model.ReviewedAt = DateTime.Now;
                 _DbContext.SaveChanges();
             }
             catch (Exception ex)
@@ -335,6 +412,8 @@ namespace Scutum.Service
                     throw new BusinessException("当前选择的Bom不是审核状态，不可撤审。");
 
                 model.BomStatus = Core.BomStatus.Design.ToInt32();
+                model.ReviewedBy = null;
+                model.ReviewedAt = null;
                 _DbContext.SaveChanges();
             }
             catch (Exception ex)
@@ -397,12 +476,19 @@ namespace Scutum.Service
                                 ProductName = b.InventoryName,
                                 UnitCode = c.UnitCode,
                                 UnitName = c.UnitName,
-                                BomCode = a.BomCode,
                                 BomName = a.BomName,
                                 BomStatus = a.BomStatus,
                                 BomDesignNo = a.BomDesignNo,
                                 BomVersion = a.BomVersion,
                                 Memo = a.Memo,
+                                DesignedBy = a.DesignedBy,
+                                DesignedAt = a.DesignedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedAt = a.ReviewedAt,
+                                ReleasedBy = a.ReleasedBy,
+                                ReleasedAt = a.ReleasedAt,
+                                ObsoletedBy = a.ObsoletedBy,
+                                ObsoletedAt = a.ObsoletedAt,
                                 BomOutput = (from aa in _DbContext.BomOutput.AsNoTracking()
                                              join ab in _DbContext.Inventory.AsNoTracking() on aa.ProductId equals ab.InventoryId
                                              join ac in _DbContext.Unit.AsNoTracking() on ab.MainUnitId equals ac.UnitId
@@ -470,6 +556,9 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("当前选择的Bom不存在，请检查。");
 
+                var nameMap = GetUserNameMap(new[] { model.DesignedBy, model.ReviewedBy ?? 0, model.ReleasedBy ?? 0, model.ObsoletedBy ?? 0 });
+                ApplyBomUserNames(model, nameMap);
+
                 return model;
             }
             catch (Exception ex)
@@ -490,12 +579,19 @@ namespace Scutum.Service
                                 ProductId = a.ProductId,
                                 ProductCode = b.InventoryCode,
                                 ProductName = b.InventoryName,
-                                BomCode = a.BomCode,
                                 BomName = a.BomName,
                                 BomStatus = a.BomStatus,
                                 BomDesignNo = a.BomDesignNo,
                                 BomVersion = a.BomVersion,
                                 Memo = a.Memo,
+                                DesignedBy = a.DesignedBy,
+                                DesignedAt = a.DesignedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedAt = a.ReviewedAt,
+                                ReleasedBy = a.ReleasedBy,
+                                ReleasedAt = a.ReleasedAt,
+                                ObsoletedBy = a.ObsoletedBy,
+                                ObsoletedAt = a.ObsoletedAt,
                                 BomOutput = (from aa in _DbContext.BomOutput.AsNoTracking()
                                              join ab in _DbContext.Inventory.AsNoTracking() on aa.ProductId equals ab.InventoryId
                                              join ac in _DbContext.Unit.AsNoTracking() on ab.MainUnitId equals ac.UnitId
@@ -556,7 +652,11 @@ namespace Scutum.Service
                                                 }).ToList(),
                             };
 
-                return query.ToQueryResultByCondition(queryCondition);
+                var result = query.ToQueryResultByCondition(queryCondition);
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplyBomUserNames(item, nameMap);
+                return result;
             }
             catch (Exception ex)
             {
@@ -622,27 +722,17 @@ namespace Scutum.Service
                     {
                         RoutingId = 0,
                         ProductId = entity.ProductId,
-                        RoutingCode = entity.RoutingCode,
                         RoutingName = entity.RoutingName,
                         RoutingDesignNo = entity.RoutingDesignNo,
                         RoutingType = entity.RoutingType,
                         RoutingScope = entity.RoutingScope,
                         RoutingStatus = Core.RoutingStatus.Design.ToInt32(),
                         RoutingVersion = entity.RoutingVersion,
+                        DesignedBy = entity.DesignedBy,
+                        DesignedAt = DateTime.Now,
                         Memo = entity.Memo,
                     };
                     _DbContext.Routing.Add(routing);
-                    _DbContext.SaveChanges();
-
-                    var transRcd = new RoutingTransRcd()
-                    {
-                        Id = 0,
-                        RoutingId = routing.RoutingId,
-                        RoutingStatus = Core.RoutingStatus.Design.ToInt32(),
-                        OpUserId = entity.OpUserId,
-                        OpDateTime = entity.OpDateTime,
-                    };
-                    _DbContext.RoutingTransRcd.Add(transRcd);
                     _DbContext.SaveChanges();
 
                     var operations = entity.RoutingOperation ?? new List<RoutingOperationDto>();
@@ -810,11 +900,10 @@ namespace Scutum.Service
                     if (routing.RoutingStatus != Core.RoutingStatus.Design.ToInt32())
                         throw new BusinessException("只有编制状态（RoutingStatus=100）的工艺路线才能修改");
 
-                    if (_DbContext.Routing.Any(p => p.RoutingCode == entity.RoutingCode && p.RoutingName == entity.RoutingName && p.RoutingVersion == entity.RoutingVersion && p.RoutingId != entity.RoutingId))
-                        throw new BusinessException("工艺路线编码重复，请检查");
+                    if (_DbContext.Routing.Any(p => p.RoutingDesignNo == entity.RoutingDesignNo && p.RoutingName == entity.RoutingName && p.RoutingVersion == entity.RoutingVersion && p.RoutingId != entity.RoutingId))
+                        throw new BusinessException("工艺路线设计编号重复，请检查");
 
                     routing.ProductId = entity.ProductId;
-                    routing.RoutingCode = entity.RoutingCode;
                     routing.RoutingName = entity.RoutingName;
                     routing.RoutingDesignNo = entity.RoutingDesignNo;
                     routing.RoutingType = entity.RoutingType;
@@ -1047,19 +1136,9 @@ namespace Scutum.Service
                     if (model == null)
                         throw new BusinessException("工艺路线不存在，请检查");
 
-                    model.RoutingStatus = 200;
-                    _DbContext.SaveChanges();
-
-                    // 增加单据变更记录
-                    var transRcd = new RoutingTransRcd()
-                    {
-                        Id = 0,
-                        RoutingId = model.RoutingId,
-                        RoutingStatus = Core.RoutingStatus.Review.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.RoutingTransRcd.Add(transRcd);
+                    model.RoutingStatus = Core.RoutingStatus.Review.ToInt32();
+                    model.ReviewedBy = userId;
+                    model.ReviewedAt = DateTime.Now;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -1081,19 +1160,9 @@ namespace Scutum.Service
                     if (model == null)
                         throw new BusinessException("工艺路线不存在，请检查");
 
-                    model.RoutingStatus = 100;
-                    _DbContext.SaveChanges();
-
-                    // 增加单据变更记录
-                    var transRcd = new RoutingTransRcd()
-                    {
-                        Id = 0,
-                        RoutingId = model.RoutingId,
-                        RoutingStatus = Core.RoutingStatus.Design.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.RoutingTransRcd.Add(transRcd);
+                    model.RoutingStatus = Core.RoutingStatus.Design.ToInt32();
+                    model.ReviewedBy = null;
+                    model.ReviewedAt = null;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -1136,7 +1205,6 @@ namespace Scutum.Service
                     _DbContext.RoutingCenterAsgmt.RemoveRange(_DbContext.RoutingCenterAsgmt.Where(rc => operationIds.Contains(rc.OperationId)));
                     _DbContext.RoutingOpNode.RemoveRange(_DbContext.RoutingOpNode.Where(n => operationIds.Contains(n.CurrentOpId) || operationIds.Contains(n.ParentOpId)));
                     _DbContext.RoutingOperation.RemoveRange(_DbContext.RoutingOperation.Where(o => o.RoutingId == routingId));
-                    _DbContext.RoutingTransRcd.RemoveRange(_DbContext.RoutingTransRcd.Where(a => a.RoutingId == routingId));
                     _DbContext.Routing.Remove(routing);
                     _DbContext.SaveChanges();
 
@@ -1169,7 +1237,6 @@ namespace Scutum.Service
                         ProductCode = r.Product.InventoryCode,
                         ProductName = r.Product.InventoryName,
                         ProductModelNo = r.Product.InventoryModelNo,
-                        RoutingCode = r.RoutingCode,
                         RoutingName = r.RoutingName,
                         RoutingDesignNo = r.RoutingDesignNo,
                         RoutingType = r.RoutingType,
@@ -1177,6 +1244,14 @@ namespace Scutum.Service
                         RoutingStatus = r.RoutingStatus,
                         RoutingVersion = r.RoutingVersion,
                         Memo = r.Memo,
+                        DesignedBy = r.DesignedBy,
+                        DesignedAt = r.DesignedAt,
+                        ReviewedBy = r.ReviewedBy,
+                        ReviewedAt = r.ReviewedAt,
+                        ReleasedBy = r.ReleasedBy,
+                        ReleasedAt = r.ReleasedAt,
+                        ObsoletedBy = r.ObsoletedBy,
+                        ObsoletedAt = r.ObsoletedAt,
                         RoutingOperation = r.RoutingOperation
                             .OrderBy(o => o.OperationSn)
                             .Select(o => new RoutingOperationDto
@@ -1262,6 +1337,9 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("工艺路线不存在，请检查");
 
+                var nameMap = GetUserNameMap(new[] { model.DesignedBy, model.ReviewedBy ?? 0, model.ReleasedBy ?? 0, model.ObsoletedBy ?? 0 });
+                ApplyRoutingUserNames(model, nameMap);
+
                 return model;
             }
             catch (Exception ex)
@@ -1283,7 +1361,6 @@ namespace Scutum.Service
                                 ProductCode = a.Product.InventoryCode,
                                 ProductName = a.Product.InventoryName,
                                 ProductModelNo = a.Product.InventoryModelNo,
-                                RoutingCode = a.RoutingCode,
                                 RoutingName = a.RoutingName,
                                 RoutingDesignNo = a.RoutingDesignNo,
                                 RoutingType = a.RoutingType,
@@ -1291,9 +1368,21 @@ namespace Scutum.Service
                                 RoutingStatus = a.RoutingStatus,
                                 RoutingVersion = a.RoutingVersion,
                                 Memo = a.Memo,
+                                DesignedBy = a.DesignedBy,
+                                DesignedAt = a.DesignedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedAt = a.ReviewedAt,
+                                ReleasedBy = a.ReleasedBy,
+                                ReleasedAt = a.ReleasedAt,
+                                ObsoletedBy = a.ObsoletedBy,
+                                ObsoletedAt = a.ObsoletedAt,
                             };
 
-                return query.ToQueryResultByCondition(queryCondition);
+                var result = query.ToQueryResultByCondition(queryCondition);
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplyRoutingUserNames(item, nameMap);
+                return result;
             }
             catch (Exception ex)
             {
@@ -2638,6 +2727,8 @@ namespace Scutum.Service
                 SopName = entity.SopName,
                 SopStatus = Core.SopStatus.Design.ToInt32(),
                 SopVersion = entity.SopVersion,
+                DesignedBy = entity.DesignedBy,
+                DesignedAt = DateTime.Now,
                 Memo = entity.Memo ?? ""
             };
             _DbContext.Sop.Add(model);
@@ -2682,6 +2773,8 @@ namespace Scutum.Service
                 throw new BusinessException("当前作业规程不是设计状态，不可审核。");
 
             model.SopStatus = Core.SopStatus.Review.ToInt32();
+            model.ReviewedBy = userId;
+            model.ReviewedAt = DateTime.Now;
             _DbContext.SaveChanges();
         }
 
@@ -2694,6 +2787,8 @@ namespace Scutum.Service
                 throw new BusinessException("当前作业规程不是审核状态，不可撤审。");
 
             model.SopStatus = Core.SopStatus.Design.ToInt32();
+            model.ReviewedBy = null;
+            model.ReviewedAt = null;
             _DbContext.SaveChanges();
         }
 
@@ -2714,13 +2809,20 @@ namespace Scutum.Service
 
         public SopDto GetSopById(int id)
         {
-            return QuerySopWithWorkInstruction().FirstOrDefault(s => s.SopId == id)
+            var dto = QuerySopWithWorkInstruction().FirstOrDefault(s => s.SopId == id)
                 ?? throw new BusinessException("当前作业规程不存在，请检查。");
+            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
+            ApplySopUserNames(dto, nameMap);
+            return dto;
         }
 
         public QueryResult<SopDto> GetSopList(QueryCondition queryCondition)
         {
-            return QuerySop().ToQueryResultByCondition(queryCondition);
+            var result = QuerySop().ToQueryResultByCondition(queryCondition);
+            var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+            foreach (var item in result.Collection)
+                ApplySopUserNames(item, nameMap);
+            return result;
         }
 
         private IQueryable<SopDto> QuerySop()
@@ -2737,6 +2839,14 @@ namespace Scutum.Service
                        SopStatus = s.SopStatus,
                        SopVersion = s.SopVersion,
                        Memo = s.Memo,
+                       DesignedBy = s.DesignedBy,
+                       DesignedAt = s.DesignedAt,
+                       ReviewedBy = s.ReviewedBy,
+                       ReviewedAt = s.ReviewedAt,
+                       ReleasedBy = s.ReleasedBy,
+                       ReleasedAt = s.ReleasedAt,
+                       ObsoletedBy = s.ObsoletedBy,
+                       ObsoletedAt = s.ObsoletedAt,
                    };
         }
 
@@ -2754,6 +2864,14 @@ namespace Scutum.Service
                        SopStatus = s.SopStatus,
                        SopVersion = s.SopVersion,
                        Memo = s.Memo,
+                       DesignedBy = s.DesignedBy,
+                       DesignedAt = s.DesignedAt,
+                       ReviewedBy = s.ReviewedBy,
+                       ReviewedAt = s.ReviewedAt,
+                       ReleasedBy = s.ReleasedBy,
+                       ReleasedAt = s.ReleasedAt,
+                       ObsoletedBy = s.ObsoletedBy,
+                       ObsoletedAt = s.ObsoletedAt,
                        WorkInstruction = s.WorkInstruction
                            .OrderBy(w => w.WiSn)
                            .Select(w => new WorkInstructionDto

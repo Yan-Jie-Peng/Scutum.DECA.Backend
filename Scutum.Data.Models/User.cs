@@ -90,6 +90,22 @@ public partial class User
 
     public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
 
+    public virtual ICollection<Bom> BomDesignedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Bom> BomObsoletedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Bom> BomReleasedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Bom> BomReviewedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Routing> RoutingDesignedByNavigation { get; set; } = new List<Routing>();
+
+    public virtual ICollection<Routing> RoutingObsoletedByNavigation { get; set; } = new List<Routing>();
+
+    public virtual ICollection<Routing> RoutingReleasedByNavigation { get; set; } = new List<Routing>();
+
+    public virtual ICollection<Routing> RoutingReviewedByNavigation { get; set; } = new List<Routing>();
+
     public virtual ICollection<SamplingPlan> SamplingPlanDesignedByNavigation { get; set; } = new List<SamplingPlan>();
 
     public virtual ICollection<SamplingPlan> SamplingPlanObsoletedByNavigation { get; set; } = new List<SamplingPlan>();
@@ -104,9 +120,21 @@ public partial class User
 
     public virtual ICollection<Sip> SipReviewedByNavigation { get; set; } = new List<Sip>();
 
+    public virtual ICollection<Sop> SopDesignedByNavigation { get; set; } = new List<Sop>();
+
+    public virtual ICollection<Sop> SopObsoletedByNavigation { get; set; } = new List<Sop>();
+
+    public virtual ICollection<Sop> SopReleasedByNavigation { get; set; } = new List<Sop>();
+
+    public virtual ICollection<Sop> SopReviewedByNavigation { get; set; } = new List<Sop>();
+
     public virtual ICollection<ToolingSetupRecord> ToolingSetupRecord { get; set; } = new List<ToolingSetupRecord>();
 
     public virtual ICollection<ToolingStockRecord> ToolingStockRecord { get; set; } = new List<ToolingStockRecord>();
+
+    public virtual ICollection<TuningOrder> TuningOrderCreatedByNavigation { get; set; } = new List<TuningOrder>();
+
+    public virtual ICollection<TuningOrder> TuningOrderReviewedByNavigation { get; set; } = new List<TuningOrder>();
 
     public virtual ICollection<UiSetting> UiSetting { get; set; } = new List<UiSetting>();
 

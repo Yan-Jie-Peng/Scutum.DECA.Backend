@@ -8,59 +8,53 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public partial class RoutingDto
 {
-    /// <summary>
-    /// 工艺路线主键ID
-    /// </summary>
     public int RoutingId { get; set; }
-    /// <summary>
-    /// 产品ID
-    /// </summary>
+
     public int ProductId { get; set; }
+
     public string ProductCode { get; set; }
+
     public string ProductName { get; set; }
+
     public string ProductModelNo { get; set; }
-    /// <summary>
-    /// 工艺路线编码
-    /// </summary>
-    public string RoutingCode { get; set; }
-    /// <summary>
-    /// 工艺路线名称
-    /// </summary>
+
     public string RoutingName { get; set; }
-    /// <summary>
-    /// 工艺路线设计编号
-    /// </summary>
+
     public string RoutingDesignNo { get; set; }
-    /// <summary>
-    /// 标准Standard Routing，详细Detailed Routing​
-    /// </summary>
+
     public int RoutingType { get; set; }
-    /// <summary>
-    /// 试生产Pilot Production/批量生产Mass Production​
-    /// </summary>
+
     public int RoutingScope { get; set; }
-    /// <summary>
-    /// 编制Preparation/审核Review /发行Issuance ​
-    /// </summary>
+
     public int RoutingStatus { get; set; }
-    /// <summary>
-    /// 工艺路线版本号
-    /// </summary>
+
     public string RoutingVersion { get; set; }
-    /// <summary>
-    /// 备注
-    /// </summary>
+
     public string Memo { get; set; }
-    /// <summary>
-    /// 创建人ID
-    /// </summary>
-    public int OpUserId { get; set; }
-    /// <summary>
-    /// 创建时间
-    /// </summary>
-    public DateTime OpDateTime { get; set; }
-    /// <summary>
-    /// 工序列表
-    /// </summary>
+
+    public int DesignedBy { get; set; }
+
+    public string DesignedByName { get; set; }
+
+    public DateTime DesignedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReleasedBy { get; set; }
+
+    public string ReleasedByName { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    public int? ObsoletedBy { get; set; }
+
+    public string ObsoletedByName { get; set; }
+
+    public DateTime? ObsoletedAt { get; set; }
+
     public virtual ICollection<RoutingOperationDto> RoutingOperation { get; set; } = new List<RoutingOperationDto>();
 }

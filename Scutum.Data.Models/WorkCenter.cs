@@ -22,8 +22,6 @@ public partial class WorkCenter
 
     public virtual Area Area { get; set; }
 
-    public virtual ICollection<MeterCenterAsgmt> MeterCenterAsgmt { get; set; } = new List<MeterCenterAsgmt>();
-
     public virtual ICollection<OnsiteStorageZone> OnsiteStorageZone { get; set; } = new List<OnsiteStorageZone>();
 
     public virtual ICollection<RoutingCenterAsgmt> RoutingCenterAsgmt { get; set; } = new List<RoutingCenterAsgmt>();

@@ -69,8 +69,6 @@ public partial class Inventory
 
     public virtual ICollection<ControlPlan> ControlPlan { get; set; } = new List<ControlPlan>();
 
-    public virtual ICollection<EnergyPdConsRecord> EnergyPdConsRecord { get; set; } = new List<EnergyPdConsRecord>();
-
     public virtual ICollection<InspOrder> InspOrder { get; set; } = new List<InspOrder>();
 
     public virtual InventoryClass InventoryClass { get; set; }

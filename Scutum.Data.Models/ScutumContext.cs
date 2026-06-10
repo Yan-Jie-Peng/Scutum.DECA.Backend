@@ -102,22 +102,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Employee> Employee { get; set; }
 
-    public virtual DbSet<Energy> Energy { get; set; }
-
-    public virtual DbSet<EnergyConsRecord> EnergyConsRecord { get; set; }
-
-    public virtual DbSet<EnergyPdConsRecord> EnergyPdConsRecord { get; set; }
-
-    public virtual DbSet<EnergyPrice> EnergyPrice { get; set; }
-
-    public virtual DbSet<EnergyPricePeriod> EnergyPricePeriod { get; set; }
-
-    public virtual DbSet<EnergyPriceProp> EnergyPriceProp { get; set; }
-
-    public virtual DbSet<EnergyStage> EnergyStage { get; set; }
-
-    public virtual DbSet<EnergyStageMeter> EnergyStageMeter { get; set; }
-
     public virtual DbSet<Enterprise> Enterprise { get; set; }
 
     public virtual DbSet<Eq> Eq { get; set; }
@@ -191,20 +175,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<MaterialRequirement> MaterialRequirement { get; set; }
 
     public virtual DbSet<MaterialReturn> MaterialReturn { get; set; }
-
-    public virtual DbSet<Meter> Meter { get; set; }
-
-    public virtual DbSet<MeterAreaAsgmt> MeterAreaAsgmt { get; set; }
-
-    public virtual DbSet<MeterCenterAsgmt> MeterCenterAsgmt { get; set; }
-
-    public virtual DbSet<MeterHhrAgg> MeterHhrAgg { get; set; }
-
-    public virtual DbSet<MeterNode> MeterNode { get; set; }
-
-    public virtual DbSet<MeterSiteAsgmt> MeterSiteAsgmt { get; set; }
-
-    public virtual DbSet<MeterToSupplier> MeterToSupplier { get; set; }
 
     public virtual DbSet<Metric> Metric { get; set; }
 
@@ -790,7 +760,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<BomComponent>(entity =>
         {
-            entity.HasKey(e => e.BomComponentId).HasName("pk_bomcomponent");
+            entity.HasKey(e => e.BomComponentId).HasName("PK_BOMCOMPONENT");
 
             entity.Property(e => e.BomComponentId).HasDefaultValueSql("\"nextval\"('\"BomComponent_BomComponentId_seq\"'::\"regclass\")");
             entity.Property(e => e.DQuantity).HasPrecision(18, 6);
@@ -806,17 +776,17 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Bom).WithMany(p => p.BomComponent)
                 .HasForeignKey(d => d.BomId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_bomcmpt_ref_bom");
+                .HasConstraintName("FK_BOMCMPT_REF_BOM");
 
             entity.HasOne(d => d.Material).WithMany(p => p.BomComponent)
                 .HasForeignKey(d => d.MaterialId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_bomcmpt_ref_inv");
+                .HasConstraintName("FK_BOMCMPT_REF_INV");
         });
 
         modelBuilder.Entity<BomOutput>(entity =>
         {
-            entity.HasKey(e => e.BomOutputId).HasName("pk_bomoutput");
+            entity.HasKey(e => e.BomOutputId).HasName("PK_BOMOUTPUT");
 
             entity.Property(e => e.BomOutputId).HasDefaultValueSql("\"nextval\"('\"BomOutput_BomOutputId_seq\"'::\"regclass\")");
             entity.Property(e => e.DQuantity).HasPrecision(18, 6);
@@ -829,12 +799,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Bom).WithMany(p => p.BomOutput)
                 .HasForeignKey(d => d.BomId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_bomoutput_ref_bom");
+                .HasConstraintName("FK_BOMOUTPUT_REF_BOM");
 
             entity.HasOne(d => d.Product).WithMany(p => p.BomOutput)
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_bomoutput_ref_inv");
+                .HasConstraintName("FK_BOMOUTPUT_REF_INV");
         });
 
         modelBuilder.Entity<Caliber>(entity =>
@@ -1463,189 +1433,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.EmpUserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_EMP_REF_USER");
-        });
-
-        modelBuilder.Entity<Energy>(entity =>
-        {
-            entity.ToTable(tb => tb.HasComment("能源介质：\r\n热能转换率，碳排放系数，采用硬编码，因为对于碳核算及能源管理系统，此维度不可缺少"));
-
-            entity.Property(e => e.EnergyId).HasDefaultValueSql("\"nextval\"('\"Energy_EnergyId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Co2eqExchageRate).HasPrecision(18, 6);
-            entity.Property(e => e.EnergyCode)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.EnergyImage)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.EnergyName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.ThermalExchangeRate).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.Co2eqUnit).WithMany(p => p.EnergyCo2eqUnit)
-                .HasForeignKey(d => d.Co2eqUnitId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_coo_ref_unit");
-
-            entity.HasOne(d => d.EnergyUnit).WithMany(p => p.EnergyEnergyUnit)
-                .HasForeignKey(d => d.EnergyUnitId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_energy_ref_unit");
-
-            entity.HasOne(d => d.ThermalUnit).WithMany(p => p.EnergyThermalUnit)
-                .HasForeignKey(d => d.ThermalUnitId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_thermal_ref_unit");
-        });
-
-        modelBuilder.Entity<EnergyConsRecord>(entity =>
-        {
-            entity.HasKey(e => e.EnergyConsRecordId).HasName("pk_energyconsrecord");
-
-            entity.ToTable(tb => tb.HasComment("多级能耗记录"));
-
-            entity.Property(e => e.EnergyConsRecordId).HasDefaultValueSql("\"nextval\"('\"EnergyConsRecord_EnergyConsRecordId_seq\"'::\"regclass\")");
-            entity.Property(e => e.DataSource)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.PhysicalModelId).HasComment("Equipment Unit/Equipment Module/Control Module");
-            entity.Property(e => e.PhysicalModelType).HasComment("Area/Work Center/Storage Zone/*Work Unit/*Equipment Module/Control Module");
-            entity.Property(e => e.StatsDate).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.StatsValue).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.Energy).WithMany(p => p.EnergyConsRecord)
-                .HasForeignKey(d => d.EnergyId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_ecr_ref_energy");
-        });
-
-        modelBuilder.Entity<EnergyPdConsRecord>(entity =>
-        {
-            entity.HasKey(e => e.EnergyPdConsRecordId).HasName("pk_energypdconsrecord");
-
-            entity.ToTable(tb => tb.HasComment("产品能耗记录"));
-
-            entity.Property(e => e.EnergyPdConsRecordId).ValueGeneratedNever();
-            entity.Property(e => e.DataSource)
-                .IsRequired()
-                .HasMaxLength(100);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.PhysicalModelId).HasComment("Equipment Unit/Equipment Module/Control Module");
-            entity.Property(e => e.PhysicalModelType).HasComment("Area/Work Center/Storage Zone/*Work Unit/*Equipment Module/Control Module");
-            entity.Property(e => e.ProdQty).HasPrecision(18, 6);
-            entity.Property(e => e.StatsDate).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.StatsValue).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.Energy).WithMany(p => p.EnergyPdConsRecord)
-                .HasForeignKey(d => d.EnergyId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_epcr_ref_energy");
-
-            entity.HasOne(d => d.Product).WithMany(p => p.EnergyPdConsRecord)
-                .HasForeignKey(d => d.ProductId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_epcr_ref_inv");
-        });
-
-        modelBuilder.Entity<EnergyPrice>(entity =>
-        {
-            entity.Property(e => e.EnergyPriceId).HasDefaultValueSql("\"nextval\"('\"EnergyPrice_EnergyPriceId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.Price).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.Energy).WithMany(p => p.EnergyPrice)
-                .HasForeignKey(d => d.EnergyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EngP_REF_Energy");
-
-            entity.HasOne(d => d.EnergyPriceProp).WithMany(p => p.EnergyPrice)
-                .HasForeignKey(d => d.EnergyPricePropId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EngP_REF_EngPP");
-
-            entity.HasOne(d => d.Supplier).WithMany(p => p.EnergyPrice)
-                .HasForeignKey(d => d.SupplierId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EngP_REF_Supplier");
-        });
-
-        modelBuilder.Entity<EnergyPricePeriod>(entity =>
-        {
-            entity.HasKey(e => e.EnergyPricePeriodId).HasName("pk_energypriceperiod");
-
-            entity.ToTable(tb => tb.HasComment("能源计费时段"));
-
-            entity.Property(e => e.EnergyPricePeriodId).HasDefaultValueSql("\"nextval\"('\"EnergyPricePeriod_EnergyPricePeriodId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.EnergyPriceProp).WithMany(p => p.EnergyPricePeriod)
-                .HasForeignKey(d => d.EnergyPricePropId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EngPP_REF_EngPP");
-        });
-
-        modelBuilder.Entity<EnergyPriceProp>(entity =>
-        {
-            entity.ToTable(tb => tb.HasComment("电（尖峰谷平），蒸汽（一次、二次），水(自来水一次、软水二次、纯水二次)"));
-
-            entity.Property(e => e.EnergyPricePropId).HasDefaultValueSql("\"nextval\"('\"EnergyPriceProp_EnergyPricePropId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Description)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.EnergyPricePropName)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.Energy).WithMany(p => p.EnergyPriceProp)
-                .HasForeignKey(d => d.EnergyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_EngPP_REF_Energy");
-        });
-
-        modelBuilder.Entity<EnergyStage>(entity =>
-        {
-            entity.HasKey(e => e.EnergyStageId).HasName("pk_energystage");
-
-            entity.ToTable(tb => tb.HasComment("购入存储Storage\r\n加工转换Transform\r\n输送分配Delivery\r\n最终使用Using"));
-
-            entity.Property(e => e.EnergyStageId).ValueGeneratedNever();
-            entity.Property(e => e.EnergyStageCode)
-                .IsRequired()
-                .HasMaxLength(25);
-            entity.Property(e => e.EnergyStageName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-        });
-
-        modelBuilder.Entity<EnergyStageMeter>(entity =>
-        {
-            entity.HasKey(e => e.EnergyStageMeterId).HasName("pk_energystagemeter");
-
-            entity.Property(e => e.EnergyStageMeterId).HasDefaultValueSql("\"nextval\"('\"EnergyStageMeter_EnergyStageMeterId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.EnergyStage).WithMany(p => p.EnergyStageMeter)
-                .HasForeignKey(d => d.EnergyStageId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_esm_ref_es");
-
-            entity.HasOne(d => d.Meter).WithMany(p => p.EnergyStageMeter)
-                .HasForeignKey(d => d.MeterId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_esm_ref_meter");
         });
 
         modelBuilder.Entity<Enterprise>(entity =>
@@ -2752,145 +2539,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
         });
 
-        modelBuilder.Entity<Meter>(entity =>
-        {
-            entity.HasKey(e => e.MeterId).HasName("pk_meter");
-
-            entity.ToTable(tb => tb.HasComment("仪表类型：电表、流量计"));
-
-            entity.Property(e => e.MeterId).HasDefaultValueSql("\"nextval\"('\"Meter_MeterId_seq\"'::\"regclass\")");
-            entity.Property(e => e.IsManual).HasComment("是否通过数据采集统计能耗");
-            entity.Property(e => e.Memo)
-                .IsRequired()
-                .HasMaxLength(500);
-            entity.Property(e => e.MeterCode)
-                .IsRequired()
-                .HasMaxLength(25);
-            entity.Property(e => e.MeterName)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.DigitalEntity).WithMany(p => p.Meter)
-                .HasForeignKey(d => d.DigitalEntityId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_meter_ref_de");
-
-            entity.HasOne(d => d.Energy).WithMany(p => p.Meter)
-                .HasForeignKey(d => d.EnergyId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_meter_ref_energy");
-        });
-
-        modelBuilder.Entity<MeterAreaAsgmt>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_meterareaasgmt");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MeterAreaAsgmt_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Area).WithMany(p => p.MeterAreaAsgmt)
-                .HasForeignKey(d => d.AreaId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_meteraa_ref_area");
-
-            entity.HasOne(d => d.Meter).WithMany(p => p.MeterAreaAsgmt)
-                .HasForeignKey(d => d.MeterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_meteraa_ref_meter");
-        });
-
-        modelBuilder.Entity<MeterCenterAsgmt>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_metercenterasgmt");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MeterCenterAsgmt_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Meter).WithMany(p => p.MeterCenterAsgmt)
-                .HasForeignKey(d => d.MeterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_meterca_ref_meter");
-
-            entity.HasOne(d => d.WorkCenter).WithMany(p => p.MeterCenterAsgmt)
-                .HasForeignKey(d => d.WorkCenterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_meterca_ref_wc");
-        });
-
-        modelBuilder.Entity<MeterHhrAgg>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_meterhhragg");
-
-            entity.ToTable(tb => tb.HasComment("仪表实时数据30分钟聚合"));
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MeterHhrAgg_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.EnergyConsValue).HasPrecision(18, 6);
-            entity.Property(e => e.LastUpdateDateTime).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.StatsDate).HasComment("统计日期");
-            entity.Property(e => e.StatsDateTime)
-                .HasComment("统计时间（截止00:29:59）")
-                .HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.Energy).WithMany(p => p.MeterHhrAgg)
-                .HasForeignKey(d => d.EnergyId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mhagg_ref_eq");
-
-            entity.HasOne(d => d.Meter).WithMany(p => p.MeterHhrAgg)
-                .HasForeignKey(d => d.MeterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mhagg_ref_meter");
-        });
-
-        modelBuilder.Entity<MeterNode>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_meternode");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MeterNode_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.CurrentMeter).WithMany(p => p.MeterNodeCurrentMeter)
-                .HasForeignKey(d => d.CurrentMeterId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_meternode_ref_cmeter");
-
-            entity.HasOne(d => d.ParentMeter).WithMany(p => p.MeterNodeParentMeter)
-                .HasForeignKey(d => d.ParentMeterId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_meternode_ref_pmeter");
-        });
-
-        modelBuilder.Entity<MeterSiteAsgmt>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_metersiteasgmt");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MeterSiteAsgmt_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Meter).WithMany(p => p.MeterSiteAsgmt)
-                .HasForeignKey(d => d.MeterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_metersa_ref_meter");
-
-            entity.HasOne(d => d.Site).WithMany(p => p.MeterSiteAsgmt)
-                .HasForeignKey(d => d.SiteId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_metersa_ref_site");
-        });
-
-        modelBuilder.Entity<MeterToSupplier>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_metertosupplier");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MeterToSupplier_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Meter).WithMany(p => p.MeterToSupplier)
-                .HasForeignKey(d => d.MeterId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mts_ref_meter");
-
-            entity.HasOne(d => d.Supplier).WithMany(p => p.MeterToSupplier)
-                .HasForeignKey(d => d.SupplierId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_mts_ref_supplier");
-        });
-
         modelBuilder.Entity<Metric>(entity =>
         {
             entity.HasKey(e => e.MetricId).HasName("pk_metric");
@@ -3406,7 +3054,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<OperationStep>(entity =>
         {
-            entity.HasKey(e => e.StepId).HasName("pk_operationstep");
+            entity.HasKey(e => e.StepId).HasName("PK_OPERATIONSTEP");
 
             entity.ToTable(tb => tb.HasComment("工步"));
 
@@ -3421,7 +3069,7 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Operation).WithMany(p => p.OperationStep)
                 .HasForeignKey(d => d.OperationId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_opstep_ref_prtngop");
+                .HasConstraintName("FK_OPSTEP_REF_PRTNGOP");
         });
 
         modelBuilder.Entity<OrderNoCfg>(entity =>
@@ -3796,7 +3444,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<RoutingCenterAsgmt>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_routingcenterasgmt");
+            entity.HasKey(e => e.Id).HasName("PK_ROUTINGCENTERASGMT");
 
             entity.ToTable(tb => tb.HasComment("工作中心指定，Std可以多个，Detail只可以一个"));
 
@@ -3805,34 +3453,34 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Operation).WithMany(p => p.RoutingCenterAsgmt)
                 .HasForeignKey(d => d.OperationId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rwca_ref_rtngop");
+                .HasConstraintName("FK_RWCA_REF_RTNGOP");
 
             entity.HasOne(d => d.WorkCenter).WithMany(p => p.RoutingCenterAsgmt)
                 .HasForeignKey(d => d.WorkCenterId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rwca_ref_wc");
+                .HasConstraintName("FK_RWCA_REF_WC");
         });
 
         modelBuilder.Entity<RoutingOpNode>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_routingopnode");
+            entity.HasKey(e => e.Id).HasName("PK_ROUTINGOPNODE");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"RoutingOpNode_Id_seq\"'::\"regclass\")");
 
             entity.HasOne(d => d.CurrentOp).WithMany(p => p.RoutingOpNodeCurrentOp)
                 .HasForeignKey(d => d.CurrentOpId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_ron_ref_cprtngop");
+                .HasConstraintName("FK_RON_REF_CPRTNGOP");
 
             entity.HasOne(d => d.ParentOp).WithMany(p => p.RoutingOpNodeParentOp)
                 .HasForeignKey(d => d.ParentOpId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_ron_ref_prtngop");
+                .HasConstraintName("FK_RON_REF_PRTNGOP");
         });
 
         modelBuilder.Entity<RoutingOperation>(entity =>
         {
-            entity.HasKey(e => e.OperationId).HasName("pk_routingoperation");
+            entity.HasKey(e => e.OperationId).HasName("PK_ROUTINGOPERATION");
 
             entity.ToTable(tb => tb.HasComment("工序"));
 
@@ -3853,12 +3501,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Routing).WithMany(p => p.RoutingOperation)
                 .HasForeignKey(d => d.RoutingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rtngop_ref_rtng");
+                .HasConstraintName("FK_RTNGOP_REF_RTNG");
         });
 
         modelBuilder.Entity<RoutingParamAsgmt>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_routingparamasgmt");
+            entity.HasKey(e => e.Id).HasName("PK_ROUTINGPARAMASGMT");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"RoutingParamAsgmt_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.ParamValue)
@@ -3868,17 +3516,17 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Operation).WithMany(p => p.RoutingParamAsgmt)
                 .HasForeignKey(d => d.OperationId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rpa_ref_rtngop");
+                .HasConstraintName("FK_RPA_REF_RTNGOP");
 
             entity.HasOne(d => d.Param).WithMany(p => p.RoutingParamAsgmt)
                 .HasForeignKey(d => d.ParamId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_ropa_ref_param");
+                .HasConstraintName("FK_ROPA_REF_PARAM");
         });
 
         modelBuilder.Entity<RoutingToolingAsgmt>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_routingtoolingasgmt");
+            entity.HasKey(e => e.Id).HasName("PK_ROUTINGTOOLINGASGMT");
 
             entity.ToTable(tb => tb.HasComment("Process Tooling Assignment加工工具指定"));
 
@@ -3887,22 +3535,22 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Step).WithMany(p => p.RoutingToolingAsgmt)
                 .HasForeignKey(d => d.StepId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rta_ref_opstep");
+                .HasConstraintName("FK_RTA_REF_OPSTEP");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.RoutingToolingAsgmt)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rta_ref_t");
+                .HasConstraintName("FK_RTA_REF_T");
 
             entity.HasOne(d => d.ToolingType).WithMany(p => p.RoutingToolingAsgmt)
                 .HasForeignKey(d => d.ToolingTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rta_ref_ttype");
+                .HasConstraintName("FK_RTA_REF_TTYPE");
         });
 
         modelBuilder.Entity<RoutingUnitAsgmt>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_routingunitasgmt");
+            entity.HasKey(e => e.Id).HasName("PK_ROUTINGUNITASGMT");
 
             entity.ToTable(tb => tb.HasComment("工作单元指定，Std不指定，Detail指定具体的Center下的"));
 
@@ -3911,12 +3559,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Step).WithMany(p => p.RoutingUnitAsgmt)
                 .HasForeignKey(d => d.StepId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rua_ref_opstep");
+                .HasConstraintName("FK_RUA_REF_OPSTEP");
 
             entity.HasOne(d => d.WorkUnit).WithMany(p => p.RoutingUnitAsgmt)
                 .HasForeignKey(d => d.WorkUnitId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_rua_ref_wu");
+                .HasConstraintName("FK_RUA_REF_WU");
         });
 
         modelBuilder.Entity<SamplingPlan>(entity =>
@@ -3925,7 +3573,7 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("抽样方案"));
 
-            entity.Property(e => e.SamplingPlanId).ValueGeneratedNever();
+            entity.Property(e => e.SamplingPlanId).HasDefaultValueSql("\"nextval\"('\"SamplingPlan_SamplingPlanId_seq\"'::\"regclass\")");
             entity.Property(e => e.DesignedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
@@ -4984,7 +4632,7 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Operation).WithMany(p => p.WorkOrder)
                 .HasForeignKey(d => d.OperationId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wo_ref_op");
+                .HasConstraintName("FK_WO_REF_OP");
 
             entity.HasOne(d => d.Product).WithMany(p => p.WorkOrder)
                 .HasForeignKey(d => d.ProductId)

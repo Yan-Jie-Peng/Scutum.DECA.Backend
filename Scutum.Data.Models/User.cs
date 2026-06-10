@@ -30,6 +30,14 @@ public partial class User
 
     public virtual ICollection<AlarmMsgToUser> AlarmMsgToUser { get; set; } = new List<AlarmMsgToUser>();
 
+    public virtual ICollection<Bom> BomDesignedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Bom> BomObsoletedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Bom> BomReleasedByNavigation { get; set; } = new List<Bom>();
+
+    public virtual ICollection<Bom> BomReviewedByNavigation { get; set; } = new List<Bom>();
+
     public virtual ICollection<ControlPlan> ControlPlanDesignedByNavigation { get; set; } = new List<ControlPlan>();
 
     public virtual ICollection<ControlPlan> ControlPlanObsoletedByNavigation { get; set; } = new List<ControlPlan>();
@@ -89,14 +97,6 @@ public partial class User
     public virtual ICollection<MaterialRequirement> MaterialRequirement { get; set; } = new List<MaterialRequirement>();
 
     public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
-
-    public virtual ICollection<Bom> BomDesignedByNavigation { get; set; } = new List<Bom>();
-
-    public virtual ICollection<Bom> BomObsoletedByNavigation { get; set; } = new List<Bom>();
-
-    public virtual ICollection<Bom> BomReleasedByNavigation { get; set; } = new List<Bom>();
-
-    public virtual ICollection<Bom> BomReviewedByNavigation { get; set; } = new List<Bom>();
 
     public virtual ICollection<Routing> RoutingDesignedByNavigation { get; set; } = new List<Routing>();
 

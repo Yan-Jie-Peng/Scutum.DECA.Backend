@@ -22,6 +22,4 @@ public partial class DigitalEntity
     public virtual DigitalEntityType DigitalEntityType { get; set; }
 
     public virtual ICollection<Eq> Eq { get; set; } = new List<Eq>();
-
-    public virtual ICollection<Meter> Meter { get; set; } = new List<Meter>();
 }

@@ -26,8 +26,6 @@ public partial class Area
 
     public virtual ICollection<LineStartRecord> LineStartRecord { get; set; } = new List<LineStartRecord>();
 
-    public virtual ICollection<MeterAreaAsgmt> MeterAreaAsgmt { get; set; } = new List<MeterAreaAsgmt>();
-
     public virtual ICollection<MfgOrder> MfgOrder { get; set; } = new List<MfgOrder>();
 
     public virtual ICollection<ProdCpltOrder> ProdCpltOrder { get; set; } = new List<ProdCpltOrder>();

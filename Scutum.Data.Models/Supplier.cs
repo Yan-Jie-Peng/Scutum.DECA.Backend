@@ -19,8 +19,4 @@ public partial class Supplier
     public int SupplierType { get; set; }
 
     public string Memo { get; set; }
-
-    public virtual ICollection<EnergyPrice> EnergyPrice { get; set; } = new List<EnergyPrice>();
-
-    public virtual ICollection<MeterToSupplier> MeterToSupplier { get; set; } = new List<MeterToSupplier>();
 }

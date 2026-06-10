@@ -19,12 +19,6 @@ public partial class Unit
 
     public string Memo { get; set; }
 
-    public virtual ICollection<Energy> EnergyCo2eqUnit { get; set; } = new List<Energy>();
-
-    public virtual ICollection<Energy> EnergyEnergyUnit { get; set; } = new List<Energy>();
-
-    public virtual ICollection<Energy> EnergyThermalUnit { get; set; } = new List<Energy>();
-
     public virtual ICollection<Inventory> InventoryMainUnit { get; set; } = new List<Inventory>();
 
     public virtual ICollection<Inventory> InventoryStockUnit { get; set; } = new List<Inventory>();

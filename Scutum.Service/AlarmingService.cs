@@ -773,15 +773,15 @@ namespace Scutum.Service
                                 AlarmSourceId = a.AlarmSourceId,
                                 AlarmSourceType = b.AlarmSourceType,
                                 AlarmSourceName = (c.ParamSource == 1010 ? "设备 - " + (_DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "")
-                                : c.ParamSource == 1020 ? "仪表 - " + (_DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "") : "")
+                                : c.ParamSource == 1020 ? "仪表 - " + ("") : "")
                                 + " - " + (_DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : ""),
                                 AlarmType = a.AlarmType,
                                 Memo = b.Memo,
                                 ParamAlarmSettingId = c.ParamAlarmSettingId,
                                 ParamSource = c.ParamSource,
                                 ParamSourceId = c.ParamSourceId,
-                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0,
-                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "" : "",
+                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0,
+                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? "" : "",
                                 ParamId = c.ParamId,
                                 ParamName = _DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : "",
                                 CompareMethod = c.CompareMethod,
@@ -810,15 +810,15 @@ namespace Scutum.Service
                                 AlarmSourceId = a.AlarmSourceId,
                                 AlarmSourceType = b.AlarmSourceType,
                                 AlarmSourceName = (c.ParamSource == 1010 ? "设备 - " + (_DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "")
-                                : c.ParamSource == 1020 ? "仪表 - " + (_DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "") : "")
+                                : c.ParamSource == 1020 ? "仪表 - " + ("") : "")
                                 + " - " + (_DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : ""),
                                 AlarmType = a.AlarmType,
                                 Memo = b.Memo,
                                 AndonAlarmSettingId = c.AndonAlarmSettingId,
                                 ParamSource = c.ParamSource,
                                 ParamSourceId = c.ParamSourceId,
-                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0,
-                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "" : "",
+                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0,
+                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? "" : "",
                                 ParamId = c.ParamId,
                                 ParamName = _DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : "",
                                 CompareMethod = c.CompareMethod,
@@ -912,23 +912,23 @@ namespace Scutum.Service
                                 AlarmSourceId = a.AlarmSourceId,
                                 AlarmSourceType = b.AlarmSourceType,
                                 AlarmSourceName = (c.ParamSource == 1010 ? "设备 - " + (_DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "")
-                                : c.ParamSource == 1020 ? "仪表 - " + (_DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "") : "")
+                                : c.ParamSource == 1020 ? "仪表 - " + ("") : "")
                                 + " - " + (_DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : ""),
                                 AlarmType = a.AlarmType,
                                 Memo = b.Memo,
                                 AndonAlarmSettingId = c.AndonAlarmSettingId,
                                 ParamSource = c.ParamSource,
                                 ParamSourceId = c.ParamSourceId,
-                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0,
-                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "" : "",
+                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0,
+                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? "" : "",
                                 ParamId = c.ParamId,
                                 ParamName = _DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : "",
                                 CompareMethod = c.CompareMethod,
                                 Threshold = c.Threshold,
                                 AndonTypeId = c.AndonTypeId,
                                 AndonTypeName = d.AndonTypeName,
-                                TagId = _DbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0))
-                                           ? _DbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0)).TagId
+                                TagId = _DbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
+                                           ? _DbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
                                            : 0
                             };
 
@@ -966,23 +966,23 @@ namespace Scutum.Service
                                 AlarmSourceId = a.AlarmSourceId,
                                 AlarmSourceType = b.AlarmSourceType,
                                 AlarmSourceName = (c.ParamSource == 1010 ? "设备 - " + (_DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "")
-                                : c.ParamSource == 1020 ? "仪表- " + (_DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "") : "")
+                                : c.ParamSource == 1020 ? "仪表- " + ("") : "")
                                 + " - " + (_DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : ""),
                                 AlarmType = a.AlarmType,
                                 Memo = b.Memo,
                                 AndonAlarmSettingId = c.AndonAlarmSettingId,
                                 ParamSource = c.ParamSource,
                                 ParamSourceId = c.ParamSourceId,
-                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0,
-                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).MeterName : "" : "",
+                                ParamDigitalEntityId = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0,
+                                ParamSourceName = c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).EqName : "" : c.ParamSource == 1020 ? "" : "",
                                 ParamId = c.ParamId,
                                 ParamName = _DbContext.Param.Any(x => x.ParamId == c.ParamId) ? _DbContext.Param.First(x => x.ParamId == c.ParamId).ParamName : "",
                                 CompareMethod = c.CompareMethod,
                                 Threshold = c.Threshold,
                                 AndonTypeId = c.AndonTypeId,
                                 AndonTypeName = d.AndonTypeName,
-                                TagId = _DbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0))
-                                           ? _DbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _DbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _DbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0)).TagId
+                                TagId = _DbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
+                                           ? _DbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _DbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _DbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
                                            : 0
                             };
 

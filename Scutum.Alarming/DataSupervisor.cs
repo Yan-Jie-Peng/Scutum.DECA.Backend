@@ -132,8 +132,8 @@ public class DataSupervisor
                                     AlarmId = a.AlarmId,
                                     CompareMethod = c.CompareMethod,
                                     Threshold = c.Threshold,
-                                    TagId = _dbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _dbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _dbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0))
-                                               ? _dbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _dbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _dbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0)).TagId
+                                    TagId = _dbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
+                                               ? _dbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
                                                : 0,
                                     AlarmIoHandler = (from baa in _dbContext.AlarmIoHandler.AsNoTracking()
                                                       join bab in _dbContext.Tag.AsNoTracking() on baa.TagId equals bab.TagId
@@ -184,8 +184,8 @@ public class DataSupervisor
                         AlarmId = a.AlarmId,
                         CompareMethod = c.CompareMethod,
                         Threshold = c.Threshold,
-                        TagId = _dbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _dbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _dbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0))
-                                               ? _dbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? _dbContext.Meter.Any(x => x.MeterId == c.ParamSourceId) ? _dbContext.Meter.First(x => x.MeterId == c.ParamSourceId).DigitalEntityId : 0 : 0)).TagId
+                        TagId = _dbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
+                                               ? _dbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
                                                : 0,
                         AlarmIoHandler = (from baa in _dbContext.AlarmIoHandler.AsNoTracking()
                                           join bab in _dbContext.Tag.AsNoTracking() on baa.TagId equals bab.TagId

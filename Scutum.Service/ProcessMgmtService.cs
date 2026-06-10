@@ -22,81 +22,6 @@ namespace Scutum.Service
             _Appsetting = settings;
         }
 
-        private Dictionary<int, string> GetUserNameMap(IEnumerable<int> userIds)
-        {
-            var ids = userIds.Where(id => id > 0).Distinct().ToList();
-            if (ids.Count == 0) return new Dictionary<int, string>();
-            return _DbContext.User.AsNoTracking()
-                .Where(u => ids.Contains(u.UserId))
-                .ToDictionary(u => u.UserId, u => u.UserName);
-        }
-
-        private static string ResolveUserName(Dictionary<int, string> nameMap, int? userId) =>
-            userId.HasValue && userId > 0 && nameMap.TryGetValue(userId.Value, out var name) ? name : null;
-
-        private static string ResolveUserName(Dictionary<int, string> nameMap, int userId) =>
-            userId > 0 && nameMap.TryGetValue(userId, out var name) ? name : null;
-
-        private static void ApplyBomAudit(BomDto dto, Bom model)
-        {
-            dto.DesignedBy = model.DesignedBy;
-            dto.DesignedAt = model.DesignedAt;
-            dto.ReviewedBy = model.ReviewedBy;
-            dto.ReviewedAt = model.ReviewedAt;
-            dto.ReleasedBy = model.ReleasedBy;
-            dto.ReleasedAt = model.ReleasedAt;
-            dto.ObsoletedBy = model.ObsoletedBy;
-            dto.ObsoletedAt = model.ObsoletedAt;
-        }
-
-        private void ApplyBomUserNames(BomDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
-        private static void ApplyRoutingAudit(RoutingDto dto, Routing model)
-        {
-            dto.DesignedBy = model.DesignedBy;
-            dto.DesignedAt = model.DesignedAt;
-            dto.ReviewedBy = model.ReviewedBy;
-            dto.ReviewedAt = model.ReviewedAt;
-            dto.ReleasedBy = model.ReleasedBy;
-            dto.ReleasedAt = model.ReleasedAt;
-            dto.ObsoletedBy = model.ObsoletedBy;
-            dto.ObsoletedAt = model.ObsoletedAt;
-        }
-
-        private void ApplyRoutingUserNames(RoutingDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
-        private static void ApplySopAudit(SopDto dto, Sop model)
-        {
-            dto.DesignedBy = model.DesignedBy;
-            dto.DesignedAt = model.DesignedAt;
-            dto.ReviewedBy = model.ReviewedBy;
-            dto.ReviewedAt = model.ReviewedAt;
-            dto.ReleasedBy = model.ReleasedBy;
-            dto.ReleasedAt = model.ReleasedAt;
-            dto.ObsoletedBy = model.ObsoletedBy;
-            dto.ObsoletedAt = model.ObsoletedAt;
-        }
-
-        private void ApplySopUserNames(SopDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
         #region Bom
 
         public List<Core.EnumEntry<Core.ToleranceCtlType, int>> GetToleranceCtlTypeList()
@@ -467,6 +392,14 @@ namespace Scutum.Service
                 var query = from a in _DbContext.Bom.AsNoTracking()
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
                             join c in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals c.UnitId
+                            join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                            from du in duTemp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                            from ru in ruTemp.DefaultIfEmpty()
+                            join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                            from rlu in rluTemp.DefaultIfEmpty()
+                            join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                            from ou in ouTemp.DefaultIfEmpty()
                             where a.BomId == id
                             select new BomDto
                             {
@@ -483,12 +416,16 @@ namespace Scutum.Service
                                 Memo = a.Memo,
                                 DesignedBy = a.DesignedBy,
                                 DesignedAt = a.DesignedAt,
+                                DesignedByName = du != null ? du.UserName : null,
                                 ReviewedBy = a.ReviewedBy,
                                 ReviewedAt = a.ReviewedAt,
+                                ReviewedByName = ru != null ? ru.UserName : null,
                                 ReleasedBy = a.ReleasedBy,
                                 ReleasedAt = a.ReleasedAt,
+                                ReleasedByName = rlu != null ? rlu.UserName : null,
                                 ObsoletedBy = a.ObsoletedBy,
                                 ObsoletedAt = a.ObsoletedAt,
+                                ObsoletedByName = ou != null ? ou.UserName : null,
                                 BomOutput = (from aa in _DbContext.BomOutput.AsNoTracking()
                                              join ab in _DbContext.Inventory.AsNoTracking() on aa.ProductId equals ab.InventoryId
                                              join ac in _DbContext.Unit.AsNoTracking() on ab.MainUnitId equals ac.UnitId
@@ -556,9 +493,6 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("当前选择的Bom不存在，请检查。");
 
-                var nameMap = GetUserNameMap(new[] { model.DesignedBy, model.ReviewedBy ?? 0, model.ReleasedBy ?? 0, model.ObsoletedBy ?? 0 });
-                ApplyBomUserNames(model, nameMap);
-
                 return model;
             }
             catch (Exception ex)
@@ -573,6 +507,14 @@ namespace Scutum.Service
             {
                 var query = from a in _DbContext.Bom.AsNoTracking()
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
+                            join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                            from du in duTemp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                            from ru in ruTemp.DefaultIfEmpty()
+                            join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                            from rlu in rluTemp.DefaultIfEmpty()
+                            join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                            from ou in ouTemp.DefaultIfEmpty()
                             select new BomDto
                             {
                                 BomId = a.BomId,
@@ -586,12 +528,16 @@ namespace Scutum.Service
                                 Memo = a.Memo,
                                 DesignedBy = a.DesignedBy,
                                 DesignedAt = a.DesignedAt,
+                                DesignedByName = du != null ? du.UserName : null,
                                 ReviewedBy = a.ReviewedBy,
                                 ReviewedAt = a.ReviewedAt,
+                                ReviewedByName = ru != null ? ru.UserName : null,
                                 ReleasedBy = a.ReleasedBy,
                                 ReleasedAt = a.ReleasedAt,
+                                ReleasedByName = rlu != null ? rlu.UserName : null,
                                 ObsoletedBy = a.ObsoletedBy,
                                 ObsoletedAt = a.ObsoletedAt,
+                                ObsoletedByName = ou != null ? ou.UserName : null,
                                 BomOutput = (from aa in _DbContext.BomOutput.AsNoTracking()
                                              join ab in _DbContext.Inventory.AsNoTracking() on aa.ProductId equals ab.InventoryId
                                              join ac in _DbContext.Unit.AsNoTracking() on ab.MainUnitId equals ac.UnitId
@@ -652,11 +598,7 @@ namespace Scutum.Service
                                                 }).ToList(),
                             };
 
-                var result = query.ToQueryResultByCondition(queryCondition);
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplyBomUserNames(item, nameMap);
-                return result;
+                return query.ToQueryResultByCondition(queryCondition);
             }
             catch (Exception ex)
             {
@@ -1252,6 +1194,10 @@ namespace Scutum.Service
                         ReleasedAt = r.ReleasedAt,
                         ObsoletedBy = r.ObsoletedBy,
                         ObsoletedAt = r.ObsoletedAt,
+                        DesignedByName = r.DesignedByNavigation != null ? r.DesignedByNavigation.UserName : null,
+                        ReviewedByName = r.ReviewedByNavigation != null ? r.ReviewedByNavigation.UserName : null,
+                        ReleasedByName = r.ReleasedByNavigation != null ? r.ReleasedByNavigation.UserName : null,
+                        ObsoletedByName = r.ObsoletedByNavigation != null ? r.ObsoletedByNavigation.UserName : null,
                         RoutingOperation = r.RoutingOperation
                             .OrderBy(o => o.OperationSn)
                             .Select(o => new RoutingOperationDto
@@ -1337,9 +1283,6 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("工艺路线不存在，请检查");
 
-                var nameMap = GetUserNameMap(new[] { model.DesignedBy, model.ReviewedBy ?? 0, model.ReleasedBy ?? 0, model.ObsoletedBy ?? 0 });
-                ApplyRoutingUserNames(model, nameMap);
-
                 return model;
             }
             catch (Exception ex)
@@ -1354,13 +1297,21 @@ namespace Scutum.Service
             {
                 var query = from a in _DbContext.Routing.AsNoTracking()
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
+                            join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                            from du in duTemp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                            from ru in ruTemp.DefaultIfEmpty()
+                            join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                            from rlu in rluTemp.DefaultIfEmpty()
+                            join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                            from ou in ouTemp.DefaultIfEmpty()
                             select new RoutingDto
                             {
                                 RoutingId = a.RoutingId,
                                 ProductId = a.ProductId,
-                                ProductCode = a.Product.InventoryCode,
-                                ProductName = a.Product.InventoryName,
-                                ProductModelNo = a.Product.InventoryModelNo,
+                                ProductCode = b.InventoryCode,
+                                ProductName = b.InventoryName,
+                                ProductModelNo = b.InventoryModelNo,
                                 RoutingName = a.RoutingName,
                                 RoutingDesignNo = a.RoutingDesignNo,
                                 RoutingType = a.RoutingType,
@@ -1370,19 +1321,19 @@ namespace Scutum.Service
                                 Memo = a.Memo,
                                 DesignedBy = a.DesignedBy,
                                 DesignedAt = a.DesignedAt,
+                                DesignedByName = du != null ? du.UserName : null,
                                 ReviewedBy = a.ReviewedBy,
                                 ReviewedAt = a.ReviewedAt,
+                                ReviewedByName = ru != null ? ru.UserName : null,
                                 ReleasedBy = a.ReleasedBy,
                                 ReleasedAt = a.ReleasedAt,
+                                ReleasedByName = rlu != null ? rlu.UserName : null,
                                 ObsoletedBy = a.ObsoletedBy,
                                 ObsoletedAt = a.ObsoletedAt,
+                                ObsoletedByName = ou != null ? ou.UserName : null,
                             };
 
-                var result = query.ToQueryResultByCondition(queryCondition);
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplyRoutingUserNames(item, nameMap);
-                return result;
+                return query.ToQueryResultByCondition(queryCondition);
             }
             catch (Exception ex)
             {
@@ -2809,26 +2760,27 @@ namespace Scutum.Service
 
         public SopDto GetSopById(int id)
         {
-            var dto = QuerySopWithWorkInstruction().FirstOrDefault(s => s.SopId == id)
+            return QuerySopWithWorkInstruction().FirstOrDefault(s => s.SopId == id)
                 ?? throw new BusinessException("当前作业规程不存在，请检查。");
-            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
-            ApplySopUserNames(dto, nameMap);
-            return dto;
         }
 
         public QueryResult<SopDto> GetSopList(QueryCondition queryCondition)
         {
-            var result = QuerySop().ToQueryResultByCondition(queryCondition);
-            var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-            foreach (var item in result.Collection)
-                ApplySopUserNames(item, nameMap);
-            return result;
+            return QuerySop().ToQueryResultByCondition(queryCondition);
         }
 
         private IQueryable<SopDto> QuerySop()
         {
             return from s in _DbContext.Sop.AsNoTracking()
                    join p in _DbContext.Inventory.AsNoTracking() on s.ProductId equals p.InventoryId
+                   join du in _DbContext.User.AsNoTracking() on s.DesignedBy equals du.UserId into duTemp
+                   from du in duTemp.DefaultIfEmpty()
+                   join ru in _DbContext.User.AsNoTracking() on s.ReviewedBy equals ru.UserId into ruTemp
+                   from ru in ruTemp.DefaultIfEmpty()
+                   join rlu in _DbContext.User.AsNoTracking() on s.ReleasedBy equals rlu.UserId into rluTemp
+                   from rlu in rluTemp.DefaultIfEmpty()
+                   join ou in _DbContext.User.AsNoTracking() on s.ObsoletedBy equals ou.UserId into ouTemp
+                   from ou in ouTemp.DefaultIfEmpty()
                    select new SopDto
                    {
                        SopId = s.SopId,
@@ -2841,12 +2793,16 @@ namespace Scutum.Service
                        Memo = s.Memo,
                        DesignedBy = s.DesignedBy,
                        DesignedAt = s.DesignedAt,
+                       DesignedByName = du != null ? du.UserName : null,
                        ReviewedBy = s.ReviewedBy,
                        ReviewedAt = s.ReviewedAt,
+                       ReviewedByName = ru != null ? ru.UserName : null,
                        ReleasedBy = s.ReleasedBy,
                        ReleasedAt = s.ReleasedAt,
+                       ReleasedByName = rlu != null ? rlu.UserName : null,
                        ObsoletedBy = s.ObsoletedBy,
                        ObsoletedAt = s.ObsoletedAt,
+                       ObsoletedByName = ou != null ? ou.UserName : null,
                    };
         }
 
@@ -2854,6 +2810,14 @@ namespace Scutum.Service
         {
             return from s in _DbContext.Sop.AsNoTracking()
                    join p in _DbContext.Inventory.AsNoTracking() on s.ProductId equals p.InventoryId
+                   join du in _DbContext.User.AsNoTracking() on s.DesignedBy equals du.UserId into duTemp
+                   from du in duTemp.DefaultIfEmpty()
+                   join ru in _DbContext.User.AsNoTracking() on s.ReviewedBy equals ru.UserId into ruTemp
+                   from ru in ruTemp.DefaultIfEmpty()
+                   join rlu in _DbContext.User.AsNoTracking() on s.ReleasedBy equals rlu.UserId into rluTemp
+                   from rlu in rluTemp.DefaultIfEmpty()
+                   join ou in _DbContext.User.AsNoTracking() on s.ObsoletedBy equals ou.UserId into ouTemp
+                   from ou in ouTemp.DefaultIfEmpty()
                    select new SopDto
                    {
                        SopId = s.SopId,
@@ -2866,12 +2830,16 @@ namespace Scutum.Service
                        Memo = s.Memo,
                        DesignedBy = s.DesignedBy,
                        DesignedAt = s.DesignedAt,
+                       DesignedByName = du != null ? du.UserName : null,
                        ReviewedBy = s.ReviewedBy,
                        ReviewedAt = s.ReviewedAt,
+                       ReviewedByName = ru != null ? ru.UserName : null,
                        ReleasedBy = s.ReleasedBy,
                        ReleasedAt = s.ReleasedAt,
+                       ReleasedByName = rlu != null ? rlu.UserName : null,
                        ObsoletedBy = s.ObsoletedBy,
                        ObsoletedAt = s.ObsoletedAt,
+                       ObsoletedByName = ou != null ? ou.UserName : null,
                        WorkInstruction = s.WorkInstruction
                            .OrderBy(w => w.WiSn)
                            .Select(w => new WorkInstructionDto

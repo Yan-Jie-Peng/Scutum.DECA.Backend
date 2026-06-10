@@ -33,61 +33,6 @@ namespace Scutum.Service
                 throw new BusinessException("操作人不存在，请检查。");
         }
 
-        private Dictionary<int, string> GetUserNameMap(IEnumerable<int> userIds)
-        {
-            var ids = userIds.Where(id => id > 0).Distinct().ToList();
-            if (ids.Count == 0) return new Dictionary<int, string>();
-            return _DbContext.User.AsNoTracking()
-                .Where(u => ids.Contains(u.UserId))
-                .ToDictionary(u => u.UserId, u => u.UserName);
-        }
-
-        private static string ResolveUserName(Dictionary<int, string> nameMap, int? userId) =>
-            userId.HasValue && userId > 0 && nameMap.TryGetValue(userId.Value, out var name) ? name : null;
-
-        private static string ResolveUserName(Dictionary<int, string> nameMap, int userId) =>
-            userId > 0 && nameMap.TryGetValue(userId, out var name) ? name : null;
-
-        private static void ApplyEqInspSpecAudit(EqInspSpecDto dto, EqInspSpec spec)
-        {
-            dto.DesignedBy = spec.DesignedBy;
-            dto.DesignedAt = spec.DesignedAt;
-            dto.ReviewedBy = spec.ReviewedBy;
-            dto.ReviewedAt = spec.ReviewedAt;
-            dto.ReleasedBy = spec.ReleasedBy;
-            dto.ReleasedAt = spec.ReleasedAt;
-            dto.ObsoletedBy = spec.ObsoletedBy;
-            dto.ObsoletedAt = spec.ObsoletedAt;
-        }
-
-        private void ApplyEqInspSpecUserNames(EqInspSpecDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
-        private static void ApplyEqMaintSpecAudit(EqMaintSpecDto dto, EqMaintSpec spec)
-        {
-            dto.DesignedBy = spec.DesignedBy;
-            dto.DesignedAt = spec.DesignedAt;
-            dto.ReviewedBy = spec.ReviewedBy;
-            dto.ReviewedAt = spec.ReviewedAt;
-            dto.ReleasedBy = spec.ReleasedBy;
-            dto.ReleasedAt = spec.ReleasedAt;
-            dto.ObsoletedBy = spec.ObsoletedBy;
-            dto.ObsoletedAt = spec.ObsoletedAt;
-        }
-
-        private void ApplyEqMaintSpecUserNames(EqMaintSpecDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
         private static EqInspDetailDto ToEqInspDetailDto(EqInspDetail detail)
         {
             var item = detail.EqInspItem;
@@ -575,26 +520,49 @@ namespace Scutum.Service
 
         public EqInspSpecDto GetEqInspSpecById(int id)
         {
-            var spec = _DbContext.EqInspSpec.AsNoTracking()
-                .Include(x => x.EqClass)
-                .Include(x => x.EqInspItem)
-                .FirstOrDefault(x => x.EqInspSpecId == id);
-            if (spec == null) return null;
+            var dto = (from a in _DbContext.EqInspSpec.AsNoTracking()
+                       join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId
+                       join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                       from du in duTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                       from rlu in rluTemp.DefaultIfEmpty()
+                       join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                       from ou in ouTemp.DefaultIfEmpty()
+                       where a.EqInspSpecId == id
+                       select new EqInspSpecDto
+                       {
+                           EqInspSpecId = a.EqInspSpecId,
+                           EqClassId = a.EqClassId,
+                           EqClassCode = c.EqClassCode,
+                           EqClassName = c.EqClassName,
+                           EqInspSpecCode = a.EqInspSpecCode,
+                           EqInspSpecName = a.EqInspSpecName,
+                           EqInspSpecVersion = a.EqInspSpecVersion,
+                           InspCycleType = a.InspCycleType,
+                           CycleValue = a.CycleValue,
+                           EqInspSpecStatus = a.EqInspSpecStatus,
+                           Memo = a.Memo,
+                           DesignedBy = a.DesignedBy,
+                           DesignedAt = a.DesignedAt,
+                           DesignedByName = du != null ? du.UserName : null,
+                           ReviewedBy = a.ReviewedBy,
+                           ReviewedAt = a.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                           ReleasedBy = a.ReleasedBy,
+                           ReleasedAt = a.ReleasedAt,
+                           ReleasedByName = rlu != null ? rlu.UserName : null,
+                           ObsoletedBy = a.ObsoletedBy,
+                           ObsoletedAt = a.ObsoletedAt,
+                           ObsoletedByName = ou != null ? ou.UserName : null,
+                       }).FirstOrDefault();
+            if (dto == null) return null;
 
-            var dto = new EqInspSpecDto
-            {
-                EqInspSpecId = spec.EqInspSpecId,
-                EqClassId = spec.EqClassId,
-                EqClassCode = spec.EqClass?.EqClassCode,
-                EqClassName = spec.EqClass?.EqClassName,
-                EqInspSpecCode = spec.EqInspSpecCode,
-                EqInspSpecName = spec.EqInspSpecName,
-                EqInspSpecVersion = spec.EqInspSpecVersion,
-                InspCycleType = spec.InspCycleType,
-                CycleValue = spec.CycleValue,
-                EqInspSpecStatus = spec.EqInspSpecStatus,
-                Memo = spec.Memo,
-                EqInspItem = spec.EqInspItem.OrderBy(x => x.EqInspItemSn).Select(x => new EqInspItemDto
+            dto.EqInspItem = _DbContext.EqInspItem.AsNoTracking()
+                .Where(x => x.EqInspSpecId == id)
+                .OrderBy(x => x.EqInspItemSn)
+                .Select(x => new EqInspItemDto
                 {
                     EqInspItemId = x.EqInspItemId,
                     EqInspSpecId = x.EqInspSpecId,
@@ -608,11 +576,7 @@ namespace Scutum.Service
                     InspMethodDesc = x.InspMethodDesc,
                     IsRequired = x.IsRequired,
                     Memo = x.Memo
-                }).ToList()
-            };
-            ApplyEqInspSpecAudit(dto, spec);
-            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
-            ApplyEqInspSpecUserNames(dto, nameMap);
+                }).ToList();
             return dto;
         }
 
@@ -620,6 +584,14 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqInspSpec.AsNoTracking()
                         join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId
+                        join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                        from du in duTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
+                        join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                        from rlu in rluTemp.DefaultIfEmpty()
+                        join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                        from ou in ouTemp.DefaultIfEmpty()
                         select new EqInspSpecDto
                         {
                             EqInspSpecId = a.EqInspSpecId,
@@ -635,21 +607,18 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             DesignedBy = a.DesignedBy,
                             DesignedAt = a.DesignedAt,
+                            DesignedByName = du != null ? du.UserName : null,
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
                             ReleasedBy = a.ReleasedBy,
                             ReleasedAt = a.ReleasedAt,
+                            ReleasedByName = rlu != null ? rlu.UserName : null,
                             ObsoletedBy = a.ObsoletedBy,
-                            ObsoletedAt = a.ObsoletedAt
+                            ObsoletedAt = a.ObsoletedAt,
+                            ObsoletedByName = ou != null ? ou.UserName : null
                         };
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-            if (result?.Collection != null)
-            {
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplyEqInspSpecUserNames(item, nameMap);
-            }
-            return result;
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
         public void ReviewEqInspSpec(int id, int userId)
@@ -955,26 +924,49 @@ namespace Scutum.Service
 
         public EqMaintSpecDto GetEqMaintSpecById(int id)
         {
-            var spec = _DbContext.EqMaintSpec.AsNoTracking()
-                .Include(x => x.EqClass)
-                .Include(x => x.EqMaintItem)
-                .FirstOrDefault(x => x.EqMaintSpecId == id);
-            if (spec == null) return null;
+            var dto = (from a in _DbContext.EqMaintSpec.AsNoTracking()
+                       join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId
+                       join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                       from du in duTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                       from rlu in rluTemp.DefaultIfEmpty()
+                       join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                       from ou in ouTemp.DefaultIfEmpty()
+                       where a.EqMaintSpecId == id
+                       select new EqMaintSpecDto
+                       {
+                           EqMaintSpecId = a.EqMaintSpecId,
+                           EqClassId = a.EqClassId,
+                           EqClassCode = c.EqClassCode,
+                           EqClassName = c.EqClassName,
+                           EqMaintSpecCode = a.EqMaintSpecCode,
+                           EqMaintSpecName = a.EqMaintSpecName,
+                           EqMaintSpecVersion = a.EqMaintSpecVersion,
+                           MaintCycleType = a.MaintCycleType,
+                           CycleValue = a.CycleValue,
+                           EqMaintSpecStatus = a.EqMaintSpecStatus,
+                           Memo = a.Memo,
+                           DesignedBy = a.DesignedBy,
+                           DesignedAt = a.DesignedAt,
+                           DesignedByName = du != null ? du.UserName : null,
+                           ReviewedBy = a.ReviewedBy,
+                           ReviewedAt = a.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                           ReleasedBy = a.ReleasedBy,
+                           ReleasedAt = a.ReleasedAt,
+                           ReleasedByName = rlu != null ? rlu.UserName : null,
+                           ObsoletedBy = a.ObsoletedBy,
+                           ObsoletedAt = a.ObsoletedAt,
+                           ObsoletedByName = ou != null ? ou.UserName : null,
+                       }).FirstOrDefault();
+            if (dto == null) return null;
 
-            var dto = new EqMaintSpecDto
-            {
-                EqMaintSpecId = spec.EqMaintSpecId,
-                EqClassId = spec.EqClassId,
-                EqClassCode = spec.EqClass?.EqClassCode,
-                EqClassName = spec.EqClass?.EqClassName,
-                EqMaintSpecCode = spec.EqMaintSpecCode,
-                EqMaintSpecName = spec.EqMaintSpecName,
-                EqMaintSpecVersion = spec.EqMaintSpecVersion,
-                MaintCycleType = spec.MaintCycleType,
-                CycleValue = spec.CycleValue,
-                EqMaintSpecStatus = spec.EqMaintSpecStatus,
-                Memo = spec.Memo,
-                EqMaintItem = spec.EqMaintItem.OrderBy(x => x.EqMaintItemSn).Select(x => new EqMaintItemDto
+            dto.EqMaintItem = _DbContext.EqMaintItem.AsNoTracking()
+                .Where(x => x.EqMaintSpecId == id)
+                .OrderBy(x => x.EqMaintItemSn)
+                .Select(x => new EqMaintItemDto
                 {
                     EqMaintItemId = x.EqMaintItemId,
                     EqMaintSpecId = x.EqMaintSpecId,
@@ -984,11 +976,7 @@ namespace Scutum.Service
                     EstHours = x.EstHours,
                     ToolMaterialDesc = x.ToolMaterialDesc,
                     Memo = x.Memo
-                }).ToList()
-            };
-            ApplyEqMaintSpecAudit(dto, spec);
-            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
-            ApplyEqMaintSpecUserNames(dto, nameMap);
+                }).ToList();
             return dto;
         }
 
@@ -996,6 +984,14 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqMaintSpec.AsNoTracking()
                         join c in _DbContext.EqClass.AsNoTracking() on a.EqClassId equals c.EqClassId
+                        join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                        from du in duTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
+                        join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                        from rlu in rluTemp.DefaultIfEmpty()
+                        join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                        from ou in ouTemp.DefaultIfEmpty()
                         select new EqMaintSpecDto
                         {
                             EqMaintSpecId = a.EqMaintSpecId,
@@ -1011,21 +1007,18 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             DesignedBy = a.DesignedBy,
                             DesignedAt = a.DesignedAt,
+                            DesignedByName = du != null ? du.UserName : null,
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
                             ReleasedBy = a.ReleasedBy,
                             ReleasedAt = a.ReleasedAt,
+                            ReleasedByName = rlu != null ? rlu.UserName : null,
                             ObsoletedBy = a.ObsoletedBy,
-                            ObsoletedAt = a.ObsoletedAt
+                            ObsoletedAt = a.ObsoletedAt,
+                            ObsoletedByName = ou != null ? ou.UserName : null
                         };
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-            if (result?.Collection != null)
-            {
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplyEqMaintSpecUserNames(item, nameMap);
-            }
-            return result;
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
         public void ReviewEqMaintSpec(int id, int userId)

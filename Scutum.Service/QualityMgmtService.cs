@@ -31,85 +31,6 @@ namespace Scutum.Service
                 throw new BusinessException("操作人不存在，请检查。");
         }
 
-        private Dictionary<int, string> GetUserNameMap(IEnumerable<int> userIds)
-        {
-            var ids = userIds.Where(id => id > 0).Distinct().ToList();
-            if (ids.Count == 0) return new Dictionary<int, string>();
-            return _DbContext.User.AsNoTracking()
-                .Where(u => ids.Contains(u.UserId))
-                .ToDictionary(u => u.UserId, u => u.UserName);
-        }
-
-        private static string ResolveUserName(Dictionary<int, string> nameMap, int? userId) =>
-            userId.HasValue && userId > 0 && nameMap.TryGetValue(userId.Value, out var name) ? name : null;
-
-        private static string ResolveUserName(Dictionary<int, string> nameMap, int userId) =>
-            userId > 0 && nameMap.TryGetValue(userId, out var name) ? name : null;
-
-        private static void ApplySamplingPlanAudit(SamplingPlanDto dto, SamplingPlan model)
-        {
-            dto.DesignedBy = model.DesignedBy;
-            dto.DesignedAt = model.DesignedAt;
-            dto.ReviewedBy = model.ReviewedBy;
-            dto.ReviewedAt = model.ReviewedAt;
-            dto.ObsoletedBy = model.ObsoletedBy;
-            dto.ObsoletedAt = model.ObsoletedAt;
-        }
-
-        private void ApplySamplingPlanUserNames(SamplingPlanDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
-        private static void ApplySipAudit(SipDto dto, Sip sip)
-        {
-            dto.DesignedBy = sip.DesignedBy;
-            dto.DesignedAt = sip.DesignedAt;
-            dto.ReviewedBy = sip.ReviewedBy;
-            dto.ReviewedAt = sip.ReviewedAt;
-            dto.ReleasedBy = sip.ReleasedBy;
-            dto.ReleasedAt = sip.ReleasedAt;
-            dto.ObsoletedBy = sip.ObsoletedBy;
-            dto.ObsoletedAt = sip.ObsoletedAt;
-        }
-
-        private void ApplySipUserNames(SipDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
-        private static void ApplyControlPlanAudit(ControlPlanDto dto, ControlPlan plan)
-        {
-            dto.DesignedBy = plan.DesignedBy;
-            dto.DesignedAt = plan.DesignedAt;
-            dto.ReviewedBy = plan.ReviewedBy;
-            dto.ReviewedAt = plan.ReviewedAt;
-            dto.ReleasedBy = plan.ReleasedBy;
-            dto.ReleasedAt = plan.ReleasedAt;
-            dto.ObsoletedBy = plan.ObsoletedBy;
-            dto.ObsoletedAt = plan.ObsoletedAt;
-        }
-
-        private void ApplyControlPlanUserNames(ControlPlanDto dto, Dictionary<int, string> nameMap)
-        {
-            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
-            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
-            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
-            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
-        }
-
-        private void ApplyInspOrderReviewAudit(InspOrderDto dto, InspOrder order, Dictionary<int, string> nameMap)
-        {
-            dto.ReviewedBy = order.ReviewedBy;
-            dto.ReviewedAt = order.ReviewedAt;
-            dto.ReviewedByName = ResolveUserName(nameMap, order.ReviewedBy);
-        }
-
         #region 枚举
 
         public List<EnumEntry<InspItemType, int>> GetInspItemTypeList() =>
@@ -482,18 +403,35 @@ namespace Scutum.Service
 
         public SamplingPlanDto GetSamplingPlanById(int id)
         {
-            var model = _DbContext.SamplingPlan.AsNoTracking()
-                .Include(x => x.SamplingPlanDetail)
-                .FirstOrDefault(x => x.SamplingPlanId == id);
-            if (model == null) return null;
+            var dto = (from x in _DbContext.SamplingPlan.AsNoTracking()
+                       join du in _DbContext.User.AsNoTracking() on x.DesignedBy equals du.UserId into duTemp
+                       from du in duTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on x.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       join ou in _DbContext.User.AsNoTracking() on x.ObsoletedBy equals ou.UserId into ouTemp
+                       from ou in ouTemp.DefaultIfEmpty()
+                       where x.SamplingPlanId == id
+                       select new SamplingPlanDto
+                       {
+                           SamplingPlanId = x.SamplingPlanId,
+                           SamplingPlanNo = x.SamplingPlanNo,
+                           SamplingPlanStatus = x.SamplingPlanStatus,
+                           Memo = x.Memo,
+                           DesignedBy = x.DesignedBy,
+                           DesignedAt = x.DesignedAt,
+                           DesignedByName = du != null ? du.UserName : null,
+                           ReviewedBy = x.ReviewedBy,
+                           ReviewedAt = x.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                           ObsoletedBy = x.ObsoletedBy,
+                           ObsoletedAt = x.ObsoletedAt,
+                           ObsoletedByName = ou != null ? ou.UserName : null,
+                       }).FirstOrDefault();
+            if (dto == null) return null;
 
-            var dto = new SamplingPlanDto
-            {
-                SamplingPlanId = model.SamplingPlanId,
-                SamplingPlanNo = model.SamplingPlanNo,
-                SamplingPlanStatus = model.SamplingPlanStatus,
-                Memo = model.Memo,
-                SamplingPlanDetail = model.SamplingPlanDetail.Select(x => new SamplingPlanDetailDto
+            dto.SamplingPlanDetail = _DbContext.SamplingPlanDetail.AsNoTracking()
+                .Where(d => d.SamplingPlanId == id)
+                .Select(x => new SamplingPlanDetailDto
                 {
                     SamplingPlanDetailId = x.SamplingPlanDetailId,
                     SamplingPlanId = x.SamplingPlanId,
@@ -504,38 +442,36 @@ namespace Scutum.Service
                     AqlValue = x.AqlValue,
                     AcceptPoint = x.AcceptPoint,
                     RejectPoint = x.RejectPoint
-                }).ToList()
-            };
-            ApplySamplingPlanAudit(dto, model);
-            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ObsoletedBy ?? 0 });
-            ApplySamplingPlanUserNames(dto, nameMap);
+                }).ToList();
             return dto;
         }
 
         public QueryResult<SamplingPlanDto> GetSamplingPlanList(QueryCondition queryCondition)
         {
-            var query = _DbContext.SamplingPlan.AsNoTracking()
-                .Select(x => new SamplingPlanDto
-                {
-                    SamplingPlanId = x.SamplingPlanId,
-                    SamplingPlanNo = x.SamplingPlanNo,
-                    SamplingPlanStatus = x.SamplingPlanStatus,
-                    Memo = x.Memo,
-                    DesignedBy = x.DesignedBy,
-                    DesignedAt = x.DesignedAt,
-                    ReviewedBy = x.ReviewedBy,
-                    ReviewedAt = x.ReviewedAt,
-                    ObsoletedBy = x.ObsoletedBy,
-                    ObsoletedAt = x.ObsoletedAt
-                });
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-            if (result?.Collection != null)
-            {
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplySamplingPlanUserNames(item, nameMap);
-            }
-            return result;
+            var query = from x in _DbContext.SamplingPlan.AsNoTracking()
+                        join du in _DbContext.User.AsNoTracking() on x.DesignedBy equals du.UserId into duTemp
+                        from du in duTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on x.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
+                        join ou in _DbContext.User.AsNoTracking() on x.ObsoletedBy equals ou.UserId into ouTemp
+                        from ou in ouTemp.DefaultIfEmpty()
+                        select new SamplingPlanDto
+                        {
+                            SamplingPlanId = x.SamplingPlanId,
+                            SamplingPlanNo = x.SamplingPlanNo,
+                            SamplingPlanStatus = x.SamplingPlanStatus,
+                            Memo = x.Memo,
+                            DesignedBy = x.DesignedBy,
+                            DesignedAt = x.DesignedAt,
+                            DesignedByName = du != null ? du.UserName : null,
+                            ReviewedBy = x.ReviewedBy,
+                            ReviewedAt = x.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
+                            ObsoletedBy = x.ObsoletedBy,
+                            ObsoletedAt = x.ObsoletedAt,
+                            ObsoletedByName = ou != null ? ou.UserName : null
+                        };
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
         #endregion
@@ -634,9 +570,16 @@ namespace Scutum.Service
                 SipName = sip.SipName,
                 SipStatus = sip.SipStatus,
                 SipVersion = sip.SipVersion,
-                Memo = sip.Memo
+                Memo = sip.Memo,
+                DesignedBy = sip.DesignedBy,
+                DesignedAt = sip.DesignedAt,
+                ReviewedBy = sip.ReviewedBy,
+                ReviewedAt = sip.ReviewedAt,
+                ReleasedBy = sip.ReleasedBy,
+                ReleasedAt = sip.ReleasedAt,
+                ObsoletedBy = sip.ObsoletedBy,
+                ObsoletedAt = sip.ObsoletedAt
             };
-            ApplySipAudit(dto, sip);
             return dto;
         }
 
@@ -784,20 +727,56 @@ namespace Scutum.Service
 
         public SipDto GetSipById(int id)
         {
-            var sip = _DbContext.Sip.AsNoTracking()
-                .Include(x => x.Inventory)
-                .Include(x => x.SipInspItem)
-                .FirstOrDefault(x => x.SipId == id);
-            if (sip == null) return null;
+            var dto = (from a in _DbContext.Sip.AsNoTracking()
+                       join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                       from b in inv.DefaultIfEmpty()
+                       join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                       from du in duTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                       from rlu in rluTemp.DefaultIfEmpty()
+                       join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                       from ou in ouTemp.DefaultIfEmpty()
+                       where a.SipId == id
+                       select new SipDto
+                       {
+                           SipId = a.SipId,
+                           SipType = a.SipType,
+                           InspType = a.InspType,
+                           SamplingPlanNo = a.SamplingPlanNo,
+                           SamplingType = a.SamplingType,
+                           SampleSize = a.SampleSize,
+                           InspLevel = a.InspLevel,
+                           AqlValue = a.AqlValue,
+                           SamplingInterval = a.SamplingInterval,
+                           InventoryId = a.InventoryId,
+                           InventoryCode = b.InventoryCode,
+                           InventoryName = b.InventoryName,
+                           SipName = a.SipName,
+                           SipStatus = a.SipStatus,
+                           SipVersion = a.SipVersion,
+                           Memo = a.Memo,
+                           DesignedBy = a.DesignedBy,
+                           DesignedAt = a.DesignedAt,
+                           DesignedByName = du != null ? du.UserName : null,
+                           ReviewedBy = a.ReviewedBy,
+                           ReviewedAt = a.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                           ReleasedBy = a.ReleasedBy,
+                           ReleasedAt = a.ReleasedAt,
+                           ReleasedByName = rlu != null ? rlu.UserName : null,
+                           ObsoletedBy = a.ObsoletedBy,
+                           ObsoletedAt = a.ObsoletedAt,
+                           ObsoletedByName = ou != null ? ou.UserName : null,
+                       }).FirstOrDefault();
+            if (dto == null) return null;
 
-            var dto = ToSipDto(sip, sip.Inventory);
-            dto.SipInspItem = sip.SipInspItem
+            dto.SipInspItem = _DbContext.SipInspItem.AsNoTracking()
+                .Where(x => x.SipId == id)
                 .OrderBy(x => x.InspItemSn)
                 .Select(ToSipInspItemDto)
                 .ToList();
-            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
-            ApplySipUserNames(dto, nameMap);
-
             return dto;
         }
 
@@ -806,6 +785,14 @@ namespace Scutum.Service
             var query = from a in _DbContext.Sip.AsNoTracking()
                         join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
                         from b in inv.DefaultIfEmpty()
+                        join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                        from du in duTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
+                        join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                        from rlu in rluTemp.DefaultIfEmpty()
+                        join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                        from ou in ouTemp.DefaultIfEmpty()
                         select new SipDto
                         {
                             SipId = a.SipId,
@@ -826,21 +813,18 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             DesignedBy = a.DesignedBy,
                             DesignedAt = a.DesignedAt,
+                            DesignedByName = du != null ? du.UserName : null,
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
                             ReleasedBy = a.ReleasedBy,
                             ReleasedAt = a.ReleasedAt,
+                            ReleasedByName = rlu != null ? rlu.UserName : null,
                             ObsoletedBy = a.ObsoletedBy,
-                            ObsoletedAt = a.ObsoletedAt
+                            ObsoletedAt = a.ObsoletedAt,
+                            ObsoletedByName = ou != null ? ou.UserName : null
                         };
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-            if (result?.Collection != null)
-            {
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplySipUserNames(item, nameMap);
-            }
-            return result;
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
         public void ReviewSip(int id, int userId)
@@ -1053,9 +1037,16 @@ namespace Scutum.Service
                 ControlPlanName = plan.ControlPlanName,
                 ControlPlanStatus = plan.ControlPlanStatus,
                 ControlPlanVersion = plan.ControlPlanVersion,
-                Memo = plan.Memo
+                Memo = plan.Memo,
+                DesignedBy = plan.DesignedBy,
+                DesignedAt = plan.DesignedAt,
+                ReviewedBy = plan.ReviewedBy,
+                ReviewedAt = plan.ReviewedAt,
+                ReleasedBy = plan.ReleasedBy,
+                ReleasedAt = plan.ReleasedAt,
+                ObsoletedBy = plan.ObsoletedBy,
+                ObsoletedAt = plan.ObsoletedAt
             };
-            ApplyControlPlanAudit(dto, plan);
             return dto;
         }
 
@@ -1236,14 +1227,51 @@ namespace Scutum.Service
 
         public ControlPlanDto GetControlPlanById(int id)
         {
-            var plan = _DbContext.ControlPlan.AsNoTracking()
-                .Include(x => x.Product)
-                .Include(x => x.ControlPlanItem)
-                .FirstOrDefault(x => x.ControlPlanId == id);
-            if (plan == null) return null;
+            var dto = (from a in _DbContext.ControlPlan.AsNoTracking()
+                       join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId into prod
+                       from b in prod.DefaultIfEmpty()
+                       join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                       from du in duTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                       from rlu in rluTemp.DefaultIfEmpty()
+                       join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                       from ou in ouTemp.DefaultIfEmpty()
+                       where a.ControlPlanId == id
+                       select new ControlPlanDto
+                       {
+                           ControlPlanId = a.ControlPlanId,
+                           ProductId = a.ProductId,
+                           ProductCode = b.InventoryCode,
+                           ProductName = b.InventoryName,
+                           ControlPlanType = a.ControlPlanType,
+                           ControlPlanName = a.ControlPlanName,
+                           ControlPlanStatus = a.ControlPlanStatus,
+                           ControlPlanVersion = a.ControlPlanVersion,
+                           Memo = a.Memo,
+                           DesignedBy = a.DesignedBy,
+                           DesignedAt = a.DesignedAt,
+                           DesignedByName = du != null ? du.UserName : null,
+                           ReviewedBy = a.ReviewedBy,
+                           ReviewedAt = a.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                           ReleasedBy = a.ReleasedBy,
+                           ReleasedAt = a.ReleasedAt,
+                           ReleasedByName = rlu != null ? rlu.UserName : null,
+                           ObsoletedBy = a.ObsoletedBy,
+                           ObsoletedAt = a.ObsoletedAt,
+                           ObsoletedByName = ou != null ? ou.UserName : null,
+                       }).FirstOrDefault();
+            if (dto == null) return null;
 
-            var routingIds = plan.ControlPlanItem.Where(x => x.RoutingId.HasValue).Select(x => x.RoutingId.Value).Distinct().ToList();
-            var operationIds = plan.ControlPlanItem.Where(x => x.OperationId.HasValue).Select(x => x.OperationId.Value).Distinct().ToList();
+            var items = _DbContext.ControlPlanItem.AsNoTracking()
+                .Where(x => x.ControlPlanId == id)
+                .OrderBy(x => x.ControlPlanStage)
+                .ThenBy(x => x.ControlPlanItemId)
+                .ToList();
+            var routingIds = items.Where(x => x.RoutingId.HasValue).Select(x => x.RoutingId.Value).Distinct().ToList();
+            var operationIds = items.Where(x => x.OperationId.HasValue).Select(x => x.OperationId.Value).Distinct().ToList();
             var routings = routingIds.Count > 0
                 ? _DbContext.Routing.AsNoTracking().Where(x => routingIds.Contains(x.RoutingId)).ToDictionary(x => x.RoutingId)
                 : new Dictionary<int, Routing>();
@@ -1251,10 +1279,7 @@ namespace Scutum.Service
                 ? _DbContext.RoutingOperation.AsNoTracking().Where(x => operationIds.Contains(x.OperationId)).ToDictionary(x => x.OperationId)
                 : new Dictionary<int, RoutingOperation>();
 
-            var dto = ToControlPlanDto(plan, plan.Product);
-            dto.ControlPlanItem = plan.ControlPlanItem
-                .OrderBy(x => x.ControlPlanStage)
-                .ThenBy(x => x.ControlPlanItemId)
+            dto.ControlPlanItem = items
                 .Select(x =>
                 {
                     routings.TryGetValue(x.RoutingId ?? 0, out var routing);
@@ -1262,9 +1287,6 @@ namespace Scutum.Service
                     return ToControlPlanItemDto(x, routing, operation);
                 })
                 .ToList();
-            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
-            ApplyControlPlanUserNames(dto, nameMap);
-
             return dto;
         }
 
@@ -1273,6 +1295,14 @@ namespace Scutum.Service
             var query = from a in _DbContext.ControlPlan.AsNoTracking()
                         join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId into prod
                         from b in prod.DefaultIfEmpty()
+                        join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                        from du in duTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
+                        join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                        from rlu in rluTemp.DefaultIfEmpty()
+                        join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                        from ou in ouTemp.DefaultIfEmpty()
                         select new ControlPlanDto
                         {
                             ControlPlanId = a.ControlPlanId,
@@ -1286,21 +1316,18 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             DesignedBy = a.DesignedBy,
                             DesignedAt = a.DesignedAt,
+                            DesignedByName = du != null ? du.UserName : null,
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
                             ReleasedBy = a.ReleasedBy,
                             ReleasedAt = a.ReleasedAt,
+                            ReleasedByName = rlu != null ? rlu.UserName : null,
                             ObsoletedBy = a.ObsoletedBy,
-                            ObsoletedAt = a.ObsoletedAt
+                            ObsoletedAt = a.ObsoletedAt,
+                            ObsoletedByName = ou != null ? ou.UserName : null
                         };
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-            if (result?.Collection != null)
-            {
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
-                foreach (var item in result.Collection)
-                    ApplyControlPlanUserNames(item, nameMap);
-            }
-            return result;
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
         public void ReviewControlPlan(int id, int userId)
@@ -1672,48 +1699,58 @@ namespace Scutum.Service
             };
         }
 
-        private InspOrderDto BuildInspOrderDto(InspOrder order)
+        public InspOrderDto GetInspOrderById(int id)
         {
-            var dto = new InspOrderDto
-            {
-                InspOrderId = order.InspOrderId,
-                InspOrderDate = order.InspOrderDate,
-                InspOrderNo = order.InspOrderNo,
-                InspOrderStatus = order.InspOrderStatus,
-                SourceType = order.SourceType,
-                SourceId = order.SourceId,
-                SourceNo = ResolveSourceNo(order.SourceType, order.SourceId),
-                ControlPlanStage = order.ControlPlanStage,
-                InventoryId = order.InventoryId,
-                InventoryCode = order.Inventory?.InventoryCode,
-                InventoryName = order.Inventory?.InventoryName,
-                BatchNo = order.BatchNo,
-                SipId = order.SipId,
-                SipName = order.Sip?.SipName,
-                InspType = order.Sip?.InspType ?? 0,
-                Qty = order.Qty,
-                QualifiedQty = order.QualifiedQty,
-                Memo = order.Memo
-            };
+            var dto = (from a in _DbContext.InspOrder.AsNoTracking()
+                       join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                       from b in inv.DefaultIfEmpty()
+                       join c in _DbContext.Sip.AsNoTracking() on a.SipId equals c.SipId into sip
+                       from c in sip.DefaultIfEmpty()
+                       join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuTemp
+                       from cu in cuTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       where a.InspOrderId == id
+                       select new InspOrderDto
+                       {
+                           InspOrderId = a.InspOrderId,
+                           InspOrderDate = a.InspOrderDate,
+                           InspOrderNo = a.InspOrderNo,
+                           InspOrderStatus = a.InspOrderStatus,
+                           SourceType = a.SourceType,
+                           SourceId = a.SourceId,
+                           ControlPlanStage = a.ControlPlanStage,
+                           InventoryId = a.InventoryId,
+                           InventoryCode = b.InventoryCode,
+                           InventoryName = b.InventoryName,
+                           BatchNo = a.BatchNo,
+                           SipId = a.SipId,
+                           SipName = c.SipName,
+                           InspType = c != null ? c.InspType : 0,
+                           Qty = a.Qty,
+                           QualifiedQty = a.QualifiedQty,
+                           Memo = a.Memo,
+                           OpUserId = a.CreatedBy,
+                           OpDateTime = a.CreatedAt,
+                           OpUserName = cu != null ? cu.UserName : null,
+                           ReviewedBy = a.ReviewedBy,
+                           ReviewedAt = a.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                       }).FirstOrDefault();
+            if (dto == null) return null;
 
+            dto.SourceNo = ResolveSourceNo(dto.SourceType, dto.SourceId);
             var details = _DbContext.InspOrderDetail.AsNoTracking()
-                .Where(x => x.InspOrderId == order.InspOrderId)
+                .Where(x => x.InspOrderId == id)
                 .OrderBy(x => x.InspSn)
                 .ThenBy(x => x.InspOrderDetailId)
                 .ToList();
             var sipItemMap = _DbContext.SipInspItem.AsNoTracking()
-                .Where(x => x.SipId == order.SipId)
+                .Where(x => x.SipId == dto.SipId)
                 .ToDictionary(x => x.SipInspItemId);
             dto.InspOrderDetail = details
                 .Select(d => ToInspOrderDetailDto(d, sipItemMap.GetValueOrDefault(d.SipInspItemId)))
                 .ToList();
-
-            dto.OpUserId = order.CreatedBy;
-            dto.OpDateTime = order.CreatedAt;
-            var nameMap = GetUserNameMap(new[] { order.CreatedBy, order.ReviewedBy ?? 0 });
-            dto.OpUserName = ResolveUserName(nameMap, order.CreatedBy);
-            ApplyInspOrderReviewAudit(dto, order, nameMap);
-
             return dto;
         }
 
@@ -1856,16 +1893,6 @@ namespace Scutum.Service
             }
         }
 
-        public InspOrderDto GetInspOrderById(int id)
-        {
-            var order = _DbContext.InspOrder.AsNoTracking()
-                .Include(x => x.Inventory)
-                .Include(x => x.Sip)
-                .FirstOrDefault(x => x.InspOrderId == id);
-            if (order == null) return null;
-            return BuildInspOrderDto(order);
-        }
-
         public QueryResult<InspOrderDto> GetInspOrderList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.InspOrder.AsNoTracking()
@@ -1873,6 +1900,10 @@ namespace Scutum.Service
                         from b in inv.DefaultIfEmpty()
                         join c in _DbContext.Sip.AsNoTracking() on a.SipId equals c.SipId into sip
                         from c in sip.DefaultIfEmpty()
+                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuTemp
+                        from cu in cuTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
                         select new InspOrderDto
                         {
                             InspOrderId = a.InspOrderId,
@@ -1894,20 +1925,17 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             OpUserId = a.CreatedBy,
                             OpDateTime = a.CreatedAt,
+                            OpUserName = cu != null ? cu.UserName : null,
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
                         };
 
             var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
             if (result?.Collection != null)
             {
-                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.OpUserId, x.ReviewedBy ?? 0 }));
                 foreach (var item in result.Collection)
-                {
                     item.SourceNo = ResolveSourceNo(item.SourceType, item.SourceId);
-                    item.OpUserName = ResolveUserName(nameMap, item.OpUserId);
-                    item.ReviewedByName = ResolveUserName(nameMap, item.ReviewedBy);
-                }
             }
 
             return result;

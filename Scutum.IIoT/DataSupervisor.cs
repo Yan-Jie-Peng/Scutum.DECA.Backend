@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
 using Scutum.Data.Models;
 using Scutum.IIoT.Helpers;
@@ -16,7 +17,7 @@ namespace Scutum.IIoT
     {
         #region 私有字段
 
-        private readonly ScutumContext _DbContext;
+        private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
 
         // 南向服务列表
         private readonly List<ISouthboundInterface> _sbiServers = new();
@@ -49,10 +50,10 @@ namespace Scutum.IIoT
         /// <summary>
         /// 构造函数
         /// </summary>
-        public DataSupervisor(ScutumContext dbContext)
+        public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory)
         {
-            _DbContext = dbContext;
-            _tagQueryHelper = new TagQueryHelper(dbContext);
+            _dbContextFactory = dbContextFactory;
+            _tagQueryHelper = new TagQueryHelper(dbContextFactory);
         }
 
         #endregion
@@ -143,10 +144,11 @@ namespace Scutum.IIoT
         /// </summary>
         private void InitializeModbusTcpServers()
         {
-            var servers = (from a in _DbContext.ModbusTcpDevice
-                           join b in _DbContext.Device on a.DeviceId equals b.DeviceId
-                           join c in _DbContext.Channel on b.ChannelId equals c.ChannelId
-                           join d in _DbContext.TcpipChannel on b.ChannelId equals d.ChannelId
+            using var db = _dbContextFactory.CreateDbContext();
+            var servers = (from a in db.ModbusTcpDevice
+                           join b in db.Device on a.DeviceId equals b.DeviceId
+                           join c in db.Channel on b.ChannelId equals c.ChannelId
+                           join d in db.TcpipChannel on b.ChannelId equals d.ChannelId
                            where b.IsEnable == true
                            select new
                            {
@@ -170,10 +172,11 @@ namespace Scutum.IIoT
         /// </summary>
         private void InitializeOpcUaServers()
         {
-            var servers = (from a in _DbContext.OpcUaDevice
-                           join b in _DbContext.Device on a.DeviceId equals b.DeviceId
-                           join c in _DbContext.Channel on b.ChannelId equals c.ChannelId
-                           join d in _DbContext.TcpipChannel on b.ChannelId equals d.ChannelId
+            using var db = _dbContextFactory.CreateDbContext();
+            var servers = (from a in db.OpcUaDevice
+                           join b in db.Device on a.DeviceId equals b.DeviceId
+                           join c in db.Channel on b.ChannelId equals c.ChannelId
+                           join d in db.TcpipChannel on b.ChannelId equals d.ChannelId
                            where b.IsEnable == true
                            select new
                            {
@@ -212,11 +215,12 @@ namespace Scutum.IIoT
         /// </summary>
         private void InitializeMqttClients()
         {
-            var servers = (from a in _DbContext.MqttDevice
-                           join b in _DbContext.Device on a.DeviceId equals b.DeviceId
-                           join c in _DbContext.Channel on b.ChannelId equals c.ChannelId
-                           join d in _DbContext.TcpipChannel on b.ChannelId equals d.ChannelId
-                           join e in _DbContext.DeviceType on b.DeviceTypeId equals e.DeviceTypeId
+            using var db = _dbContextFactory.CreateDbContext();
+            var servers = (from a in db.MqttDevice
+                           join b in db.Device on a.DeviceId equals b.DeviceId
+                           join c in db.Channel on b.ChannelId equals c.ChannelId
+                           join d in db.TcpipChannel on b.ChannelId equals d.ChannelId
+                           join e in db.DeviceType on b.DeviceTypeId equals e.DeviceTypeId
                            where b.IsEnable == true
                            select new
                            {
@@ -233,7 +237,7 @@ namespace Scutum.IIoT
 
             foreach (var server in servers)
             {
-                var topics = _DbContext.Tag.Where(a => a.DeviceId == server.DeviceId).Select(a => a.TagTopic).Distinct().ToList();
+                var topics = db.Tag.Where(a => a.DeviceId == server.DeviceId).Select(a => a.TagTopic).Distinct().ToList();
 
                 foreach (var topic in topics)
                 {

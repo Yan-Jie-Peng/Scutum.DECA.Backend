@@ -3,33 +3,34 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Scutum.Core;
-using Scutum.Data.Models;
 using Scutum.IIoT;
 
 namespace Scutum.Api.HostedService
 {
     public class DaqHostedService : IHostedService
     {
+        private readonly IOptions<AppSettingArgs> _appsetting;
         private readonly DataSupervisor _dataSupervisor;
 
-        public DaqHostedService(IOptions<AppSettingArgs> appsetting, ScutumContext context, DataSupervisor dataSupervisor)
+        public DaqHostedService(IOptions<AppSettingArgs> appsetting, DataSupervisor dataSupervisor)
         {
-            IIoT.DataAcqArgs.AppSettings = appsetting.Value;
-            IIoT.DataCommitter.Instance.PoolSize = appsetting.Value.PoolSize <= 0 ? 300 : appsetting.Value.PoolSize;
-            IIoT.DataAcqArgs.DbContext = context;
+            _appsetting = appsetting;
             _dataSupervisor = dataSupervisor;
         }
 
-        public async Task StartAsync(CancellationToken cancellationToken)
+        public Task StartAsync(CancellationToken cancellationToken)
         {
+            var settings = _appsetting.Value;
+            DataAcqArgs.AppSettings = settings;
+            DataCommitter.Instance.PoolSize = settings.PoolSize <= 0 ? 300 : settings.PoolSize;
             _dataSupervisor.Startup();
-            await Task.FromResult("Daq Host is Started.");
+            return Task.CompletedTask;
         }
 
-        public async Task StopAsync(CancellationToken cancellationToken)
+        public Task StopAsync(CancellationToken cancellationToken)
         {
             _dataSupervisor.Shutdown();
-            await Task.FromResult("Daq Host is Stopped.");
+            return Task.CompletedTask;
         }
     }
 }

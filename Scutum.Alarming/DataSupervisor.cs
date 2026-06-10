@@ -10,7 +10,7 @@ namespace Scutum.Alarming;
 /// </summary>
 public class DataSupervisor
 {
-    private readonly ScutumContext _dbContext;
+    private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
 
     private Task? _task;
     private volatile bool _isInit;
@@ -18,9 +18,9 @@ public class DataSupervisor
     private DateTime _startDateTime = DateTime.MinValue;
     private int _interval = 10000;
 
-    public DataSupervisor(ScutumContext dbContext)
+    public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory)
     {
-        _dbContext = dbContext;
+        _dbContextFactory = dbContextFactory;
     }
 
     public bool IsRunning => _isRunning;
@@ -122,23 +122,25 @@ public class DataSupervisor
     /// </summary>
     private void LoadAlarmSettingsAndSnapshots()
     {
+        using var db = _dbContextFactory.CreateDbContext();
+
         DataPool.Instance.AlarmSettingList.Clear();
         DataPool.Instance.NewestAlarmList.Clear();
-        var andonAlarmSetting = from a in _dbContext.Alarm.AsNoTracking()
-                                join b in _dbContext.AlarmSource.AsNoTracking() on a.AlarmSourceId equals b.AlarmSourceId
-                                join c in _dbContext.AndonAlarmSetting.AsNoTracking() on b.AlarmSourceId equals c.AlarmSourceId
+        var andonAlarmSetting = from a in db.Alarm.AsNoTracking()
+                                join b in db.AlarmSource.AsNoTracking() on a.AlarmSourceId equals b.AlarmSourceId
+                                join c in db.AndonAlarmSetting.AsNoTracking() on b.AlarmSourceId equals c.AlarmSourceId
                                 select new AlarmSettingDto()
                                 {
                                     AlarmId = a.AlarmId,
                                     CompareMethod = c.CompareMethod,
                                     Threshold = c.Threshold,
-                                    TagId = _dbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
-                                               ? _dbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
+                                    TagId = db.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? db.Eq.Any(x => x.EqId == c.ParamSourceId) ? db.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
+                                               ? db.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? db.Eq.Any(x => x.EqId == c.ParamSourceId) ? db.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
                                                : 0,
-                                    AlarmIoHandler = (from baa in _dbContext.AlarmIoHandler.AsNoTracking()
-                                                      join bab in _dbContext.Tag.AsNoTracking() on baa.TagId equals bab.TagId
-                                                      join bac in _dbContext.Device.AsNoTracking() on bab.DeviceId equals bac.DeviceId
-                                                      join bad in _dbContext.Channel.AsNoTracking() on bac.ChannelId equals bad.ChannelId
+                                    AlarmIoHandler = (from baa in db.AlarmIoHandler.AsNoTracking()
+                                                      join bab in db.Tag.AsNoTracking() on baa.TagId equals bab.TagId
+                                                      join bac in db.Device.AsNoTracking() on bab.DeviceId equals bac.DeviceId
+                                                      join bad in db.Channel.AsNoTracking() on bac.ChannelId equals bad.ChannelId
                                                       where baa.AlarmId == a.AlarmId
                                                       select new AlarmIoHandlerDto
                                                       {
@@ -148,8 +150,8 @@ public class DataSupervisor
                                                           TagValue = baa.TagValue,
                                                           TagFullName = bad.ChannelName + "." + bac.DeviceName + "." + bab.TagName
                                                       }).ToList(),
-                                    AlarmMsgHandler = (from bba in _dbContext.AlarmMsgHandler.AsNoTracking()
-                                                       join bbb in _dbContext.MsgBizType.AsNoTracking() on bba.MsgBizTypeId equals bbb.MsgBizTypeId into bbbTemp
+                                    AlarmMsgHandler = (from bba in db.AlarmMsgHandler.AsNoTracking()
+                                                       join bbb in db.MsgBizType.AsNoTracking() on bba.MsgBizTypeId equals bbb.MsgBizTypeId into bbbTemp
                                                        from bbbs in bbbTemp.DefaultIfEmpty()
                                                        where bba.AlarmId == a.AlarmId
                                                        select new AlarmMsgHandlerDto
@@ -162,8 +164,8 @@ public class DataSupervisor
                                                            MsgGrade = bba.MsgGrade,
                                                            MsgTitleFormat = bba.MsgTitleFormat,
                                                            MsgContentFormat = bba.MsgContentFormat,
-                                                           AlarmMsgToUser = (from bbaa in _dbContext.AlarmMsgToUser.AsNoTracking()
-                                                                             join bbab in _dbContext.User.AsNoTracking() on bbaa.UserId equals bbab.UserId
+                                                           AlarmMsgToUser = (from bbaa in db.AlarmMsgToUser.AsNoTracking()
+                                                                             join bbab in db.User.AsNoTracking() on bbaa.UserId equals bbab.UserId
                                                                              where bbaa.AlarmMsgHandlerId == bba.AlarmMsgHandlerId
                                                                              select new AlarmMsgToUserDto
                                                                              {
@@ -176,21 +178,21 @@ public class DataSupervisor
                                                        }).ToList()
                                 };
         DataPool.Instance.AlarmSettingList.AddRange(andonAlarmSetting.ToList());
-        var paramAlarmSetting = from a in _dbContext.Alarm.AsNoTracking()
-                    join b in _dbContext.AlarmSource.AsNoTracking() on a.AlarmSourceId equals b.AlarmSourceId
-                    join c in _dbContext.ParamAlarmSetting.AsNoTracking() on b.AlarmSourceId equals c.AlarmSourceId
+        var paramAlarmSetting = from a in db.Alarm.AsNoTracking()
+                    join b in db.AlarmSource.AsNoTracking() on a.AlarmSourceId equals b.AlarmSourceId
+                    join c in db.ParamAlarmSetting.AsNoTracking() on b.AlarmSourceId equals c.AlarmSourceId
                     select new AlarmSettingDto
                     {
                         AlarmId = a.AlarmId,
                         CompareMethod = c.CompareMethod,
                         Threshold = c.Threshold,
-                        TagId = _dbContext.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
-                                               ? _dbContext.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? _dbContext.Eq.Any(x => x.EqId == c.ParamSourceId) ? _dbContext.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
+                        TagId = db.DigitalEntityParamItem.Any(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? db.Eq.Any(x => x.EqId == c.ParamSourceId) ? db.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0))
+                                               ? db.DigitalEntityParamItem.First(m => m.ParamId == c.ParamId && m.DigitalEntityId == (c.ParamSource == 1010 ? db.Eq.Any(x => x.EqId == c.ParamSourceId) ? db.Eq.First(x => x.EqId == c.ParamSourceId).DigitalEntityId : 0 : c.ParamSource == 1020 ? 0 : 0)).TagId
                                                : 0,
-                        AlarmIoHandler = (from baa in _dbContext.AlarmIoHandler.AsNoTracking()
-                                          join bab in _dbContext.Tag.AsNoTracking() on baa.TagId equals bab.TagId
-                                          join bac in _dbContext.Device.AsNoTracking() on bab.DeviceId equals bac.DeviceId
-                                          join bad in _dbContext.Channel.AsNoTracking() on bac.ChannelId equals bad.ChannelId
+                        AlarmIoHandler = (from baa in db.AlarmIoHandler.AsNoTracking()
+                                          join bab in db.Tag.AsNoTracking() on baa.TagId equals bab.TagId
+                                          join bac in db.Device.AsNoTracking() on bab.DeviceId equals bac.DeviceId
+                                          join bad in db.Channel.AsNoTracking() on bac.ChannelId equals bad.ChannelId
                                           where baa.AlarmId == a.AlarmId
                                           select new AlarmIoHandlerDto
                                           {
@@ -200,8 +202,8 @@ public class DataSupervisor
                                               TagValue = baa.TagValue,
                                               TagFullName = bad.ChannelName + "." + bac.DeviceName + "." + bab.TagName
                                           }).ToList(),
-                        AlarmMsgHandler = (from bba in _dbContext.AlarmMsgHandler.AsNoTracking()
-                                           join bbb in _dbContext.MsgBizType.AsNoTracking() on bba.MsgBizTypeId equals bbb.MsgBizTypeId into bbbTemp
+                        AlarmMsgHandler = (from bba in db.AlarmMsgHandler.AsNoTracking()
+                                           join bbb in db.MsgBizType.AsNoTracking() on bba.MsgBizTypeId equals bbb.MsgBizTypeId into bbbTemp
                                            from bbbs in bbbTemp.DefaultIfEmpty()
                                            where bba.AlarmId == a.AlarmId
                                            select new AlarmMsgHandlerDto
@@ -214,8 +216,8 @@ public class DataSupervisor
                                                MsgGrade = bba.MsgGrade,
                                                MsgTitleFormat = bba.MsgTitleFormat,
                                                MsgContentFormat = bba.MsgContentFormat,
-                                               AlarmMsgToUser = (from bbaa in _dbContext.AlarmMsgToUser.AsNoTracking()
-                                                                 join bbab in _dbContext.User.AsNoTracking() on bbaa.UserId equals bbab.UserId
+                                               AlarmMsgToUser = (from bbaa in db.AlarmMsgToUser.AsNoTracking()
+                                                                 join bbab in db.User.AsNoTracking() on bbaa.UserId equals bbab.UserId
                                                                  where bbaa.AlarmMsgHandlerId == bba.AlarmMsgHandlerId
                                                                  select new AlarmMsgToUserDto
                                                                  {
@@ -230,7 +232,7 @@ public class DataSupervisor
         DataPool.Instance.AlarmSettingList.AddRange(paramAlarmSetting.ToList());
 
         //从数据库取出报警的当前状态值
-        var newestAlarmStatusList = (from row in _dbContext.ts_alarm
+        var newestAlarmStatusList = (from row in db.ts_alarm
                                      group row by row.alarmid into g
                                      select new
                                      {

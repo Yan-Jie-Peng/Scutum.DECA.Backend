@@ -71,8 +71,10 @@ namespace Scutum.Api
         public void AddDbContext()
         {
             string sDefaultConnection = _Configuration["AppSettings:RdbmsConnectionString"];
-            _Services.AddDbContext<ScutumContext>(
-                 options => options.UseNpgsql(sDefaultConnection));
+            void ConfigureOptions(DbContextOptionsBuilder options) => options.UseNpgsql(sDefaultConnection);
+
+            _Services.AddDbContext<ScutumContext>(ConfigureOptions);
+            _Services.AddDbContextFactory<ScutumContext>(ConfigureOptions);
         }
 
         /// <summary>
@@ -389,10 +391,13 @@ namespace Scutum.Api
         /// </summary>
         public void AddQuartzJob()
         {
-            // 注入 Quartz 扩展
-            _Services.AddQuartz();
+            _Services.AddQuartz(q => q.UseMicrosoftDependencyInjectionJobFactory());
 
-            // 注入定时任务的Host
+            _Services.AddTransient<Tasks.BackupDatabaseTask>();
+            _Services.AddTransient<Tasks.CleanLogTask>();
+            _Services.AddTransient<Tasks.AggEqStatusTask>();
+            _Services.AddTransient<Tasks.AggEqOutputTask>();
+
             _Services.AddHostedService<TaskHostedService>();
         }
     }

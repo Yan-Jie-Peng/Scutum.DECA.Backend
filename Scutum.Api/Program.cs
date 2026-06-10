@@ -1,9 +1,6 @@
 using System;
-using Autofac;
-using Autofac.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using NLog.Web;
 using Scutum.Api;
@@ -16,13 +13,9 @@ try
 
     builder.Host.UseNLog();
 
-    builder.Host.UseServiceProviderFactory(new AutofacServiceProviderFactory());
-
     var startup = new Startup(builder.Configuration);
 
     startup.ConfigureServices(builder.Services);
-
-    builder.Host.ConfigureContainer<ContainerBuilder>(startup.ConfigureContainer);
 
     WebApplication app = builder.Build();
 

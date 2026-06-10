@@ -4,32 +4,32 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Scutum.Alarming;
 using Scutum.Core;
-using Scutum.Data.Models;
 
 namespace Scutum.Api.HostedService
 {
     public class AlarmHostedService : IHostedService
     {
+        private readonly IOptions<AppSettingArgs> _appsetting;
         private readonly DataSupervisor _alarmSupervisor;
 
-        public AlarmHostedService(IOptions<AppSettingArgs> appsetting, ScutumContext context, DataSupervisor alarmSupervisor)
+        public AlarmHostedService(IOptions<AppSettingArgs> appsetting, DataSupervisor alarmSupervisor)
         {
-            IIoT.DataAcqArgs.AppSettings = appsetting.Value;
-            IIoT.DataCommitter.Instance.PoolSize = appsetting.Value.PoolSize <= 0 ? 300 : appsetting.Value.PoolSize;
-            IIoT.DataAcqArgs.DbContext = context;
+            _appsetting = appsetting;
             _alarmSupervisor = alarmSupervisor;
         }
 
-        public async Task StartAsync(CancellationToken cancellationToken)
+        public Task StartAsync(CancellationToken cancellationToken)
         {
+            var settings = _appsetting.Value;
+            DataAlarmArgs.AppSettings = settings;
             _alarmSupervisor.Startup();
-            await Task.FromResult("Alarm Host is Started.");
+            return Task.CompletedTask;
         }
 
-        public async Task StopAsync(CancellationToken cancellationToken)
+        public Task StopAsync(CancellationToken cancellationToken)
         {
             _alarmSupervisor.Shutdown();
-            await Task.FromResult("Alarm Host is Stopped.");
+            return Task.CompletedTask;
         }
     }
 }

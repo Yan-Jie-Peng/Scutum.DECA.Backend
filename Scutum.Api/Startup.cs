@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using Autofac;
-using Autofac.Configuration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
@@ -21,12 +19,6 @@ namespace Scutum.Api
         public Startup(IConfiguration configuration)
         {
             _Configuration = configuration;
-        }
-
-        public void ConfigureContainer(ContainerBuilder builder)
-        {
-            var module = new ConfigurationModule(_Configuration);
-            builder.RegisterModule(module);
         }
 
         public void ConfigureServices(IServiceCollection services)

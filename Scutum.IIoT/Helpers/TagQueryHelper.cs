@@ -9,11 +9,11 @@ namespace Scutum.IIoT.Helpers
     /// </summary>
     public class TagQueryHelper
     {
-        private readonly ScutumContext _dbContext;
+        private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
 
-        public TagQueryHelper(ScutumContext dbContext)
+        public TagQueryHelper(IDbContextFactory<ScutumContext> dbContextFactory)
         {
-            _dbContext = dbContext;
+            _dbContextFactory = dbContextFactory;
         }
 
         /// <summary>
@@ -21,9 +21,10 @@ namespace Scutum.IIoT.Helpers
         /// </summary>
         public List<Data.Dtos.TagDto> GetOpcUaDeviceTags()
         {
-            return (from a in _dbContext.OpcUaDevice.AsNoTracking()
+            using var db = _dbContextFactory.CreateDbContext();
+            return (from a in db.OpcUaDevice.AsNoTracking()
                         .Include(m => m.Device).ThenInclude(m => m.Channel)
-                    join b in _dbContext.Tag.AsNoTracking() on a.DeviceId equals b.DeviceId
+                    join b in db.Tag.AsNoTracking() on a.DeviceId equals b.DeviceId
                     where a.Device.IsEnable
                     select MapToTagDto(b, a.Device.Channel.ChannelName, a.Device.DeviceName, a.Device.DeviceSn,
                         b.TagName,
@@ -37,9 +38,10 @@ namespace Scutum.IIoT.Helpers
         /// </summary>
         public List<Data.Dtos.TagDto> GetModbusTcpDeviceTags()
         {
-            return (from a in _dbContext.ModbusTcpDevice.AsNoTracking()
+            using var db = _dbContextFactory.CreateDbContext();
+            return (from a in db.ModbusTcpDevice.AsNoTracking()
                         .Include(m => m.Device).ThenInclude(m => m.Channel)
-                    join b in _dbContext.Tag.AsNoTracking() on a.DeviceId equals b.DeviceId
+                    join b in db.Tag.AsNoTracking() on a.DeviceId equals b.DeviceId
                     where a.Device.IsEnable
                     select MapToTagDto(b, a.Device.Channel.ChannelName, a.Device.DeviceName, a.Device.DeviceSn,
                     b.TagName,
@@ -53,9 +55,10 @@ namespace Scutum.IIoT.Helpers
         /// </summary>
         public List<Data.Dtos.TagDto> GetMqttDeviceTags()
         {
-            return (from a in _dbContext.MqttDevice.AsNoTracking()
+            using var db = _dbContextFactory.CreateDbContext();
+            return (from a in db.MqttDevice.AsNoTracking()
                         .Include(m => m.Device).ThenInclude(m => m.Channel)
-                    join b in _dbContext.Tag.AsNoTracking() on a.DeviceId equals b.DeviceId
+                    join b in db.Tag.AsNoTracking() on a.DeviceId equals b.DeviceId
                     where a.Device.IsEnable
                     select MapToTagDto(b, a.Device.Channel.ChannelName, a.Device.DeviceName, a.Device.DeviceSn,
                     b.TagName,

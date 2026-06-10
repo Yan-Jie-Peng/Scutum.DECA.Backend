@@ -1730,9 +1730,9 @@ namespace Scutum.Service
                            Qty = a.Qty,
                            QualifiedQty = a.QualifiedQty,
                            Memo = a.Memo,
-                           OpUserId = a.CreatedBy,
-                           OpDateTime = a.CreatedAt,
-                           OpUserName = cu != null ? cu.UserName : null,
+                           CreatedBy = a.CreatedBy,
+                           CreatedAt = a.CreatedAt,
+                           CreatedByName = cu != null ? cu.UserName : null,
                            ReviewedBy = a.ReviewedBy,
                            ReviewedAt = a.ReviewedAt,
                            ReviewedByName = ru != null ? ru.UserName : null,
@@ -1786,12 +1786,12 @@ namespace Scutum.Service
                 if (sip == null) throw new BusinessException("质检规程不存在");
 
                 var orderNo = _SystemMgmtService.GetOrderNo((int)OrderType.QcOrder);
-                var opUserId = entity.OpUserId;
-                EnsureOpUserExists(opUserId);
+                var createdBy = entity.CreatedBy;
+                EnsureOpUserExists(createdBy);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now;
+                    var now = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now;
                     var order = new InspOrder
                     {
                         InspOrderDate = entity.InspOrderDate,
@@ -1807,7 +1807,7 @@ namespace Scutum.Service
                         QualifiedQty = entity.QualifiedQty,
                         Memo = entity.Memo ?? "",
                         CreatedAt = now,
-                        CreatedBy = opUserId
+                        CreatedBy = createdBy
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -1919,9 +1919,9 @@ namespace Scutum.Service
                             Qty = a.Qty,
                             QualifiedQty = a.QualifiedQty,
                             Memo = a.Memo,
-                            OpUserId = a.CreatedBy,
-                            OpDateTime = a.CreatedAt,
-                            OpUserName = cu != null ? cu.UserName : null,
+                            CreatedBy = a.CreatedBy,
+                            CreatedAt = a.CreatedAt,
+                            CreatedByName = cu != null ? cu.UserName : null,
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
                             ReviewedByName = ru != null ? ru.UserName : null,

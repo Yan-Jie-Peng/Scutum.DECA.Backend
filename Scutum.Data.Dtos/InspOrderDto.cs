@@ -59,11 +59,11 @@ public class InspOrderDto
 
     public string Memo { get; set; }
 
-    public int OpUserId { get; set; }
+    public int CreatedBy { get; set; }
 
-    public string OpUserName { get; set; }
+    public string CreatedByName { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public DateTime CreatedAt { get; set; }
 
     public int? ReviewedBy { get; set; }
 

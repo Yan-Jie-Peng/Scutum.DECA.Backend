@@ -63,6 +63,12 @@ namespace Scutum.IService
 
         void DeleteSamplingPlanById(int id);
 
+        void ReviewSamplingPlan(int id, int userId);
+
+        void UnReviewSamplingPlan(int id, int userId);
+
+        void ObsoleteSamplingPlan(int id, int userId);
+
         SamplingPlanDto GetSamplingPlanById(int id);
 
         QueryResult<SamplingPlanDto> GetSamplingPlanList(QueryCondition queryCondition);

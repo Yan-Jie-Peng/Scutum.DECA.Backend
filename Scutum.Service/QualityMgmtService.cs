@@ -234,6 +234,8 @@ namespace Scutum.Service
                     .Include(x => x.SamplingPlanDetail)
                     .FirstOrDefault(x => x.SamplingPlanId == entity.SamplingPlanId);
                 if (model == null) throw new BusinessException("抽样方案不存在");
+                if (model.SamplingPlanStatus != (int)SamplingPlanStatus.Design)
+                    throw new BusinessException("只有设计状态的抽样方案才能修改");
                 if (string.IsNullOrWhiteSpace(entity.SamplingPlanNo)) throw new BusinessException("抽样方案编号不能为空");
                 if (_DbContext.SamplingPlan.Any(x => x.SamplingPlanNo == entity.SamplingPlanNo && x.SamplingPlanId != entity.SamplingPlanId))
                     throw new BusinessException("抽样方案编号不能重复");
@@ -241,7 +243,6 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     model.SamplingPlanNo = entity.SamplingPlanNo;
-                    model.SamplingPlanStatus = entity.SamplingPlanStatus;
                     model.Memo = entity.Memo;
 
                     foreach (var old in model.SamplingPlanDetail.ToList())
@@ -297,11 +298,101 @@ namespace Scutum.Service
         {
             try
             {
-                var model = _DbContext.SamplingPlan.Find(id);
-                if (model == null) throw new BusinessException("抽样方案不存在");
-                _DbContext.SamplingPlanDetail.RemoveRange(_DbContext.SamplingPlanDetail.Where(x => x.SamplingPlanId == id));
-                _DbContext.SamplingPlan.Remove(model);
-                _DbContext.SaveChanges();
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var model = _DbContext.SamplingPlan.Find(id);
+                    if (model == null) throw new BusinessException("抽样方案不存在");
+                    if (model.SamplingPlanStatus != (int)SamplingPlanStatus.Design)
+                        throw new BusinessException("只有设计状态的抽样方案才能删除");
+                    if (_DbContext.Sip.Any(x => x.SamplingPlanNo == model.SamplingPlanNo))
+                        throw new BusinessException("抽样方案已被质检规程引用，不能删除");
+
+                    _DbContext.SamplingPlanDetail.RemoveRange(_DbContext.SamplingPlanDetail.Where(x => x.SamplingPlanId == id));
+                    _DbContext.SamplingPlan.Remove(model);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void ReviewSamplingPlan(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = _DbContext.SamplingPlan
+                        .Include(x => x.SamplingPlanDetail)
+                        .FirstOrDefault(x => x.SamplingPlanId == id);
+                    if (plan == null) throw new BusinessException("抽样方案不存在");
+                    if (plan.SamplingPlanStatus != (int)SamplingPlanStatus.Design)
+                        throw new BusinessException("只有设计状态的抽样方案才能审核");
+                    if (!plan.SamplingPlanDetail.Any())
+                        throw new BusinessException("抽样方案未维护明细，不能审核");
+
+                    plan.SamplingPlanStatus = (int)SamplingPlanStatus.Review;
+                    plan.ReviewedAt = DateTime.Now;
+                    plan.ReviewedBy = userId;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UnReviewSamplingPlan(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = _DbContext.SamplingPlan.Find(id);
+                    if (plan == null) throw new BusinessException("抽样方案不存在");
+                    if (plan.SamplingPlanStatus != (int)SamplingPlanStatus.Review)
+                        throw new BusinessException("只有审核状态的抽样方案才允许撤审");
+                    if (_DbContext.Sip.Any(x => x.SamplingPlanNo == plan.SamplingPlanNo))
+                        throw new BusinessException("抽样方案已被质检规程引用，不能撤审");
+
+                    plan.SamplingPlanStatus = (int)SamplingPlanStatus.Design;
+                    plan.ReviewedAt = null;
+                    plan.ReviewedBy = null;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void ObsoleteSamplingPlan(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var plan = _DbContext.SamplingPlan.Find(id);
+                    if (plan == null) throw new BusinessException("抽样方案不存在");
+                    if (plan.SamplingPlanStatus != (int)SamplingPlanStatus.Review)
+                        throw new BusinessException("只有审核状态的抽样方案才能废止");
+
+                    plan.SamplingPlanStatus = (int)SamplingPlanStatus.Obsolete;
+                    plan.ObsoletedAt = DateTime.Now;
+                    plan.ObsoletedBy = userId;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
             }
             catch (Exception ex)
             {

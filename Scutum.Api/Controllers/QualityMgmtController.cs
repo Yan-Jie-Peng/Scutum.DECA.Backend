@@ -139,6 +139,27 @@ namespace Scutum.Api.Controllers
         public ExecResult GetSamplingPlanList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetSamplingPlanList(queryCondition));
 
+        [HttpGet]
+        public ExecResult ReviewSamplingPlan(int id, int userId)
+        {
+            _Service.ReviewSamplingPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnReviewSamplingPlan(int id, int userId)
+        {
+            _Service.UnReviewSamplingPlan(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult ObsoleteSamplingPlan(int id, int userId)
+        {
+            _Service.ObsoleteSamplingPlan(id, userId);
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region 质检规程 Sip

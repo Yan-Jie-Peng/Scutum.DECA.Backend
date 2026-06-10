@@ -1136,6 +1136,11 @@ namespace Scutum.Service
                         throw new BusinessException("只有编制状态的工艺路线才能删除");
 
                     var operationIds = _DbContext.RoutingOperation.Where(a => a.RoutingId == routingId).Select(a => a.OperationId).ToList();
+                    if (_DbContext.ControlPlanItem.Any(x => x.RoutingId == routingId
+                        || (x.OperationId.HasValue && operationIds.Contains(x.OperationId.Value))))
+                        throw new BusinessException("工艺路线已被控制计划引用，不能删除");
+                    if (operationIds.Count > 0 && _DbContext.WorkOrder.Any(x => x.OperationId.HasValue && operationIds.Contains(x.OperationId.Value)))
+                        throw new BusinessException("工艺路线已被工单引用，不能删除");
                     var stepIds = _DbContext.OperationStep.Where(s => operationIds.Contains(s.OperationId)).Select(s => s.StepId).ToList();
 
                     _DbContext.RoutingUnitAsgmt.RemoveRange(_DbContext.RoutingUnitAsgmt.Where(rt => stepIds.Contains(rt.StepId)));

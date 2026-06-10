@@ -31,6 +31,85 @@ namespace Scutum.Service
                 throw new BusinessException("操作人不存在，请检查。");
         }
 
+        private Dictionary<int, string> GetUserNameMap(IEnumerable<int> userIds)
+        {
+            var ids = userIds.Where(id => id > 0).Distinct().ToList();
+            if (ids.Count == 0) return new Dictionary<int, string>();
+            return _DbContext.User.AsNoTracking()
+                .Where(u => ids.Contains(u.UserId))
+                .ToDictionary(u => u.UserId, u => u.UserName);
+        }
+
+        private static string ResolveUserName(Dictionary<int, string> nameMap, int? userId) =>
+            userId.HasValue && userId > 0 && nameMap.TryGetValue(userId.Value, out var name) ? name : null;
+
+        private static string ResolveUserName(Dictionary<int, string> nameMap, int userId) =>
+            userId > 0 && nameMap.TryGetValue(userId, out var name) ? name : null;
+
+        private static void ApplySamplingPlanAudit(SamplingPlanDto dto, SamplingPlan model)
+        {
+            dto.DesignedBy = model.DesignedBy;
+            dto.DesignedAt = model.DesignedAt;
+            dto.ReviewedBy = model.ReviewedBy;
+            dto.ReviewedAt = model.ReviewedAt;
+            dto.ObsoletedBy = model.ObsoletedBy;
+            dto.ObsoletedAt = model.ObsoletedAt;
+        }
+
+        private void ApplySamplingPlanUserNames(SamplingPlanDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private static void ApplySipAudit(SipDto dto, Sip sip)
+        {
+            dto.DesignedBy = sip.DesignedBy;
+            dto.DesignedAt = sip.DesignedAt;
+            dto.ReviewedBy = sip.ReviewedBy;
+            dto.ReviewedAt = sip.ReviewedAt;
+            dto.ReleasedBy = sip.ReleasedBy;
+            dto.ReleasedAt = sip.ReleasedAt;
+            dto.ObsoletedBy = sip.ObsoletedBy;
+            dto.ObsoletedAt = sip.ObsoletedAt;
+        }
+
+        private void ApplySipUserNames(SipDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private static void ApplyControlPlanAudit(ControlPlanDto dto, ControlPlan plan)
+        {
+            dto.DesignedBy = plan.DesignedBy;
+            dto.DesignedAt = plan.DesignedAt;
+            dto.ReviewedBy = plan.ReviewedBy;
+            dto.ReviewedAt = plan.ReviewedAt;
+            dto.ReleasedBy = plan.ReleasedBy;
+            dto.ReleasedAt = plan.ReleasedAt;
+            dto.ObsoletedBy = plan.ObsoletedBy;
+            dto.ObsoletedAt = plan.ObsoletedAt;
+        }
+
+        private void ApplyControlPlanUserNames(ControlPlanDto dto, Dictionary<int, string> nameMap)
+        {
+            dto.DesignedByName = ResolveUserName(nameMap, dto.DesignedBy);
+            dto.ReviewedByName = ResolveUserName(nameMap, dto.ReviewedBy);
+            dto.ReleasedByName = ResolveUserName(nameMap, dto.ReleasedBy);
+            dto.ObsoletedByName = ResolveUserName(nameMap, dto.ObsoletedBy);
+        }
+
+        private void ApplyInspOrderReviewAudit(InspOrderDto dto, InspOrder order, Dictionary<int, string> nameMap)
+        {
+            dto.ReviewedBy = order.ReviewedBy;
+            dto.ReviewedAt = order.ReviewedAt;
+            dto.ReviewedByName = ResolveUserName(nameMap, order.ReviewedBy);
+        }
+
         #region 枚举
 
         public List<EnumEntry<InspItemType, int>> GetInspItemTypeList() =>
@@ -182,16 +261,17 @@ namespace Scutum.Service
                 if (string.IsNullOrWhiteSpace(entity.SamplingPlanNo)) throw new BusinessException("抽样方案编号不能为空");
                 if (_DbContext.SamplingPlan.Any(x => x.SamplingPlanNo == entity.SamplingPlanNo))
                     throw new BusinessException("抽样方案编号不能重复");
+                EnsureOpUserExists(entity.DesignedBy);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var model = new SamplingPlan
                     {
                         SamplingPlanNo = entity.SamplingPlanNo,
-                        SamplingPlanStatus = entity.SamplingPlanStatus > 0
-                            ? entity.SamplingPlanStatus
-                            : (int)SamplingPlanStatus.Design,
-                        Memo = entity.Memo
+                        SamplingPlanStatus = (int)SamplingPlanStatus.Design,
+                        Memo = entity.Memo ?? "",
+                        DesignedAt = DateTime.Now,
+                        DesignedBy = entity.DesignedBy
                     };
                     _DbContext.SamplingPlan.Add(model);
                     _DbContext.SaveChanges();
@@ -407,7 +487,7 @@ namespace Scutum.Service
                 .FirstOrDefault(x => x.SamplingPlanId == id);
             if (model == null) return null;
 
-            return new SamplingPlanDto
+            var dto = new SamplingPlanDto
             {
                 SamplingPlanId = model.SamplingPlanId,
                 SamplingPlanNo = model.SamplingPlanNo,
@@ -426,6 +506,10 @@ namespace Scutum.Service
                     RejectPoint = x.RejectPoint
                 }).ToList()
             };
+            ApplySamplingPlanAudit(dto, model);
+            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ObsoletedBy ?? 0 });
+            ApplySamplingPlanUserNames(dto, nameMap);
+            return dto;
         }
 
         public QueryResult<SamplingPlanDto> GetSamplingPlanList(QueryCondition queryCondition)
@@ -436,9 +520,22 @@ namespace Scutum.Service
                     SamplingPlanId = x.SamplingPlanId,
                     SamplingPlanNo = x.SamplingPlanNo,
                     SamplingPlanStatus = x.SamplingPlanStatus,
-                    Memo = x.Memo
+                    Memo = x.Memo,
+                    DesignedBy = x.DesignedBy,
+                    DesignedAt = x.DesignedAt,
+                    ReviewedBy = x.ReviewedBy,
+                    ReviewedAt = x.ReviewedAt,
+                    ObsoletedBy = x.ObsoletedBy,
+                    ObsoletedAt = x.ObsoletedAt
                 });
-            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            if (result?.Collection != null)
+            {
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplySamplingPlanUserNames(item, nameMap);
+            }
+            return result;
         }
 
         #endregion
@@ -520,7 +617,7 @@ namespace Scutum.Service
 
         private static SipDto ToSipDto(Sip sip, Inventory inventory)
         {
-            return new SipDto
+            var dto = new SipDto
             {
                 SipId = sip.SipId,
                 SipType = sip.SipType,
@@ -539,6 +636,8 @@ namespace Scutum.Service
                 SipVersion = sip.SipVersion,
                 Memo = sip.Memo
             };
+            ApplySipAudit(dto, sip);
+            return dto;
         }
 
         public int CreateSip(SipDto entity)
@@ -547,11 +646,10 @@ namespace Scutum.Service
             {
                 if (entity == null) throw new BusinessException("质检规程数据不能为空");
                 if (string.IsNullOrWhiteSpace(entity.SipName)) throw new BusinessException("质检规程名称不能为空");
-                EnsureOpUserExists(entity.OpUserId);
+                EnsureOpUserExists(entity.DesignedBy);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now;
                     var sip = new Sip
                     {
                         SipType = entity.SipType,
@@ -567,8 +665,8 @@ namespace Scutum.Service
                         SipStatus = (int)SipStatus.Design,
                         SipVersion = entity.SipVersion ?? "",
                         Memo = entity.Memo ?? "",
-                        DesignedAt = now,
-                        DesignedBy = entity.OpUserId
+                        DesignedAt = DateTime.Now,
+                        DesignedBy = entity.DesignedBy
                     };
                     _DbContext.Sip.Add(sip);
                     _DbContext.SaveChanges();
@@ -697,8 +795,8 @@ namespace Scutum.Service
                 .OrderBy(x => x.InspItemSn)
                 .Select(ToSipInspItemDto)
                 .ToList();
-            dto.OpUserId = sip.DesignedBy;
-            dto.OpDateTime = sip.DesignedAt;
+            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
+            ApplySipUserNames(dto, nameMap);
 
             return dto;
         }
@@ -725,9 +823,24 @@ namespace Scutum.Service
                             SipName = a.SipName,
                             SipStatus = a.SipStatus,
                             SipVersion = a.SipVersion,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            DesignedBy = a.DesignedBy,
+                            DesignedAt = a.DesignedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedAt = a.ReviewedAt,
+                            ReleasedBy = a.ReleasedBy,
+                            ReleasedAt = a.ReleasedAt,
+                            ObsoletedBy = a.ObsoletedBy,
+                            ObsoletedAt = a.ObsoletedAt
                         };
-            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            if (result?.Collection != null)
+            {
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplySipUserNames(item, nameMap);
+            }
+            return result;
         }
 
         public void ReviewSip(int id, int userId)
@@ -930,7 +1043,7 @@ namespace Scutum.Service
 
         private static ControlPlanDto ToControlPlanDto(ControlPlan plan, Inventory product)
         {
-            return new ControlPlanDto
+            var dto = new ControlPlanDto
             {
                 ControlPlanId = plan.ControlPlanId,
                 ProductId = plan.ProductId,
@@ -942,6 +1055,8 @@ namespace Scutum.Service
                 ControlPlanVersion = plan.ControlPlanVersion,
                 Memo = plan.Memo
             };
+            ApplyControlPlanAudit(dto, plan);
+            return dto;
         }
 
         private void EnsureControlPlanItemRouting(ControlPlanItemDto item, int productId)
@@ -980,13 +1095,12 @@ namespace Scutum.Service
                 if (entity == null) throw new BusinessException("控制计划数据不能为空");
                 if (entity.ProductId <= 0) throw new BusinessException("产品不能为空");
                 if (string.IsNullOrWhiteSpace(entity.ControlPlanName)) throw new BusinessException("控制计划名称不能为空");
-                EnsureOpUserExists(entity.OpUserId);
+                EnsureOpUserExists(entity.DesignedBy);
                 if (!_DbContext.Inventory.Any(x => x.InventoryId == entity.ProductId))
                     throw new BusinessException("产品不存在");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now;
                     var plan = new ControlPlan
                     {
                         ProductId = entity.ProductId,
@@ -995,8 +1109,8 @@ namespace Scutum.Service
                         ControlPlanStatus = (int)ControlPlanStatus.Design,
                         ControlPlanVersion = entity.ControlPlanVersion ?? "",
                         Memo = entity.Memo ?? "",
-                        DesignedAt = now,
-                        DesignedBy = entity.OpUserId
+                        DesignedAt = DateTime.Now,
+                        DesignedBy = entity.DesignedBy
                     };
                     _DbContext.ControlPlan.Add(plan);
                     _DbContext.SaveChanges();
@@ -1148,8 +1262,8 @@ namespace Scutum.Service
                     return ToControlPlanItemDto(x, routing, operation);
                 })
                 .ToList();
-            dto.OpUserId = plan.DesignedBy;
-            dto.OpDateTime = plan.DesignedAt;
+            var nameMap = GetUserNameMap(new[] { dto.DesignedBy, dto.ReviewedBy ?? 0, dto.ReleasedBy ?? 0, dto.ObsoletedBy ?? 0 });
+            ApplyControlPlanUserNames(dto, nameMap);
 
             return dto;
         }
@@ -1169,9 +1283,24 @@ namespace Scutum.Service
                             ControlPlanName = a.ControlPlanName,
                             ControlPlanStatus = a.ControlPlanStatus,
                             ControlPlanVersion = a.ControlPlanVersion,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            DesignedBy = a.DesignedBy,
+                            DesignedAt = a.DesignedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedAt = a.ReviewedAt,
+                            ReleasedBy = a.ReleasedBy,
+                            ReleasedAt = a.ReleasedAt,
+                            ObsoletedBy = a.ObsoletedBy,
+                            ObsoletedAt = a.ObsoletedAt
                         };
-            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+            if (result?.Collection != null)
+            {
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.DesignedBy, x.ReviewedBy ?? 0, x.ReleasedBy ?? 0, x.ObsoletedBy ?? 0 }));
+                foreach (var item in result.Collection)
+                    ApplyControlPlanUserNames(item, nameMap);
+            }
+            return result;
         }
 
         public void ReviewControlPlan(int id, int userId)
@@ -1581,10 +1710,9 @@ namespace Scutum.Service
 
             dto.OpUserId = order.CreatedBy;
             dto.OpDateTime = order.CreatedAt;
-            dto.OpUserName = _DbContext.User.AsNoTracking()
-                .Where(u => u.UserId == order.CreatedBy)
-                .Select(u => u.UserName)
-                .FirstOrDefault();
+            var nameMap = GetUserNameMap(new[] { order.CreatedBy, order.ReviewedBy ?? 0 });
+            dto.OpUserName = ResolveUserName(nameMap, order.CreatedBy);
+            ApplyInspOrderReviewAudit(dto, order, nameMap);
 
             return dto;
         }
@@ -1766,21 +1894,19 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             OpUserId = a.CreatedBy,
                             OpDateTime = a.CreatedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedAt = a.ReviewedAt,
                         };
 
             var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
             if (result?.Collection != null)
             {
+                var nameMap = GetUserNameMap(result.Collection.SelectMany(x => new[] { x.OpUserId, x.ReviewedBy ?? 0 }));
                 foreach (var item in result.Collection)
                 {
                     item.SourceNo = ResolveSourceNo(item.SourceType, item.SourceId);
-                    if (item.OpUserId > 0)
-                    {
-                        item.OpUserName = _DbContext.User.AsNoTracking()
-                            .Where(u => u.UserId == item.OpUserId)
-                            .Select(u => u.UserName)
-                            .FirstOrDefault();
-                    }
+                    item.OpUserName = ResolveUserName(nameMap, item.OpUserId);
+                    item.ReviewedByName = ResolveUserName(nameMap, item.ReviewedBy);
                 }
             }
 

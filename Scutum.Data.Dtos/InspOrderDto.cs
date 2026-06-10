@@ -65,6 +65,12 @@ public class InspOrderDto
 
     public DateTime OpDateTime { get; set; }
 
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
     /// <summary>
     /// 检验明细
     /// </summary>

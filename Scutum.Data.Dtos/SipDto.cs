@@ -52,8 +52,6 @@ public class SipDto
 
     public string SipName { get; set; }
 
-    public string SipNo { get; set; }
-
     /// <summary>
     /// 状态：SipStatus 枚举
     /// </summary>
@@ -63,9 +61,29 @@ public class SipDto
 
     public string Memo { get; set; }
 
-    public int OpUserId { get; set; }
+    public int DesignedBy { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public string DesignedByName { get; set; }
+
+    public DateTime DesignedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public string ReviewedByName { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReleasedBy { get; set; }
+
+    public string ReleasedByName { get; set; }
+
+    public DateTime? ReleasedAt { get; set; }
+
+    public int? ObsoletedBy { get; set; }
+
+    public string ObsoletedByName { get; set; }
+
+    public DateTime? ObsoletedAt { get; set; }
 
     /// <summary>
     /// 规程中的检测项目

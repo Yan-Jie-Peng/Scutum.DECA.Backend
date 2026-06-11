@@ -13,11 +13,11 @@ namespace Scutum.Service
     /// <summary>
     /// 在制品管理：线边追溯（按 MO）与工序在制品只读查询。
     /// </summary>
-    public class WipMgmtService : IWipMgmtService
+    public class WorkInProgressMgmtService : IWorkInProgressMgmtService
     {
         private readonly ScutumContext _DbContext;
 
-        public WipMgmtService(ScutumContext context)
+        public WorkInProgressMgmtService(ScutumContext context)
         {
             _DbContext = context;
         }

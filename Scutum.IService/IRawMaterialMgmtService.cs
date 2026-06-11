@@ -5,9 +5,9 @@ using Scutum.Data.Dtos;
 namespace Scutum.IService
 {
     /// <summary>
-    /// 物料控制服务接口
+    /// 原材料管理服务接口
     /// </summary>
-    public interface IMaterialControlService
+    public interface IRawMaterialMgmtService
     {
         #region 枚举
 

@@ -13,14 +13,14 @@ using Scutum.Exceptions;
 namespace Scutum.Service
 {
     /// <summary>
-    /// 物料控制服务
+    /// 原材料管理服务
     /// </summary>
-    public class MaterialControlService : IMaterialControlService
+    public class RawMaterialMgmtService : IRawMaterialMgmtService
     {
         private readonly ScutumContext _DbContext;
         private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public MaterialControlService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public RawMaterialMgmtService(ScutumContext context, IOptions<AppSettingArgs> settings)
         {
             _DbContext = context;
             _Appsetting = settings;

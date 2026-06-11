@@ -6,16 +6,16 @@ using Scutum.IService;
 namespace Scutum.Api.Controllers
 {
     /// <summary>
-    /// 物料控制接口
+    /// 原材料管理接口
     /// </summary>
     [ApiController]
     [Route("api/[controller]/[action]")]
-    [ApiExplorerSettings(GroupName = "MaterialControl")]
-    public class MaterialControlController : ControllerBase
+    [ApiExplorerSettings(GroupName = "RawMaterialMgmt")]
+    public class RawMaterialMgmtController : ControllerBase
     {
-        private readonly IMaterialControlService _Service;
+        private readonly IRawMaterialMgmtService _Service;
 
-        public MaterialControlController(IMaterialControlService service)
+        public RawMaterialMgmtController(IRawMaterialMgmtService service)
         {
             _Service = service;
         }

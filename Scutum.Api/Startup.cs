@@ -161,6 +161,7 @@ namespace Scutum.Api
                 c.SwaggerEndpoint("/swagger/MasterData/swagger.json", "MasterData");
                 c.SwaggerEndpoint("/swagger/RawMaterialMgmt/swagger.json", "RawMaterialMgmt");
                 c.SwaggerEndpoint("/swagger/WorkInProgressMgmt/swagger.json", "WorkInProgressMgmt");
+                c.SwaggerEndpoint("/swagger/FinishedGoodsMgmt/swagger.json", "FinishedGoodsMgmt");
                 c.SwaggerEndpoint("/swagger/LaborMgmt/swagger.json", "LaborMgmt");                
                 c.SwaggerEndpoint("/swagger/Msg/swagger.json", "Msg");
                 c.SwaggerEndpoint("/swagger/OrderMgmt/swagger.json", "OrderMgmt");

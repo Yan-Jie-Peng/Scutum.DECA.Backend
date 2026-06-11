@@ -194,6 +194,12 @@ namespace Scutum.Api
                     Version = "2.0",
                     Description = "在制品管理相关接口"
                 });
+                option.SwaggerDoc("FinishedGoodsMgmt", new OpenApiInfo
+                {
+                    Title = "成品管理",
+                    Version = "2.0",
+                    Description = "成品产出查询及 MO 钻取相关接口"
+                });
                 option.SwaggerDoc("LaborMgmt", new OpenApiInfo
                 {
                     Title = "劳动力管理",

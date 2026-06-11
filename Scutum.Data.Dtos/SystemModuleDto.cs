@@ -13,7 +13,5 @@ public partial class SystemModuleDto
 
     public string Description { get; set; }
 
-    public virtual ICollection<IndicatorDto> Indicator { get; set; } = new List<IndicatorDto>();
-
     public virtual ICollection<SystemFunctionDto> SystemFunction { get; set; } = new List<SystemFunctionDto>();
 }

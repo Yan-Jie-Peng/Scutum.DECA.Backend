@@ -16,6 +16,4 @@ public partial class SupplierDto
     public int SupplierType { get; set; }
 
     public string Memo { get; set; }
-
-    public virtual ICollection<EnergyPriceDto> EnergyPrice { get; set; } = new List<EnergyPriceDto>();
 }

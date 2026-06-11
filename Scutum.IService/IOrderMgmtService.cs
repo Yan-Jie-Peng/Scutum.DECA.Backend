@@ -127,5 +127,19 @@ namespace Scutum.IService
 
         #endregion
 
+        #region 生产报表
+
+        /// <summary>
+        /// 生产达成率明细（已审核 WorkCpltOrder 产量 / 计划量）
+        /// </summary>
+        QueryResult<MfgOrderRateReportDto> GetMfgAttainmentRateReport(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 生产准时率明细（计划时间窗内 WorkCpltOrder 产量 / 计划量）
+        /// </summary>
+        QueryResult<MfgOrderRateReportDto> GetMfgOnTimeRateReport(QueryCondition queryCondition);
+
+        #endregion
+
     }
 }

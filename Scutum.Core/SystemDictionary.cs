@@ -699,7 +699,7 @@ namespace Scutum.Core
 
     #endregion
 
-    #region
+    #region 质量管理
 
     /// <summary>
     /// 质检规程状态
@@ -1057,66 +1057,6 @@ namespace Scutum.Core
         Equipment = 1010
     }
 
-    public enum DashboardType
-    {
-        /// <summary>
-        /// 总览或驾驶舱
-        /// </summary>
-        Overview = 9210,
-        /// <summary>
-        /// 设备看板
-        /// </summary>
-        EquipmentDashboard = 9220,
-        /// <summary>
-        /// 生产看板
-        /// </summary>
-        ManufacturingDashboard = 9230,
-        /// <summary>
-        /// 安灯看板
-        /// </summary>
-        AndonDashboard = 9240,
-        /// <summary>
-        /// 人员看板
-        /// </summary>
-        StaffDashboard = 9250,
-        /// <summary>
-        /// 模具看板
-        /// </summary>
-        MoldDashboard = 9260,
-        /// <summary>
-        /// 质量看板
-        /// </summary>
-        QualityDashboard = 9270,
-        /// <summary>
-        /// 能源看板
-        /// </summary>
-        EnergyDashboard = 9280
-    }
-
-    public enum SamplingMethod
-    {
-        [Display(Name = "Min")]
-        Min = 1410,
-        [Display(Name = "Max")]
-        Max = 1420,
-        [Display(Name = "Avg")]
-        Avg = 1430,
-        [Display(Name = "First")]
-        First = 1440,
-        [Display(Name = "Last")]
-        Last = 1450,
-        [Display(Name = "Difference")]
-        Diff = 1460,
-        [Display(Name = "DiffExcNeg")]
-        DiffExcNeg = 1461,
-        [Display(Name = "Sum")]
-        Sum = 1470,
-        [Display(Name = "Count")]
-        Count = 1480,
-        [Display(Name = "Spread")]
-        Spread = 1490
-    }
-
     public enum OrderNoPeriod
     {
         [Display(Name = "年")]
@@ -1128,4 +1068,5 @@ namespace Scutum.Core
         [Display(Name = "无")]
         None = 3
     }
+
 }

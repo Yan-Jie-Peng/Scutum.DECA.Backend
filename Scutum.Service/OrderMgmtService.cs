@@ -2311,5 +2311,92 @@ namespace Scutum.Service
         }
 
         #endregion
+
+        #region 生产报表
+
+        public QueryResult<MfgOrderRateReportDto> GetMfgAttainmentRateReport(QueryCondition queryCondition)
+        {
+            return GetMfgOrderRateReportList(queryCondition);
+        }
+
+        public QueryResult<MfgOrderRateReportDto> GetMfgOnTimeRateReport(QueryCondition queryCondition)
+        {
+            return GetMfgOrderRateReportList(queryCondition);
+        }
+
+        private QueryResult<MfgOrderRateReportDto> GetMfgOrderRateReportList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.MfgOrder.AsNoTracking()
+                            join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
+                            join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
+                            from es in eTemp.DefaultIfEmpty()
+                            select new MfgOrderRateReportDto
+                            {
+                                MfgOrderId = a.MfgOrderId,
+                                MfgOrderNo = a.MfgOrderNo,
+                                ProdOrderNo = a.ProdOrderNo,
+                                MfgOrderStatus = a.MfgOrderStatus,
+                                ProductId = a.ProductId,
+                                ProductCode = b.InventoryCode,
+                                ProductName = b.InventoryName,
+                                AreaId = a.AreaId,
+                                AreaCode = es == null ? "" : es.AreaCode,
+                                AreaName = es == null ? "" : es.AreaName,
+                                PlanQty = a.Qty,
+                                PlanStartTime = a.StartDateTime,
+                                PlanEndTime = a.EndDateTime
+                            };
+
+                var pageResult = query.ToQueryResultByCondition(queryCondition);
+                if (pageResult.Collection == null || pageResult.Collection.Count == 0)
+                {
+                    return pageResult;
+                }
+
+                var orderIds = pageResult.Collection.Select(o => o.MfgOrderId).ToList();
+
+                var actualQtyByOrder = (
+                    from wco in _DbContext.WorkCpltOrder.AsNoTracking()
+                    join wo in _DbContext.WorkOrder.AsNoTracking() on wco.WorkOrderId equals wo.WorkOrderId
+                    where orderIds.Contains(wo.MfgOrderId) && wco.ReviewedAt != null
+                    group wco by wo.MfgOrderId into g
+                    select new { MfgOrderId = g.Key, ActualQty = g.Sum(x => x.Qty) }
+                ).ToDictionary(x => x.MfgOrderId, x => x.ActualQty);
+
+                var onTimeQtyByOrder = (
+                    from wco in _DbContext.WorkCpltOrder.AsNoTracking()
+                    join wo in _DbContext.WorkOrder.AsNoTracking() on wco.WorkOrderId equals wo.WorkOrderId
+                    join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
+                    where orderIds.Contains(mo.MfgOrderId)
+                        && wco.CreatedAt >= mo.StartDateTime
+                        && wco.CreatedAt <= mo.EndDateTime
+                    group wco by mo.MfgOrderId into g
+                    select new { MfgOrderId = g.Key, OnTimeQty = g.Sum(x => x.Qty) }
+                ).ToDictionary(x => x.MfgOrderId, x => x.OnTimeQty);
+
+                foreach (var item in pageResult.Collection)
+                {
+                    item.ActualQty = actualQtyByOrder.TryGetValue(item.MfgOrderId, out var actualQty) ? actualQty : 0m;
+                    item.AttainmentRate = item.PlanQty > 0
+                        ? Math.Round(item.ActualQty / item.PlanQty * 100m, 2)
+                        : 0m;
+
+                    item.OnTimeQty = onTimeQtyByOrder.TryGetValue(item.MfgOrderId, out var onTimeQty) ? onTimeQty : 0m;
+                    item.OnTimeRate = item.PlanQty > 0
+                        ? Math.Round(item.OnTimeQty / item.PlanQty * 100m, 2)
+                        : 0m;
+                }
+
+                return pageResult;
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        #endregion
     }
 }

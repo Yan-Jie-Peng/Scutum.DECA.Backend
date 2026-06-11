@@ -5,7 +5,7 @@
 <Workspace>
 	<Local Expanded="Yes" Name="DECA">
 		<Model Expanded="Yes" ID="{43739842-5B3D-4521-AD37-2A93B7F9EAC2}" Name="DecaMes" Type="{CDE44E21-9669-11D1-9914-006097355D9B}" URL="DecaMain.pdm"/>
-		<Model Expanded="Yes" ID="{76E3AE9F-6286-4D43-A70C-E6C547885083}" Name="AdapterDb" Type="{CDE44E21-9669-11D1-9914-006097355D9B}" URL="AdapterDb.pdm"/>
+		<Model Expanded="Yes" ID="{76E3AE9F-6286-4D43-A70C-E6C547885083}" Loaded="No" Name="AdapterDb" Type="{CDE44E21-9669-11D1-9914-006097355D9B}" URL="AdapterDb.pdm"/>
 	</Local>
 	<BrowserModule Name="Repository"/>
 </Workspace>

@@ -7,7 +7,7 @@ using Scutum.IService;
 namespace Scutum.Api.Controllers
 {
     /// <summary>
-    /// 工装信息接口
+    /// 工装管理接口
     /// </summary>
     [ApiController]
     [Route("api/[controller]/[action]")]
@@ -25,6 +25,28 @@ namespace Scutum.Api.Controllers
             _Service = service;
         }
 
+        #region 枚举
+
+        /// <summary>
+        /// 查询工装库存业务类型列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetToolingStockBizTypeList()
+        {
+            return ExecResult.Success(_Service.GetToolingStockBizTypeList());
+        }
+
+        /// <summary>
+        /// 查询工装上下模类型列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetToolingSetupTypeList()
+        {
+            return ExecResult.Success(_Service.GetToolingSetupTypeList());
+        }
+
+        #endregion
+
         #region ToolingType
 
         /// <summary>
@@ -35,8 +57,8 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult CreateToolingType(ToolingTypeDto entity)
         {
-            _Service.CreateToolingType(entity);
-            return ExecResult.Success();
+            var id = _Service.CreateToolingType(entity);
+            return ExecResult.Success(id);
         }
 
         /// <summary>
@@ -106,8 +128,8 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult CreateTooling(ToolingDto entity)
         {
-            _Service.CreateTooling(entity);
-            return ExecResult.Success();
+            var id = _Service.CreateTooling(entity);
+            return ExecResult.Success(id);
         }
 
         /// <summary>
@@ -172,41 +194,59 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region ToolingStockRecord
+        #region ToolingSetupRecord
 
         /// <summary>
-        /// 创建工装库存记录
+        /// 创建工装上下模记录
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateToolingStockRecord(ToolingStockRecordDto entity)
+        public ExecResult CreateToolingSetupRecord(ToolingSetupRecordDto entity)
         {
-            _Service.CreateToolingStockRecord(entity);
-            return ExecResult.Success();
+            var id = _Service.CreateToolingSetupRecord(entity);
+            return ExecResult.Success(id);
         }
 
         /// <summary>
-        /// 更新工装库存记录
+        /// 根据ID获取工装上下模记录
         /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult UpdateToolingStockRecord(ToolingStockRecordDto entity)
-        {
-            _Service.UpdateToolingStockRecord(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// 根据ID删除工装库存记录
-        /// </summary>
-        /// <param name="id"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult DeleteToolingStockRecordById(int id)
+        public ExecResult GetToolingSetupRecordById(int id)
         {
-            _Service.DeleteToolingStockRecordByID(id);
+            var result = _Service.GetToolingSetupRecordByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 根据条件获取工装上下模记录列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult GetToolingSetupRecordList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetToolingSetupRecordList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region 工装仓储
+
+        /// <summary>
+        /// 工装入库
+        /// </summary>
+        [HttpPost]
+        public ExecResult InboundTooling(ToolingStockRecordDto entity)
+        {
+            _Service.InboundTooling(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 工装出库
+        /// </summary>
+        [HttpPost]
+        public ExecResult OutboundTooling(ToolingStockRecordDto entity)
+        {
+            _Service.OutboundTooling(entity);
             return ExecResult.Success();
         }
 

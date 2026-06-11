@@ -1069,4 +1069,35 @@ namespace Scutum.Core
         None = 3
     }
 
+    #region 工装管理
+
+    /// <summary>
+    /// 工装库存业务类型（ToolingStockRecord.ToolingStockBizType）
+    /// </summary>
+    public enum ToolingStockBizType
+    {
+        [Display(Name = "初始")]
+        Initial = 0,
+
+        [Display(Name = "入库")]
+        Inbound = 1,
+
+        [Display(Name = "出库")]
+        Outbound = 2,
+    }
+
+    /// <summary>
+    /// 工装上下模类型（ToolingSetupRecord.ToolingSetupType）
+    /// </summary>
+    public enum ToolingSetupType
+    {
+        [Display(Name = "上模")]
+        Setup = 1,
+
+        [Display(Name = "下模")]
+        Teardown = 2,
+    }
+
+    #endregion
+
 }

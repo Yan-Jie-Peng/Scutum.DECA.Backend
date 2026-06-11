@@ -23,9 +23,19 @@ namespace Scutum.Service
             _Appsetting = settings;
         }
 
+        #region 枚举
+
+        public List<EnumEntry<ToolingStockBizType, int>> GetToolingStockBizTypeList() =>
+            EnumHelper.ConvertEnumToEntryList<ToolingStockBizType, int>();
+
+        public List<EnumEntry<ToolingSetupType, int>> GetToolingSetupTypeList() =>
+            EnumHelper.ConvertEnumToEntryList<ToolingSetupType, int>();
+
+        #endregion
+
         #region ToolingType
 
-        public void CreateToolingType(ToolingTypeDto entity)
+        public int CreateToolingType(ToolingTypeDto entity)
         {
             try
             {
@@ -43,6 +53,7 @@ namespace Scutum.Service
                 };
                 _DbContext.ToolingType.Add(model);
                 _DbContext.SaveChanges();
+                return model.ToolingTypeId;
             }
             catch (Exception ex)
             {
@@ -178,14 +189,15 @@ namespace Scutum.Service
             }
         }
 
-        public void CreateTooling(ToolingDto entity)
+        public int CreateTooling(ToolingDto entity)
         {
             try
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    CreateToolingInternal(entity);
+                    var id = CreateToolingInternal(entity);
                     ts.Commit();
+                    return id;
                 }
             }
             catch (Exception ex)
@@ -300,7 +312,7 @@ namespace Scutum.Service
             }
         }
 
-        private void CreateToolingInternal(ToolingDto entity)
+        private int CreateToolingInternal(ToolingDto entity)
         {
             if (_DbContext.Tooling.Any(m => m.ToolingCode == entity.ToolingCode))
                 throw new BusinessException("工装编号已存在");
@@ -324,6 +336,7 @@ namespace Scutum.Service
 
             _DbContext.Tooling.Add(model);
             _DbContext.SaveChanges();
+            return model.ToolingId;
         }
 
         private static bool HasInjectionMoldData(ToolingDto entity) =>
@@ -403,250 +416,231 @@ namespace Scutum.Service
 
         #endregion
 
-        #region ToolingStock
+        #region ToolingSetupRecord
 
-        public void CreateToolingStockRecord(ToolingStockRecordDto entity)
+        public int CreateToolingSetupRecord(ToolingSetupRecordDto entity)
         {
             try
             {
-                using (var ts = _DbContext.Database.BeginTransaction())
+                var tooling = _DbContext.Tooling
+                    .Include(t => t.ToolingType)
+                    .FirstOrDefault(t => t.ToolingId == entity.ToolingId);
+                if (tooling == null)
+                    throw new BusinessException("工装不存在");
+
+                if (!_DbContext.Eq.Any(e => e.EqId == entity.EqId))
+                    throw new BusinessException("设备不存在");
+
+                if (entity.OperatedBy <= 0 || !_DbContext.User.Any(u => u.UserId == entity.OperatedBy))
+                    throw new BusinessException("操作人不存在");
+
+                if (!Enum.IsDefined(typeof(ToolingSetupType), entity.ToolingSetupType))
+                    throw new BusinessException("上下模类型无效");
+
+                var model = new ToolingSetupRecord
                 {
-                    if (!_DbContext.Tooling.Any(m => m.ToolingId == entity.ToolingId))
-                    {
-                        throw new BusinessException("工装不存在");
-                    }
-
-                    if (entity.StorageZoneId == 0 && entity.StorageUnitId > 0 && entity.StorageCellId > 0)
-                    {
-                        if (!_DbContext.StorageCell.Any(m => m.StorageCellId == entity.StorageCellId))
-                        {
-                            throw new BusinessException("存储单元格不存在");
-                        }
-
-                        // 创建出入库记录
-                        var model = new ToolingStockRecord()
-                        {
-                            ToolingStockRecordId = 0,
-                            ToolingStockBizType = entity.ToolingStockBizType,
-                            ToolingId = entity.ToolingId,
-                            StorageZoneId = entity.StorageZoneId,
-                            StorageCellId = entity.StorageCellId,
-                            StorageUnitId = entity.StorageUnitId,
-                            OperatedBy = entity.OperatedBy,
-                            OperatedAt = entity.OperatedAt,
-                            Memo = entity.Memo ?? ""
-                        };
-                        _DbContext.ToolingStockRecord.Add(model);
-                        _DbContext.SaveChanges();
-
-                        // 根据业务类型更新当前库存
-                        if (model.ToolingStockBizType == 1) // 入库
-                        {
-                            var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
-                            if (currentStock == null)
-                            {
-                                var current = new ToolingCurrentStock()
-                                {
-                                    ToolingCurrentStockId = 0,
-                                    ToolingId = entity.ToolingId,
-                                    StorageZoneId = entity.StorageZoneId,
-                                    StorageCellId = entity.StorageCellId,
-                                    StorageUnitId = entity.StorageUnitId,
-                                    Qty = 1,
-                                };
-
-                                _DbContext.ToolingCurrentStock.Add(current);
-                                _DbContext.SaveChanges();
-                            }
-                            else
-                            {
-                                currentStock.StorageZoneId = entity.StorageZoneId;
-                                currentStock.StorageCellId = entity.StorageCellId;
-                                currentStock.StorageUnitId = entity.StorageUnitId;
-                                currentStock.Qty += 1;
-
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                        else // 出库
-                        {
-                            var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
-                            if (currentStock != null)
-                            {
-                                if (currentStock.Qty <= 1)
-                                {
-                                    _DbContext.ToolingCurrentStock.Remove(currentStock);
-                                }
-                                else
-                                {
-                                    currentStock.Qty -= 1;
-                                }
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
-                    else if (entity.StorageZoneId > 0 && entity.StorageUnitId == 0 && entity.StorageCellId == 0)
-                    {
-                        // 通过StorageZoneID查找第一个可用的货位
-                        var unit = _DbContext.StorageUnit.FirstOrDefault(x => x.StorageZoneId == entity.StorageZoneId);
-                        if (unit != null)
-                        {
-                            var cell = _DbContext.StorageCell.FirstOrDefault(x => x.StorageUnitId == unit.StorageUnitId);
-                            if (cell != null)
-                            {
-                                var model = new ToolingStockRecord()
-                                {
-                                    ToolingStockRecordId = 0,
-                                    ToolingStockBizType = entity.ToolingStockBizType,
-                                    ToolingId = entity.ToolingId,
-                                    StorageZoneId = entity.StorageZoneId,
-                                    StorageCellId = cell.StorageCellId,
-                                    StorageUnitId = unit.StorageUnitId,
-                                    OperatedBy = entity.OperatedBy,
-                                    OperatedAt = entity.OperatedAt,
-                                    Memo = entity.Memo ?? ""
-                                };
-                                _DbContext.ToolingStockRecord.Add(model);
-                                _DbContext.SaveChanges();
-
-                                if (model.ToolingStockBizType == 1)
-                                {
-                                    var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
-                                    if (currentStock == null)
-                                    {
-                                        var current = new ToolingCurrentStock()
-                                        {
-                                            ToolingCurrentStockId = 0,
-                                            ToolingId = entity.ToolingId,
-                                            StorageZoneId = entity.StorageZoneId,
-                                            StorageCellId = cell.StorageCellId,
-                                            StorageUnitId = unit.StorageUnitId,
-                                            Qty = 1,
-                                        };
-
-                                        _DbContext.ToolingCurrentStock.Add(current);
-                                        _DbContext.SaveChanges();
-                                    }
-                                    else
-                                    {
-                                        currentStock.StorageZoneId = entity.StorageZoneId;
-                                        currentStock.StorageCellId = cell.StorageCellId;
-                                        currentStock.StorageUnitId = unit.StorageUnitId;
-                                        currentStock.Qty += 1;
-
-                                        _DbContext.SaveChanges();
-                                    }
-                                }
-                                else
-                                {
-                                    var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
-                                    if (currentStock != null)
-                                    {
-                                        if (currentStock.Qty <= 1)
-                                        {
-                                            _DbContext.ToolingCurrentStock.Remove(currentStock);
-                                        }
-                                        else
-                                        {
-                                            currentStock.Qty -= 1;
-                                        }
-                                        _DbContext.SaveChanges();
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateToolingStockRecord(ToolingStockRecordDto entity)
-        {
-            try
-            {
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    var model = _DbContext.ToolingStockRecord.Find(entity.ToolingStockRecordId);
-                    if (model == null)
-                    {
-                        throw new BusinessException("未找到记录.");
-                    }
-
-                    if (!_DbContext.Tooling.Any(m => m.ToolingId == entity.ToolingId))
-                    {
-                        throw new BusinessException("工装不存在");
-                    }
-
-                    if (entity.StorageZoneId == 0 && entity.StorageUnitId > 0 && entity.StorageCellId > 0)
-                    {
-                        if (!_DbContext.StorageCell.Any(m => m.StorageCellId == entity.StorageCellId))
-                        {
-                            throw new BusinessException("存储单元格不存在");
-                        }
-
-                        model.ToolingStockBizType = entity.ToolingStockBizType;
-                        model.ToolingId = entity.ToolingId;
-                        model.StorageZoneId = entity.StorageZoneId;
-                        model.StorageCellId = entity.StorageCellId;
-                        model.StorageUnitId = entity.StorageUnitId;
-                        model.OperatedBy = entity.OperatedBy;
-                        model.OperatedAt = entity.OperatedAt;
-                        model.Memo = entity.Memo;
-                        _DbContext.SaveChanges();
-                    }
-                    else if (entity.StorageZoneId > 0 && entity.StorageUnitId == 0 && entity.StorageCellId == 0)
-                    {
-                        var unit = _DbContext.StorageUnit.FirstOrDefault(x => x.StorageZoneId == entity.StorageZoneId);
-                        if (unit != null)
-                        {
-                            var cell = _DbContext.StorageCell.FirstOrDefault(x => x.StorageUnitId == unit.StorageUnitId);
-                            if (cell != null)
-                            {
-                                model.ToolingStockBizType = entity.ToolingStockBizType;
-                                model.ToolingId = entity.ToolingId;
-                                model.StorageZoneId = entity.StorageZoneId;
-                                model.StorageCellId = cell.StorageCellId;
-                                model.StorageUnitId = unit.StorageUnitId;
-                                model.OperatedBy = entity.OperatedBy;
-                                model.OperatedAt = entity.OperatedAt;
-                                model.Memo = entity.Memo;
-                                _DbContext.SaveChanges();
-                            }
-                        }
-                    }
-
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteToolingStockRecordByID(int id)
-        {
-            try
-            {
-                var model = _DbContext.ToolingStockRecord.Find(id);
-                if (model == null)
-                {
-                    throw new BusinessException("未找到记录.");
-                }
-
-                _DbContext.ToolingStockRecord.Remove(model);
+                    ToolingId = entity.ToolingId,
+                    ToolingSetupType = entity.ToolingSetupType,
+                    EqId = entity.EqId,
+                    OperatedBy = entity.OperatedBy,
+                    OperatedAt = entity.OperatedAt == default ? DateTime.Now : entity.OperatedAt,
+                    Memo = entity.Memo ?? ""
+                };
+                _DbContext.ToolingSetupRecord.Add(model);
                 _DbContext.SaveChanges();
+                return model.ToolingOpRecordId;
             }
             catch (Exception ex)
             {
                 throw;
             }
+        }
+
+        public ToolingSetupRecordDto GetToolingSetupRecordByID(int id)
+        {
+            try
+            {
+                var model = BuildToolingSetupRecordQuery().FirstOrDefault(a => a.ToolingOpRecordId == id);
+                if (model == null)
+                    throw new BusinessException("未找到记录.");
+
+                return model;
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public QueryResult<ToolingSetupRecordDto> GetToolingSetupRecordList(QueryCondition queryCondition)
+        {
+            try
+            {
+                return BuildToolingSetupRecordQuery().ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        private IQueryable<ToolingSetupRecordDto> BuildToolingSetupRecordQuery() =>
+            from a in _DbContext.ToolingSetupRecord.AsNoTracking()
+            join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
+            join c in _DbContext.Eq.AsNoTracking() on a.EqId equals c.EqId
+            join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
+            select new ToolingSetupRecordDto
+            {
+                ToolingOpRecordId = a.ToolingOpRecordId,
+                ToolingId = a.ToolingId,
+                ToolingCode = b.ToolingCode,
+                ToolingName = b.ToolingName,
+                ToolingSetupType = a.ToolingSetupType,
+                EqId = a.EqId,
+                EqCode = c.EqCode,
+                EqName = c.EqName,
+                OperatedBy = a.OperatedBy,
+                OperatedByName = d.UserName,
+                OperatedAt = a.OperatedAt,
+                Memo = a.Memo
+            };
+
+        #endregion
+
+        #region 工装仓储
+
+        public void InboundTooling(ToolingStockRecordDto entity)
+        {
+            try
+            {
+                using var ts = _DbContext.Database.BeginTransaction();
+                ApplyToolingStockMovement(entity, ToolingStockBizType.Inbound);
+                ts.Commit();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        public void OutboundTooling(ToolingStockRecordDto entity)
+        {
+            try
+            {
+                using var ts = _DbContext.Database.BeginTransaction();
+                ApplyToolingStockMovement(entity, ToolingStockBizType.Outbound);
+                ts.Commit();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
+        private void ApplyToolingStockMovement(ToolingStockRecordDto entity, ToolingStockBizType bizType)
+        {
+            var tooling = _DbContext.Tooling
+                .Include(t => t.ToolingType)
+                .FirstOrDefault(m => m.ToolingId == entity.ToolingId);
+            if (tooling == null)
+                throw new BusinessException("工装不存在");
+
+            if (!tooling.ToolingType.HasStorage)
+                throw new BusinessException("该工装类型无需仓储管理");
+
+            var location = ResolveStorageLocation(entity);
+            var operatedAt = entity.OperatedAt == default ? DateTime.Now : entity.OperatedAt;
+
+            if (bizType == ToolingStockBizType.Outbound)
+            {
+                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
+                if (currentStock == null || currentStock.Qty <= 0)
+                    throw new BusinessException("工装当前无库存，无法出库");
+            }
+
+            var model = new ToolingStockRecord
+            {
+                ToolingStockBizType = (int)bizType,
+                ToolingId = entity.ToolingId,
+                StorageZoneId = location.StorageZoneId,
+                StorageCellId = location.StorageCellId,
+                StorageUnitId = location.StorageUnitId,
+                OperatedBy = entity.OperatedBy,
+                OperatedAt = operatedAt,
+                Memo = entity.Memo ?? ""
+            };
+            _DbContext.ToolingStockRecord.Add(model);
+            _DbContext.SaveChanges();
+
+            if (bizType == ToolingStockBizType.Inbound)
+                ApplyInboundToCurrentStock(entity.ToolingId, location);
+            else
+                ApplyOutboundFromCurrentStock(entity.ToolingId);
+        }
+
+        private (int StorageZoneId, int StorageUnitId, int StorageCellId) ResolveStorageLocation(ToolingStockRecordDto entity)
+        {
+            if (entity.StorageZoneId == 0 && entity.StorageUnitId > 0 && entity.StorageCellId > 0)
+            {
+                if (!_DbContext.StorageCell.Any(m => m.StorageCellId == entity.StorageCellId))
+                    throw new BusinessException("存储单元格不存在");
+
+                return (entity.StorageZoneId, entity.StorageUnitId, entity.StorageCellId);
+            }
+
+            if (entity.StorageZoneId > 0 && entity.StorageUnitId == 0 && entity.StorageCellId == 0)
+            {
+                var unit = _DbContext.StorageUnit.FirstOrDefault(x => x.StorageZoneId == entity.StorageZoneId);
+                if (unit == null)
+                    throw new BusinessException("库区下无可用货位");
+
+                var cell = _DbContext.StorageCell.FirstOrDefault(x => x.StorageUnitId == unit.StorageUnitId);
+                if (cell == null)
+                    throw new BusinessException("库区下无可用货位");
+
+                return (entity.StorageZoneId, unit.StorageUnitId, cell.StorageCellId);
+            }
+
+            throw new BusinessException("请指定库位信息（库区或货位单元格）");
+        }
+
+        private void ApplyInboundToCurrentStock(int toolingId, (int StorageZoneId, int StorageUnitId, int StorageCellId) location)
+        {
+            var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == toolingId);
+            if (currentStock == null)
+            {
+                _DbContext.ToolingCurrentStock.Add(new ToolingCurrentStock
+                {
+                    ToolingId = toolingId,
+                    StorageZoneId = location.StorageZoneId,
+                    StorageCellId = location.StorageCellId,
+                    StorageUnitId = location.StorageUnitId,
+                    Qty = 1,
+                });
+            }
+            else
+            {
+                currentStock.StorageZoneId = location.StorageZoneId;
+                currentStock.StorageCellId = location.StorageCellId;
+                currentStock.StorageUnitId = location.StorageUnitId;
+                currentStock.Qty += 1;
+            }
+
+            _DbContext.SaveChanges();
+        }
+
+        private void ApplyOutboundFromCurrentStock(int toolingId)
+        {
+            var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == toolingId);
+            if (currentStock == null)
+                return;
+
+            if (currentStock.Qty <= 1)
+                _DbContext.ToolingCurrentStock.Remove(currentStock);
+            else
+                currentStock.Qty -= 1;
+
+            _DbContext.SaveChanges();
         }
 
         public ToolingStockRecordDto GetToolingStockRecordByID(int id)

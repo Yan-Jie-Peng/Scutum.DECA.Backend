@@ -11,7 +11,7 @@ public partial class ToolingStockRecordDto
 
     public int ToolingId { get; set; }
 
-    public int OpUserId { get; set; }
+    public int OperatedBy { get; set; }
 
     public int StorageZoneId { get; set; }
 
@@ -19,7 +19,7 @@ public partial class ToolingStockRecordDto
 
     public int StorageCellId { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public DateTime OperatedTime { get; set; }
 
     public string Memo { get; set; }
 }

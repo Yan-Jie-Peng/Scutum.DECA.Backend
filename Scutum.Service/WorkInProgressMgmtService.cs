@@ -210,7 +210,7 @@ namespace Scutum.Service
                             BadQty = _DbContext.WorkCpltOrder.AsNoTracking()
                                 .Where(w => w.WorkOrderId == wo.WorkOrderId)
                                 .Sum(w => (decimal?)w.BadQty) ?? 0,
-                            StartDateTime = wo.StartDateTime,
+                            PlanStartAt = wo.PlanStartAt,
                             LastReportAt = _DbContext.WorkCpltOrder.AsNoTracking()
                                 .Where(w => w.WorkOrderId == wo.WorkOrderId)
                                 .Max(w => (DateTime?)w.WorkCpltOrderDate.ToDateTime(TimeOnly.MinValue))

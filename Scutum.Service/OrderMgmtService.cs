@@ -186,8 +186,8 @@ namespace Scutum.Service
                         MfgOrderDate = entity.MfgOrderDate,
                         ProductId = entity.ProductId,
                         Qty = entity.Qty,
-                        StartDateTime = entity.StartDateTime,
-                        EndDateTime = entity.EndDateTime,
+                        PlanStartAt = entity.PlanStartAt,
+                        PlanEndAt = entity.PlanEndAt,
                         Memo = entity.Memo ?? "",
                     };
 
@@ -242,8 +242,8 @@ namespace Scutum.Service
                     model.MfgOrderDate = entity.MfgOrderDate;
                     model.ProductId = entity.ProductId;
                     model.Qty = entity.Qty;
-                    model.StartDateTime = entity.StartDateTime;
-                    model.EndDateTime = entity.EndDateTime;
+                    model.PlanStartAt = entity.PlanStartAt;
+                    model.PlanEndAt = entity.PlanEndAt;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
 
@@ -402,8 +402,8 @@ namespace Scutum.Service
                                 ProductCode = b.InventoryCode,
                                 ProductName = b.InventoryName,
                                 Qty = a.Qty,
-                                StartDateTime = a.StartDateTime,
-                                EndDateTime = a.EndDateTime,
+                                PlanStartAt = a.PlanStartAt,
+                                PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
                             };
 
@@ -452,8 +452,8 @@ namespace Scutum.Service
                                 ProductModelNo = b.InventoryModelNo,
                                 ProductUnitName = f.UnitName,
                                 Qty = a.Qty,
-                                StartDateTime = a.StartDateTime,
-                                EndDateTime = a.EndDateTime,
+                                PlanStartAt = a.PlanStartAt,
+                                PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
                             };
 
@@ -641,8 +641,8 @@ namespace Scutum.Service
                         WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
                         WorkOrderDate = entity.WorkOrderDate,
                         Qty = entity.Qty,
-                        StartDateTime = entity.StartDateTime,
-                        EndDateTime = entity.EndDateTime,
+                        PlanStartAt = entity.PlanStartAt,
+                        PlanEndAt = entity.PlanEndAt,
                         Memo = entity.Memo,
                     };
                     _DbContext.WorkOrder.Add(model);
@@ -718,8 +718,8 @@ namespace Scutum.Service
                     model.WorkOrderNo = entity.WorkOrderNo;
                     model.WorkOrderDate = entity.WorkOrderDate;
                     model.Qty = entity.Qty;
-                    model.StartDateTime = entity.StartDateTime;
-                    model.EndDateTime = entity.EndDateTime;
+                    model.PlanStartAt = entity.PlanStartAt;
+                    model.PlanEndAt = entity.PlanEndAt;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
 
@@ -873,8 +873,8 @@ namespace Scutum.Service
                                 CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId).Sum(m => m.BadQty),
                                 ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.BadQty),
                                 UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.BadQty),
-                                StartDateTime = a.StartDateTime,
-                                EndDateTime = a.EndDateTime,
+                                PlanStartAt = a.PlanStartAt,
+                                PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
 
                                 OpUserId = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
@@ -954,8 +954,8 @@ namespace Scutum.Service
                                 CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId).Sum(m => m.BadQty),
                                 ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.BadQty),
                                 UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.BadQty),
-                                StartDateTime = a.StartDateTime,
-                                EndDateTime = a.EndDateTime,
+                                PlanStartAt = a.PlanStartAt,
+                                PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
 
                                 OpUserId = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
@@ -1175,8 +1175,8 @@ namespace Scutum.Service
                                 WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
                                 WorkOrderDate = entity.WorkOrderDate,
                                 Qty = entity.Qty,
-                                StartDateTime = entity.StartDateTime,
-                                EndDateTime = entity.EndDateTime,
+                                PlanStartAt = entity.PlanStartAt,
+                                PlanEndAt = entity.PlanEndAt,
                                 Memo = entity.Memo,
                             };
                             _DbContext.WorkOrder.Add(workOrder);
@@ -1227,8 +1227,8 @@ namespace Scutum.Service
                             model.WorkOrderNo = entity.WorkOrderNo;
                             model.WorkOrderDate = entity.WorkOrderDate;
                             model.Qty = entity.Qty;
-                            model.StartDateTime = entity.StartDateTime;
-                            model.EndDateTime = entity.EndDateTime;
+                            model.PlanStartAt = entity.PlanStartAt;
+                            model.PlanEndAt = entity.PlanEndAt;
                             model.Memo = entity.Memo;
                             _DbContext.SaveChanges();
 
@@ -1325,8 +1325,8 @@ namespace Scutum.Service
                                 WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
                                 WorkOrderDate = entity.WorkOrderDate,
                                 Qty = entity.Qty,
-                                StartDateTime = entity.StartDateTime,
-                                EndDateTime = entity.EndDateTime,
+                                PlanStartAt = entity.PlanStartAt,
+                                PlanEndAt = entity.PlanEndAt,
                                 Memo = entity.Memo ?? "",
                             };
                             _DbContext.WorkOrder.Add(workOrder);
@@ -1377,8 +1377,8 @@ namespace Scutum.Service
                             model.WorkOrderDate = entity.WorkOrderDate;
                             model.WorkOrderNo = entity.WorkOrderNo;
                             model.Qty = entity.Qty;
-                            model.StartDateTime = entity.StartDateTime;
-                            model.EndDateTime = entity.EndDateTime;
+                            model.PlanStartAt = entity.PlanStartAt;
+                            model.PlanEndAt = entity.PlanEndAt;
                             model.Memo = entity.Memo ?? "";
                             _DbContext.SaveChanges();
 
@@ -1689,8 +1689,8 @@ namespace Scutum.Service
                         MfgOrderDate = entity.WorkOrderDate,
                         ProductId = entity.ProductId,
                         Qty = entity.Qty,
-                        StartDateTime = entity.StartDateTime,
-                        EndDateTime = entity.EndDateTime,
+                        PlanStartAt = entity.PlanStartAt,
+                        PlanEndAt = entity.PlanEndAt,
                         Memo = entity.Memo ?? "",
                     };
                     _DbContext.MfgOrder.Add(mfgOrder);
@@ -1724,7 +1724,7 @@ namespace Scutum.Service
                             ToolingCode = entity.ProductCode,
                             ToolingName = entity.ProductName,
                             Manufacturer = "",
-                            MfdDate = DateTime.Now,
+                            MfgDate = DateTime.Now,
                             Memo = "",
                         };
                         _DbContext.Tooling.Add(tooling);
@@ -1759,8 +1759,8 @@ namespace Scutum.Service
                         WorkOrderStatus = WorkOrderStatus.InProcess.ToInt32(),
                         WorkOrderDate = entity.WorkOrderDate,
                         Qty = entity.Qty,
-                        StartDateTime = entity.StartDateTime,
-                        EndDateTime = entity.EndDateTime,
+                        PlanStartAt = entity.PlanStartAt,
+                        PlanEndAt = entity.PlanEndAt,
                         Memo = entity.Memo ?? "",
                     };
                     _DbContext.WorkOrder.Add(model);
@@ -2345,8 +2345,8 @@ namespace Scutum.Service
                                 AreaCode = es == null ? "" : es.AreaCode,
                                 AreaName = es == null ? "" : es.AreaName,
                                 PlanQty = a.Qty,
-                                PlanStartTime = a.StartDateTime,
-                                PlanEndTime = a.EndDateTime
+                                PlanStartTime = a.PlanStartAt,
+                                PlanEndTime = a.PlanEndAt
                             };
 
                 var pageResult = query.ToQueryResultByCondition(queryCondition);
@@ -2370,8 +2370,8 @@ namespace Scutum.Service
                     join wo in _DbContext.WorkOrder.AsNoTracking() on wco.WorkOrderId equals wo.WorkOrderId
                     join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
                     where orderIds.Contains(mo.MfgOrderId)
-                        && wco.CreatedAt >= mo.StartDateTime
-                        && wco.CreatedAt <= mo.EndDateTime
+                        && wco.CreatedAt >= mo.PlanStartAt
+                        && wco.CreatedAt <= mo.PlanEndAt
                     group wco by mo.MfgOrderId into g
                     select new { MfgOrderId = g.Key, OnTimeQty = g.Sum(x => x.Qty) }
                 ).ToDictionary(x => x.MfgOrderId, x => x.OnTimeQty);

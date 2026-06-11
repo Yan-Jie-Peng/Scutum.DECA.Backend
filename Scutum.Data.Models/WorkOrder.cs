@@ -24,9 +24,9 @@ public partial class WorkOrder
     /// </summary>
     public decimal Qty { get; set; }
 
-    public DateTime StartDateTime { get; set; }
+    public DateTime PlanStartAt { get; set; }
 
-    public DateTime EndDateTime { get; set; }
+    public DateTime PlanEndAt { get; set; }
 
     public string Memo { get; set; }
 
@@ -47,4 +47,6 @@ public partial class WorkOrder
     public virtual ICollection<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; } = new List<WorkOrderToolingAsgmt>();
 
     public virtual ICollection<WorkOrderTransRcd> WorkOrderTransRcd { get; set; } = new List<WorkOrderTransRcd>();
+
+    public virtual ICollection<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; } = new List<WorkOrderUserAsgmt>();
 }

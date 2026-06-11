@@ -104,7 +104,7 @@ public class ProductionWipDetailDto
     /// </summary>
     public decimal ProductionWipQty { get; set; }
 
-    public DateTime? StartDateTime { get; set; }
+    public DateTime? PlanStartAt { get; set; }
 
     public DateTime? LastReportAt { get; set; }
 }

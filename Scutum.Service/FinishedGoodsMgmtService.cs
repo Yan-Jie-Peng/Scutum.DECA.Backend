@@ -205,8 +205,8 @@ namespace Scutum.Service
                             BadQty = _DbContext.WorkCpltOrder.AsNoTracking()
                                 .Where(w => w.WorkOrderId == wo.WorkOrderId)
                                 .Sum(w => (decimal?)w.BadQty) ?? 0,
-                            StartDateTime = wo.StartDateTime,
-                            EndDateTime = wo.EndDateTime
+                            PlanStartAt = wo.PlanStartAt,
+                            PlanEndAt = wo.PlanEndAt
                         };
 
             return query.ToList()

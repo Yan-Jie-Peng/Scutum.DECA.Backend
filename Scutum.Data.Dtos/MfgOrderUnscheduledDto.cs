@@ -41,9 +41,9 @@ public partial class MfgOrderUnscheduledDto
 
     public int ParentOrderId { get; set; }
 
-    public DateTime StartDateTime { get; set; }
+    public DateTime PlanStartAt { get; set; }
 
-    public DateTime EndDateTime { get; set; }
+    public DateTime PlanEndAt { get; set; }
 
     public string Memo { get; set; }
 
@@ -106,7 +106,7 @@ public partial class WorkOrderUnscheduledDto
     /// </summary>
     public int StandardTime { get; set; }
 
-    public DateTime StartDateTime { get; set; }
+    public DateTime PlanStartAt { get; set; }
 
-    public DateTime EndDateTime { get; set; }
+    public DateTime PlanEndAt { get; set; }
 }

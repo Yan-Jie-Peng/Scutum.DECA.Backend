@@ -58,8 +58,8 @@ namespace Scutum.Service
                                         SiteId = a.SiteId,
                                         SiteCode = a.Site.SiteCode,
                                         SiteName = a.Site.SiteName,
-                                        StartDateTime = a.StartDateTime,
-                                        EndDateTime = a.EndDateTime,
+                                        PlanStartAt = a.PlanStartAt,
+                                        PlanEndAt = a.PlanEndAt,
                                         Memo = "",
                                         OpUserId = _DbContext.MfgOrderTransRcd.Any(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created) ?
                                         _DbContext.MfgOrderTransRcd.Where(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created).First().OpUserId : 0,
@@ -175,8 +175,8 @@ namespace Scutum.Service
                                 Qty = a.Qty,
                                 CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
                                 CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.BadQty),
-                                StartDateTime = a.StartDateTime,
-                                EndDateTime = a.EndDateTime,
+                                PlanStartAt = a.PlanStartAt,
+                                PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo
                             };
 
@@ -214,8 +214,8 @@ namespace Scutum.Service
                             TeardownTime = operation == null ? 0 : operation.TeardownTime,
                             LaborTime = operation == null ? 0 : operation.LaborTime,
                             StandardTime = operation == null ? 0 : operation.StandardTime,
-                            StartDateTime = item.StartDateTime,
-                            EndDateTime = item.EndDateTime
+                            PlanStartAt = item.PlanStartAt,
+                            PlanEndAt = item.PlanEndAt
                         });
                     }
                 }

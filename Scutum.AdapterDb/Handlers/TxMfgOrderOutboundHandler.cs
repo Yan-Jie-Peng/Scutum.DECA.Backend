@@ -51,8 +51,8 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
                 .OrderBy(t => t.OpDateTime)
                 .ToListAsync(cancellationToken);
 
-            var start = trans.FirstOrDefault(t => t.MfgOrderStatus == (int)MfgOrderStatus.InProcess)?.OpDateTime ?? order.StartDateTime;
-            var end = trans.LastOrDefault(t => t.MfgOrderStatus == (int)MfgOrderStatus.Completed)?.OpDateTime ?? order.EndDateTime;
+            var start = trans.FirstOrDefault(t => t.MfgOrderStatus == (int)MfgOrderStatus.InProcess)?.OpDateTime ?? order.PlanStartAt;
+            var end = trans.LastOrDefault(t => t.MfgOrderStatus == (int)MfgOrderStatus.Completed)?.OpDateTime ?? order.PlanEndAt;
 
             var row = new TxMfgOrder
             {
@@ -108,8 +108,8 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
                 MfgOrderDate = order.MfgOrderDate,
                 ProductCode = order.Product?.InventoryCode ?? string.Empty,
                 Qty = order.Qty,
-                ActlStartTime = order.StartDateTime,
-                ActlEndTime = order.EndDateTime,
+                ActlStartTime = order.PlanStartAt,
+                ActlEndTime = order.PlanEndAt,
                 Memo = order.Memo ?? string.Empty
             };
 

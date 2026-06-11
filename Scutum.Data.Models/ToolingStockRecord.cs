@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scutum.Data.Models;
 
 /// <summary>
-/// 出入库记录
+/// 出入库记���
 /// </summary>
 public partial class ToolingStockRecord
 {
@@ -17,19 +17,19 @@ public partial class ToolingStockRecord
 
     public int ToolingId { get; set; }
 
-    public int OpUserId { get; set; }
-
     public int StorageZoneId { get; set; }
 
     public int StorageUnitId { get; set; }
 
     public int StorageCellId { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public int OperatedBy { get; set; }
+
+    public DateTime OperatedTime { get; set; }
 
     public string Memo { get; set; }
 
-    public virtual User OpUser { get; set; }
+    public virtual User OperatedByNavigation { get; set; }
 
     public virtual StorageCell StorageCell { get; set; }
 

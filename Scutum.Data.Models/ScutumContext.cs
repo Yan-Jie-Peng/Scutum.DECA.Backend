@@ -320,8 +320,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<ToolingStockRecord> ToolingStockRecord { get; set; }
 
-    public virtual DbSet<ToolingStorageZone> ToolingStorageZone { get; set; }
-
     public virtual DbSet<ToolingType> ToolingType { get; set; }
 
     public virtual DbSet<TuningOrder> TuningOrder { get; set; }
@@ -359,6 +357,8 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; }
 
     public virtual DbSet<WorkOrderTransRcd> WorkOrderTransRcd { get; set; }
+
+    public virtual DbSet<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; }
 
     public virtual DbSet<WorkShift> WorkShift { get; set; }
 
@@ -1084,7 +1084,6 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50)
                 .HasComment("缺陷名称");
             entity.Property(e => e.Memo)
-                .IsRequired()
                 .HasMaxLength(500)
                 .HasComment("备注");
         });
@@ -2093,14 +2092,14 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<InjectionMold>(entity =>
         {
-            entity.HasKey(e => e.InjectionMoldId).HasName("pk_injectionmold");
+            entity.HasKey(e => e.InjectionMoldId).HasName("PK_INJECTIONMOLD");
 
             entity.Property(e => e.InjectionMoldId).HasDefaultValueSql("\"nextval\"('\"InjectionMold_InjectionMoldId_seq\"'::\"regclass\")");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.InjectionMold)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_tlim_ref_tl");
+                .HasConstraintName("FK_TLIM_REF_TL");
         });
 
         modelBuilder.Entity<InspOrder>(entity =>
@@ -2598,23 +2597,23 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.MfgOrderId).HasName("pk_mfgorder");
 
             entity.Property(e => e.MfgOrderId).HasDefaultValueSql("\"nextval\"('\"MfgOrder_MfgOrderId_seq\"'::\"regclass\")");
-            entity.Property(e => e.EndDateTime)
-                .HasComment("计划结束")
-                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
             entity.Property(e => e.MfgOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.PlanEndAt)
+                .HasComment("计划结束")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.PlanStartAt)
+                .HasComment("计划开始")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.ProdOrderNo)
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasComment("产品订单号：来源于ERP，用于Mo关联");
             entity.Property(e => e.Qty).HasPrecision(18, 6);
-            entity.Property(e => e.StartDateTime)
-                .HasComment("计划开始")
-                .HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.Area).WithMany(p => p.MfgOrder)
                 .HasForeignKey(d => d.AreaId)
@@ -4108,7 +4107,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.ToolingId).HasDefaultValueSql("\"nextval\"('\"Tooling_ToolingId_seq\"'::\"regclass\")");
             entity.Property(e => e.Manufacturer).HasMaxLength(50);
             entity.Property(e => e.Memo).HasMaxLength(500);
-            entity.Property(e => e.MfdDate).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.MfgDate).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingCode)
                 .IsRequired()
                 .HasMaxLength(25);
@@ -4122,46 +4121,46 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<ToolingCurrentStock>(entity =>
         {
-            entity.HasKey(e => e.ToolingCurrentStockId).HasName("pk_toolingcurrentstock");
+            entity.HasKey(e => e.ToolingCurrentStockId).HasName("PK_TOOLINGCURRENTSTOCK");
 
             entity.Property(e => e.ToolingCurrentStockId).HasDefaultValueSql("\"nextval\"('\"ToolingCurrentStock_ToolingCurrentStockId_seq\"'::\"regclass\")");
 
             entity.HasOne(d => d.StorageCell).WithMany(p => p.ToolingCurrentStock)
                 .HasForeignKey(d => d.StorageCellId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolingc_reference_storagec");
+                .HasConstraintName("FK_TLCS_REF_SC");
 
             entity.HasOne(d => d.StorageUnit).WithMany(p => p.ToolingCurrentStock)
                 .HasForeignKey(d => d.StorageUnitId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolingc_reference_storageu");
+                .HasConstraintName("FK_TLCS_REF_SU");
 
             entity.HasOne(d => d.StorageZone).WithMany(p => p.ToolingCurrentStock)
                 .HasForeignKey(d => d.StorageZoneId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolingc_reference_storagez");
+                .HasConstraintName("FK_TLCS_REF_SZ");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingCurrentStock)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolingc_reference_tooling");
+                .HasConstraintName("FK_TLCS_REF_TL");
         });
 
         modelBuilder.Entity<ToolingLifetime>(entity =>
         {
-            entity.HasKey(e => e.ToolingLifetimeId).HasName("pk_toolinglifetime");
+            entity.HasKey(e => e.ToolingLifetimeId).HasName("PK_TOOLINGLIFETIME");
 
             entity.Property(e => e.ToolingLifetimeId).HasDefaultValueSql("\"nextval\"('\"ToolingLifetime_ToolingLifetimeId_seq\"'::\"regclass\")");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingLifetime)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_tllt_ref_tl");
+                .HasConstraintName("FK_TLLT_REF_TL");
         });
 
         modelBuilder.Entity<ToolingSetupRecord>(entity =>
         {
-            entity.HasKey(e => e.ToolingOpRecordId).HasName("pk_toolingsetuprecord");
+            entity.HasKey(e => e.ToolingOpRecordId).HasName("PK_TOOLINGSETUPRECORD");
 
             entity.ToTable(tb => tb.HasComment("Setup、Teardown记录"));
 
@@ -4169,28 +4168,28 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.OperatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingSetupType).HasComment("Setup、Teardown");
 
             entity.HasOne(d => d.Eq).WithMany(p => p.ToolingSetupRecord)
                 .HasForeignKey(d => d.EqId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_eq");
+                .HasConstraintName("FK_TLSTPRCD_REF_EQ");
 
-            entity.HasOne(d => d.OpUser).WithMany(p => p.ToolingSetupRecord)
-                .HasForeignKey(d => d.OpUserId)
+            entity.HasOne(d => d.OperatedByNavigation).WithMany(p => p.ToolingSetupRecord)
+                .HasForeignKey(d => d.OperatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_user");
+                .HasConstraintName("FK_TLSTPRCD_REF_USER");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingSetupRecord)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_tooling");
+                .HasConstraintName("FK_TLSTPRCD_REF_TL");
         });
 
         modelBuilder.Entity<ToolingSize>(entity =>
         {
-            entity.HasKey(e => e.ToolingSizeId).HasName("pk_toolingsize");
+            entity.HasKey(e => e.ToolingSizeId).HasName("PK_TOOLINGSIZE");
 
             entity.Property(e => e.ToolingSizeId).HasDefaultValueSql("\"nextval\"('\"ToolingSize_ToolingSizeId_seq\"'::\"regclass\")");
             entity.Property(e => e.Depth).HasPrecision(18, 6);
@@ -4200,63 +4199,46 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingSize)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_tlsize_ref_tl");
+                .HasConstraintName("FK_TLSIZE_REF_TL");
         });
 
         modelBuilder.Entity<ToolingStockRecord>(entity =>
         {
-            entity.HasKey(e => e.ToolingStockRecordId).HasName("pk_toolingstockrecord");
+            entity.HasKey(e => e.ToolingStockRecordId).HasName("PK_TOOLINGSTOCKRECORD");
 
-            entity.ToTable(tb => tb.HasComment("出入库记录"));
+            entity.ToTable(tb => tb.HasComment("出入库记���"));
 
             entity.Property(e => e.ToolingStockRecordId).HasDefaultValueSql("\"nextval\"('\"ToolingStockRecord_ToolingStockRecordId_seq\"'::\"regclass\")");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.OperatedTime).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingStockBizType).HasComment("初始、入库、出库");
 
-            entity.HasOne(d => d.OpUser).WithMany(p => p.ToolingStockRecord)
-                .HasForeignKey(d => d.OpUserId)
+            entity.HasOne(d => d.OperatedByNavigation).WithMany(p => p.ToolingStockRecord)
+                .HasForeignKey(d => d.OperatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_user");
+                .HasConstraintName("FK_TLSTKRCD_REF_USER");
 
             entity.HasOne(d => d.StorageCell).WithMany(p => p.ToolingStockRecord)
                 .HasForeignKey(d => d.StorageCellId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_storagec");
+                .HasConstraintName("FK_TLSTKRCD_REF_SC");
 
             entity.HasOne(d => d.StorageUnit).WithMany(p => p.ToolingStockRecord)
                 .HasForeignKey(d => d.StorageUnitId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_storageu");
+                .HasConstraintName("FK_TLSTKRCD_REF_SU");
 
             entity.HasOne(d => d.StorageZone).WithMany(p => p.ToolingStockRecord)
                 .HasForeignKey(d => d.StorageZoneId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_storagez");
+                .HasConstraintName("FK_TLSTKRCD_REF_SZ");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingStockRecord)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_toolings_reference_tooling");
-        });
-
-        modelBuilder.Entity<ToolingStorageZone>(entity =>
-        {
-            entity.HasKey(e => e.ToolingStorageZoneId).HasName("pk_toolingstoragezone");
-
-            entity.Property(e => e.ToolingStorageZoneId).HasDefaultValueSql("\"nextval\"('\"ToolingStorageZone_ToolingStorageZoneId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.StorageZone).WithMany(p => p.ToolingStorageZone)
-                .HasForeignKey(d => d.StorageZoneId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_tlsz_ref_sz");
-
-            entity.HasOne(d => d.ToolingType).WithMany(p => p.ToolingStorageZone)
-                .HasForeignKey(d => d.ToolingTypeId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_tlsz_ref_tltype");
+                .HasConstraintName("FK_TLSTKRCD_REF_TL");
         });
 
         modelBuilder.Entity<ToolingType>(entity =>
@@ -4611,14 +4593,14 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.WorkOrderId).HasName("pk_workorder");
 
             entity.Property(e => e.WorkOrderId).HasDefaultValueSql("\"nextval\"('\"WorkOrder_WorkOrderId_seq\"'::\"regclass\")");
-            entity.Property(e => e.EndDateTime).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.PlanEndAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.PlanStartAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Qty)
                 .HasPrecision(18, 6)
                 .HasComment("计划数量");
-            entity.Property(e => e.StartDateTime).HasColumnType("timestamp without time zone");
             entity.Property(e => e.WorkOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -4689,6 +4671,25 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.WorkOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_wotr_ref_wo");
+        });
+
+        modelBuilder.Entity<WorkOrderUserAsgmt>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_WORKORDERUSERASGMT");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkOrderUserAsgmt_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.RcdStatus).HasComment("1Active有效，0Inactive失效，-1Deleted删除");
+            entity.Property(e => e.RcdTimestamp).HasColumnType("timestamp without time zone");
+
+            entity.HasOne(d => d.User).WithMany(p => p.WorkOrderUserAsgmt)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WOUA_REF_USER");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.WorkOrderUserAsgmt)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WOUA_REF_WO");
         });
 
         modelBuilder.Entity<WorkShift>(entity =>

@@ -49,8 +49,8 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 MfgOrderDate = row.MfgOrderDate,
                 ProductId = productId,
                 Qty = row.Qty,
-                StartDateTime = row.PlanStartTime,
-                EndDateTime = row.PlanEndTime,
+                PlanStartAt = row.PlanStartTime,
+                PlanEndAt = row.PlanEndTime,
                 Memo = row.Memo ?? string.Empty
             };
             db.MfgOrder.Add(model);
@@ -73,8 +73,8 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
             existing.MfgOrderDate = row.MfgOrderDate;
             existing.ProductId = productId;
             existing.Qty = row.Qty;
-            existing.StartDateTime = row.PlanStartTime;
-            existing.EndDateTime = row.PlanEndTime;
+            existing.PlanStartAt = row.PlanStartTime;
+            existing.PlanEndAt = row.PlanEndTime;
             existing.Memo = row.Memo ?? string.Empty;
         }
 

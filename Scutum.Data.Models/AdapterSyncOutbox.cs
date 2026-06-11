@@ -3,7 +3,7 @@ using System;
 namespace Scutum.Data.Models;
 
 /// <summary>
-/// 第三方中间库出站同步跟踪（主库）
+/// 主库出站同步跟踪表（DDL 见 Documents/DB Design/AdapterSyncOutbox.sql，未入库表时由 partial 映射）
 /// </summary>
 public partial class AdapterSyncOutbox
 {

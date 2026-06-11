@@ -36,6 +36,4 @@ public partial class StorageZone
     public virtual ICollection<ToolingCurrentStock> ToolingCurrentStock { get; set; } = new List<ToolingCurrentStock>();
 
     public virtual ICollection<ToolingStockRecord> ToolingStockRecord { get; set; } = new List<ToolingStockRecord>();
-
-    public virtual ICollection<ToolingStorageZone> ToolingStorageZone { get; set; } = new List<ToolingStorageZone>();
 }

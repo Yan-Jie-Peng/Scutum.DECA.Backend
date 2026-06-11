@@ -29,12 +29,12 @@ public partial class MfgOrder
     /// <summary>
     /// 计划开始
     /// </summary>
-    public DateTime StartDateTime { get; set; }
+    public DateTime PlanStartAt { get; set; }
 
     /// <summary>
     /// 计划结束
     /// </summary>
-    public DateTime EndDateTime { get; set; }
+    public DateTime PlanEndAt { get; set; }
 
     public string Memo { get; set; }
 

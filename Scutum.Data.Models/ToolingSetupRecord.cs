@@ -17,17 +17,17 @@ public partial class ToolingSetupRecord
     /// </summary>
     public int ToolingSetupType { get; set; }
 
-    public int OpUserId { get; set; }
-
     public int EqId { get; set; }
 
-    public DateTime OpDateTime { get; set; }
+    public int OperatedBy { get; set; }
+
+    public DateTime OperatedAt { get; set; }
 
     public string Memo { get; set; }
 
     public virtual Eq Eq { get; set; }
 
-    public virtual User OpUser { get; set; }
+    public virtual User OperatedByNavigation { get; set; }
 
     public virtual Tooling Tooling { get; set; }
 }

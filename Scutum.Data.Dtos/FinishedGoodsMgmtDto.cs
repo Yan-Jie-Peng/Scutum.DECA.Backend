@@ -122,9 +122,9 @@ public class FinishedGoodsWorkOrderDto
 
     public decimal BadQty { get; set; }
 
-    public DateTime StartDateTime { get; set; }
+    public DateTime PlanStartAt { get; set; }
 
-    public DateTime EndDateTime { get; set; }
+    public DateTime PlanEndAt { get; set; }
 }
 
 #endregion

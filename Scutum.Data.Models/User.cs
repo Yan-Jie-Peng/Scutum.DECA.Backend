@@ -139,4 +139,6 @@ public partial class User
     public virtual ICollection<UiSetting> UiSetting { get; set; } = new List<UiSetting>();
 
     public virtual ICollection<UserRole> UserRole { get; set; } = new List<UserRole>();
+
+    public virtual ICollection<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; } = new List<WorkOrderUserAsgmt>();
 }

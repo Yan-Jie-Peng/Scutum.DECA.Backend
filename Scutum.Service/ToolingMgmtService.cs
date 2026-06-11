@@ -90,10 +90,6 @@ namespace Scutum.Service
                 if (_DbContext.Tooling.Any(m => m.ToolingTypeId == id))
                     throw new BusinessException("该工装类型下存在工装，无法删除");
 
-                // 删除关联的存储区域
-                _DbContext.ToolingStorageZone.RemoveRange(_DbContext.ToolingStorageZone.Where(a => a.ToolingTypeId == id));
-                _DbContext.SaveChanges();
-
                 _DbContext.ToolingType.Remove(model);
                 _DbContext.SaveChanges();
             }
@@ -184,7 +180,7 @@ namespace Scutum.Service
                             ToolingCode = entity.ToolingCode,
                             ToolingName = entity.ToolingName,
                             Manufacturer = entity.Manufacturer ?? "",
-                            MfdDate = entity.MfdDate,
+                            MfgDate = entity.MfgDate,
                             Memo = entity.Memo ?? "",
                         };
 
@@ -254,7 +250,7 @@ namespace Scutum.Service
                         ToolingCode = entity.ToolingCode,
                         ToolingName = entity.ToolingName,
                         Manufacturer = entity.Manufacturer ?? "",
-                        MfdDate = entity.MfdDate,
+                        MfgDate = entity.MfgDate,
                         Memo = entity.Memo ?? "",
                     };
 
@@ -328,7 +324,7 @@ namespace Scutum.Service
                     model.ToolingCode = entity.ToolingCode;
                     model.ToolingName = entity.ToolingName;
                     model.Manufacturer = entity.Manufacturer;
-                    model.MfdDate = entity.MfdDate;
+                    model.MfgDate = entity.MfgDate;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
 
@@ -477,7 +473,7 @@ namespace Scutum.Service
                                 ToolingCode = a.ToolingCode,
                                 ToolingName = a.ToolingName,
                                 Manufacturer = a.Manufacturer,
-                                MfdDate = a.MfdDate ?? default,
+                                MfgDate = a.MfgDate ?? default,
                                 Memo = a.Memo,
                                 Depth = cs == null ? 0 : cs.Depth,
                                 Width = cs == null ? 0 : cs.Width,
@@ -521,7 +517,7 @@ namespace Scutum.Service
                                 ToolingCode = a.ToolingCode,
                                 ToolingName = a.ToolingName,
                                 Manufacturer = a.Manufacturer,
-                                MfdDate = a.MfdDate ?? default,
+                                MfgDate = a.MfgDate ?? default,
                                 Memo = a.Memo,
                                 Depth = cs == null ? 0 : cs.Depth,
                                 Width = cs == null ? 0 : cs.Width,
@@ -564,7 +560,7 @@ namespace Scutum.Service
                                 ToolingCode = a.ToolingCode,
                                 ToolingName = a.ToolingName,
                                 Manufacturer = a.Manufacturer,
-                                MfdDate = a.MfdDate ?? default,
+                                MfgDate = a.MfgDate ?? default,
                                 Memo = a.Memo,
                                 Depth = cs == null ? 0 : cs.Depth,
                                 Width = cs == null ? 0 : cs.Width,
@@ -573,131 +569,6 @@ namespace Scutum.Service
                                 CurrentWorkTimes = ds == null ? 0 : ds.CurrentWorkTimes,
                                 CavityQty = es == null ? 0 : es.CavityQty,
                                 UsefulCavityQty = es == null ? 0 : es.UsefulCavityQty
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        #endregion
-
-        #region ToolingStorageZone
-
-        public void CreateToolingStorageZone(ToolingStorageZoneDto entity)
-        {
-            try
-            {
-                if (!_DbContext.ToolingType.Any(m => m.ToolingTypeId == entity.ToolingTypeId))
-                    throw new BusinessException("工装类型不存在");
-
-                if (!_DbContext.StorageZone.Any(m => m.StorageZoneId == entity.StorageZoneId))
-                    throw new BusinessException("存储区域不存在");
-
-                if (_DbContext.ToolingStorageZone.Any(m => m.ToolingTypeId == entity.ToolingTypeId && m.StorageZoneId == entity.StorageZoneId))
-                    throw new BusinessException("该工装类型与存储区域的关联已存在");
-
-                var model = new ToolingStorageZone()
-                {
-                    ToolingStorageZoneId = 0,
-                    ToolingTypeId = entity.ToolingTypeId,
-                    StorageZoneId = entity.StorageZoneId,
-                };
-                _DbContext.ToolingStorageZone.Add(model);
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void UpdateToolingStorageZone(ToolingStorageZoneDto entity)
-        {
-            try
-            {
-                var model = _DbContext.ToolingStorageZone.FirstOrDefault(a => a.ToolingStorageZoneId == entity.ToolingStorageZoneId);
-                if (model == null)
-                    throw new BusinessException("未找到记录.");
-
-                if (!_DbContext.ToolingType.Any(m => m.ToolingTypeId == entity.ToolingTypeId))
-                    throw new BusinessException("工装类型不存在");
-
-                if (!_DbContext.StorageZone.Any(m => m.StorageZoneId == entity.StorageZoneId))
-                    throw new BusinessException("存储区域不存在");
-
-                if (_DbContext.ToolingStorageZone.Any(m => m.ToolingTypeId == entity.ToolingTypeId && m.StorageZoneId == entity.StorageZoneId && m.ToolingStorageZoneId != entity.ToolingStorageZoneId))
-                    throw new BusinessException("该工装类型与存储区域的关联已存在");
-
-                model.ToolingTypeId = entity.ToolingTypeId;
-                model.StorageZoneId = entity.StorageZoneId;
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public void DeleteToolingStorageZoneByID(int id)
-        {
-            try
-            {
-                var model = _DbContext.ToolingStorageZone.Find(id);
-                if (model == null)
-                    throw new BusinessException("未找到记录.");
-
-                _DbContext.ToolingStorageZone.Remove(model);
-                _DbContext.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public ToolingStorageZoneDto GetToolingStorageZoneByID(int id)
-        {
-            try
-            {
-                var query = from a in _DbContext.ToolingStorageZone.AsNoTracking()
-                            join b in _DbContext.ToolingType.AsNoTracking() on a.ToolingTypeId equals b.ToolingTypeId
-                            join c in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals c.StorageZoneId
-                            where a.ToolingStorageZoneId == id
-                            select new ToolingStorageZoneDto
-                            {
-                                ToolingStorageZoneId = a.ToolingStorageZoneId,
-                                ToolingTypeId = a.ToolingTypeId,
-                                StorageZoneId = a.StorageZoneId,
-                            };
-
-                var model = query.FirstOrDefault();
-                if (model == null)
-                    throw new BusinessException("未找到记录.");
-
-                return model;
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
-
-        public QueryResult<ToolingStorageZoneDto> GetToolingStorageZoneList(QueryCondition queryCondition)
-        {
-            try
-            {
-                var query = from a in _DbContext.ToolingStorageZone.AsNoTracking()
-                            join b in _DbContext.ToolingType.AsNoTracking() on a.ToolingTypeId equals b.ToolingTypeId
-                            join c in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals c.StorageZoneId
-                            select new ToolingStorageZoneDto
-                            {
-                                ToolingStorageZoneId = a.ToolingStorageZoneId,
-                                ToolingTypeId = a.ToolingTypeId,
-                                StorageZoneId = a.StorageZoneId,
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);
@@ -739,8 +610,8 @@ namespace Scutum.Service
                             StorageZoneId = entity.StorageZoneId,
                             StorageCellId = entity.StorageCellId,
                             StorageUnitId = entity.StorageUnitId,
-                            OpUserId = entity.OpUserId,
-                            OpDateTime = entity.OpDateTime,
+                            OperatedBy = entity.OperatedBy,
+                            OperatedTime = entity.OperatedTime,
                             Memo = entity.Memo ?? ""
                         };
                         _DbContext.ToolingStockRecord.Add(model);
@@ -809,8 +680,8 @@ namespace Scutum.Service
                                     StorageZoneId = entity.StorageZoneId,
                                     StorageCellId = cell.StorageCellId,
                                     StorageUnitId = unit.StorageUnitId,
-                                    OpUserId = entity.OpUserId,
-                                    OpDateTime = entity.OpDateTime,
+                                    OperatedBy = entity.OperatedBy,
+                                    OperatedTime = entity.OperatedTime,
                                     Memo = entity.Memo ?? ""
                                 };
                                 _DbContext.ToolingStockRecord.Add(model);
@@ -902,8 +773,8 @@ namespace Scutum.Service
                         model.StorageZoneId = entity.StorageZoneId;
                         model.StorageCellId = entity.StorageCellId;
                         model.StorageUnitId = entity.StorageUnitId;
-                        model.OpUserId = entity.OpUserId;
-                        model.OpDateTime = entity.OpDateTime;
+                        model.OperatedBy = entity.OperatedBy;
+                        model.OperatedTime = entity.OperatedTime;
                         model.Memo = entity.Memo;
                         _DbContext.SaveChanges();
                     }
@@ -920,8 +791,8 @@ namespace Scutum.Service
                                 model.StorageZoneId = entity.StorageZoneId;
                                 model.StorageCellId = cell.StorageCellId;
                                 model.StorageUnitId = unit.StorageUnitId;
-                                model.OpUserId = entity.OpUserId;
-                                model.OpDateTime = entity.OpDateTime;
+                                model.OperatedBy = entity.OperatedBy;
+                                model.OperatedTime = entity.OperatedTime;
                                 model.Memo = entity.Memo;
                                 _DbContext.SaveChanges();
                             }
@@ -963,7 +834,7 @@ namespace Scutum.Service
                 var query = from a in _DbContext.ToolingStockRecord.AsNoTracking()
                             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
                             join c in _DbContext.StorageCell.AsNoTracking() on a.StorageCellId equals c.StorageCellId
-                            join d in _DbContext.User.AsNoTracking() on a.OpUserId equals d.UserId
+                            join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
                             where a.ToolingStockRecordId == id
                             select new ToolingStockRecordDto
                             {
@@ -973,8 +844,8 @@ namespace Scutum.Service
                                 StorageZoneId = a.StorageZoneId,
                                 StorageCellId = a.StorageCellId,
                                 StorageUnitId = a.StorageUnitId,
-                                OpUserId = a.OpUserId,
-                                OpDateTime = a.OpDateTime,
+                                OperatedBy = a.OperatedBy,
+                                OperatedTime = a.OperatedTime,
                                 Memo = a.Memo
                             };
 
@@ -997,7 +868,7 @@ namespace Scutum.Service
                 var query = from a in _DbContext.ToolingStockRecord.AsNoTracking()
                             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
                             join c in _DbContext.StorageCell.AsNoTracking() on a.StorageCellId equals c.StorageCellId
-                            join d in _DbContext.User.AsNoTracking() on a.OpUserId equals d.UserId
+                            join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
                             join e in _DbContext.StorageUnit.AsNoTracking() on a.StorageUnitId equals e.StorageUnitId
                             join f in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals f.StorageZoneId
                             select new ToolingStockRecordDto
@@ -1008,8 +879,8 @@ namespace Scutum.Service
                                 StorageZoneId = a.StorageZoneId,
                                 StorageCellId = a.StorageCellId,
                                 StorageUnitId = a.StorageUnitId,
-                                OpUserId = a.OpUserId,
-                                OpDateTime = a.OpDateTime,
+                                OperatedBy = a.OperatedBy,
+                                OperatedTime = a.OperatedTime,
                                 Memo = a.Memo
                             };
 

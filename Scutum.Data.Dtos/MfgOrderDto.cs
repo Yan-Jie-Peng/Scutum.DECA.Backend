@@ -57,9 +57,9 @@ public partial class MfgOrderDto
 
     public decimal CpltQty { get; set; }
 
-    public DateTime StartDateTime { get; set; }
+    public DateTime PlanStartAt { get; set; }
 
-    public DateTime EndDateTime { get; set; }
+    public DateTime PlanEndAt { get; set; }
 
     public string Memo { get; set; }
 

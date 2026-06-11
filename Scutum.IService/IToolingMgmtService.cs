@@ -38,20 +38,6 @@ namespace Scutum.IService
 
         #endregion
 
-        #region ToolingStorageZone
-
-        void CreateToolingStorageZone(ToolingStorageZoneDto entity);
-
-        void UpdateToolingStorageZone(ToolingStorageZoneDto entity);
-
-        void DeleteToolingStorageZoneByID(int id);
-
-        ToolingStorageZoneDto GetToolingStorageZoneByID(int id);
-
-        QueryResult<ToolingStorageZoneDto> GetToolingStorageZoneList(QueryCondition queryCondition);
-
-        #endregion
-
         #region ToolingStockRecord
 
         void CreateToolingStockRecord(ToolingStockRecordDto entity);

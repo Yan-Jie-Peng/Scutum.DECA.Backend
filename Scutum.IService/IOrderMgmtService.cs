@@ -85,10 +85,6 @@ namespace Scutum.IService
 
         QueryResult<WorkOrderDto> GetWorkOrderList(QueryCondition queryCondition);
 
-        void CreateSimpleWorkOrderForApp(WorkOrderDto entity);
-
-        void CpltSimpleWorkOrderForApp(int id, int userId);
-
         #endregion
 
         #region WorkCpltOrder

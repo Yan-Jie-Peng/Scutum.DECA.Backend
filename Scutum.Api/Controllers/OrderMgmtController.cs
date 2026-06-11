@@ -402,31 +402,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 创建简易工单
-        /// </summary>
-        /// <param name="entity"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult CreateSimpleWorkOrderForApp(WorkOrderDto entity)
-        {
-            _Service.CreateSimpleWorkOrderForApp(entity);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// 简易工单完成
-        /// </summary>
-        /// <param name="id"></param>
-        /// <param name="userId"></param>
-        /// <returns></returns>
-        [HttpGet]
-        public ExecResult CpltSimpleWorkOrderForApp(int id, int userId)
-        {
-            _Service.CpltSimpleWorkOrderForApp(id, userId);
-            return ExecResult.Success();
-        }
-
         #endregion
 
         #region WorkCpltOrder

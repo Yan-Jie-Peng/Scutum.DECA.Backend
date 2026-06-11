@@ -38,9 +38,7 @@ namespace Scutum.Service
                     ToolingTypeCode = entity.ToolingTypeCode,
                     ToolingTypeName = entity.ToolingTypeName,
                     HasStorage = entity.HasStorage,
-                    HasLifetime = entity.HasLifetime,
                     NeedSetup = entity.NeedSetup,
-                    NeedMaint = entity.NeedMaint,
                     Memo = entity.Memo ?? "",
                 };
                 _DbContext.ToolingType.Add(model);
@@ -66,9 +64,7 @@ namespace Scutum.Service
                 model.ToolingTypeCode = entity.ToolingTypeCode;
                 model.ToolingTypeName = entity.ToolingTypeName;
                 model.HasStorage = entity.HasStorage;
-                model.HasLifetime = entity.HasLifetime;
                 model.NeedSetup = entity.NeedSetup;
-                model.NeedMaint = entity.NeedMaint;
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
             }
@@ -111,9 +107,7 @@ namespace Scutum.Service
                                 ToolingTypeCode = a.ToolingTypeCode,
                                 ToolingTypeName = a.ToolingTypeName,
                                 HasStorage = a.HasStorage,
-                                HasLifetime = a.HasLifetime,
                                 NeedSetup = a.NeedSetup,
-                                NeedMaint = a.NeedMaint,
                                 Memo = a.Memo,
                             };
 
@@ -140,9 +134,7 @@ namespace Scutum.Service
                                 ToolingTypeCode = a.ToolingTypeCode,
                                 ToolingTypeName = a.ToolingTypeName,
                                 HasStorage = a.HasStorage,
-                                HasLifetime = a.HasLifetime,
                                 NeedSetup = a.NeedSetup,
-                                NeedMaint = a.NeedMaint,
                                 Memo = a.Memo,
                             };
 
@@ -173,53 +165,8 @@ namespace Scutum.Service
                         if (toolingType == null)
                             throw new BusinessException("工装类型不存在");
 
-                        var model = new Tooling()
-                        {
-                            ToolingId = 0,
-                            ToolingTypeId = toolingType.ToolingTypeId,
-                            ToolingCode = entity.ToolingCode,
-                            ToolingName = entity.ToolingName,
-                            Manufacturer = entity.Manufacturer ?? "",
-                            MfgDate = entity.MfgDate,
-                            Memo = entity.Memo ?? "",
-                        };
-
-                        if (entity.Depth > 0 || entity.Width > 0 || entity.Height > 0)
-                        {
-                            model.ToolingSize.Add(new ToolingSize()
-                            {
-                                ToolingSizeId = 0,
-                                ToolingId = model.ToolingId,
-                                Depth = entity.Depth,
-                                Width = entity.Width,
-                                Height = entity.Height
-                            });
-                        }
-
-                        if (entity.StandardWorkTimes > 0 || entity.CurrentWorkTimes > 0)
-                        {
-                            model.ToolingLifetime.Add(new ToolingLifetime()
-                            {
-                                ToolingLifetimeId = 0,
-                                ToolingId = model.ToolingId,
-                                StandardWorkTimes = entity.CurrentWorkTimes,
-                                CurrentWorkTimes = entity.CurrentWorkTimes
-                            });
-                        }
-
-                        if (entity.CavityQty > 0 || entity.UsefulCavityQty > 0)
-                        {
-                            model.InjectionMold.Add(new InjectionMold()
-                            {
-                                InjectionMoldId = 0,
-                                ToolingId = model.ToolingId,
-                                CavityQty = entity.CavityQty,
-                                UsefulCavityQty = entity.UsefulCavityQty
-                            });
-                        }
-
-                        _DbContext.Tooling.Add(model);
-                        _DbContext.SaveChanges();
+                        entity.ToolingTypeId = toolingType.ToolingTypeId;
+                        CreateToolingInternal(entity);
                     }
 
                     ts.Commit();
@@ -237,60 +184,7 @@ namespace Scutum.Service
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    if (_DbContext.Tooling.Any(m => m.ToolingCode == entity.ToolingCode))
-                        throw new BusinessException("工装编号已存在");
-
-                    if (!_DbContext.ToolingType.Any(m => m.ToolingTypeId == entity.ToolingTypeId))
-                        throw new BusinessException("工装类型不存在");
-
-                    var model = new Tooling()
-                    {
-                        ToolingId = 0,
-                        ToolingTypeId = entity.ToolingTypeId,
-                        ToolingCode = entity.ToolingCode,
-                        ToolingName = entity.ToolingName,
-                        Manufacturer = entity.Manufacturer ?? "",
-                        MfgDate = entity.MfgDate,
-                        Memo = entity.Memo ?? "",
-                    };
-
-                    if (entity.Depth > 0 || entity.Width > 0 || entity.Height > 0)
-                    {
-                        model.ToolingSize.Add(new ToolingSize()
-                        {
-                            ToolingSizeId = 0,
-                            ToolingId = model.ToolingId,
-                            Depth = entity.Depth,
-                            Width = entity.Width,
-                            Height = entity.Height
-                        });
-                    }
-
-                    if (entity.StandardWorkTimes > 0 || entity.CurrentWorkTimes > 0)
-                    {
-                        model.ToolingLifetime.Add(new ToolingLifetime()
-                        {
-                            ToolingLifetimeId = 0,
-                            ToolingId = model.ToolingId,
-                            StandardWorkTimes = entity.CurrentWorkTimes,
-                            CurrentWorkTimes = entity.CurrentWorkTimes
-                        });
-                    }
-
-                    if (entity.CavityQty > 0 || entity.UsefulCavityQty > 0)
-                    {
-                        model.InjectionMold.Add(new InjectionMold()
-                        {
-                            InjectionMoldId = 0,
-                            ToolingId = model.ToolingId,
-                            CavityQty = entity.CavityQty,
-                            UsefulCavityQty = entity.UsefulCavityQty
-                        });
-                    }
-
-                    _DbContext.Tooling.Add(model);
-                    _DbContext.SaveChanges();
-
+                    CreateToolingInternal(entity);
                     ts.Commit();
                 }
             }
@@ -307,8 +201,6 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var model = _DbContext.Tooling
-                        .Include(a => a.ToolingSize)
-                        .Include(a => a.ToolingLifetime)
                         .Include(a => a.InjectionMold)
                         .FirstOrDefault(a => a.ToolingId == entity.ToolingId);
                     if (model == null)
@@ -326,76 +218,8 @@ namespace Scutum.Service
                     model.Manufacturer = entity.Manufacturer;
                     model.MfgDate = entity.MfgDate;
                     model.Memo = entity.Memo;
+                    SyncInjectionMold(model, entity);
                     _DbContext.SaveChanges();
-
-                    if (entity.Depth > 0 || entity.Width > 0 || entity.Height > 0)
-                    {
-                        if (model.ToolingSize != null && model.ToolingSize.Count > 0)
-                        {
-                            var toolinSizae = model.ToolingSize.FirstOrDefault();
-                            toolinSizae.Depth = entity.Depth;
-                            toolinSizae.Width = entity.Width;
-                            toolinSizae.Height = entity.Height;
-
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            model.ToolingSize.Add(new ToolingSize()
-                            {
-                                ToolingSizeId = 0,
-                                ToolingId = model.ToolingId,
-                                Depth = entity.Depth,
-                                Width = entity.Width,
-                                Height = entity.Height
-                            });
-                            _DbContext.SaveChanges();
-                        }
-                    }
-
-                    if (entity.StandardWorkTimes > 0 || entity.CurrentWorkTimes > 0)
-                    {
-                        if (model.ToolingLifetime != null && model.ToolingLifetime.Count > 0)
-                        {
-                            var toolingLifetime = model.ToolingLifetime.FirstOrDefault();
-                            toolingLifetime.StandardWorkTimes = entity.CurrentWorkTimes;
-                            toolingLifetime.CurrentWorkTimes = entity.CurrentWorkTimes;
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            model.ToolingLifetime.Add(new ToolingLifetime()
-                            {
-                                ToolingLifetimeId = 0,
-                                ToolingId = model.ToolingId,
-                                StandardWorkTimes = entity.CurrentWorkTimes,
-                                CurrentWorkTimes = entity.CurrentWorkTimes
-                            });
-                            _DbContext.SaveChanges();
-                        }
-                    }
-
-                    if (entity.CavityQty > 0 || entity.UsefulCavityQty > 0)
-                    {
-                        if (model.InjectionMold != null && model.InjectionMold.Count > 0)
-                        {
-                            var injectionMold = model.InjectionMold.FirstOrDefault();
-                            injectionMold.CavityQty = entity.CavityQty;
-                            injectionMold.UsefulCavityQty = entity.UsefulCavityQty;
-                            _DbContext.SaveChanges();
-                        }
-                        else
-                        {
-                            model.InjectionMold.Add(new InjectionMold()
-                            {
-                                InjectionMoldId = 0,
-                                ToolingId = model.ToolingId,
-                                CavityQty = entity.CavityQty,
-                                UsefulCavityQty = entity.UsefulCavityQty
-                            });
-                            _DbContext.SaveChanges();
-                        }
-                    }
 
                     ts.Commit();
                 }
@@ -416,30 +240,10 @@ namespace Scutum.Service
                     if (model == null)
                         throw new BusinessException("未找到记录.");
 
-                    // 删除相关的库存记录
                     _DbContext.ToolingStockRecord.RemoveRange(_DbContext.ToolingStockRecord.Where(a => a.ToolingId == id));
-                    _DbContext.SaveChanges();
-
-                    // 删除相关的当前库存
                     _DbContext.ToolingCurrentStock.RemoveRange(_DbContext.ToolingCurrentStock.Where(a => a.ToolingId == id));
-                    _DbContext.SaveChanges();
-
-                    // 删除相关的装卸记录
                     _DbContext.ToolingSetupRecord.RemoveRange(_DbContext.ToolingSetupRecord.Where(a => a.ToolingId == id));
-                    _DbContext.SaveChanges();
-
-                    // 删除相关的模具记录
                     _DbContext.InjectionMold.RemoveRange(_DbContext.InjectionMold.Where(a => a.ToolingId == id));
-                    _DbContext.SaveChanges();
-
-                    // 删除相关的寿命记录
-                    _DbContext.ToolingLifetime.RemoveRange(_DbContext.ToolingLifetime.Where(a => a.ToolingId == id));
-                    _DbContext.SaveChanges();
-
-                    // 删除相关的尺寸记录
-                    _DbContext.ToolingSize.RemoveRange(_DbContext.ToolingSize.Where(a => a.ToolingId == id));
-                    _DbContext.SaveChanges();
-
                     _DbContext.Tooling.Remove(model);
                     _DbContext.SaveChanges();
 
@@ -456,35 +260,7 @@ namespace Scutum.Service
         {
             try
             {
-                var query = from a in _DbContext.Tooling.AsNoTracking()
-                            join b in _DbContext.ToolingType.AsNoTracking() on a.ToolingTypeId equals b.ToolingTypeId
-                            join c in _DbContext.ToolingSize.AsNoTracking() on a.ToolingId equals c.ToolingId into cTemp
-                            from cs in cTemp.DefaultIfEmpty()
-                            join d in _DbContext.ToolingLifetime.AsNoTracking() on a.ToolingId equals d.ToolingId into dTemp
-                            from ds in dTemp.DefaultIfEmpty()
-                            join e in _DbContext.InjectionMold.AsNoTracking() on a.ToolingId equals e.ToolingId into eTemp
-                            from es in eTemp.DefaultIfEmpty()
-                            where a.ToolingId == id
-                            select new ToolingDto
-                            {
-                                ToolingId = a.ToolingId,
-                                ToolingTypeId = a.ToolingTypeId,
-                                ToolingTypeName = a.ToolingType.ToolingTypeName,
-                                ToolingCode = a.ToolingCode,
-                                ToolingName = a.ToolingName,
-                                Manufacturer = a.Manufacturer,
-                                MfgDate = a.MfgDate ?? default,
-                                Memo = a.Memo,
-                                Depth = cs == null ? 0 : cs.Depth,
-                                Width = cs == null ? 0 : cs.Width,
-                                Height = cs == null ? 0 : cs.Height,
-                                StandardWorkTimes = ds == null ? 0 : ds.StandardWorkTimes,
-                                CurrentWorkTimes = ds == null ? 0 : ds.CurrentWorkTimes,
-                                CavityQty = es == null ? 0 : es.CavityQty,
-                                UsefulCavityQty = es == null ? 0 : es.UsefulCavityQty
-                            };
-
-                var model = query.FirstOrDefault();
+                var model = BuildToolingQuery().FirstOrDefault(a => a.ToolingId == id);
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
@@ -500,35 +276,7 @@ namespace Scutum.Service
         {
             try
             {
-                var query = from a in _DbContext.Tooling.AsNoTracking()
-                            join b in _DbContext.ToolingType.AsNoTracking() on a.ToolingTypeId equals b.ToolingTypeId
-                            join c in _DbContext.ToolingSize.AsNoTracking() on a.ToolingId equals c.ToolingId into cTemp
-                            from cs in cTemp.DefaultIfEmpty()
-                            join d in _DbContext.ToolingLifetime.AsNoTracking() on a.ToolingId equals d.ToolingId into dTemp
-                            from ds in dTemp.DefaultIfEmpty()
-                            join e in _DbContext.InjectionMold.AsNoTracking() on a.ToolingId equals e.ToolingId into eTemp
-                            from es in eTemp.DefaultIfEmpty()
-                            where a.ToolingCode == code
-                            select new ToolingDto
-                            {
-                                ToolingId = a.ToolingId,
-                                ToolingTypeId = a.ToolingTypeId,
-                                ToolingTypeName = a.ToolingType.ToolingTypeName,
-                                ToolingCode = a.ToolingCode,
-                                ToolingName = a.ToolingName,
-                                Manufacturer = a.Manufacturer,
-                                MfgDate = a.MfgDate ?? default,
-                                Memo = a.Memo,
-                                Depth = cs == null ? 0 : cs.Depth,
-                                Width = cs == null ? 0 : cs.Width,
-                                Height = cs == null ? 0 : cs.Height,
-                                StandardWorkTimes = ds == null ? 0 : ds.StandardWorkTimes,
-                                CurrentWorkTimes = ds == null ? 0 : ds.CurrentWorkTimes,
-                                CavityQty = es == null ? 0 : es.CavityQty,
-                                UsefulCavityQty = es == null ? 0 : es.UsefulCavityQty
-                            };
-
-                var model = query.FirstOrDefault();
+                var model = BuildToolingQuery().FirstOrDefault(a => a.ToolingCode == code);
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
@@ -544,40 +292,106 @@ namespace Scutum.Service
         {
             try
             {
-                var query = from a in _DbContext.Tooling.AsNoTracking()
-                            join b in _DbContext.ToolingType.AsNoTracking() on a.ToolingTypeId equals b.ToolingTypeId
-                            join c in _DbContext.ToolingSize.AsNoTracking() on a.ToolingId equals c.ToolingId into cTemp
-                            from cs in cTemp.DefaultIfEmpty()
-                            join d in _DbContext.ToolingLifetime.AsNoTracking() on a.ToolingId equals d.ToolingId into dTemp
-                            from ds in dTemp.DefaultIfEmpty()
-                            join e in _DbContext.InjectionMold.AsNoTracking() on a.ToolingId equals e.ToolingId into eTemp
-                            from es in eTemp.DefaultIfEmpty()
-                            select new ToolingDto
-                            {
-                                ToolingId = a.ToolingId,
-                                ToolingTypeId = a.ToolingTypeId,
-                                ToolingTypeName = a.ToolingType.ToolingTypeName,
-                                ToolingCode = a.ToolingCode,
-                                ToolingName = a.ToolingName,
-                                Manufacturer = a.Manufacturer,
-                                MfgDate = a.MfgDate ?? default,
-                                Memo = a.Memo,
-                                Depth = cs == null ? 0 : cs.Depth,
-                                Width = cs == null ? 0 : cs.Width,
-                                Height = cs == null ? 0 : cs.Height,
-                                StandardWorkTimes = ds == null ? 0 : ds.StandardWorkTimes,
-                                CurrentWorkTimes = ds == null ? 0 : ds.CurrentWorkTimes,
-                                CavityQty = es == null ? 0 : es.CavityQty,
-                                UsefulCavityQty = es == null ? 0 : es.UsefulCavityQty
-                            };
-
-                return query.ToQueryResultByCondition(queryCondition);
+                return BuildToolingQuery().ToQueryResultByCondition(queryCondition);
             }
             catch (Exception ex)
             {
                 throw;
             }
         }
+
+        private void CreateToolingInternal(ToolingDto entity)
+        {
+            if (_DbContext.Tooling.Any(m => m.ToolingCode == entity.ToolingCode))
+                throw new BusinessException("工装编号已存在");
+
+            if (!_DbContext.ToolingType.Any(m => m.ToolingTypeId == entity.ToolingTypeId))
+                throw new BusinessException("工装类型不存在");
+
+            var model = new Tooling
+            {
+                ToolingId = 0,
+                ToolingTypeId = entity.ToolingTypeId,
+                ToolingCode = entity.ToolingCode,
+                ToolingName = entity.ToolingName,
+                Manufacturer = entity.Manufacturer ?? "",
+                MfgDate = entity.MfgDate,
+                Memo = entity.Memo ?? "",
+            };
+
+            if (HasInjectionMoldData(entity))
+                model.InjectionMold.Add(CreateInjectionMoldFromDto(entity));
+
+            _DbContext.Tooling.Add(model);
+            _DbContext.SaveChanges();
+        }
+
+        private static bool HasInjectionMoldData(ToolingDto entity) =>
+            entity.Depth > 0 || entity.Width > 0 || entity.Height > 0 ||
+            entity.CavityQty > 0 || entity.UsefulCavityQty > 0 ||
+            entity.StandardWorkTimes > 0 || entity.CurrentWorkTimes > 0;
+
+        private static InjectionMold CreateInjectionMoldFromDto(ToolingDto entity) => new()
+        {
+            Depth = entity.Depth,
+            Width = entity.Width,
+            Height = entity.Height,
+            CavityQty = entity.CavityQty,
+            UsefulCavityQty = entity.UsefulCavityQty,
+            StandardWorkTimes = entity.StandardWorkTimes,
+            CurrentWorkTimes = entity.CurrentWorkTimes
+        };
+
+        private static void ApplyInjectionMoldFromDto(InjectionMold mold, ToolingDto entity)
+        {
+            mold.Depth = entity.Depth;
+            mold.Width = entity.Width;
+            mold.Height = entity.Height;
+            mold.CavityQty = entity.CavityQty;
+            mold.UsefulCavityQty = entity.UsefulCavityQty;
+            mold.StandardWorkTimes = entity.StandardWorkTimes;
+            mold.CurrentWorkTimes = entity.CurrentWorkTimes;
+        }
+
+        private void SyncInjectionMold(Tooling model, ToolingDto entity)
+        {
+            var mold = model.InjectionMold.FirstOrDefault();
+            if (HasInjectionMoldData(entity))
+            {
+                if (mold == null)
+                    model.InjectionMold.Add(CreateInjectionMoldFromDto(entity));
+                else
+                    ApplyInjectionMoldFromDto(mold, entity);
+            }
+            else if (mold != null)
+            {
+                _DbContext.InjectionMold.Remove(mold);
+            }
+        }
+
+        private IQueryable<ToolingDto> BuildToolingQuery() =>
+            from a in _DbContext.Tooling.AsNoTracking()
+            join b in _DbContext.ToolingType.AsNoTracking() on a.ToolingTypeId equals b.ToolingTypeId
+            join e in _DbContext.InjectionMold.AsNoTracking() on a.ToolingId equals e.ToolingId into eTemp
+            from es in eTemp.DefaultIfEmpty()
+            select new ToolingDto
+            {
+                ToolingId = a.ToolingId,
+                ToolingTypeId = a.ToolingTypeId,
+                ToolingTypeName = b.ToolingTypeName,
+                ToolingCode = a.ToolingCode,
+                ToolingName = a.ToolingName,
+                Manufacturer = a.Manufacturer,
+                MfgDate = a.MfgDate,
+                Memo = a.Memo,
+                Depth = es == null ? 0 : es.Depth,
+                Width = es == null ? 0 : es.Width,
+                Height = es == null ? 0 : es.Height,
+                StandardWorkTimes = es == null ? 0 : es.StandardWorkTimes,
+                CurrentWorkTimes = es == null ? 0 : es.CurrentWorkTimes,
+                CavityQty = es == null ? 0 : es.CavityQty,
+                UsefulCavityQty = es == null ? 0 : es.UsefulCavityQty
+            };
 
         #endregion
 
@@ -611,7 +425,7 @@ namespace Scutum.Service
                             StorageCellId = entity.StorageCellId,
                             StorageUnitId = entity.StorageUnitId,
                             OperatedBy = entity.OperatedBy,
-                            OperatedTime = entity.OperatedTime,
+                            OperatedAt = entity.OperatedAt,
                             Memo = entity.Memo ?? ""
                         };
                         _DbContext.ToolingStockRecord.Add(model);
@@ -681,7 +495,7 @@ namespace Scutum.Service
                                     StorageCellId = cell.StorageCellId,
                                     StorageUnitId = unit.StorageUnitId,
                                     OperatedBy = entity.OperatedBy,
-                                    OperatedTime = entity.OperatedTime,
+                                    OperatedAt = entity.OperatedAt,
                                     Memo = entity.Memo ?? ""
                                 };
                                 _DbContext.ToolingStockRecord.Add(model);
@@ -774,7 +588,7 @@ namespace Scutum.Service
                         model.StorageCellId = entity.StorageCellId;
                         model.StorageUnitId = entity.StorageUnitId;
                         model.OperatedBy = entity.OperatedBy;
-                        model.OperatedTime = entity.OperatedTime;
+                        model.OperatedAt = entity.OperatedAt;
                         model.Memo = entity.Memo;
                         _DbContext.SaveChanges();
                     }
@@ -792,7 +606,7 @@ namespace Scutum.Service
                                 model.StorageCellId = cell.StorageCellId;
                                 model.StorageUnitId = unit.StorageUnitId;
                                 model.OperatedBy = entity.OperatedBy;
-                                model.OperatedTime = entity.OperatedTime;
+                                model.OperatedAt = entity.OperatedAt;
                                 model.Memo = entity.Memo;
                                 _DbContext.SaveChanges();
                             }
@@ -845,7 +659,7 @@ namespace Scutum.Service
                                 StorageCellId = a.StorageCellId,
                                 StorageUnitId = a.StorageUnitId,
                                 OperatedBy = a.OperatedBy,
-                                OperatedTime = a.OperatedTime,
+                                OperatedAt = a.OperatedAt,
                                 Memo = a.Memo
                             };
 
@@ -880,7 +694,7 @@ namespace Scutum.Service
                                 StorageCellId = a.StorageCellId,
                                 StorageUnitId = a.StorageUnitId,
                                 OperatedBy = a.OperatedBy,
-                                OperatedTime = a.OperatedTime,
+                                OperatedAt = a.OperatedAt,
                                 Memo = a.Memo
                             };
 

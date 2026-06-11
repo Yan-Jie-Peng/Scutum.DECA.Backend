@@ -6033,12 +6033,12 @@ namespace Scutum.Service
                     #endregion
                     #region 工装管理
                     List<ToolingType> lstToolingType = new List<ToolingType>();
-                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 1, ToolingTypeCode = "Fixture", ToolingTypeName = "工装", HasStorage = false, HasLifetime = false, NeedSetup = false, NeedMaint = false, Memo = "" });
-                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 2, ToolingTypeCode = "Jig", ToolingTypeName = "夹具", HasStorage = false, HasLifetime = false, NeedSetup = false, NeedMaint = false, Memo = "" });
-                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 3, ToolingTypeCode = "MeasuringInstrument", ToolingTypeName = "量检具", HasStorage = false, HasLifetime = false, NeedSetup = false, NeedMaint = false, Memo = "" });
-                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 4, ToolingTypeCode = "CuttingTool", ToolingTypeName = "刀具", HasStorage = false, HasLifetime = false, NeedSetup = false, NeedMaint = false, Memo = "" });
-                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 5, ToolingTypeCode = "InjectionMold", ToolingTypeName = "注塑模具", HasStorage = false, HasLifetime = false, NeedSetup = false, NeedMaint = false, Memo = "" });
-                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 6, ToolingTypeCode = "StampingDie", ToolingTypeName = "冲压模具", HasStorage = false, HasLifetime = false, NeedSetup = false, NeedMaint = false, Memo = "" });
+                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 1, ToolingTypeCode = "Fixture", ToolingTypeName = "工装", HasStorage = false, NeedSetup = false, Memo = "" });
+                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 2, ToolingTypeCode = "Jig", ToolingTypeName = "夹具", HasStorage = false, NeedSetup = false, Memo = "" });
+                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 3, ToolingTypeCode = "MeasuringInstrument", ToolingTypeName = "量检具", HasStorage = false, NeedSetup = false, Memo = "" });
+                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 4, ToolingTypeCode = "CuttingTool", ToolingTypeName = "刀具", HasStorage = false, NeedSetup = false, Memo = "" });
+                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 5, ToolingTypeCode = "InjectionMold", ToolingTypeName = "注塑模具", HasStorage = false, NeedSetup = false, Memo = "" });
+                    lstToolingType.Add(new ToolingType() { ToolingTypeId = 6, ToolingTypeCode = "StampingDie", ToolingTypeName = "冲压模具", HasStorage = false, NeedSetup = false, Memo = "" });
                     _DbContext.ToolingType.AddRange(lstToolingType);
                     _DbContext.SaveChanges();
                     #endregion

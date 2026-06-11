@@ -25,7 +25,7 @@ public partial class ToolingStockRecord
 
     public int OperatedBy { get; set; }
 
-    public DateTime OperatedTime { get; set; }
+    public DateTime OperatedAt { get; set; }
 
     public string Memo { get; set; }
 

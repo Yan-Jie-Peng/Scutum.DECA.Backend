@@ -17,7 +17,7 @@ public partial class ToolingDto
 
     public string Manufacturer { get; set; }
 
-    public DateTime MfgDate { get; set; }
+    public DateOnly? MfgDate { get; set; }
 
     public string Memo { get; set; }
 

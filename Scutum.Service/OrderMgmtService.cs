@@ -1724,7 +1724,7 @@ namespace Scutum.Service
                             ToolingCode = entity.ProductCode,
                             ToolingName = entity.ProductName,
                             Manufacturer = "",
-                            MfgDate = DateTime.Now,
+                            MfgDate = DateOnly.FromDateTime(DateTime.Now),
                             Memo = "",
                         };
                         _DbContext.Tooling.Add(tooling);

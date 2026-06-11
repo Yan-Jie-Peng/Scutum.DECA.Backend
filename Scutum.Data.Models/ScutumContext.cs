@@ -312,11 +312,7 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<ToolingCurrentStock> ToolingCurrentStock { get; set; }
 
-    public virtual DbSet<ToolingLifetime> ToolingLifetime { get; set; }
-
     public virtual DbSet<ToolingSetupRecord> ToolingSetupRecord { get; set; }
-
-    public virtual DbSet<ToolingSize> ToolingSize { get; set; }
 
     public virtual DbSet<ToolingStockRecord> ToolingStockRecord { get; set; }
 
@@ -2095,6 +2091,19 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.InjectionMoldId).HasName("PK_INJECTIONMOLD");
 
             entity.Property(e => e.InjectionMoldId).HasDefaultValueSql("\"nextval\"('\"InjectionMold_InjectionMoldId_seq\"'::\"regclass\")");
+            entity.Property(e => e.CavityQty).HasComment("穴数");
+            entity.Property(e => e.CurrentWorkTimes).HasComment("当前使用次数");
+            entity.Property(e => e.Depth)
+                .HasPrecision(18, 6)
+                .HasComment("长");
+            entity.Property(e => e.Height)
+                .HasPrecision(18, 6)
+                .HasComment("高");
+            entity.Property(e => e.StandardWorkTimes).HasComment("标准使用次数");
+            entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+            entity.Property(e => e.Width)
+                .HasPrecision(18, 6)
+                .HasComment("宽");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.InjectionMold)
                 .HasForeignKey(d => d.ToolingId)
@@ -4107,7 +4116,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.ToolingId).HasDefaultValueSql("\"nextval\"('\"Tooling_ToolingId_seq\"'::\"regclass\")");
             entity.Property(e => e.Manufacturer).HasMaxLength(50);
             entity.Property(e => e.Memo).HasMaxLength(500);
-            entity.Property(e => e.MfgDate).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingCode)
                 .IsRequired()
                 .HasMaxLength(25);
@@ -4146,18 +4154,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("FK_TLCS_REF_TL");
         });
 
-        modelBuilder.Entity<ToolingLifetime>(entity =>
-        {
-            entity.HasKey(e => e.ToolingLifetimeId).HasName("PK_TOOLINGLIFETIME");
-
-            entity.Property(e => e.ToolingLifetimeId).HasDefaultValueSql("\"nextval\"('\"ToolingLifetime_ToolingLifetimeId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingLifetime)
-                .HasForeignKey(d => d.ToolingId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_TLLT_REF_TL");
-        });
-
         modelBuilder.Entity<ToolingSetupRecord>(entity =>
         {
             entity.HasKey(e => e.ToolingOpRecordId).HasName("PK_TOOLINGSETUPRECORD");
@@ -4187,21 +4183,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("FK_TLSTPRCD_REF_TL");
         });
 
-        modelBuilder.Entity<ToolingSize>(entity =>
-        {
-            entity.HasKey(e => e.ToolingSizeId).HasName("PK_TOOLINGSIZE");
-
-            entity.Property(e => e.ToolingSizeId).HasDefaultValueSql("\"nextval\"('\"ToolingSize_ToolingSizeId_seq\"'::\"regclass\")");
-            entity.Property(e => e.Depth).HasPrecision(18, 6);
-            entity.Property(e => e.Height).HasPrecision(18, 6);
-            entity.Property(e => e.Width).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingSize)
-                .HasForeignKey(d => d.ToolingId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_TLSIZE_REF_TL");
-        });
-
         modelBuilder.Entity<ToolingStockRecord>(entity =>
         {
             entity.HasKey(e => e.ToolingStockRecordId).HasName("PK_TOOLINGSTOCKRECORD");
@@ -4212,7 +4193,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.OperatedTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.OperatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingStockBizType).HasComment("初始、入库、出库");
 
             entity.HasOne(d => d.OperatedByNavigation).WithMany(p => p.ToolingStockRecord)

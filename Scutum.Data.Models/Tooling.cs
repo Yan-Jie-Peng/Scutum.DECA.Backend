@@ -15,7 +15,7 @@ public partial class Tooling
 
     public string Manufacturer { get; set; }
 
-    public DateTime? MfgDate { get; set; }
+    public DateOnly? MfgDate { get; set; }
 
     public string Memo { get; set; }
 
@@ -25,11 +25,7 @@ public partial class Tooling
 
     public virtual ICollection<ToolingCurrentStock> ToolingCurrentStock { get; set; } = new List<ToolingCurrentStock>();
 
-    public virtual ICollection<ToolingLifetime> ToolingLifetime { get; set; } = new List<ToolingLifetime>();
-
     public virtual ICollection<ToolingSetupRecord> ToolingSetupRecord { get; set; } = new List<ToolingSetupRecord>();
-
-    public virtual ICollection<ToolingSize> ToolingSize { get; set; } = new List<ToolingSize>();
 
     public virtual ICollection<ToolingStockRecord> ToolingStockRecord { get; set; } = new List<ToolingStockRecord>();
 

@@ -16,11 +16,7 @@ public partial class ToolingType
 
     public bool HasStorage { get; set; }
 
-    public bool HasLifetime { get; set; }
-
     public bool NeedSetup { get; set; }
-
-    public bool NeedMaint { get; set; }
 
     public string Memo { get; set; }
 

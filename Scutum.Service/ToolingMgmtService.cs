@@ -320,37 +320,40 @@ namespace Scutum.Service
             };
 
             if (HasInjectionMoldData(entity))
-                model.InjectionMold.Add(CreateInjectionMoldFromDto(entity));
+                model.InjectionMold.Add(CreateInjectionMoldFromDto(entity.InjectionMold));
 
             _DbContext.Tooling.Add(model);
             _DbContext.SaveChanges();
         }
 
         private static bool HasInjectionMoldData(ToolingDto entity) =>
-            entity.Depth > 0 || entity.Width > 0 || entity.Height > 0 ||
-            entity.CavityQty > 0 || entity.UsefulCavityQty > 0 ||
-            entity.StandardWorkTimes > 0 || entity.CurrentWorkTimes > 0;
+            entity.InjectionMold != null && HasInjectionMoldData(entity.InjectionMold);
 
-        private static InjectionMold CreateInjectionMoldFromDto(ToolingDto entity) => new()
+        private static bool HasInjectionMoldData(InjectionMoldDto dto) =>
+            dto.Depth > 0 || dto.Width > 0 || dto.Height > 0 ||
+            dto.CavityQty > 0 || dto.UsefulCavityQty > 0 ||
+            dto.StandardWorkTimes > 0 || dto.CurrentWorkTimes > 0;
+
+        private static InjectionMold CreateInjectionMoldFromDto(InjectionMoldDto dto) => new()
         {
-            Depth = entity.Depth,
-            Width = entity.Width,
-            Height = entity.Height,
-            CavityQty = entity.CavityQty,
-            UsefulCavityQty = entity.UsefulCavityQty,
-            StandardWorkTimes = entity.StandardWorkTimes,
-            CurrentWorkTimes = entity.CurrentWorkTimes
+            Depth = dto.Depth,
+            Width = dto.Width,
+            Height = dto.Height,
+            CavityQty = dto.CavityQty,
+            UsefulCavityQty = dto.UsefulCavityQty,
+            StandardWorkTimes = dto.StandardWorkTimes,
+            CurrentWorkTimes = dto.CurrentWorkTimes
         };
 
-        private static void ApplyInjectionMoldFromDto(InjectionMold mold, ToolingDto entity)
+        private static void ApplyInjectionMoldFromDto(InjectionMold mold, InjectionMoldDto dto)
         {
-            mold.Depth = entity.Depth;
-            mold.Width = entity.Width;
-            mold.Height = entity.Height;
-            mold.CavityQty = entity.CavityQty;
-            mold.UsefulCavityQty = entity.UsefulCavityQty;
-            mold.StandardWorkTimes = entity.StandardWorkTimes;
-            mold.CurrentWorkTimes = entity.CurrentWorkTimes;
+            mold.Depth = dto.Depth;
+            mold.Width = dto.Width;
+            mold.Height = dto.Height;
+            mold.CavityQty = dto.CavityQty;
+            mold.UsefulCavityQty = dto.UsefulCavityQty;
+            mold.StandardWorkTimes = dto.StandardWorkTimes;
+            mold.CurrentWorkTimes = dto.CurrentWorkTimes;
         }
 
         private void SyncInjectionMold(Tooling model, ToolingDto entity)
@@ -359,9 +362,9 @@ namespace Scutum.Service
             if (HasInjectionMoldData(entity))
             {
                 if (mold == null)
-                    model.InjectionMold.Add(CreateInjectionMoldFromDto(entity));
+                    model.InjectionMold.Add(CreateInjectionMoldFromDto(entity.InjectionMold));
                 else
-                    ApplyInjectionMoldFromDto(mold, entity);
+                    ApplyInjectionMoldFromDto(mold, entity.InjectionMold);
             }
             else if (mold != null)
             {
@@ -384,13 +387,18 @@ namespace Scutum.Service
                 Manufacturer = a.Manufacturer,
                 MfgDate = a.MfgDate,
                 Memo = a.Memo,
-                Depth = es == null ? 0 : es.Depth,
-                Width = es == null ? 0 : es.Width,
-                Height = es == null ? 0 : es.Height,
-                StandardWorkTimes = es == null ? 0 : es.StandardWorkTimes,
-                CurrentWorkTimes = es == null ? 0 : es.CurrentWorkTimes,
-                CavityQty = es == null ? 0 : es.CavityQty,
-                UsefulCavityQty = es == null ? 0 : es.UsefulCavityQty
+                InjectionMold = es == null ? null : new InjectionMoldDto
+                {
+                    InjectionMoldId = es.InjectionMoldId,
+                    ToolingId = es.ToolingId,
+                    Depth = es.Depth,
+                    Width = es.Width,
+                    Height = es.Height,
+                    CavityQty = es.CavityQty,
+                    UsefulCavityQty = es.UsefulCavityQty,
+                    StandardWorkTimes = es.StandardWorkTimes,
+                    CurrentWorkTimes = es.CurrentWorkTimes
+                }
             };
 
         #endregion

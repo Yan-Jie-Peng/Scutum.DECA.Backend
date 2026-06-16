@@ -84,6 +84,12 @@ partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
 
 [System.IO.File]::WriteAllText($contextPath, $content)
 
+$content = [System.IO.File]::ReadAllText($contextPath)
+if ($content -notmatch 'using Microsoft\.Extensions\.DependencyInjection;') {
+    $content = $content -replace '(using Microsoft\.EntityFrameworkCore;)', "`$1`r`nusing Microsoft.Extensions.DependencyInjection;"
+    [System.IO.File]::WriteAllText($contextPath, $content)
+}
+
 $missing = @()
 foreach ($name in @('A_Sheet1')) {
     if (-not (Test-Path (Join-Path $project "$name.cs"))) {

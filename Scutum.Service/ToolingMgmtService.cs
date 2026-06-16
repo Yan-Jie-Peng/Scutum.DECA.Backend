@@ -42,6 +42,8 @@ namespace Scutum.Service
                 if (_DbContext.ToolingType.Any(m => m.ToolingTypeCode == entity.ToolingTypeCode))
                     throw new BusinessException("工装类型编号已存在");
 
+                using var ts = _DbContext.Database.BeginTransaction();
+
                 var model = new ToolingType()
                 {
                     ToolingTypeId = 0,
@@ -53,6 +55,10 @@ namespace Scutum.Service
                 };
                 _DbContext.ToolingType.Add(model);
                 _DbContext.SaveChanges();
+
+                SyncToolingStorageZones(model.ToolingTypeId, entity);
+
+                ts.Commit();
                 return model.ToolingTypeId;
             }
             catch (Exception ex)
@@ -72,12 +78,22 @@ namespace Scutum.Service
                 if (_DbContext.ToolingType.Any(m => m.ToolingTypeCode == entity.ToolingTypeCode && m.ToolingTypeId != entity.ToolingTypeId))
                     throw new BusinessException("工装类型编号已存在");
 
+                if (model.HasStorage && !entity.HasStorage &&
+                    HasToolingTypeCurrentStock(entity.ToolingTypeId))
+                    throw new BusinessException("该工装类型下存在库存，无法关闭仓储管理");
+
+                using var ts = _DbContext.Database.BeginTransaction();
+
                 model.ToolingTypeCode = entity.ToolingTypeCode;
                 model.ToolingTypeName = entity.ToolingTypeName;
                 model.HasStorage = entity.HasStorage;
                 model.NeedSetup = entity.NeedSetup;
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
+
+                SyncToolingStorageZones(model.ToolingTypeId, entity);
+
+                ts.Commit();
             }
             catch (Exception ex)
             {
@@ -89,16 +105,21 @@ namespace Scutum.Service
         {
             try
             {
+                using var ts = _DbContext.Database.BeginTransaction();
+
                 var model = _DbContext.ToolingType.Find(id);
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
-                // 检查是否有关联的工装
                 if (_DbContext.Tooling.Any(m => m.ToolingTypeId == id))
                     throw new BusinessException("该工装类型下存在工装，无法删除");
 
+                _DbContext.ToolingStorageZone.RemoveRange(
+                    _DbContext.ToolingStorageZone.Where(m => m.ToolingTypeId == id));
                 _DbContext.ToolingType.Remove(model);
                 _DbContext.SaveChanges();
+
+                ts.Commit();
             }
             catch (Exception ex)
             {
@@ -126,6 +147,7 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
+                model.StorageZones = GetToolingStorageZones(id);
                 return model;
             }
             catch (Exception ex)
@@ -155,6 +177,103 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        private List<ToolingStorageZoneDto> GetToolingStorageZones(int toolingTypeId) =>
+            (from tz in _DbContext.ToolingStorageZone.AsNoTracking()
+             join sz in _DbContext.StorageZone.AsNoTracking() on tz.StorageZoneId equals sz.StorageZoneId
+             where tz.ToolingTypeId == toolingTypeId
+             orderby sz.StorageZoneCode
+             select new ToolingStorageZoneDto
+             {
+                 ToolingStorageZoneId = tz.ToolingStorageZoneId,
+                 ToolingTypeId = tz.ToolingTypeId,
+                 StorageZoneId = tz.StorageZoneId,
+                 StorageZoneCode = sz.StorageZoneCode,
+                 StorageZoneName = sz.StorageZoneName,
+             }).ToList();
+
+        private void SyncToolingStorageZones(int toolingTypeId, ToolingTypeDto entity)
+        {
+            var zones = entity.StorageZones ?? new List<ToolingStorageZoneDto>();
+
+            if (!entity.HasStorage)
+            {
+                if (zones.Count > 0)
+                    throw new BusinessException("无需仓储管理的工装类型不能配置库区");
+
+                _DbContext.ToolingStorageZone.RemoveRange(
+                    _DbContext.ToolingStorageZone.Where(x => x.ToolingTypeId == toolingTypeId));
+                _DbContext.SaveChanges();
+                return;
+            }
+
+            if (zones.Count == 0)
+                throw new BusinessException("启用仓储管理时必须指定至少一个库区");
+
+            var storageZoneIds = zones.Select(z => z.StorageZoneId).ToList();
+            if (storageZoneIds.Any(id => id <= 0))
+                throw new BusinessException("库区无效");
+
+            if (storageZoneIds.Distinct().Count() != storageZoneIds.Count)
+                throw new BusinessException("库区配置不能重复");
+
+            foreach (var storageZoneId in storageZoneIds.Distinct())
+            {
+                var storageZone = _DbContext.StorageZone.FirstOrDefault(x => x.StorageZoneId == storageZoneId);
+                if (storageZone == null)
+                    throw new BusinessException("库区不存在");
+
+                if (storageZone.IsDisable)
+                    throw new BusinessException($"库区「{storageZone.StorageZoneName}」已禁用");
+
+                if (!storageZone.HasStorageUnit)
+                    throw new BusinessException($"库区「{storageZone.StorageZoneName}」未启用货位管理");
+            }
+
+            _DbContext.ToolingStorageZone.RemoveRange(
+                _DbContext.ToolingStorageZone.Where(x => x.ToolingTypeId == toolingTypeId));
+
+            foreach (var storageZoneId in storageZoneIds.Distinct())
+            {
+                _DbContext.ToolingStorageZone.Add(new ToolingStorageZone
+                {
+                    ToolingTypeId = toolingTypeId,
+                    StorageZoneId = storageZoneId,
+                });
+            }
+
+            _DbContext.SaveChanges();
+        }
+
+        private bool HasToolingTypeCurrentStock(int toolingTypeId) =>
+            (from tooling in _DbContext.Tooling
+             join stock in _DbContext.ToolingCurrentStock on tooling.ToolingId equals stock.ToolingId
+             where tooling.ToolingTypeId == toolingTypeId && stock.Qty > 0
+             select stock).Any();
+
+        private void EnsureStorageZoneAllowed(int toolingTypeId, int storageZoneId)
+        {
+            if (storageZoneId <= 0)
+                throw new BusinessException("库区无效");
+
+            if (!_DbContext.ToolingStorageZone.Any(x =>
+                    x.ToolingTypeId == toolingTypeId && x.StorageZoneId == storageZoneId))
+                throw new BusinessException("该库区不允许存放此类型工装");
+        }
+
+        private int ResolveStorageZoneId((int StorageZoneId, int StorageUnitId, int StorageCellId) location)
+        {
+            if (location.StorageZoneId > 0)
+                return location.StorageZoneId;
+
+            if (location.StorageUnitId <= 0)
+                return 0;
+
+            return _DbContext.StorageUnit
+                .Where(u => u.StorageUnitId == location.StorageUnitId)
+                .Select(u => u.StorageZoneId)
+                .FirstOrDefault();
         }
 
         #endregion
@@ -549,6 +668,10 @@ namespace Scutum.Service
                 throw new BusinessException("该工装类型无需仓储管理");
 
             var location = ResolveStorageLocation(entity);
+            EnsureStorageZoneAllowed(
+                tooling.ToolingTypeId,
+                ResolveStorageZoneId(location));
+
             var operatedAt = entity.OperatedAt == default ? DateTime.Now : entity.OperatedAt;
 
             if (bizType == ToolingStockBizType.Outbound)

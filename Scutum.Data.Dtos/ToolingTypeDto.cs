@@ -37,4 +37,9 @@ public partial class ToolingTypeDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    /// <summary>
+    /// 允许的存储库区；<see cref="HasStorage"/> 为 true 时至少配置一项
+    /// </summary>
+    public List<ToolingStorageZoneDto> StorageZones { get; set; }
 }

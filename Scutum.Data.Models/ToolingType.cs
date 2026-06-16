@@ -23,4 +23,6 @@ public partial class ToolingType
     public virtual ICollection<RoutingToolingAsgmt> RoutingToolingAsgmt { get; set; } = new List<RoutingToolingAsgmt>();
 
     public virtual ICollection<Tooling> Tooling { get; set; } = new List<Tooling>();
+
+    public virtual ICollection<ToolingStorageZone> ToolingStorageZone { get; set; } = new List<ToolingStorageZone>();
 }

@@ -22,6 +22,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Acl> Acl { get; set; }
 
+    public virtual DbSet<AdapterSyncOutbox> AdapterSyncOutbox { get; set; }
+
     public virtual DbSet<Alarm> Alarm { get; set; }
 
     public virtual DbSet<AlarmIoHandler> AlarmIoHandler { get; set; }
@@ -318,6 +320,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<ToolingStockRecord> ToolingStockRecord { get; set; }
 
+    public virtual DbSet<ToolingStorageZone> ToolingStorageZone { get; set; }
+
     public virtual DbSet<ToolingType> ToolingType { get; set; }
 
     public virtual DbSet<TuningOrder> TuningOrder { get; set; }
@@ -403,6 +407,28 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.AccessRightId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_acl_ref_sysfunc");
+        });
+
+        modelBuilder.Entity<AdapterSyncOutbox>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("AdapterSyncOutbox_pkey");
+
+            entity.HasIndex(e => new { e.SourceType, e.SourceId }, "IX_AdapterSyncOutbox_Source");
+
+            entity.HasIndex(e => e.SyncStatus, "IX_AdapterSyncOutbox_Status");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"AdapterSyncOutbox_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.AdapterTable)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.LastError).HasMaxLength(500);
+            entity.Property(e => e.NextRetryAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.RetryCount).HasDefaultValue(0);
+            entity.Property(e => e.SourceType)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.UpdatedAt).HasColumnType("timestamp without time zone");
         });
 
         modelBuilder.Entity<Alarm>(entity =>
@@ -4222,6 +4248,23 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_TLSTKRCD_REF_TL");
+        });
+
+        modelBuilder.Entity<ToolingStorageZone>(entity =>
+        {
+            entity.HasKey(e => e.ToolingStorageZoneId).HasName("PK_TOOLINGSTORAGEZONE");
+
+            entity.Property(e => e.ToolingStorageZoneId).HasDefaultValueSql("\"nextval\"('\"ToolingStorageZone_ToolingStorageZoneId_seq\"'::\"regclass\")");
+
+            entity.HasOne(d => d.StorageZone).WithMany(p => p.ToolingStorageZone)
+                .HasForeignKey(d => d.StorageZoneId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TLSZ_REF_SZ");
+
+            entity.HasOne(d => d.ToolingType).WithMany(p => p.ToolingStorageZone)
+                .HasForeignKey(d => d.ToolingTypeId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TLSZ_REF_TLTYPE");
         });
 
         modelBuilder.Entity<ToolingType>(entity =>

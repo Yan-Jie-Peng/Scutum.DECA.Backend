@@ -20,8 +20,14 @@ namespace Scutum.IService
 
         #region ToolingType
 
+        /// <summary>
+        /// 创建工装类型；<see cref="ToolingTypeDto.HasStorage"/> 为 true 时须在 <see cref="ToolingTypeDto.StorageZones"/> 中指定库区。
+        /// </summary>
         int CreateToolingType(ToolingTypeDto entity);
 
+        /// <summary>
+        /// 更新工装类型；同步维护 <see cref="ToolingTypeDto.StorageZones"/>。
+        /// </summary>
         void UpdateToolingType(ToolingTypeDto entity);
 
         void DeleteToolingTypeByID(int id);

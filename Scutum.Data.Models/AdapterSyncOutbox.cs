@@ -1,10 +1,8 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
 
-/// <summary>
-/// 主库出站同步跟踪表（DDL 见 Documents/DB Design/AdapterSyncOutbox.sql）
-/// </summary>
 public partial class AdapterSyncOutbox
 {
     public int Id { get; set; }

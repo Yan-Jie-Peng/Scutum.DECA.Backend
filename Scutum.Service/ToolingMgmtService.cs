@@ -780,10 +780,13 @@ namespace Scutum.Service
                                 ToolingStockRecordId = a.ToolingStockRecordId,
                                 ToolingStockBizType = a.ToolingStockBizType,
                                 ToolingId = a.ToolingId,
+                                ToolingCode = b.ToolingCode,
+                                ToolingName = b.ToolingName,
                                 StorageZoneId = a.StorageZoneId,
                                 StorageCellId = a.StorageCellId,
                                 StorageUnitId = a.StorageUnitId,
                                 OperatedBy = a.OperatedBy,
+                                OperatedByName = d.UserName,
                                 OperatedAt = a.OperatedAt,
                                 Memo = a.Memo
                             };
@@ -815,10 +818,13 @@ namespace Scutum.Service
                                 ToolingStockRecordId = a.ToolingStockRecordId,
                                 ToolingStockBizType = a.ToolingStockBizType,
                                 ToolingId = a.ToolingId,
+                                ToolingCode = b.ToolingCode,
+                                ToolingName = b.ToolingName,
                                 StorageZoneId = a.StorageZoneId,
                                 StorageCellId = a.StorageCellId,
                                 StorageUnitId = a.StorageUnitId,
                                 OperatedBy = a.OperatedBy,
+                                OperatedByName = d.UserName,
                                 OperatedAt = a.OperatedAt,
                                 Memo = a.Memo
                             };

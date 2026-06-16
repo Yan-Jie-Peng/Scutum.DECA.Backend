@@ -41,7 +41,7 @@ namespace Scutum.Api.Controllers
         /// <param name="entity">用户实体</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateUser(UserDto entity)
+        public ExecResult<int> CreateUser(UserDto entity)
         {
             var result = _Service.CreateUser(entity);
             return ExecResult.Success(result);
@@ -101,7 +101,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id">用户ID</param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetUserById(int id)
+        public ExecResult<UserDto> GetUserById(int id)
         {
             var result = _Service.GetUserById(id);
             return ExecResult.Success(result);
@@ -113,7 +113,7 @@ namespace Scutum.Api.Controllers
         /// <param name="code">用户编码</param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetUserByCode(string code)
+        public ExecResult<UserDto> GetUserByCode(string code)
         {
             var result = _Service.GetUserByCode(code);
             return ExecResult.Success(result);
@@ -125,7 +125,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">过滤、排序、分页</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetUserList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<UserDto>> GetUserList(QueryCondition queryCondition)
         {
             var result = _Service.GetUserList(queryCondition);
             return ExecResult.Success(result);
@@ -139,7 +139,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult Login(string userCode, string password)
+        public ExecResult<UserLoginDto> Login(string userCode, string password)
         {
             var result = _Service.Login(userCode, password);
             return ExecResult.Success(result);
@@ -182,7 +182,7 @@ namespace Scutum.Api.Controllers
         /// <param name="entity">角色实体</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateRole(RoleDto entity)
+        public ExecResult<int> CreateRole(RoleDto entity)
         {
             var result = _Service.CreateRole(entity);
             return ExecResult.Success(result);
@@ -218,7 +218,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id">角色ID</param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetRoleById(int id)
+        public ExecResult<RoleDto> GetRoleById(int id)
         {
             var result = _Service.GetRoleByID(id);
             return ExecResult.Success(result);
@@ -230,7 +230,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">过滤、排序、分页</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetRoleList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoleDto>> GetRoleList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoleList(queryCondition);
             return ExecResult.Success(result);
@@ -245,7 +245,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetVisitors()
+        public ExecResult<IList<VisitorDto>> GetVisitors()
         {
             var result = _Service.GetVisitors();
             return ExecResult.Success(result);
@@ -274,7 +274,7 @@ namespace Scutum.Api.Controllers
         /// <param name="visitorId">访问者ID</param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetSystemFunctionPermission(string visitorType, int visitorId)
+        public ExecResult<IList<AclSystemFunctionDto>> GetSystemFunctionPermission(string visitorType, int visitorId)
         {
             var result = _Service.GetSystemFunctionPermission(visitorType, visitorId);
             return ExecResult.Success(result);
@@ -304,7 +304,7 @@ namespace Scutum.Api.Controllers
         /// <param name="type"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetDictionaryByEnumType(string type)
+        public ExecResult<IList<SystemDictionaryDto>> GetDictionaryByEnumType(string type)
         {
             var result = _Service.GetDictionaryByEnumType(type);
             return ExecResult.Success(result);
@@ -315,7 +315,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetValueTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.ValueType, int>>> GetValueTypeList()
         {
             var result = _Service.GetValueTypeList();
             return ExecResult.Success(result);
@@ -326,7 +326,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetRwTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.RwType, int>>> GetRwTypeList()
         {
             var result = _Service.GetRwTypeList();
             return ExecResult.Success(result);
@@ -354,7 +354,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetSystemSettingByID(int id)
+        public ExecResult<SystemSettingDto> GetSystemSettingByID(int id)
         {
             var result = _Service.GetSystemSettingByID(id);
             return ExecResult.Success(result);
@@ -366,7 +366,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SystemSettingDto>> GetList(QueryCondition queryCondition)
         {
             var result = _Service.GetSystemSettingList(queryCondition);
             return ExecResult.Success(result);
@@ -382,7 +382,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSystemModules(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SystemModuleDto>> GetSystemModules(QueryCondition queryCondition)
         {
             var result = _Service.GetSystemModules(queryCondition);
             return ExecResult.Success(result);
@@ -398,7 +398,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSystemFunctions(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SystemFunctionDto>> GetSystemFunctions(QueryCondition queryCondition)
         {
             var result = _Service.GetSystemFunctions(queryCondition);
             return ExecResult.Success(result);
@@ -450,7 +450,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetNavItemById(int id)
+        public ExecResult<NavItemDto> GetNavItemById(int id)
         {
             var result = _Service.GetNavItemByID(id);
             return ExecResult.Success(result);
@@ -463,7 +463,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetNavItemList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<NavItemDto>> GetNavItemList(QueryCondition queryCondition)
         {
             var result = _Service.GetNavItemList(queryCondition);
             return ExecResult.Success(result);
@@ -476,7 +476,7 @@ namespace Scutum.Api.Controllers
         /// <param name="systemClient"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetNavItemListByUserId(int id, string systemClient)
+        public ExecResult<IList<NavItemDto>> GetNavItemListByUserId(int id, string systemClient)
         {
             var result = _Service.GetNavItemListByUserId(id, systemClient);
             return ExecResult.Success(result);
@@ -488,7 +488,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetNavItemListByParentId(int id)
+        public ExecResult<IList<NavItemDto>> GetNavItemListByParentId(int id)
         {
             var result = _Service.GetNavItemListByParentId(id);
             return ExecResult.Success(result);
@@ -512,14 +512,14 @@ namespace Scutum.Api.Controllers
         #region OrderNoCfg
 
         [HttpPost]
-        public ExecResult GetOrderTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.OrderType, int>>> GetOrderTypeList()
         {
             var result = _Service.GetOrderTypeList();
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetOrderNoPeriodList()
+        public ExecResult<List<Core.EnumEntry<Core.OrderNoPeriod, int>>> GetOrderNoPeriodList()
         {
             var result = _Service.GetOrderNoPeriodList();
             return ExecResult.Success(result);
@@ -567,7 +567,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetOrderNoCfgById(int id)
+        public ExecResult<OrderNoCfgDto> GetOrderNoCfgById(int id)
         {
             var result = _Service.GetOrderNoCfgByID(id);
             return ExecResult.Success(result);
@@ -579,7 +579,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetOrderNoCfgList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<OrderNoCfgDto>> GetOrderNoCfgList(QueryCondition queryCondition)
         {
             var result = _Service.GetOrderNoCfgList(queryCondition);
             return ExecResult.Success(result);
@@ -591,7 +591,7 @@ namespace Scutum.Api.Controllers
         /// <param name="orderType"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetOrderNo(int orderType)
+        public ExecResult<string> GetOrderNo(int orderType)
         {
             var result = _Service.GetOrderNo(orderType);
             return ExecResult.Success(result);
@@ -604,7 +604,7 @@ namespace Scutum.Api.Controllers
         /// <param name="count"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetOrderNos(int orderType, int count)
+        public ExecResult<IList<string>> GetOrderNos(int orderType, int count)
         {
             var results = _Service.GetOrderNos(orderType, count);
             return ExecResult.Success(results);
@@ -618,7 +618,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public async Task<ExecResult> GetLogLevel()
+        public async Task<ExecResult<List<LogNameKeyValueDto>>> GetLogLevel()
         {
             var result = await _Service.GetLogLevel();
             return ExecResult.Success(result);
@@ -629,7 +629,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpGet]
-        public async Task<ExecResult> GetLogCategoryTree(string logType)
+        public async Task<ExecResult<List<LogCategoryDto>>> GetLogCategoryTree(string logType)
         {
             var result = await _Service.GetLogCategoryTree(logType);
             return ExecResult.Success(result);
@@ -641,7 +641,7 @@ namespace Scutum.Api.Controllers
         /// <param name="condition"></param>
         /// <returns></returns>
         [HttpPost]
-        public async Task<ExecResult> GetSystemLogList(QueryCondition condition)
+        public async Task<ExecResult<QueryResult<LogDto>>> GetSystemLogList(QueryCondition condition)
         {
             var result = await _Service.GetSystemLogList(condition);
             return ExecResult.Success(result);
@@ -653,7 +653,7 @@ namespace Scutum.Api.Controllers
         /// <param name="condition"></param>
         /// <returns></returns>
         [HttpPost]
-        public async Task<ExecResult> GetDataAcqLogList(QueryCondition condition)
+        public async Task<ExecResult<QueryResult<LogDto>>> GetDataAcqLogList(QueryCondition condition)
         {
             var result = await _Service.GetDataAcqLogList(condition);
             return ExecResult.Success(result);
@@ -693,7 +693,7 @@ namespace Scutum.Api.Controllers
         /// <param name="updateFile"></param>
         /// <returns></returns>
         [HttpPost]
-        public async Task<ExecResult> FallbackVersionByZip(IFormFile updateFile)
+        public async Task<ExecResult<string>> FallbackVersionByZip(IFormFile updateFile)
         {
             var result = await _Service.FallbackVersionByZip(updateFile);
             return ExecResult.Success(result);
@@ -705,7 +705,7 @@ namespace Scutum.Api.Controllers
         /// <param name="updateFile"></param>
         /// <returns></returns>
         [HttpPost]
-        public async Task<ExecResult> UpdateVersion(IFormFile updateFile)
+        public async Task<ExecResult<string>> UpdateVersion(IFormFile updateFile)
         {
             var result = await _Service.UpdateVersion(updateFile);
             return ExecResult.Success(result);
@@ -721,7 +721,7 @@ namespace Scutum.Api.Controllers
         /// <param name="longitude">经度</param>
         /// <param name="latitude">纬度</param>
         [HttpGet]
-        public async Task<ExecResult> GetWeather(double longitude, double latitude)
+        public async Task<ExecResult<WeatherDto>> GetWeather(double longitude, double latitude)
         {
             var result = await _Service.GetWeather(longitude, latitude);
             return ExecResult.Success(result);
@@ -736,7 +736,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDataDaqMonitor()
+        public ExecResult<DataAcqMonitorDto> GetDataDaqMonitor()
         {
             var result = DataPool.Instance.DaqMonitor;
             result.PendingTagCount = DataPool.Instance.PendingTagQueue.Count;

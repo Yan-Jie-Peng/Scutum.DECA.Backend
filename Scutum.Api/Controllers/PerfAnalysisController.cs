@@ -1,7 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Scutum.Core;
+using Scutum.Data.Dtos;
 using Scutum.IService;
 
 namespace Scutum.Api.Controllers
@@ -25,49 +27,49 @@ namespace Scutum.Api.Controllers
         #region 设备相关
 
         [HttpPost]
-        public ExecResult GetWorkCenterOeeRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<DailyOeeDto>> GetWorkCenterOeeRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetWorkCenterOeeRate(workCenterId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetEqOeeRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<DailyOeeDto>> GetEqOeeRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqOeeRate(eqId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetWorkCenterOutputAndCtRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<OutputAndCtDto>> GetWorkCenterOutputAndCtRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetWorkCenterOutputAndCtRate(workCenterId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetEqOutputAndCtRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<OutputAndCtDto>> GetEqOutputAndCtRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqOutputAndCtRate(eqId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetEqCrossSectionalDataList(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<EqCrossSectionalDataDto>> GetEqCrossSectionalDataList(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqCrossSectionalDataList(eqId, eqParamTypeId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetEqOutputStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<DailyOutputDto>> GetEqOutputStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqOutputStatistic(eqId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetEqOeeStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<OeeDto> GetEqOeeStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqOeeStatistic(eqId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -79,7 +81,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetWoOutputById(int workOrderId)
+        public ExecResult<WorkOrderOutputResultDto> GetWoOutputById(int workOrderId)
         {
             var result = _Service.GetWoOutputById(workOrderId);
             return ExecResult.Success(result);
@@ -91,7 +93,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime)
+        public ExecResult<AreaDayAggDto> GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime)
         {
             var result = _Service.GetAreaDailyKpi(areaIds, statsDateTime);
             return ExecResult.Success(result);
@@ -99,7 +101,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<IList<AreaDayAggDto>> GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetAreaPeriodKpi(areaIds, beginDateTime, endDateTime);
             return ExecResult.Success(result);

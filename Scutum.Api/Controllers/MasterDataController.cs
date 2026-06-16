@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -70,7 +70,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetInventoryClassById(int id)
+        public ExecResult<InventoryClassDto> GetInventoryClassById(int id)
         {
             var result = _Service.GetInventoryClassByID(id);
             return ExecResult.Success(result);
@@ -83,7 +83,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetInventoryClassList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<InventoryClassDto>> GetInventoryClassList(QueryCondition queryCondition)
         {
             var result = _Service.GetInventoryClassList(queryCondition);
             return ExecResult.Success(result);
@@ -100,7 +100,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetInventoryTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<InventoryTypeDto>> GetInventoryTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetInventoryTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -155,7 +155,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetInventoryById(int id)
+        public ExecResult<InventoryDto> GetInventoryById(int id)
         {
             var result = _Service.GetInventoryByID(id);
             return ExecResult.Success(result);
@@ -168,7 +168,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetInventoryList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<InventoryDto>> GetInventoryList(QueryCondition queryCondition)
         {
             var result = _Service.GetInventoryList(queryCondition);
             return ExecResult.Success(result);
@@ -220,7 +220,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetUnitGroupById(int id)
+        public ExecResult<UnitGroupDto> GetUnitGroupById(int id)
         {
             var result = _Service.GetUnitGroupByID(id);
             return ExecResult.Success(result);
@@ -232,7 +232,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetUnitGroupList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<UnitGroupDto>> GetUnitGroupList(QueryCondition queryCondition)
         {
             var result = _Service.GetUnitGroupList(queryCondition);
             return ExecResult.Success(result);
@@ -291,7 +291,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetUnitById(int id)
+        public ExecResult<UnitDto> GetUnitById(int id)
         {
             var result = _Service.GetUnitByID(id);
             return ExecResult.Success(result);
@@ -303,7 +303,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetUnitList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<UnitDto>> GetUnitList(QueryCondition queryCondition)
         {
             var result = _Service.GetUnitList(queryCondition);
             return ExecResult.Success(result);
@@ -355,7 +355,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetSupplierById(int id)
+        public ExecResult<SupplierDto> GetSupplierById(int id)
         {
             var result = _Service.GetSupplierByID(id);
             return ExecResult.Success(result);
@@ -367,7 +367,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSupplierList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SupplierDto>> GetSupplierList(QueryCondition queryCondition)
         {
             var result = _Service.GetSupplierList(queryCondition);
             return ExecResult.Success(result);
@@ -420,7 +420,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetWorkShiftById(int id)
+        public ExecResult<WorkShiftDto> GetWorkShiftById(int id)
         {
             var result = _Service.GetWorkShiftByID(id);
             return ExecResult.Success(result);
@@ -432,7 +432,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkShiftList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkShiftDto>> GetWorkShiftList(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkShiftList(queryCondition);
             return ExecResult.Success(result);
@@ -476,7 +476,7 @@ namespace Scutum.Api.Controllers
         /// 根据ID查询客户
         /// </summary>
         [HttpGet]
-        public ExecResult GetCustomerById(int id)
+        public ExecResult<CustomerDto> GetCustomerById(int id)
         {
             var result = _Service.GetCustomerByID(id);
             return ExecResult.Success(result);
@@ -486,7 +486,7 @@ namespace Scutum.Api.Controllers
         /// 查询客户列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetCustomerList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<CustomerDto>> GetCustomerList(QueryCondition queryCondition)
         {
             var result = _Service.GetCustomerList(queryCondition);
             return ExecResult.Success(result);
@@ -530,7 +530,7 @@ namespace Scutum.Api.Controllers
         /// 根据ID查询班组
         /// </summary>
         [HttpGet]
-        public ExecResult GetWorkGroupById(int id)
+        public ExecResult<WorkGroupDto> GetWorkGroupById(int id)
         {
             var result = _Service.GetWorkGroupByID(id);
             return ExecResult.Success(result);
@@ -540,7 +540,7 @@ namespace Scutum.Api.Controllers
         /// 查询班组列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetWorkGroupList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkGroupDto>> GetWorkGroupList(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkGroupList(queryCondition);
             return ExecResult.Success(result);
@@ -554,7 +554,7 @@ namespace Scutum.Api.Controllers
         /// 查询人员在职状态列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetEmpStatusList()
+        public ExecResult<List<EnumEntry<EmpStatus, int>>> GetEmpStatusList()
         {
             return ExecResult.Success(_Service.GetEmpStatusList());
         }
@@ -563,7 +563,7 @@ namespace Scutum.Api.Controllers
         /// 查询人员合同类型列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetEmpContractTypeList()
+        public ExecResult<List<EnumEntry<EmpContractType, int>>> GetEmpContractTypeList()
         {
             return ExecResult.Success(_Service.GetEmpContractTypeList());
         }
@@ -572,7 +572,7 @@ namespace Scutum.Api.Controllers
         /// 查询工单类型列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetWorkOrderTypeList()
+        public ExecResult<List<EnumEntry<WorkOrderType, int>>> GetWorkOrderTypeList()
         {
             return ExecResult.Success(_Service.GetWorkOrderTypeList());
         }
@@ -611,7 +611,7 @@ namespace Scutum.Api.Controllers
         /// 根据ID查询人员
         /// </summary>
         [HttpGet]
-        public ExecResult GetEmployeeById(int id)
+        public ExecResult<EmployeeDto> GetEmployeeById(int id)
         {
             var result = _Service.GetEmployeeByID(id);
             return ExecResult.Success(result);
@@ -621,7 +621,7 @@ namespace Scutum.Api.Controllers
         /// 查询人员列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetEmployeeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<EmployeeDto>> GetEmployeeList(QueryCondition queryCondition)
         {
             var result = _Service.GetEmployeeList(queryCondition);
             return ExecResult.Success(result);

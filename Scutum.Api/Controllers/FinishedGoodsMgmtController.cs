@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
+using Scutum.Data.Dtos;
 using Scutum.IService;
 
 namespace Scutum.Api.Controllers
@@ -26,7 +28,7 @@ namespace Scutum.Api.Controllers
         /// 按区域与时间段查询成品产出明细（仅已审核，按 ProdCpltOrderDate 过滤）
         /// </summary>
         [HttpGet]
-        public ExecResult GetFinishedGoodsOutputList(
+        public ExecResult<List<FinishedGoodsOutputDto>> GetFinishedGoodsOutputList(
             int areaId,
             DateTime beginDateTime,
             DateTime endDateTime,
@@ -44,7 +46,7 @@ namespace Scutum.Api.Controllers
         /// 按制造订单查询物料使用明细（叫料/收料/耗料/退料全流水）
         /// </summary>
         [HttpGet]
-        public ExecResult GetMfgOrderMaterialUsage(int mfgOrderId)
+        public ExecResult<MfgOrderMaterialUsageDto> GetMfgOrderMaterialUsage(int mfgOrderId)
         {
             var result = _Service.GetMfgOrderMaterialUsage(mfgOrderId);
             return ExecResult.Success(result);
@@ -54,7 +56,7 @@ namespace Scutum.Api.Controllers
         /// 按制造订单查询关联工单清单
         /// </summary>
         [HttpGet]
-        public ExecResult GetWorkOrderListByMfgOrderId(int mfgOrderId)
+        public ExecResult<List<FinishedGoodsWorkOrderDto>> GetWorkOrderListByMfgOrderId(int mfgOrderId)
         {
             var result = _Service.GetWorkOrderListByMfgOrderId(mfgOrderId);
             return ExecResult.Success(result);

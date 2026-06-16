@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -31,7 +31,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMsgBizTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<Data.Dtos.MsgBizTypeDto>> GetMsgBizTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetMsgBizTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -70,7 +70,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMsgById(int id)
+        public ExecResult<Data.Dtos.MsgDto> GetMsgById(int id)
         {
             var result = _Service.GetMsgById(id);
             return ExecResult.Success(result);
@@ -82,7 +82,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetReceiveMsgList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<Data.Dtos.ReceiveMsgDto>> GetReceiveMsgList(QueryCondition queryCondition)
         {
             var result = _Service.GetReceiveMsgList(queryCondition);
             return ExecResult.Success(result);

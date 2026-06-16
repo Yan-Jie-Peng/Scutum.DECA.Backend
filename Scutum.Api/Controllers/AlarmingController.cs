@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -74,7 +74,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetAlarmById(int id)
+        public ExecResult<AlarmDto> GetAlarmById(int id)
         {
             var result = _Service.GetAlarmById(id);
             return ExecResult.Success(result);
@@ -87,7 +87,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetParamAlarmSettingList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ParamAlarmSettingDto>> GetParamAlarmSettingList(QueryCondition queryCondition)
         {
             var result = _Service.GetParamAlarmSettingList(queryCondition);
             return ExecResult.Success(result);
@@ -95,7 +95,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetAndonAlarmSettingList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<AndonAlarmSettingDto>> GetAndonAlarmSettingList(QueryCondition queryCondition)
         {
             var result = _Service.GetAndonAlarmSettingList(queryCondition);
             return ExecResult.Success(result);
@@ -103,7 +103,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetNewestAlarmStatusList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<AlarmStatusDto>> GetNewestAlarmStatusList(QueryCondition queryCondition)
         {
             var result = _Service.GetNewestAlarmStatusList(queryCondition);
             return ExecResult.Success(result);
@@ -111,7 +111,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetAndonTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<AndonTypeDto>> GetAndonTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetAndonTypeList(queryCondition);
             return ExecResult.Success(result);

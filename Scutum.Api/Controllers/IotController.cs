@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -34,7 +34,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetChannelTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.ChannelType, int>>> GetChannelTypeList()
         {
             var result = _Service.GetChannelTypeList();
             return ExecResult.Success(result);
@@ -45,7 +45,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetScanTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.ScanType, int>>> GetScanTypeList()
         {
             var result = _Service.GetScanTypeList();
             return ExecResult.Success(result);
@@ -56,7 +56,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetParityList()
+        public ExecResult<List<Core.EnumEntry<Core.Parity, int>>> GetParityList()
         {
             var result = _Service.GetParityList();
             return ExecResult.Success(result);
@@ -67,7 +67,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetCommPortocolList()
+        public ExecResult<List<Core.EnumEntry<Core.CommPortocol, int>>> GetCommPortocolList()
         {
             var result = _Service.GetCommPortocolList();
             return ExecResult.Success(result);
@@ -79,7 +79,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDeviceTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<DeviceTypeDto>> GetDeviceTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetDeviceTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -90,7 +90,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSecurityModeList()
+        public ExecResult<List<Core.EnumEntry<Core.SecurityMode, int>>> GetSecurityModeList()
         {
             var result = _Service.GetSecurityModeList();
             return ExecResult.Success(result);
@@ -101,7 +101,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetAuthModeList()
+        public ExecResult<List<Core.EnumEntry<Core.AuthMode, int>>> GetAuthModeList()
         {
             var result = _Service.GetAuthModeList();
             return ExecResult.Success(result);
@@ -153,7 +153,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id">ͨ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetChannelById(int id)
+        public ExecResult<ChannelDto> GetChannelById(int id)
         {
             var result = _Service.GetChannelByID(id);
             return ExecResult.Success(result);
@@ -165,7 +165,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetChannelList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ChannelDto>> GetChannelList(QueryCondition queryCondition)
         {
             var result = _Service.GetChannelList(queryCondition);
             return ExecResult.Success(result);
@@ -241,7 +241,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDeviceById(int id)
+        public ExecResult<DeviceDto> GetDeviceById(int id)
         {
             var result = _Service.GetDeviceByID(id);
             return ExecResult.Success(result);
@@ -254,7 +254,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetDeviceList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<DeviceDto>> GetDeviceList(QueryCondition queryCondition)
         {
             var result = _Service.GetDeviceList(queryCondition);
             return ExecResult.Success(result);
@@ -306,7 +306,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id">ͨ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDeviceTagTmplById(int id)
+        public ExecResult<DeviceTagTmplDto> GetDeviceTagTmplById(int id)
         {
             var result = _Service.GetDeviceTagTmplByID(id);
             return ExecResult.Success(result);
@@ -318,7 +318,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDeviceTagTmplList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<DeviceTagTmplDto>> GetDeviceTagTmplList(QueryCondition queryCondition)
         {
             var result = _Service.GetDeviceTagTmplList(queryCondition);
             return ExecResult.Success(result);
@@ -333,7 +333,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetTagTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.TagType, int>>> GetTagTypeList()
         {
             var result = _Service.GetTagTypeList();
             return ExecResult.Success(result);
@@ -344,7 +344,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetCalcMethodList()
+        public ExecResult<List<Core.EnumEntry<Core.CalcMethod, int>>> GetCalcMethodList()
         {
             var result = _Service.GetCalcMethodList();
             return ExecResult.Success(result);
@@ -355,7 +355,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetUploadMethodList()
+        public ExecResult<List<Core.EnumEntry<Core.UploadMethod, int>>> GetUploadMethodList()
         {
             var result = _Service.GetUploadMethodList();
             return ExecResult.Success(result);
@@ -415,7 +415,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id">��λID</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetTagById(int id)
+        public ExecResult<TagDto> GetTagById(int id)
         {
             var result = _Service.GetTagByID(id);
             return ExecResult.Success(result);
@@ -427,7 +427,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetTagList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<TagDto>> GetTagList(QueryCondition queryCondition)
         {
             var result = _Service.GetTagList(queryCondition);
             return ExecResult.Success(result);
@@ -457,7 +457,7 @@ namespace Scutum.Api.Controllers
                     })
                     .ToList();
 
-                return ExecResult.Success(result);
+                return ExecResult.Success((object)result);
             }
             else
             {

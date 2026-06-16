@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -31,7 +31,7 @@ namespace Scutum.Api.Controllers
         /// 查询工装库存业务类型列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetToolingStockBizTypeList()
+        public ExecResult<List<EnumEntry<ToolingStockBizType, int>>> GetToolingStockBizTypeList()
         {
             return ExecResult.Success(_Service.GetToolingStockBizTypeList());
         }
@@ -40,7 +40,7 @@ namespace Scutum.Api.Controllers
         /// 查询工装上下模类型列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetToolingSetupTypeList()
+        public ExecResult<List<EnumEntry<ToolingSetupType, int>>> GetToolingSetupTypeList()
         {
             return ExecResult.Success(_Service.GetToolingSetupTypeList());
         }
@@ -55,7 +55,7 @@ namespace Scutum.Api.Controllers
         /// <param name="entity"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateToolingType(ToolingTypeDto entity)
+        public ExecResult<int> CreateToolingType(ToolingTypeDto entity)
         {
             var id = _Service.CreateToolingType(entity);
             return ExecResult.Success(id);
@@ -91,7 +91,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetToolingTypeById(int id)
+        public ExecResult<ToolingTypeDto> GetToolingTypeById(int id)
         {
             var result = _Service.GetToolingTypeByID(id);
             return ExecResult.Success(result);
@@ -103,7 +103,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetToolingTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ToolingTypeDto>> GetToolingTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetToolingTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -126,7 +126,7 @@ namespace Scutum.Api.Controllers
         /// <param name="entity"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateTooling(ToolingDto entity)
+        public ExecResult<int> CreateTooling(ToolingDto entity)
         {
             var id = _Service.CreateTooling(entity);
             return ExecResult.Success(id);
@@ -162,7 +162,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetToolingById(int id)
+        public ExecResult<ToolingDto> GetToolingById(int id)
         {
             var result = _Service.GetToolingByID(id);
             return ExecResult.Success(result);
@@ -174,7 +174,7 @@ namespace Scutum.Api.Controllers
         /// <param name="code"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetToolingByCode(string code)
+        public ExecResult<ToolingDto> GetToolingByCode(string code)
         {
             var result = _Service.GetToolingByCode(code);
             return ExecResult.Success(result);
@@ -186,7 +186,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetToolingList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ToolingDto>> GetToolingList(QueryCondition queryCondition)
         {
             var result = _Service.GetToolingList(queryCondition);
             return ExecResult.Success(result);
@@ -200,7 +200,7 @@ namespace Scutum.Api.Controllers
         /// 创建工装上下模记录
         /// </summary>
         [HttpPost]
-        public ExecResult CreateToolingSetupRecord(ToolingSetupRecordDto entity)
+        public ExecResult<int> CreateToolingSetupRecord(ToolingSetupRecordDto entity)
         {
             var id = _Service.CreateToolingSetupRecord(entity);
             return ExecResult.Success(id);
@@ -210,7 +210,7 @@ namespace Scutum.Api.Controllers
         /// 根据ID获取工装上下模记录
         /// </summary>
         [HttpGet]
-        public ExecResult GetToolingSetupRecordById(int id)
+        public ExecResult<ToolingSetupRecordDto> GetToolingSetupRecordById(int id)
         {
             var result = _Service.GetToolingSetupRecordByID(id);
             return ExecResult.Success(result);
@@ -220,7 +220,7 @@ namespace Scutum.Api.Controllers
         /// 根据条件获取工装上下模记录列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetToolingSetupRecordList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ToolingSetupRecordDto>> GetToolingSetupRecordList(QueryCondition queryCondition)
         {
             var result = _Service.GetToolingSetupRecordList(queryCondition);
             return ExecResult.Success(result);
@@ -256,7 +256,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetToolingStockRecordById(int id)
+        public ExecResult<ToolingStockRecordDto> GetToolingStockRecordById(int id)
         {
             var result = _Service.GetToolingStockRecordByID(id);
             return ExecResult.Success(result);
@@ -268,7 +268,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetToolingStockRecordList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ToolingStockRecordDto>> GetToolingStockRecordList(QueryCondition queryCondition)
         {
             var result = _Service.GetToolingStockRecordList(queryCondition);
             return ExecResult.Success(result);
@@ -280,7 +280,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetToolingCurrentStock(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ToolingCurrentStockDto>> GetToolingCurrentStock(QueryCondition queryCondition)
         {
             var result = _Service.GetToolingCurrentStock(queryCondition);
             return ExecResult.Success(result);

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -30,7 +30,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetDigitalEntityTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<DigitalEntityTypeDto>> GetDigitalEntityTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetDigitalEntityTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -38,7 +38,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetDigitalEntityParamTmplStructureByType(int digitalEntityTypeId)
+        public ExecResult<List<DigitalEntityParamTypeDto>> GetDigitalEntityParamTmplStructureByType(int digitalEntityTypeId)
         {
             var result = _Service.GetDigitalEntityParamTmplStructureByType(digitalEntityTypeId);
             return ExecResult.Success(result);
@@ -46,7 +46,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GeDigitalEntityParamTmplByType(int digitalEntityTypeId)
+        public ExecResult<List<DigitalEntityParamTmplDto>> GeDigitalEntityParamTmplByType(int digitalEntityTypeId)
         {
             var result = _Service.GeDigitalEntityParamTmplByType(digitalEntityTypeId);
             return ExecResult.Success(result);
@@ -62,7 +62,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetDigitalEntityParamItemByDigitalEntity(int digitalEntityId)
+        public ExecResult<List<DigitalEntityParamItemDto>> GetDigitalEntityParamItemByDigitalEntity(int digitalEntityId)
         {
             var result = _Service.GetDigitalEntityParamItemByDigitalEntity(digitalEntityId);
             return ExecResult.Success(result);
@@ -70,7 +70,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetDigitalEntityParamItemByParamType(int digitalEntityId, int digitalParamEntityTypeId)
+        public ExecResult<List<DigitalEntityParamItemDto>> GetDigitalEntityParamItemByParamType(int digitalEntityId, int digitalParamEntityTypeId)
         {
             var result = _Service.GetDigitalEntityParamItemByParamType(digitalEntityId, digitalParamEntityTypeId);
             return ExecResult.Success(result);
@@ -122,7 +122,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetPropById(int id)
+        public ExecResult<PropDto> GetPropById(int id)
         {
             var result = _Service.GetPropById(id);
             return ExecResult.Success(result);
@@ -134,7 +134,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetPropList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<PropDto>> GetPropList(QueryCondition queryCondition)
         {
             var result = _Service.GetPropList(queryCondition);
             return ExecResult.Success(result);
@@ -186,7 +186,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetParamById(int id)
+        public ExecResult<ParamDto> GetParamById(int id)
         {
             var result = _Service.GetParamById(id);
             return ExecResult.Success(result);
@@ -198,7 +198,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">���ˡ����򡢷�ҳ</param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetParamList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ParamDto>> GetParamList(QueryCondition queryCondition)
         {
             var result = _Service.GetParamList(queryCondition);
             return ExecResult.Success(result);

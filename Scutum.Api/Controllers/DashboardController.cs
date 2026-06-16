@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.IService;
@@ -68,7 +68,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetDashboardById(int id)
+        public ExecResult<DashboardDto> GetDashboardById(int id)
         {
             var result = _Service.GetDashboardById(id);
             return ExecResult.Success(result);
@@ -80,7 +80,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDashboardList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<DashboardDto>> GetDashboardList(QueryCondition queryCondition)
         {
             var result = _Service.GetDashboardList(queryCondition);
             return ExecResult.Success(result);
@@ -92,7 +92,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDashboardCardList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<DashboardCardDto>> GetDashboardCardList(QueryCondition queryCondition)
         {
             var result = _Service.GetDashboardCardList(queryCondition);
             return ExecResult.Success(result);
@@ -144,7 +144,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetSubtitleTypeById(int id)
+        public ExecResult<SubtitleTypeDto> GetSubtitleTypeById(int id)
         {
             var result = _Service.GetSubtitleTypeById(id);
             return ExecResult.Success(result);
@@ -156,7 +156,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSubtitleTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SubtitleTypeDto>> GetSubtitleTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetSubtitleTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -208,7 +208,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetSubtitleById(int id)
+        public ExecResult<SubtitleDto> GetSubtitleById(int id)
         {
             var result = _Service.GetSubtitleById(id);
             return ExecResult.Success(result);
@@ -220,7 +220,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSubtitleList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SubtitleDto>> GetSubtitleList(QueryCondition queryCondition)
         {
             var result = _Service.GetSubtitleList(queryCondition);
             return ExecResult.Success(result);

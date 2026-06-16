@@ -1,8 +1,47 @@
-using Newtonsoft.Json;
 using Scutum.Core;
 
 namespace Scutum.Api
 {
+    /// <summary>
+    /// 强类型 API 响应（Swagger / 前端代码生成可识别 Data 结构）
+    /// </summary>
+    public class ExecResult<T>
+    {
+        /// <summary>
+        /// 调用状态
+        /// </summary>
+        public ExecStatus Status { get; set; }
+
+        /// <summary>
+        /// 解释调用结果，预留字段
+        /// </summary>
+        public string Code { get; set; }
+
+        /// <summary>
+        /// 返回的数据
+        /// </summary>
+        public T Data { get; set; }
+
+        public string ExCode { get; set; }
+
+        public string ExMsg { get; set; }
+
+        public object ExInnerMsg { get; set; }
+
+        public static ExecResult<T> Success(T data) => new()
+        {
+            Status = ExecStatus.Success,
+            Code = string.Empty,
+            Data = data,
+            ExCode = string.Empty,
+            ExMsg = string.Empty,
+            ExInnerMsg = string.Empty
+        };
+    }
+
+    /// <summary>
+    /// 无数据或 object 类型 Data 的 API 响应（写操作、异常过滤器等）
+    /// </summary>
     public class ExecResult
     {
         /// <summary>
@@ -21,57 +60,41 @@ namespace Scutum.Api
         public object Data { get; set; }
 
         public string ExCode { get; set; }
+
         public string ExMsg { get; set; }
+
         public object ExInnerMsg { get; set; }
 
         /// <summary>
-        /// 返回成功结果（带数据）
+        /// 返回强类型成功结果
         /// </summary>
-        public static ExecResult Success(object data)
-        {
-            return new ExecResult
-            {
-                Status = ExecStatus.Success,
-                Code = string.Empty,
-                Data = data,
-                ExCode = string.Empty,
-                ExMsg = string.Empty,
-                ExInnerMsg = string.Empty
-            };
-        }
+        public static ExecResult<T> Success<T>(T data) => ExecResult<T>.Success(data);
 
         /// <summary>
         /// 返回成功结果（无数据）
         /// </summary>
-        public static ExecResult Success()
+        public static ExecResult Success() => new()
         {
-            return new ExecResult
-            {
-                Status = ExecStatus.Success,
-                Code = string.Empty,
-                Data = string.Empty,
-                ExCode = string.Empty,
-                ExMsg = string.Empty,
-                ExInnerMsg = string.Empty
-            };
-        }
+            Status = ExecStatus.Success,
+            Code = string.Empty,
+            Data = string.Empty,
+            ExCode = string.Empty,
+            ExMsg = string.Empty,
+            ExInnerMsg = string.Empty
+        };
 
         /// <summary>
-        /// 返回分页查询结果
+        /// 返回成功结果（object Data，仅用于尚未迁移的接口）
         /// </summary>
-        public static ExecResult Success<T>(QueryResult<T> qryResult)
+        public static ExecResult Success(object data) => new()
         {
-            return new ExecResult
-            {
-                Status = ExecStatus.Success,
-                Code = string.Empty,
-                Data = qryResult,
-                ExCode = string.Empty,
-                ExMsg = string.Empty,
-                ExInnerMsg = string.Empty
-            };
-        }
-
+            Status = ExecStatus.Success,
+            Code = string.Empty,
+            Data = data,
+            ExCode = string.Empty,
+            ExMsg = string.Empty,
+            ExInnerMsg = string.Empty
+        };
     }
 
     /// <summary>
@@ -83,14 +106,15 @@ namespace Scutum.Api
         /// 成功
         /// </summary>
         Success = 200,
+
         /// <summary>
         /// 失败
         /// </summary>
         Fail = 400,
+
         /// <summary>
         /// 异常
         /// </summary>
         Error = 500
     }
-
 }

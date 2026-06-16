@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -27,7 +27,7 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult GetWorkOrderTypeList()
+        public ExecResult<List<EnumEntry<WorkOrderType, int>>> GetWorkOrderTypeList()
         {
             var result = _Service.GetWorkOrderTypeList();
             return ExecResult.Success(result);
@@ -77,7 +77,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetMfgOrderTypeById(int id)
+        public ExecResult<MfgOrderTypeDto> GetMfgOrderTypeById(int id)
         {
             var result = _Service.GetMfgOrderTypeByID(id);
             return ExecResult.Success(result);
@@ -89,7 +89,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMfgOrderTypeList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MfgOrderTypeDto>> GetMfgOrderTypeList(QueryCondition queryCondition)
         {
             var result = _Service.GetMfgOrderTypeList(queryCondition);
             return ExecResult.Success(result);
@@ -141,7 +141,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetMfgOrderById(int id)
+        public ExecResult<MfgOrderDto> GetMfgOrderById(int id)
         {
             var result = _Service.GetMfgOrderByID(id);
             return ExecResult.Success(result);
@@ -153,7 +153,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetMfgOrderList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MfgOrderDto>> GetMfgOrderList(QueryCondition queryCondition)
         {
             var result = _Service.GetMfgOrderList(queryCondition);
             return ExecResult.Success(result);
@@ -384,7 +384,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetWorkOrderById(int id)
+        public ExecResult<WorkOrderDto> GetWorkOrderById(int id)
         {
             var result = _Service.GetWorkOrderByID(id);
             return ExecResult.Success(result);
@@ -396,7 +396,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkOrderList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkOrderDto>> GetWorkOrderList(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkOrderList(queryCondition);
             return ExecResult.Success(result);
@@ -474,7 +474,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetWorkCpltOrderById(int id)
+        public ExecResult<WorkCpltOrderDto> GetWorkCpltOrderById(int id)
         {
             var result = _Service.GetWorkCpltOrderByID(id);
             return ExecResult.Success(result);
@@ -486,7 +486,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkCpltOrderList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkCpltOrderDto>> GetWorkCpltOrderList(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkCpltOrderList(queryCondition);
             return ExecResult.Success(result);
@@ -532,13 +532,13 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetProdCpltOrderById(int id)
+        public ExecResult<ProdCpltOrderDto> GetProdCpltOrderById(int id)
         {
             return ExecResult.Success(_Service.GetProdCpltOrderByID(id));
         }
 
         [HttpPost]
-        public ExecResult GetProdCpltOrderList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<ProdCpltOrderDto>> GetProdCpltOrderList(QueryCondition queryCondition)
         {
             return ExecResult.Success(_Service.GetProdCpltOrderList(queryCondition));
         }
@@ -551,7 +551,7 @@ namespace Scutum.Api.Controllers
         /// 生产达成率明细（已审核 WorkCpltOrder 产量 / 计划量）
         /// </summary>
         [HttpPost]
-        public ExecResult GetMfgAttainmentRateReport(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MfgOrderRateReportDto>> GetMfgAttainmentRateReport(QueryCondition queryCondition)
         {
             return ExecResult.Success(_Service.GetMfgAttainmentRateReport(queryCondition));
         }
@@ -560,7 +560,7 @@ namespace Scutum.Api.Controllers
         /// 生产准时率明细（计划时间窗内 WorkCpltOrder 产量 / 计划量）
         /// </summary>
         [HttpPost]
-        public ExecResult GetMfgOnTimeRateReport(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MfgOrderRateReportDto>> GetMfgOnTimeRateReport(QueryCondition queryCondition)
         {
             return ExecResult.Success(_Service.GetMfgOnTimeRateReport(queryCondition));
         }

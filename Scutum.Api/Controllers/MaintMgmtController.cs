@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -26,34 +27,34 @@ namespace Scutum.Api.Controllers
         #region 枚举
 
         [HttpPost]
-        public ExecResult GetEqStatusList() => ExecResult.Success(_Service.GetEqStatusList());
+        public ExecResult<List<EnumEntry<EquipmentStatus, int>>> GetEqStatusList() => ExecResult.Success(_Service.GetEqStatusList());
 
         [HttpPost]
-        public ExecResult GetEqSpecStatusList() => ExecResult.Success(_Service.GetEqSpecStatusList());
+        public ExecResult<List<EnumEntry<EqSpecStatus, int>>> GetEqSpecStatusList() => ExecResult.Success(_Service.GetEqSpecStatusList());
 
         [HttpPost]
-        public ExecResult GetEqInspOrderStatusList() => ExecResult.Success(_Service.GetEqInspOrderStatusList());
+        public ExecResult<List<EnumEntry<EqInspOrderStatus, int>>> GetEqInspOrderStatusList() => ExecResult.Success(_Service.GetEqInspOrderStatusList());
 
         [HttpPost]
-        public ExecResult GetEqMaintOrderStatusList() => ExecResult.Success(_Service.GetEqMaintOrderStatusList());
+        public ExecResult<List<EnumEntry<EqMaintOrderStatus, int>>> GetEqMaintOrderStatusList() => ExecResult.Success(_Service.GetEqMaintOrderStatusList());
 
         [HttpPost]
-        public ExecResult GetEqRepairReqStatusList() => ExecResult.Success(_Service.GetEqRepairReqStatusList());
+        public ExecResult<List<EnumEntry<EqRepairReqStatus, int>>> GetEqRepairReqStatusList() => ExecResult.Success(_Service.GetEqRepairReqStatusList());
 
         [HttpPost]
-        public ExecResult GetEqRepairOrderStatusList() => ExecResult.Success(_Service.GetEqRepairOrderStatusList());
+        public ExecResult<List<EnumEntry<EqRepairOrderStatus, int>>> GetEqRepairOrderStatusList() => ExecResult.Success(_Service.GetEqRepairOrderStatusList());
 
         [HttpPost]
-        public ExecResult GetEqMaintCycleTypeList() => ExecResult.Success(_Service.GetEqMaintCycleTypeList());
+        public ExecResult<List<EnumEntry<EqMaintCycleType, int>>> GetEqMaintCycleTypeList() => ExecResult.Success(_Service.GetEqMaintCycleTypeList());
 
         [HttpPost]
-        public ExecResult GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
+        public ExecResult<List<EnumEntry<InspItemType, int>>> GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
 
         [HttpPost]
-        public ExecResult GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());
+        public ExecResult<List<EnumEntry<InspValueType, int>>> GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());
 
         [HttpPost]
-        public ExecResult GetDefectSeverityList() => ExecResult.Success(_Service.GetDefectSeverityList());
+        public ExecResult<List<EnumEntry<DefectSeverity, int>>> GetDefectSeverityList() => ExecResult.Success(_Service.GetDefectSeverityList());
 
         #endregion
 
@@ -81,10 +82,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqClassById(int id) => ExecResult.Success(_Service.GetEqClassByID(id));
+        public ExecResult<EqClassDto> GetEqClassById(int id) => ExecResult.Success(_Service.GetEqClassByID(id));
 
         [HttpPost]
-        public ExecResult GetEqClassList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqClassDto>> GetEqClassList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqClassList(queryCondition));
 
         #endregion
@@ -113,10 +114,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqFailureById(int id) => ExecResult.Success(_Service.GetEqFailureById(id));
+        public ExecResult<EqFailureDto> GetEqFailureById(int id) => ExecResult.Success(_Service.GetEqFailureById(id));
 
         [HttpPost]
-        public ExecResult GetEqFailureList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqFailureDto>> GetEqFailureList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqFailureList(queryCondition));
 
         #endregion
@@ -124,7 +125,7 @@ namespace Scutum.Api.Controllers
         #region EqInspSpec
 
         [HttpPost]
-        public ExecResult CreateEqInspSpec(EqInspSpecDto entity) =>
+        public ExecResult<int> CreateEqInspSpec(EqInspSpecDto entity) =>
             ExecResult.Success(_Service.CreateEqInspSpec(entity));
 
         [HttpPost]
@@ -142,10 +143,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqInspSpecById(int id) => ExecResult.Success(_Service.GetEqInspSpecById(id));
+        public ExecResult<EqInspSpecDto> GetEqInspSpecById(int id) => ExecResult.Success(_Service.GetEqInspSpecById(id));
 
         [HttpPost]
-        public ExecResult GetEqInspSpecList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqInspSpecDto>> GetEqInspSpecList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqInspSpecList(queryCondition));
 
         [HttpPost]
@@ -188,7 +189,7 @@ namespace Scutum.Api.Controllers
         #region EqMaintSpec
 
         [HttpPost]
-        public ExecResult CreateEqMaintSpec(EqMaintSpecDto entity) =>
+        public ExecResult<int> CreateEqMaintSpec(EqMaintSpecDto entity) =>
             ExecResult.Success(_Service.CreateEqMaintSpec(entity));
 
         [HttpPost]
@@ -206,10 +207,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqMaintSpecById(int id) => ExecResult.Success(_Service.GetEqMaintSpecById(id));
+        public ExecResult<EqMaintSpecDto> GetEqMaintSpecById(int id) => ExecResult.Success(_Service.GetEqMaintSpecById(id));
 
         [HttpPost]
-        public ExecResult GetEqMaintSpecList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqMaintSpecDto>> GetEqMaintSpecList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqMaintSpecList(queryCondition));
 
         [HttpPost]
@@ -252,7 +253,7 @@ namespace Scutum.Api.Controllers
         #region EqInspOrder
 
         [HttpPost]
-        public ExecResult CreateEqInspOrder(EqInspOrderDto entity) =>
+        public ExecResult<int> CreateEqInspOrder(EqInspOrderDto entity) =>
             ExecResult.Success(_Service.CreateEqInspOrder(entity));
 
         [HttpPost]
@@ -270,10 +271,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqInspOrderById(int id) => ExecResult.Success(_Service.GetEqInspOrderById(id));
+        public ExecResult<EqInspOrderDto> GetEqInspOrderById(int id) => ExecResult.Success(_Service.GetEqInspOrderById(id));
 
         [HttpPost]
-        public ExecResult GetEqInspOrderList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqInspOrderDto>> GetEqInspOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqInspOrderList(queryCondition));
 
         [HttpPost]
@@ -302,7 +303,7 @@ namespace Scutum.Api.Controllers
         #region EqMaintOrder
 
         [HttpPost]
-        public ExecResult CreateEqMaintOrder(EqMaintOrderDto entity) =>
+        public ExecResult<int> CreateEqMaintOrder(EqMaintOrderDto entity) =>
             ExecResult.Success(_Service.CreateEqMaintOrder(entity));
 
         [HttpPost]
@@ -320,10 +321,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqMaintOrderById(int id) => ExecResult.Success(_Service.GetEqMaintOrderById(id));
+        public ExecResult<EqMaintOrderDto> GetEqMaintOrderById(int id) => ExecResult.Success(_Service.GetEqMaintOrderById(id));
 
         [HttpPost]
-        public ExecResult GetEqMaintOrderList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqMaintOrderDto>> GetEqMaintOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqMaintOrderList(queryCondition));
 
         [HttpPost]
@@ -352,7 +353,7 @@ namespace Scutum.Api.Controllers
         #region EqRepairReq
 
         [HttpPost]
-        public ExecResult CreateEqRepairReq(EqRepairReqDto entity) =>
+        public ExecResult<int> CreateEqRepairReq(EqRepairReqDto entity) =>
             ExecResult.Success(_Service.CreateEqRepairReq(entity));
 
         [HttpPost]
@@ -370,10 +371,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqRepairReqById(int id) => ExecResult.Success(_Service.GetEqRepairReqById(id));
+        public ExecResult<EqRepairReqDto> GetEqRepairReqById(int id) => ExecResult.Success(_Service.GetEqRepairReqById(id));
 
         [HttpPost]
-        public ExecResult GetEqRepairReqList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqRepairReqDto>> GetEqRepairReqList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqRepairReqList(queryCondition));
 
         [HttpPost]
@@ -391,7 +392,7 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult CreateEqRepairOrderFromReq(int eqRepairReqId, EqRepairOrderDto entity) =>
+        public ExecResult<int> CreateEqRepairOrderFromReq(int eqRepairReqId, EqRepairOrderDto entity) =>
             ExecResult.Success(_Service.CreateEqRepairOrderFromReq(eqRepairReqId, entity));
 
         #endregion
@@ -406,10 +407,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetEqRepairOrderById(int id) => ExecResult.Success(_Service.GetEqRepairOrderById(id));
+        public ExecResult<EqRepairOrderDto> GetEqRepairOrderById(int id) => ExecResult.Success(_Service.GetEqRepairOrderById(id));
 
         [HttpPost]
-        public ExecResult GetEqRepairOrderList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<EqRepairOrderDto>> GetEqRepairOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqRepairOrderList(queryCondition));
 
         [HttpPost]

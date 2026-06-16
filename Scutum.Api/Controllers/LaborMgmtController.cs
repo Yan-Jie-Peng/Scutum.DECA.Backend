@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -44,21 +45,21 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetLineShiftScheduleById(int id)
+        public ExecResult<LineShiftScheduleDto> GetLineShiftScheduleById(int id)
         {
             var result = _Service.GetLineShiftScheduleByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetLineShiftScheduleList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<LineShiftScheduleDto>> GetLineShiftScheduleList(QueryCondition queryCondition)
         {
             var result = _Service.GetLineShiftScheduleList(queryCondition);
             return ExecResult.Success(result);
         }
 
         [HttpGet]
-        public ExecResult GetLineShiftRunStatusList()
+        public ExecResult<List<EnumEntry<LineShiftRunStatus, int>>> GetLineShiftRunStatusList()
         {
             var result = _Service.GetLineShiftRunStatusList();
             return ExecResult.Success(result);
@@ -69,7 +70,7 @@ namespace Scutum.Api.Controllers
         #region LineStartRecord
 
         [HttpPost]
-        public ExecResult StartLine(LineStartRecordDto entity)
+        public ExecResult<int> StartLine(LineStartRecordDto entity)
         {
             var id = _Service.StartLine(entity);
             return ExecResult.Success(id);
@@ -97,21 +98,21 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetLineStartRecordById(int id)
+        public ExecResult<LineStartRecordDto> GetLineStartRecordById(int id)
         {
             var result = _Service.GetLineStartRecordByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetLineStartRecordList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<LineStartRecordDto>> GetLineStartRecordList(QueryCondition queryCondition)
         {
             var result = _Service.GetLineStartRecordList(queryCondition);
             return ExecResult.Success(result);
         }
 
         [HttpGet]
-        public ExecResult GetActiveLineStartByArea(int areaId, int workShiftId)
+        public ExecResult<LineStartRecordDto> GetActiveLineStartByArea(int areaId, int workShiftId)
         {
             var result = _Service.GetActiveLineStartByArea(areaId, workShiftId);
             return ExecResult.Success(result);
@@ -122,7 +123,7 @@ namespace Scutum.Api.Controllers
         #region LineEndRecord
 
         [HttpPost]
-        public ExecResult EndLine(LineEndRecordDto entity)
+        public ExecResult<int> EndLine(LineEndRecordDto entity)
         {
             var id = _Service.EndLine(entity);
             return ExecResult.Success(id);
@@ -150,14 +151,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetLineEndRecordById(int id)
+        public ExecResult<LineEndRecordDto> GetLineEndRecordById(int id)
         {
             var result = _Service.GetLineEndRecordByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetLineEndRecordList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<LineEndRecordDto>> GetLineEndRecordList(QueryCondition queryCondition)
         {
             var result = _Service.GetLineEndRecordList(queryCondition);
             return ExecResult.Success(result);

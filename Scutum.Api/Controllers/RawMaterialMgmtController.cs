@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -26,7 +27,7 @@ namespace Scutum.Api.Controllers
         /// 查询耗料方式列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetConsumptionModeList()
+        public ExecResult<List<EnumEntry<ConsumptionMode, int>>> GetConsumptionModeList()
         {
             return ExecResult.Success(_Service.GetConsumptionModeList());
         }
@@ -36,7 +37,7 @@ namespace Scutum.Api.Controllers
         #region MaterialRequirement 物料需求
 
         [HttpPost]
-        public ExecResult CreateMaterialRequirement(MaterialRequirementDto entity)
+        public ExecResult<int> CreateMaterialRequirement(MaterialRequirementDto entity)
         {
             var result = _Service.CreateMaterialRequirement(entity);
             return ExecResult.Success(result);
@@ -57,14 +58,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetMaterialRequirementById(int id)
+        public ExecResult<MaterialRequirementDto> GetMaterialRequirementById(int id)
         {
             var result = _Service.GetMaterialRequirementByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetMaterialRequirementList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MaterialRequirementDto>> GetMaterialRequirementList(QueryCondition queryCondition)
         {
             var result = _Service.GetMaterialRequirementList(queryCondition);
             return ExecResult.Success(result);
@@ -75,7 +76,7 @@ namespace Scutum.Api.Controllers
         #region 收料
 
         [HttpPost]
-        public ExecResult CreateMaterialRecive(MaterialReciveDto entity)
+        public ExecResult<int> CreateMaterialRecive(MaterialReciveDto entity)
         {
             var result = _Service.CreateMaterialRecive(entity);
             return ExecResult.Success(result);
@@ -96,14 +97,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetMaterialReciveById(int id)
+        public ExecResult<MaterialReciveDto> GetMaterialReciveById(int id)
         {
             var result = _Service.GetMaterialReciveByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetMaterialReciveList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MaterialReciveDto>> GetMaterialReciveList(QueryCondition queryCondition)
         {
             var result = _Service.GetMaterialReciveList(queryCondition);
             return ExecResult.Success(result);
@@ -114,7 +115,7 @@ namespace Scutum.Api.Controllers
         #region 耗料
 
         [HttpPost]
-        public ExecResult CreateMaterialConsumption(MaterialConsumptionDto entity)
+        public ExecResult<int> CreateMaterialConsumption(MaterialConsumptionDto entity)
         {
             var result = _Service.CreateMaterialConsumption(entity);
             return ExecResult.Success(result);
@@ -135,14 +136,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetMaterialConsumptionById(int id)
+        public ExecResult<MaterialConsumptionDto> GetMaterialConsumptionById(int id)
         {
             var result = _Service.GetMaterialConsumptionByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetMaterialConsumptionList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MaterialConsumptionDto>> GetMaterialConsumptionList(QueryCondition queryCondition)
         {
             var result = _Service.GetMaterialConsumptionList(queryCondition);
             return ExecResult.Success(result);
@@ -153,7 +154,7 @@ namespace Scutum.Api.Controllers
         #region 退料
 
         [HttpPost]
-        public ExecResult CreateMaterialReturn(MaterialReturnDto entity)
+        public ExecResult<int> CreateMaterialReturn(MaterialReturnDto entity)
         {
             var result = _Service.CreateMaterialReturn(entity);
             return ExecResult.Success(result);
@@ -174,14 +175,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetMaterialReturnById(int id)
+        public ExecResult<MaterialReturnDto> GetMaterialReturnById(int id)
         {
             var result = _Service.GetMaterialReturnByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetMaterialReturnList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<MaterialReturnDto>> GetMaterialReturnList(QueryCondition queryCondition)
         {
             var result = _Service.GetMaterialReturnList(queryCondition);
             return ExecResult.Success(result);
@@ -192,7 +193,7 @@ namespace Scutum.Api.Controllers
         #region OnsiteCurrentStock 现场当前库存
 
         [HttpPost]
-        public ExecResult CreateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
+        public ExecResult<int> CreateOnsiteCurrentStock(OnsiteCurrentStockDto entity)
         {
             var result = _Service.CreateOnsiteCurrentStock(entity);
             return ExecResult.Success(result);
@@ -213,14 +214,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetOnsiteCurrentStockById(int id)
+        public ExecResult<OnsiteCurrentStockDto> GetOnsiteCurrentStockById(int id)
         {
             var result = _Service.GetOnsiteCurrentStockByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetOnsiteCurrentStockList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<OnsiteCurrentStockDto>> GetOnsiteCurrentStockList(QueryCondition queryCondition)
         {
             var result = _Service.GetOnsiteCurrentStockList(queryCondition);
             return ExecResult.Success(result);
@@ -231,7 +232,7 @@ namespace Scutum.Api.Controllers
         #region OnsiteStockRecord 现场库存记录
 
         [HttpPost]
-        public ExecResult CreateOnsiteStockRecord(OnsiteStockRecordDto entity)
+        public ExecResult<int> CreateOnsiteStockRecord(OnsiteStockRecordDto entity)
         {
             var result = _Service.CreateOnsiteStockRecord(entity);
             return ExecResult.Success(result);
@@ -252,14 +253,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetOnsiteStockRecordById(int id)
+        public ExecResult<OnsiteStockRecordDto> GetOnsiteStockRecordById(int id)
         {
             var result = _Service.GetOnsiteStockRecordByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetOnsiteStockRecordList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<OnsiteStockRecordDto>> GetOnsiteStockRecordList(QueryCondition queryCondition)
         {
             var result = _Service.GetOnsiteStockRecordList(queryCondition);
             return ExecResult.Success(result);
@@ -270,7 +271,7 @@ namespace Scutum.Api.Controllers
         #region OnsiteStorageMateriaDef 现场存储物料定义
 
         [HttpPost]
-        public ExecResult CreateOnsiteStorageMateriaDef(OnsiteStorageMateriaDefDto entity)
+        public ExecResult<int> CreateOnsiteStorageMateriaDef(OnsiteStorageMateriaDefDto entity)
         {
             var result = _Service.CreateOnsiteStorageMateriaDef(entity);
             return ExecResult.Success(result);
@@ -291,14 +292,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetOnsiteStorageMateriaDefById(int id)
+        public ExecResult<OnsiteStorageMateriaDefDto> GetOnsiteStorageMateriaDefById(int id)
         {
             var result = _Service.GetOnsiteStorageMateriaDefByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetOnsiteStorageMateriaDefList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<OnsiteStorageMateriaDefDto>> GetOnsiteStorageMateriaDefList(QueryCondition queryCondition)
         {
             var result = _Service.GetOnsiteStorageMateriaDefList(queryCondition);
             return ExecResult.Success(result);
@@ -309,7 +310,7 @@ namespace Scutum.Api.Controllers
         #region OnsiteStorageZone 现场存储区域
 
         [HttpPost]
-        public ExecResult CreateOnsiteStorageZone(OnsiteStorageZoneDto entity)
+        public ExecResult<int> CreateOnsiteStorageZone(OnsiteStorageZoneDto entity)
         {
             var result = _Service.CreateOnsiteStorageZone(entity);
             return ExecResult.Success(result);
@@ -330,14 +331,14 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetOnsiteStorageZoneById(int id)
+        public ExecResult<OnsiteStorageZoneDto> GetOnsiteStorageZoneById(int id)
         {
             var result = _Service.GetOnsiteStorageZoneByID(id);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetOnsiteStorageZoneList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<OnsiteStorageZoneDto>> GetOnsiteStorageZoneList(QueryCondition queryCondition)
         {
             var result = _Service.GetOnsiteStorageZoneList(queryCondition);
             return ExecResult.Success(result);

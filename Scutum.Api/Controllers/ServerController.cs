@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -48,7 +48,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public async Task<ExecResult> GetNetWorkInfo()
+        public async Task<ExecResult<NetworkInfoDto>> GetNetWorkInfo()
         {
             var result = await _Server.GetNetWorkInfo();
             return ExecResult.Success(result);
@@ -76,7 +76,7 @@ namespace Scutum.Api.Controllers
         /// <param name="file"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult Upload(IFormFile file)
+        public ExecResult<string> Upload(IFormFile file)
         {
             var filename = file.FileName;
             byte[] bytes = null;
@@ -111,7 +111,7 @@ namespace Scutum.Api.Controllers
         /// <param name="relativeFileName"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult Download(string relativeFileName)
+        public ExecResult<byte[]> Download(string relativeFileName)
         {
             var sServerDirectory = System.Configuration.ConfigurationManager.AppSettings["AttachmentDirectory"];
             if (!Directory.Exists(sServerDirectory))
@@ -140,7 +140,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetNow()
+        public ExecResult<System.DateTime> GetNow()
         {
             var now = DateTime.Now;
             return ExecResult.Success(now);
@@ -149,7 +149,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetUtcNow()
+        public ExecResult<System.DateTime> GetUtcNow()
         {
             var utcNow = DateTime.UtcNow;
             return ExecResult.Success(utcNow);
@@ -157,7 +157,7 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetCPUID()
+        public ExecResult<object> GetCPUID()
         {
             ManagementObjectSearcher searcher =
                        new ManagementObjectSearcher("select * from Win32_Processor");
@@ -165,7 +165,7 @@ namespace Scutum.Api.Controllers
             string cpuIds = string.Empty;
             List<ManagementObject> managementObjects = searcher.Get().ToDynamicList<ManagementObject>();
 
-            return ExecResult.Success(managementObjects.Select(p => p["ProcessorId"]).FirstOrDefault());
+            return ExecResult.Success<object>(managementObjects.Select(p => p["ProcessorId"]).FirstOrDefault());
         }
 
         [HttpPost]

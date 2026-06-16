@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
@@ -37,7 +38,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetDataSourceList()
+        public ExecResult<Dictionary<string, string>> GetDataSourceList()
         {
             var result = _Service.GetDataSourceList();
             return ExecResult.Success(result);
@@ -89,7 +90,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetPrintTemplateById(int id)
+        public ExecResult<PrintTemplateDto> GetPrintTemplateById(int id)
         {
             var result = _Service.GetPrintTemplateById(id);
             return ExecResult.Success(result);
@@ -101,7 +102,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetPrintTemplateList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<PrintTemplateDto>> GetPrintTemplateList(QueryCondition queryCondition)
         {
             var result = _Service.GetPrintTemplateList(queryCondition);
             return ExecResult.Success(result);

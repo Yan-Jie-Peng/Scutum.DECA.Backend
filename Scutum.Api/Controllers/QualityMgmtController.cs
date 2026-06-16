@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -24,59 +25,59 @@ namespace Scutum.Api.Controllers
 
         /// <summary>检测项目类型</summary>
         [HttpPost]
-        public ExecResult GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
+        public ExecResult<List<EnumEntry<InspItemType, int>>> GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
 
         /// <summary>检测值类型（计数型/计量型）</summary>
         [HttpPost]
-        public ExecResult GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());
+        public ExecResult<List<EnumEntry<InspValueType, int>>> GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());
 
         /// <summary>缺陷严重度</summary>
         [HttpPost]
-        public ExecResult GetDefectSeverityList() => ExecResult.Success(_Service.GetDefectSeverityList());
+        public ExecResult<List<EnumEntry<DefectSeverity, int>>> GetDefectSeverityList() => ExecResult.Success(_Service.GetDefectSeverityList());
 
         /// <summary>质检规程类型（来料检/过程检/终检/出货检）</summary>
         [HttpPost]
-        public ExecResult GetSipTypeList() => ExecResult.Success(_Service.GetSipTypeList());
+        public ExecResult<List<EnumEntry<SipType, int>>> GetSipTypeList() => ExecResult.Success(_Service.GetSipTypeList());
 
         /// <summary>检验类型（首件检/巡检/全检/抽样检等）</summary>
         [HttpPost]
-        public ExecResult GetInspTypeList() => ExecResult.Success(_Service.GetInspTypeList());
+        public ExecResult<List<EnumEntry<InspType, int>>> GetInspTypeList() => ExecResult.Success(_Service.GetInspTypeList());
 
         /// <summary>抽样类型</summary>
         [HttpPost]
-        public ExecResult GetSamplingTypeList() => ExecResult.Success(_Service.GetSamplingTypeList());
+        public ExecResult<List<EnumEntry<SamplingType, int>>> GetSamplingTypeList() => ExecResult.Success(_Service.GetSamplingTypeList());
 
         /// <summary>检验等级</summary>
         [HttpPost]
-        public ExecResult GetInspLevelList() => ExecResult.Success(_Service.GetInspLevelList());
+        public ExecResult<List<EnumEntry<InspLevel, int>>> GetInspLevelList() => ExecResult.Success(_Service.GetInspLevelList());
 
         /// <summary>质检规程状态</summary>
         [HttpPost]
-        public ExecResult GetSipStatusList() => ExecResult.Success(_Service.GetSipStatusList());
+        public ExecResult<List<EnumEntry<SipStatus, int>>> GetSipStatusList() => ExecResult.Success(_Service.GetSipStatusList());
 
         /// <summary>质检单状态</summary>
         [HttpPost]
-        public ExecResult GetInspOrderStatusList() => ExecResult.Success(_Service.GetInspOrderStatusList());
+        public ExecResult<List<EnumEntry<InspOrderStatus, int>>> GetInspOrderStatusList() => ExecResult.Success(_Service.GetInspOrderStatusList());
 
         /// <summary>控制计划类型</summary>
         [HttpPost]
-        public ExecResult GetControlPlanTypeList() => ExecResult.Success(_Service.GetControlPlanTypeList());
+        public ExecResult<List<EnumEntry<ControlPlanType, int>>> GetControlPlanTypeList() => ExecResult.Success(_Service.GetControlPlanTypeList());
 
         /// <summary>控制计划状态</summary>
         [HttpPost]
-        public ExecResult GetControlPlanStatusList() => ExecResult.Success(_Service.GetControlPlanStatusList());
+        public ExecResult<List<EnumEntry<ControlPlanStatus, int>>> GetControlPlanStatusList() => ExecResult.Success(_Service.GetControlPlanStatusList());
 
         /// <summary>抽样方案状态</summary>
         [HttpPost]
-        public ExecResult GetSamplingPlanStatusList() => ExecResult.Success(_Service.GetSamplingPlanStatusList());
+        public ExecResult<List<EnumEntry<SamplingPlanStatus, int>>> GetSamplingPlanStatusList() => ExecResult.Success(_Service.GetSamplingPlanStatusList());
 
         /// <summary>控制计划阶段</summary>
         [HttpPost]
-        public ExecResult GetControlPlanStageList() => ExecResult.Success(_Service.GetControlPlanStageList());
+        public ExecResult<List<EnumEntry<ControlPlanStage, int>>> GetControlPlanStageList() => ExecResult.Success(_Service.GetControlPlanStageList());
 
         /// <summary>控制计划特性类型</summary>
         [HttpPost]
-        public ExecResult GetCharacteristicTypeList() => ExecResult.Success(_Service.GetCharacteristicTypeList());
+        public ExecResult<List<EnumEntry<CharacteristicType, int>>> GetCharacteristicTypeList() => ExecResult.Success(_Service.GetCharacteristicTypeList());
 
         #endregion
 
@@ -104,10 +105,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetDefectById(int id) => ExecResult.Success(_Service.GetDefectById(id));
+        public ExecResult<DefectDto> GetDefectById(int id) => ExecResult.Success(_Service.GetDefectById(id));
 
         [HttpPost]
-        public ExecResult GetDefectList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<DefectDto>> GetDefectList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetDefectList(queryCondition));
 
         #endregion
@@ -115,7 +116,7 @@ namespace Scutum.Api.Controllers
         #region 抽样方案 SamplingPlan
 
         [HttpPost]
-        public ExecResult CreateSamplingPlan(SamplingPlanDto entity) =>
+        public ExecResult<int> CreateSamplingPlan(SamplingPlanDto entity) =>
             ExecResult.Success(_Service.CreateSamplingPlan(entity));
 
         [HttpPost]
@@ -133,10 +134,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetSamplingPlanById(int id) => ExecResult.Success(_Service.GetSamplingPlanById(id));
+        public ExecResult<SamplingPlanDto> GetSamplingPlanById(int id) => ExecResult.Success(_Service.GetSamplingPlanById(id));
 
         [HttpPost]
-        public ExecResult GetSamplingPlanList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<SamplingPlanDto>> GetSamplingPlanList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetSamplingPlanList(queryCondition));
 
         [HttpGet]
@@ -165,7 +166,7 @@ namespace Scutum.Api.Controllers
         #region 质检规程 Sip
 
         [HttpPost]
-        public ExecResult CreateSip(SipDto entity) => ExecResult.Success(_Service.CreateSip(entity));
+        public ExecResult<int> CreateSip(SipDto entity) => ExecResult.Success(_Service.CreateSip(entity));
 
         [HttpPost]
         public ExecResult UpdateSip(SipDto entity)
@@ -182,10 +183,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetSipById(int id) => ExecResult.Success(_Service.GetSipById(id));
+        public ExecResult<SipDto> GetSipById(int id) => ExecResult.Success(_Service.GetSipById(id));
 
         [HttpPost]
-        public ExecResult GetSipList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<SipDto>> GetSipList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetSipList(queryCondition));
 
         [HttpGet]
@@ -228,7 +229,7 @@ namespace Scutum.Api.Controllers
         #region 控制计划 ControlPlan
 
         [HttpPost]
-        public ExecResult CreateControlPlan(ControlPlanDto entity) =>
+        public ExecResult<int> CreateControlPlan(ControlPlanDto entity) =>
             ExecResult.Success(_Service.CreateControlPlan(entity));
 
         [HttpPost]
@@ -246,10 +247,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetControlPlanById(int id) => ExecResult.Success(_Service.GetControlPlanById(id));
+        public ExecResult<ControlPlanDto> GetControlPlanById(int id) => ExecResult.Success(_Service.GetControlPlanById(id));
 
         [HttpPost]
-        public ExecResult GetControlPlanList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<ControlPlanDto>> GetControlPlanList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetControlPlanList(queryCondition));
 
         [HttpGet]
@@ -288,7 +289,7 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult CreateControlPlanDefect(ControlPlanDefectDto entity) =>
+        public ExecResult<int> CreateControlPlanDefect(ControlPlanDefectDto entity) =>
             ExecResult.Success(_Service.CreateControlPlanDefect(entity));
 
         [HttpPost]
@@ -306,11 +307,11 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetControlPlanDefectById(int id) =>
+        public ExecResult<ControlPlanDefectDto> GetControlPlanDefectById(int id) =>
             ExecResult.Success(_Service.GetControlPlanDefectById(id));
 
         [HttpPost]
-        public ExecResult GetControlPlanDefectList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<ControlPlanDefectDto>> GetControlPlanDefectList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetControlPlanDefectList(queryCondition));
 
         #endregion
@@ -318,7 +319,7 @@ namespace Scutum.Api.Controllers
         #region 质检单 InspOrder
 
         [HttpPost]
-        public ExecResult CreateInspOrder(InspOrderDto entity) => ExecResult.Success(_Service.CreateInspOrder(entity));
+        public ExecResult<int> CreateInspOrder(InspOrderDto entity) => ExecResult.Success(_Service.CreateInspOrder(entity));
 
         [HttpPost]
         public ExecResult UpdateInspOrder(InspOrderDto entity)
@@ -335,10 +336,10 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetInspOrderById(int id) => ExecResult.Success(_Service.GetInspOrderById(id));
+        public ExecResult<InspOrderDto> GetInspOrderById(int id) => ExecResult.Success(_Service.GetInspOrderById(id));
 
         [HttpPost]
-        public ExecResult GetInspOrderList(QueryCondition queryCondition) =>
+        public ExecResult<QueryResult<InspOrderDto>> GetInspOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetInspOrderList(queryCondition));
 
         [HttpPost]

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -27,7 +27,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetToleranceCtlTypeList()
+        public ExecResult<List<EnumEntry<ToleranceCtlType, int>>> GetToleranceCtlTypeList()
         {
             var result = _Service.GetToleranceCtlTypeList();
             return ExecResult.Success(result);
@@ -38,7 +38,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetProductTypeList()
+        public ExecResult<List<EnumEntry<ProductType, int>>> GetProductTypeList()
         {
             var result = _Service.GetProductTypeList();
             return ExecResult.Success(result);
@@ -48,7 +48,7 @@ namespace Scutum.Api.Controllers
         /// 查询作业规程状态列表
         /// </summary>
         [HttpPost]
-        public ExecResult GetSopStatusList()
+        public ExecResult<List<EnumEntry<SopStatus, int>>> GetSopStatusList()
         {
             var result = _Service.GetSopStatusList();
             return ExecResult.Success(result);
@@ -64,7 +64,7 @@ namespace Scutum.Api.Controllers
         /// <param name="entity"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult CreateBom(BomDto entity)
+        public ExecResult<int> CreateBom(BomDto entity)
         {
             var result = _Service.CreateBom(entity);
             return ExecResult.Success(result);
@@ -126,7 +126,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetBomById(int id)
+        public ExecResult<BomDto> GetBomById(int id)
         {
             var result = _Service.GetBomById(id);
             return ExecResult.Success(result);
@@ -138,7 +138,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetBomList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<BomDto>> GetBomList(QueryCondition queryCondition)
         {
             var result = _Service.GetBomList(queryCondition);
             return ExecResult.Success(result);
@@ -153,7 +153,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetRoutingTypeList()
+        public ExecResult<List<EnumEntry<RoutingType, int>>> GetRoutingTypeList()
         {
             var result = _Service.GetRoutingTypeList();
             return ExecResult.Success(result);
@@ -163,7 +163,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetRoutingScopeList()
+        public ExecResult<List<EnumEntry<RoutingScope, int>>> GetRoutingScopeList()
         {
             var result = _Service.GetRoutingScopeList();
             return ExecResult.Success(result);
@@ -174,7 +174,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetRoutingStatusList()
+        public ExecResult<List<EnumEntry<RoutingStatus, int>>> GetRoutingStatusList()
         {
             var result = _Service.GetRoutingStatusList();
             return ExecResult.Success(result);
@@ -187,7 +187,7 @@ namespace Scutum.Api.Controllers
         /// <returns>新创建的工艺路线Id</returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult CreateRouting(RoutingDto entity)
+        public ExecResult<int> CreateRouting(RoutingDto entity)
         {
             var result = _Service.CreateRouting(entity);
             return ExecResult.Success(result);
@@ -254,7 +254,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetRoutingById(int id)
+        public ExecResult<RoutingDto> GetRoutingById(int id)
         {
             var result = _Service.GetRoutingById(id);
             return ExecResult.Success(result);
@@ -267,7 +267,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetRoutingList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoutingDto>> GetRoutingList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoutingList(queryCondition);
             return ExecResult.Success(result);
@@ -284,7 +284,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult CreateRoutingOperation(RoutingOperationDto entity)
+        public ExecResult<int> CreateRoutingOperation(RoutingOperationDto entity)
         {
             var result = _Service.CreateRoutingOperation(entity);
             return ExecResult.Success(result);
@@ -323,7 +323,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetRoutingOperationById(int id)
+        public ExecResult<RoutingOperationDto> GetRoutingOperationById(int id)
         {
             var result = _Service.GetRoutingOperationById(id);
             return ExecResult.Success(result);
@@ -336,7 +336,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetRoutingOperationList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoutingOperationDto>> GetRoutingOperationList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoutingOperationList(queryCondition);
             return ExecResult.Success(result);
@@ -355,7 +355,7 @@ namespace Scutum.Api.Controllers
         #region OperationStep
 
         [HttpPost]
-        public ExecResult GetWiTypeList()
+        public ExecResult<List<EnumEntry<WiType, int>>> GetWiTypeList()
         {
             var result = _Service.GetWiTypeList();
             return ExecResult.Success(result);
@@ -368,7 +368,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult CreateOperationStep(OperationStepDto entity)
+        public ExecResult<int> CreateOperationStep(OperationStepDto entity)
         {
             var result = _Service.CreateOperationStep(entity);
             return ExecResult.Success(result);
@@ -407,7 +407,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetOperationStepById(int id)
+        public ExecResult<OperationStepDto> GetOperationStepById(int id)
         {
             var result = _Service.GetOperationStepById(id);
             return ExecResult.Success(result);
@@ -420,7 +420,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetOperationStepList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<OperationStepDto>> GetOperationStepList(QueryCondition queryCondition)
         {
             var result = _Service.GetOperationStepList(queryCondition);
             return ExecResult.Success(result);
@@ -484,7 +484,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetRoutingCenterAsgmtById(int id)
+        public ExecResult<RoutingCenterAsgmtDto> GetRoutingCenterAsgmtById(int id)
         {
             var result = _Service.GetRoutingCenterAsgmtById(id);
             return ExecResult.Success(result);
@@ -497,7 +497,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetRoutingCenterAsgmtList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoutingCenterAsgmtDto>> GetRoutingCenterAsgmtList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoutingCenterAsgmtList(queryCondition);
             return ExecResult.Success(result);
@@ -561,7 +561,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetRoutingParamAsgmtById(int id)
+        public ExecResult<RoutingParamAsgmtDto> GetRoutingParamAsgmtById(int id)
         {
             var result = _Service.GetRoutingParamAsgmtById(id);
             return ExecResult.Success(result);
@@ -574,7 +574,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetRoutingParamAsgmtList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoutingParamAsgmtDto>> GetRoutingParamAsgmtList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoutingParamAsgmtList(queryCondition);
             return ExecResult.Success(result);
@@ -638,7 +638,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetRoutingUnitAsgmtById(int id)
+        public ExecResult<RoutingUnitAsgmtDto> GetRoutingUnitAsgmtById(int id)
         {
             var result = _Service.GetRoutingUnitAsgmtById(id);
             return ExecResult.Success(result);
@@ -651,7 +651,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetRoutingUnitAsgmtList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoutingUnitAsgmtDto>> GetRoutingUnitAsgmtList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoutingUnitAsgmtList(queryCondition);
             return ExecResult.Success(result);
@@ -715,7 +715,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetRoutingToolingAsgmtById(int id)
+        public ExecResult<RoutingToolingAsgmtDto> GetRoutingToolingAsgmtById(int id)
         {
             var result = _Service.GetRoutingToolingAsgmtById(id);
             return ExecResult.Success(result);
@@ -728,7 +728,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetRoutingToolingAsgmtList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<RoutingToolingAsgmtDto>> GetRoutingToolingAsgmtList(QueryCondition queryCondition)
         {
             var result = _Service.GetRoutingToolingAsgmtList(queryCondition);
             return ExecResult.Success(result);
@@ -747,7 +747,7 @@ namespace Scutum.Api.Controllers
         #region Sop
 
         [HttpPost]
-        public ExecResult CreateSop(SopDto entity)
+        public ExecResult<int> CreateSop(SopDto entity)
         {
             var result = _Service.CreateSop(entity);
             return ExecResult.Success(result);
@@ -782,13 +782,13 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult GetSopById(int id)
+        public ExecResult<SopDto> GetSopById(int id)
         {
             return ExecResult.Success(_Service.GetSopById(id));
         }
 
         [HttpPost]
-        public ExecResult GetSopList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SopDto>> GetSopList(QueryCondition queryCondition)
         {
             return ExecResult.Success(_Service.GetSopList(queryCondition));
         }

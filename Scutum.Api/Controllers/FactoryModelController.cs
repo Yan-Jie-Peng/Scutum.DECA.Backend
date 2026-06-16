@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,7 +32,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetPhysicalModelTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.PhysicalModelType, int>>> GetPhysicalModelTypeList()
         {
             var result = _Service.GetPhysicalModelTypeList();
             return ExecResult.Success(result);
@@ -57,7 +57,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetEnterprise()
+        public ExecResult<EnterpriseDto> GetEnterprise()
         {
             var result = _Service.GetEnterprise();
             return ExecResult.Success(result);
@@ -109,7 +109,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetSiteById(int id)
+        public ExecResult<SiteDto> GetSiteById(int id)
         {
             var result = _Service.GetSiteById(id);
             return ExecResult.Success(result);
@@ -121,7 +121,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetSiteList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<SiteDto>> GetSiteList(QueryCondition queryCondition)
         {
             var result = _Service.GetSiteList(queryCondition);
             return ExecResult.Success(result);
@@ -173,7 +173,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id">区域ID</param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetAreaById(int id)
+        public ExecResult<AreaDto> GetAreaById(int id)
         {
             var result = _Service.GetAreaById(id);
             return ExecResult.Success(result);
@@ -185,7 +185,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition">过滤、排序、分�?/param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetAreaList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<AreaDto>> GetAreaList(QueryCondition queryCondition)
         {
             var result = _Service.GetAreaList(queryCondition);
             return ExecResult.Success(result);
@@ -200,7 +200,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkCenterTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.WorkCenterType, int>>> GetWorkCenterTypeList()
         {
             var result = _Service.GetWorkCenterTypeList();
             return ExecResult.Success(result);
@@ -213,7 +213,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult CreateWorkCenter(WorkCenterDto entity)
+        public ExecResult<int> CreateWorkCenter(WorkCenterDto entity)
         {
             var result = _Service.CreateWorkCenter(entity);
             return ExecResult.Success(result);
@@ -249,7 +249,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetWorkCenterById(int id)
+        public ExecResult<WorkCenterDto> GetWorkCenterById(int id)
         {
             var result = _Service.GetWorkCenterById(id);
             return ExecResult.Success(result);
@@ -261,14 +261,14 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkCenterList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkCenterDto>> GetWorkCenterList(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkCenterList(queryCondition);
             return ExecResult.Success(result);
         }
 
         [HttpGet]
-        public ExecResult GetWorkCenterSummaryById(int id)
+        public ExecResult<WorkCenterSummaryDto> GetWorkCenterSummaryById(int id)
         {
             var result = _Service.GetWorkCenterSummaryById(id);
             return ExecResult.Success(result);
@@ -280,7 +280,7 @@ namespace Scutum.Api.Controllers
         /// <param name="areaId"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkCenterSummaryByAreaId(int areaId)
+        public ExecResult<List<WorkCenterSummaryDto>> GetWorkCenterSummaryByAreaId(int areaId)
         {
             var result = _Service.GetWorkCenterSummaryByAreaId(areaId);
             return ExecResult.Success(result);
@@ -292,7 +292,7 @@ namespace Scutum.Api.Controllers
         /// <param name="areaId"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWCSummaryByAreaId(int areaId)
+        public ExecResult<List<WorkCenterSummaryDto>> GetWCSummaryByAreaId(int areaId)
         {
             var result = _Service.GetWCSummaryByAreaId(areaId);
             return ExecResult.Success(result);
@@ -309,7 +309,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult CreateWorkUnit(WorkUnitDto entity)
+        public ExecResult<int> CreateWorkUnit(WorkUnitDto entity)
         {
             var result = _Service.CreateWorkUnit(entity);
             return ExecResult.Success(result);
@@ -346,7 +346,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpGet]
         [AllowAnonymous]
-        public ExecResult GetWorkUnitById(int id)
+        public ExecResult<WorkUnitDto> GetWorkUnitById(int id)
         {
             var result = _Service.GetWorkUnitById(id);
             return ExecResult.Success(result);
@@ -358,7 +358,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetWorkUnitList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkUnitDto>> GetWorkUnitList(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkUnitList(queryCondition);
             return ExecResult.Success(result);
@@ -380,7 +380,7 @@ namespace Scutum.Api.Controllers
 
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetWorkUnitEqList(int workUnitId)
+        public ExecResult<List<EqDto>> GetWorkUnitEqList(int workUnitId)
         {
             var result = _Service.GetWorkUnitEqList(workUnitId);
             return ExecResult.Success(result);
@@ -402,7 +402,7 @@ namespace Scutum.Api.Controllers
         /// </summary>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqFuncTypeList()
+        public ExecResult<List<Core.EnumEntry<Core.EqFuncType, int>>> GetEqFuncTypeList()
         {
             var result = _Service.GetEqFuncTypeList();
             return ExecResult.Success(result);
@@ -477,7 +477,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetEqById(int id)
+        public ExecResult<EqDto> GetEqById(int id)
         {
             var result = _Service.GetEqById(id);
             return ExecResult.Success(result);
@@ -489,7 +489,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<EqDto>> GetEqList(QueryCondition queryCondition)
         {
             var result = _Service.GetEqList(queryCondition);
             return ExecResult.Success(result);
@@ -501,7 +501,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqSummary(QueryCondition queryCondition)
+        public ExecResult<QueryResult<EqDto>> GetEqSummary(QueryCondition queryCondition)
         {
             var result = _Service.GetEqSummary(queryCondition);
             return ExecResult.Success(result);
@@ -516,7 +516,7 @@ namespace Scutum.Api.Controllers
         /// <param name="eqParamTypeId"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamRealTimeData(int eqId, int eqParamTypeId)
+        public ExecResult<List<EqParamItemDto>> GetEqParamRealTimeData(int eqId, int eqParamTypeId)
         {
             var result = _Service.GetEqParamRealTimeData(eqId, eqParamTypeId);
             return ExecResult.Success(result);
@@ -531,7 +531,7 @@ namespace Scutum.Api.Controllers
         /// <param name="endDateTime"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamHistoricalData(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<EqParamItemDto>> GetEqParamHistoricalData(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqParamHistoricalData(eqId, eqParamTypeId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -546,7 +546,7 @@ namespace Scutum.Api.Controllers
         /// <param name="endDateTime"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamChangedData(int eqId, int paramId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<EqParamItemDto>> GetEqParamChangedData(int eqId, int paramId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqParamChangedData(eqId, paramId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -561,7 +561,7 @@ namespace Scutum.Api.Controllers
         /// <param name="endDateTime"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamTimeSeriesData(int eqId, int paramId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<TagValueDto>> GetEqParamTimeSeriesData(int eqId, int paramId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqParamTimeSeriesData(eqId, paramId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -577,7 +577,7 @@ namespace Scutum.Api.Controllers
         /// <param name="endDateTime"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamToCountData(int eqId, int eqParamTypeId, string targetParamValue, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<TagValueToCountDto>> GetEqParamToCountData(int eqId, int eqParamTypeId, string targetParamValue, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqParamToCountData(eqId, eqParamTypeId, targetParamValue, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -593,14 +593,14 @@ namespace Scutum.Api.Controllers
         /// <param name="endDateTime"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamToTimeData(int eqId, int eqParamTypeId, string targetParamValue, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<TagValueToTimeDto>> GetEqParamToTimeData(int eqId, int eqParamTypeId, string targetParamValue, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqParamToTimeData(eqId, eqParamTypeId, targetParamValue, beginDateTime, endDateTime);
             return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetEqStatusConcatList(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<EqStatusConcatDto>> GetEqStatusConcatList(int eqId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqStatusConcatList(eqId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -615,7 +615,7 @@ namespace Scutum.Api.Controllers
         /// <param name="endDateTime"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetEqParamsChangedData(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<List<EqParamItemDto>> GetEqParamsChangedData(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
         {
             var result = _Service.GetEqParamsChangedData(eqId, eqParamTypeId, beginDateTime, endDateTime);
             return ExecResult.Success(result);
@@ -669,7 +669,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetStorageZoneById(int id)
+        public ExecResult<StorageZoneDto> GetStorageZoneById(int id)
         {
             var result = _Service.GetStorageZoneById(id);
             return ExecResult.Success(result);
@@ -681,7 +681,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetStorageZoneList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<StorageZoneDto>> GetStorageZoneList(QueryCondition queryCondition)
         {
             var result = _Service.GetStorageZoneList(queryCondition);
             return ExecResult.Success(result);
@@ -733,7 +733,7 @@ namespace Scutum.Api.Controllers
         /// <param name="id"></param>
         /// <returns></returns>
         [HttpGet]
-        public ExecResult GetStorageUnitById(int id)
+        public ExecResult<StorageUnitDto> GetStorageUnitById(int id)
         {
             var result = _Service.GetStorageUnitById(id);
             return ExecResult.Success(result);
@@ -745,7 +745,7 @@ namespace Scutum.Api.Controllers
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         [HttpPost]
-        public ExecResult GetStorageUnitList(QueryCondition queryCondition)
+        public ExecResult<QueryResult<StorageUnitDto>> GetStorageUnitList(QueryCondition queryCondition)
         {
             var result = _Service.GetStorageUnitList(queryCondition);
             return ExecResult.Success(result);

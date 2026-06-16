@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -35,7 +36,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetUnscheduledMfgOrder(QueryCondition queryCondition)
+        public ExecResult<List<MfgOrderUnscheduledDto>> GetUnscheduledMfgOrder(QueryCondition queryCondition)
         {
             var result = _Service.GetUnscheduledMfgOrder(queryCondition);
             return ExecResult.Success(result);
@@ -47,7 +48,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetUnscheduledWorkOrder()
+        public ExecResult<List<WorkOrderUnscheduledDto>> GetUnscheduledWorkOrder()
         {
             var result = _Service.GetUnscheduledWorkOrder();
             return ExecResult.Success(result);
@@ -80,7 +81,7 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult GetWorkingCalendar(QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkingCalendarDto>> GetWorkingCalendar(QueryCondition queryCondition)
         {
             var result = _Service.GetWorkingCalendar(queryCondition);
             return ExecResult.Success(result);

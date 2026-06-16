@@ -59,7 +59,7 @@ namespace Scutum.Api.Controllers
         #region WorkingSchedule
 
         /// <summary>
-        /// 同步指定工厂的年度日历
+        /// 同步指定工厂的年度日历（数据来源 timor.tech 节假日 API）
         /// </summary>
         /// <param name="year">需要同步的年份</param>
         /// <param name="siteId">工厂</param>

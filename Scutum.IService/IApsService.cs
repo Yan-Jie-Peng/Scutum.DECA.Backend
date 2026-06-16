@@ -12,7 +12,7 @@ namespace Scutum.IService
         #region WorkingSchedule
 
         /// <summary>
-        /// 同步指定工厂、指定年份的标准工作日历
+        /// 同步指定工厂、指定年份的标准工作日历（数据源：https://timor.tech/api/holiday）
         /// </summary>
         /// <param name="year">年份</param>
         /// <param name="siteId">工厂</param>

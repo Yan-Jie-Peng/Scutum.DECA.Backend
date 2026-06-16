@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -319,93 +321,106 @@ namespace Scutum.Service
         {
             try
             {
+                if (year < 2000 || year > 2100)
+                    throw new BusinessException("年份无效，请检查。");
                 if (siteId <= 0) throw new BusinessException("工厂不能为空，请检查。");
                 if (!_DbContext.Site.Any(x => x.SiteId == siteId))
                     throw new BusinessException("所选工厂不存在，请检查。");
 
-                CalendarResponse calendarDays = new CalendarResponse();
+                var holidayMap = FetchTimorHolidayMap(year);
+                var startDate = new DateOnly(year, 1, 1);
+                var endDate = new DateOnly(year, 12, 31);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    List<WorkingCalendar> list = new List<WorkingCalendar>();
-                    foreach (var item in calendarDays.data.list)
-                    {
-                        var mYear = item.date.ToString().Substring(0, 4);
-                        var mMonth = item.date.ToString().Substring(4, 2);
-                        var mDay = item.date.ToString().Substring(6, 2);
-                        var mDate = DateOnly.FromDateTime(Convert.ToDateTime(mYear + "-" + mMonth + "-" + mDay));
-                        if (mDate.Year != year) continue;
+                    var existingByDate = _DbContext.WorkingCalendar
+                        .Where(m => m.SiteId == siteId && m.TargetDate >= startDate && m.TargetDate <= endDate)
+                        .ToDictionary(m => m.TargetDate);
 
-                        var calendar = _DbContext.WorkingCalendar
-                            .FirstOrDefault(m => m.SiteId == siteId && m.TargetDate == mDate);
-                        if (calendar == null)
+                    var toAdd = new List<WorkingCalendar>();
+                    for (var date = startDate; date <= endDate; date = date.AddDays(1))
+                    {
+                        var (isWorkDay, isLegalHoliday) = ResolveCalendarFlags(date, holidayMap);
+
+                        if (existingByDate.TryGetValue(date, out var calendar))
                         {
-                            list.Add(new WorkingCalendar
+                            calendar.IsWorkDay = isWorkDay;
+                            calendar.IsLegalHoliday = isLegalHoliday;
+                        }
+                        else
+                        {
+                            toAdd.Add(new WorkingCalendar
                             {
                                 SiteId = siteId,
-                                TargetDate = mDate,
-                                IsLegalHoliday = item.holiday_recess == 1,
-                                IsWorkDay = item.workday == 1
+                                TargetDate = date,
+                                IsWorkDay = isWorkDay,
+                                IsLegalHoliday = isLegalHoliday
                             });
                         }
                     }
-                    if (list.Count > 0)
-                    {
-                        _DbContext.WorkingCalendar.AddRange(list);
-                        _DbContext.SaveChanges();
-                    }
+
+                    if (toAdd.Count > 0)
+                        _DbContext.WorkingCalendar.AddRange(toAdd);
+
+                    _DbContext.SaveChanges();
                     ts.Commit();
                 }
             }
+            catch (BusinessException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
-                throw ex;
+                throw new BusinessException($"同步工作日历失败：{ex.Message}");
             }
         }
 
-        private class CalendarResponse
+        private static Dictionary<string, TimorHolidayDay> FetchTimorHolidayMap(int year)
         {
-            public CalendarResponse()
-            {
-                data = new CalendarData();
-            }
+            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Scutum.DECA/1.0");
+
+            var url = $"https://timor.tech/api/holiday/year/{year}";
+            var json = client.GetStringAsync(url).GetAwaiter().GetResult();
+
+            var response = JsonSerializer.Deserialize<TimorYearResponse>(json, JsonOptions);
+            if (response == null)
+                throw new BusinessException("节假日接口返回为空，请检查。");
+            if (response.code != 0)
+                throw new BusinessException($"节假日接口返回错误（code={response.code}）。");
+
+            return response.holiday ?? new Dictionary<string, TimorHolidayDay>();
+        }
+
+        private static (bool IsWorkDay, bool IsLegalHoliday) ResolveCalendarFlags(
+            DateOnly date,
+            Dictionary<string, TimorHolidayDay> holidayMap)
+        {
+            var key = date.ToString("MM-dd");
+            if (holidayMap.TryGetValue(key, out var special))
+                return (!special.holiday, special.holiday);
+
+            var isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            return (!isWeekend, false);
+        }
+
+        private static readonly JsonSerializerOptions JsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        private class TimorYearResponse
+        {
             public int code { get; set; }
-            public string msg { get; set; }
-            public CalendarData data { get; set; }
+            public Dictionary<string, TimorHolidayDay> holiday { get; set; }
         }
 
-        private class CalendarData
+        private class TimorHolidayDay
         {
-            public CalendarData()
-            {
-                list = new List<CalendarDay>();
-            }
-            public List<CalendarDay> list { get; set; }
-            public int page { get; set; }
-            public int size { get; set; }
-            public int total { get; set; }
-        }
-
-        private class CalendarDay
-        {
-            public int year { get; set; }
-            public int month { get; set; }
-            public int date { get; set; }
-            public int yearweek { get; set; }
-            public int yearday { get; set; }
-            public int lunar_year { get; set; }
-            public int lunar_month { get; set; }
-            public int lunar_date { get; set; }
-            public int lunar_yearday { get; set; }
-            public int week { get; set; }
-            public int weekend { get; set; }
-            public int workday { get; set; }
-            public int holiday { get; set; }
-            public int holiday_or { get; set; }
-            public int holiday_overtime { get; set; }
-            public int holiday_today { get; set; }
-            public int holiday_legal { get; set; }
-            public int holiday_recess { get; set; }
+            public bool holiday { get; set; }
+            public string name { get; set; }
+            public string date { get; set; }
         }
 
         #endregion

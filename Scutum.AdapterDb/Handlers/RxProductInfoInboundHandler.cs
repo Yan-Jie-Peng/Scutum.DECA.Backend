@@ -6,6 +6,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>RxProductInfo 入站：成品退回通知（当前仅校验关联数据）</summary>
 public class RxProductInfoInboundHandler : AdapterInboundHandlerBase<RxProductInfo>
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

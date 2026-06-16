@@ -3,6 +3,9 @@ using Scutum.AdapterDb.Handlers;
 
 namespace Scutum.AdapterDb.Sync;
 
+/// <summary>
+/// 中间库同步协调器：按 Quartz 任务调度所有入站/出站处理器。
+/// </summary>
 public class AdapterSyncCoordinator
 {
     private readonly IEnumerable<IAdapterInboundHandler> _inboundHandlers;
@@ -19,6 +22,7 @@ public class AdapterSyncCoordinator
         _logger = logger;
     }
 
+    /// <summary>消费全部入站表（Rx/Ex）待处理记录</summary>
     public async Task ProcessInboundAsync(CancellationToken cancellationToken)
     {
         foreach (var handler in _inboundHandlers)
@@ -34,6 +38,7 @@ public class AdapterSyncCoordinator
         }
     }
 
+    /// <summary>从主库生成全部出站 Tx 数据</summary>
     public async Task ProduceOutboundAsync(CancellationToken cancellationToken)
     {
         foreach (var handler in _outboundHandlers)
@@ -49,6 +54,7 @@ public class AdapterSyncCoordinator
         }
     }
 
+    /// <summary>轮询第三方对 Tx 行的处理结果并更新 Outbox</summary>
     public async Task PollOutboundResultsAsync(CancellationToken cancellationToken)
     {
         foreach (var handler in _outboundHandlers)
@@ -64,6 +70,7 @@ public class AdapterSyncCoordinator
         }
     }
 
+    /// <summary>对失败出站执行补偿重发</summary>
     public async Task RetryOutboundAsync(CancellationToken cancellationToken)
     {
         foreach (var handler in _outboundHandlers)

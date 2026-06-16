@@ -4,6 +4,9 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Sync;
 
+/// <summary>
+/// 出站辅助：写入中间库 Tx 行、登记 Outbox、轮询 RcdStatus 回写同步状态。
+/// </summary>
 public class AdapterOutboundHelper
 {
     private readonly IDbContextFactory<AdapterDbContext> _adapterFactory;
@@ -20,6 +23,9 @@ public class AdapterOutboundHelper
         _retryPolicy = retryPolicy;
     }
 
+    /// <summary>
+    /// 轮询 Outbox 关联的 Tx 行：Accept → Synced，Reject → Failed 并计算下次重试时间。
+    /// </summary>
     public async Task PollOutboxAsync<T>(string adapterTable, CancellationToken ct)
         where T : AdapterRecordBase
     {
@@ -52,6 +58,7 @@ public class AdapterOutboundHelper
         }
     }
 
+    /// <summary>插入 Tx 行（RcdStatus=None）并创建 Outbox 跟踪记录</summary>
     public async Task<int> InsertAndTrackAsync<T>(T row, string sourceType, int sourceId, string adapterTable, CancellationToken ct)
         where T : AdapterRecordBase
     {

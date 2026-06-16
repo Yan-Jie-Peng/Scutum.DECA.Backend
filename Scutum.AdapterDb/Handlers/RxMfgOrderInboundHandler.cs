@@ -8,6 +8,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>RxMfgOrder 入站：第三方制造订单 → 主库 MfgOrder</summary>
 public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

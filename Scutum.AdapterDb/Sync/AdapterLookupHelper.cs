@@ -5,6 +5,9 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Sync;
 
+/// <summary>
+/// 入站/出站共用的主库编码解析与默认配置读取。
+/// </summary>
 public class AdapterLookupHelper
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;
@@ -16,6 +19,7 @@ public class AdapterLookupHelper
         _settings = settings.Value;
     }
 
+    /// <summary>解析站点 Id；未配置时取主库第一个站点</summary>
     public async Task<int> ResolveSiteIdAsync(ScutumContext db, CancellationToken ct)
     {
         if (_settings.AdapterDefaultSiteId > 0)
@@ -27,6 +31,7 @@ public class AdapterLookupHelper
         return siteId;
     }
 
+    /// <summary>按区域编码解析 AreaId</summary>
     public async Task<int?> ResolveAreaIdAsync(ScutumContext db, string areaCode, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(areaCode))
@@ -38,6 +43,7 @@ public class AdapterLookupHelper
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>按物料编码解析 InventoryId</summary>
     public async Task<int> ResolveInventoryIdAsync(ScutumContext db, string inventoryCode, CancellationToken ct)
     {
         var id = await db.Inventory.AsNoTracking()
@@ -50,6 +56,7 @@ public class AdapterLookupHelper
         return id.Value;
     }
 
+    /// <summary>按类型编码解析 MfgOrderTypeId</summary>
     public async Task<int> ResolveMfgOrderTypeIdAsync(ScutumContext db, string typeCode, CancellationToken ct)
     {
         var id = await db.MfgOrderType.AsNoTracking()
@@ -62,6 +69,7 @@ public class AdapterLookupHelper
         return id.Value;
     }
 
+    /// <summary>按制造订单号解析 MfgOrderId</summary>
     public async Task<int> ResolveMfgOrderIdAsync(ScutumContext db, string mfgOrderNo, CancellationToken ct)
     {
         var id = await db.MfgOrder.AsNoTracking()
@@ -74,6 +82,7 @@ public class AdapterLookupHelper
         return id.Value;
     }
 
+    /// <summary>按库区编码解析 StorageZoneId</summary>
     public async Task<int?> ResolveStorageZoneIdAsync(ScutumContext db, string storageZoneCode, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(storageZoneCode))
@@ -85,6 +94,7 @@ public class AdapterLookupHelper
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>按单位编码解析计量单位</summary>
     public async Task<(int UnitGroupId, int UnitId)> ResolveUnitAsync(ScutumContext db, string unitCode, CancellationToken ct)
     {
         var unit = await db.Unit.AsNoTracking()
@@ -98,6 +108,7 @@ public class AdapterLookupHelper
         return (unit.UnitGroupId, unit.UnitId);
     }
 
+    /// <summary>解析入站存货同步默认物料分类与类型</summary>
     public async Task<(int ClassId, int TypeId)> ResolveInventoryDefaultsAsync(ScutumContext db, CancellationToken ct)
     {
         var classCode = _settings.AdapterDefaultInventoryClassCode;
@@ -139,5 +150,6 @@ public class AdapterLookupHelper
         return (classId.Value, typeId.Value);
     }
 
+    /// <summary>自动业务记录使用的系统用户 Id</summary>
     public int ResolveSystemUserId() => _settings.AdapterSystemUserId > 0 ? _settings.AdapterSystemUserId : 1;
 }

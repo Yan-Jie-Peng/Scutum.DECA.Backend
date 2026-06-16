@@ -7,6 +7,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>TxMfgOrder 出站：主库制造订单状态 → 中间库（支持多次出站与重发）</summary>
 public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;
@@ -43,7 +44,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
 
         foreach (var order in orders)
         {
-            if (await _outbox.HasActiveOutboxAsync("MfgOrder", order.MfgOrderId, cancellationToken))
+            if (await _outbox.HasInFlightOutboxAsync("MfgOrder", order.MfgOrderId, cancellationToken))
                 continue;
 
             var trans = await db.MfgOrderTransRcd.AsNoTracking()

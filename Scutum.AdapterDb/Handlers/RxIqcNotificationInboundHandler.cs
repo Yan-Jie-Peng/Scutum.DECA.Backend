@@ -7,6 +7,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>RxIqcNotification 入站：IQC 检验通知 → 主库 InspOrder</summary>
 public class RxIqcNotificationInboundHandler : AdapterInboundHandlerBase<RxIqcNotification>
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

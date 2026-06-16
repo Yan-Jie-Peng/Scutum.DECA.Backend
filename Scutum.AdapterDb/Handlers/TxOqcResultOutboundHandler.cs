@@ -6,6 +6,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>TxOqcResult 出站：已审核 OQC InspOrder → 中间库检验结果</summary>
 public class TxOqcResultOutboundHandler : IAdapterOutboundHandler
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

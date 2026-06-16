@@ -3,6 +3,9 @@ using Scutum.AdapterDb.Models;
 
 namespace Scutum.AdapterDb;
 
+/// <summary>
+/// 中间库（AdapterDb）EF 上下文，映射第三方系统与 MES 的表驱动交换表。
+/// </summary>
 public class AdapterDbContext : DbContext
 {
     public AdapterDbContext(DbContextOptions<AdapterDbContext> options)
@@ -10,16 +13,37 @@ public class AdapterDbContext : DbContext
     {
     }
 
+    /// <summary>第三方推送的存货主数据（入站 Ex）</summary>
     public virtual DbSet<ExInventory> ExInventory { get; set; }
+
+    /// <summary>第三方下发的制造订单（入站 Rx）</summary>
     public virtual DbSet<RxMfgOrder> RxMfgOrder { get; set; }
+
+    /// <summary>MES 回传制造订单状态（出站 Tx）</summary>
     public virtual DbSet<TxMfgOrder> TxMfgOrder { get; set; }
+
+    /// <summary>第三方推送的领料/收料信息（入站 Rx）</summary>
     public virtual DbSet<RxMaterialInfo> RxMaterialInfo { get; set; }
+
+    /// <summary>MES 回传退料等信息（出站 Tx）</summary>
     public virtual DbSet<TxMaterialInfo> TxMaterialInfo { get; set; }
+
+    /// <summary>MES 回传成品入库（出站 Tx）</summary>
     public virtual DbSet<TxProductInfo> TxProductInfo { get; set; }
+
+    /// <summary>第三方推送的成品退回（入站 Rx）</summary>
     public virtual DbSet<RxProductInfo> RxProductInfo { get; set; }
+
+    /// <summary>第三方推送的 IQC 检验通知（入站 Rx）</summary>
     public virtual DbSet<RxIqcNotification> RxIqcNotification { get; set; }
+
+    /// <summary>第三方推送的 OQC 检验通知（入站 Rx）</summary>
     public virtual DbSet<RxOqcNotification> RxOqcNotification { get; set; }
+
+    /// <summary>MES 回传 IQC 检验结果（出站 Tx）</summary>
     public virtual DbSet<TxIqcResult> TxIqcResult { get; set; }
+
+    /// <summary>MES 回传 OQC 检验结果（出站 Tx）</summary>
     public virtual DbSet<TxOqcResult> TxOqcResult { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -37,12 +37,16 @@ namespace Scutum.Core
 
         public string AdapterDbType { get; set; }
 
+        /// <summary>中间库（AdapterDb）连接字符串</summary>
         public string AdapterDbConnectionString { get; set; }
 
+        /// <summary>是否启用中间库双向同步；开发环境建议 false</summary>
         public bool AdapterSyncEnabled { get; set; } = true;
 
+        /// <summary>出站 Tx 最大重试次数</summary>
         public int AdapterTxMaxRetry { get; set; } = 5;
 
+        /// <summary>出站重试间隔基数（秒），实际间隔 = 本值 × 重试次数</summary>
         public int AdapterTxRetryIntervalSec { get; set; } = 300;
 
         /// <summary>

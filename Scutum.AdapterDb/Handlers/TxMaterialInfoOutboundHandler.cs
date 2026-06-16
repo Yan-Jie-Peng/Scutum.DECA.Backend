@@ -5,6 +5,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>TxMaterialInfo 出站：主库 MaterialReturn → 中间库</summary>
 public class TxMaterialInfoOutboundHandler : IAdapterOutboundHandler
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

@@ -1,6 +1,6 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Scutum.AdapterDb.Handlers;
 using Scutum.AdapterDb.Jobs;
 using Scutum.AdapterDb.Sync;
@@ -8,8 +8,14 @@ using Scutum.Core;
 
 namespace Scutum.AdapterDb.Extensions;
 
+/// <summary>
+/// AdapterDb 依赖注入扩展；<c>AdapterSyncEnabled=false</c> 或连接串为空时不注册。
+/// </summary>
 public static class AdapterDbServiceCollectionExtensions
 {
+    /// <summary>
+    /// 注册中间库 DbContext、同步服务、入出站处理器与 Quartz Job 类型。
+    /// </summary>
     public static IServiceCollection AddScutumAdapterDb(this IServiceCollection services, IConfiguration configuration)
     {
         var conn = configuration["AppSettings:AdapterDbConnectionString"];
@@ -46,6 +52,7 @@ public static class AdapterDbServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>中间库同步是否已启用（配置开关 + 连接串）</summary>
     public static bool IsAdapterDbEnabled(IConfiguration configuration)
     {
         var enabled = configuration.GetValue("AppSettings:AdapterSyncEnabled", true);

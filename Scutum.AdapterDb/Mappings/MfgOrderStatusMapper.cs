@@ -2,6 +2,9 @@ using Scutum.Core;
 
 namespace Scutum.AdapterDb.Mappings;
 
+/// <summary>
+/// 制造订单状态：第三方码表 ↔ MES <see cref="MfgOrderStatus"/> 双向映射。
+/// </summary>
 public static class MfgOrderStatusMapper
 {
     private static readonly Dictionary<string, int> DefaultMap = new(StringComparer.OrdinalIgnoreCase)
@@ -23,6 +26,7 @@ public static class MfgOrderStatusMapper
         ["400"] = (int)MfgOrderStatus.Closed,
     };
 
+    /// <summary>第三方状态 → MES 整型状态</summary>
     public static int ToMesStatus(string externalStatus)
     {
         if (string.IsNullOrWhiteSpace(externalStatus))
@@ -37,6 +41,7 @@ public static class MfgOrderStatusMapper
         throw new InvalidOperationException($"无法映射制造订单状态: {externalStatus}");
     }
 
+    /// <summary>MES 状态 → 第三方字符串（枚举名）</summary>
     public static string ToExternalStatus(int mesStatus)
     {
         if (Enum.IsDefined(typeof(MfgOrderStatus), mesStatus))

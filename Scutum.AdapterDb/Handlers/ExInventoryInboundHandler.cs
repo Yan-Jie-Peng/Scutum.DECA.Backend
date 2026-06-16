@@ -6,6 +6,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>ExInventory 入站：第三方存货主数据 → 主库 Inventory</summary>
 public class ExInventoryInboundHandler : AdapterInboundHandlerBase<ExInventory>
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

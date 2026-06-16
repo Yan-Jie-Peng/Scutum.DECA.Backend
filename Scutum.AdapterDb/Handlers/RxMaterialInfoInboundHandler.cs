@@ -6,6 +6,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
+/// <summary>RxMaterialInfo 入站：第三方收料 → 主库 MaterialRecive</summary>
 public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterialInfo>
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;

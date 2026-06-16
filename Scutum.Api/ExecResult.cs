@@ -33,7 +33,6 @@ namespace Scutum.Api
             {
                 Status = ExecStatus.Success,
                 Code = string.Empty,
-                //Data = JsonConvert.SerializeObject(data),
                 Data = data,
                 ExCode = string.Empty,
                 ExMsg = string.Empty,
@@ -66,7 +65,7 @@ namespace Scutum.Api
             {
                 Status = ExecStatus.Success,
                 Code = string.Empty,
-                Data = JsonConvert.SerializeObject(qryResult),
+                Data = qryResult,
                 ExCode = string.Empty,
                 ExMsg = string.Empty,
                 ExInnerMsg = string.Empty

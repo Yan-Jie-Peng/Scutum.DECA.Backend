@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Newtonsoft.Json.Serialization;
 using Quartz;
 using Scutum.Api.Extensions;
 using Scutum.Api.Filters;
@@ -119,6 +120,7 @@ namespace Scutum.Api
             //.AddFluentValidation()
             .AddNewtonsoftJson(options =>
             {
+                options.SerializerSettings.ContractResolver = new DefaultContractResolver();
                 options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
                 options.SerializerSettings.DateFormatHandling = Newtonsoft.Json.DateFormatHandling.MicrosoftDateFormat;
                 options.SerializerSettings.DateFormatString = "yyyy-MM-dd HH:mm:ss"; //设置时间格式
@@ -288,8 +290,6 @@ namespace Scutum.Api
                 option.IncludeXmlComments(xmlPathByCore);
                 option.IncludeXmlComments(xmlPathByDtos);
                 option.OperationFilter<Filters.SwaggerOperationFilter>();
-                //新增swagger过滤
-                option.DescribeAllParametersInCamelCase();
 
                 //option.DescribeAllEnumsAsStrings(); //显示枚举值名称
                 //sg.DescribeStringEnumsInCamelCase(); //驼峰命名法显示枚举值名称

@@ -154,11 +154,13 @@ namespace Scutum.Service
                             join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dGrp
                             from d in dGrp.DefaultIfEmpty()
                             where a.WorkOrderStatus == (int)WorkOrderStatus.Suspended || a.WorkOrderStatus == (int)WorkOrderStatus.Created
-                            select new WorkOrderDto
+                            select new
                             {
                                 WorkOrderId = a.WorkOrderId,
                                 MfgOrderId = a.MfgOrderId,
                                 MfgOrderNo = b.MfgOrderNo,
+                                MfgOrderStatus = b.MfgOrderStatus,
+                                MfgOrderDate = b.MfgOrderDate,
                                 WorkOrderType = a.WorkOrderType,
                                 OperationId = a.OperationId,
                                 OperationName = d != null ? d.OperationName : "",
@@ -176,10 +178,8 @@ namespace Scutum.Service
                                 WorkOrderNo = a.WorkOrderNo,
                                 Qty = a.Qty,
                                 CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
-                                CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.BadQty),
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
-                                Memo = a.Memo
                             };
 
                 if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
@@ -202,8 +202,17 @@ namespace Scutum.Service
                         result.Add(new WorkOrderUnscheduledDto()
                         {
                             WorkOrderId = item.WorkOrderId,
+                            MfgOrderId = item.MfgOrderId,
+                            MfgOrderNo = item.MfgOrderNo,
+                            MfgOrderStatus = item.MfgOrderStatus,
+                            MfgOrderDate = item.MfgOrderDate,
+                            SiteId = item.SiteId,
+                            SiteCode = item.SiteCode,
+                            SiteName = item.SiteName,
                             WorkOrderNo = item.WorkOrderNo,
                             WorkOrderStatus = item.WorkOrderStatus,
+                            WorkOrderType = item.WorkOrderType,
+                            WorkOrderDate = item.WorkOrderDate,
                             OperationId = operation == null ? 0 : operation.OperationId,
                             OperationName = operation == null ? "" : operation.OperationName,
                             OperationSn = operation == null ? 0 : operation.OperationSn,
@@ -211,6 +220,8 @@ namespace Scutum.Service
                             ProductCode = item.ProductCode,
                             ProductModelNo = item.ProductModelNo,
                             ProductName = item.ProductName,
+                            UnitName = item.UnitName,
+                            Qty = item.Qty,
                             UnscheduledQty = item.Qty - item.CpltQty,
                             SetupTime = operation == null ? 0 : operation.SetupTime,
                             TeardownTime = operation == null ? 0 : operation.TeardownTime,

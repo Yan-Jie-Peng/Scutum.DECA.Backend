@@ -146,6 +146,41 @@ public partial class WorkOrderUnscheduledDto
     public int WorkOrderId { get; set; }
 
     /// <summary>
+    /// 制造订单标识
+    /// </summary>
+    public int MfgOrderId { get; set; }
+
+    /// <summary>
+    /// 制造订单号
+    /// </summary>
+    public string MfgOrderNo { get; set; }
+
+    /// <summary>
+    /// 制造订单状态
+    /// </summary>
+    public int MfgOrderStatus { get; set; }
+
+    /// <summary>
+    /// 制造订单日期
+    /// </summary>
+    public DateOnly MfgOrderDate { get; set; }
+
+    /// <summary>
+    /// 工厂标识
+    /// </summary>
+    public int SiteId { get; set; }
+
+    /// <summary>
+    /// 工厂编码
+    /// </summary>
+    public string SiteCode { get; set; }
+
+    /// <summary>
+    /// 工厂名称
+    /// </summary>
+    public string SiteName { get; set; }
+
+    /// <summary>
     /// 工单号
     /// </summary>
     public string WorkOrderNo { get; set; }
@@ -154,6 +189,16 @@ public partial class WorkOrderUnscheduledDto
     /// 工单状态
     /// </summary>
     public int WorkOrderStatus { get; set; }
+
+    /// <summary>
+    /// 工单类型
+    /// </summary>
+    public int WorkOrderType { get; set; }
+
+    /// <summary>
+    /// 工单日期
+    /// </summary>
+    public DateOnly WorkOrderDate { get; set; }
 
     /// <summary>
     /// 工序标识
@@ -189,6 +234,16 @@ public partial class WorkOrderUnscheduledDto
     /// 产品型号
     /// </summary>
     public string ProductModelNo { get; set; }
+
+    /// <summary>
+    /// 产品计量单位名称
+    /// </summary>
+    public string UnitName { get; set; }
+
+    /// <summary>
+    /// 工单计划数量
+    /// </summary>
+    public decimal Qty { get; set; }
 
     /// <summary>
     /// 未排数量

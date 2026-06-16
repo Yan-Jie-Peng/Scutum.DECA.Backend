@@ -1,6 +1,6 @@
 namespace Scutum.Alarming;
 
-public static class DataAlarmLogger
+public static class AlarmLogger
 {
     private static NLog.Logger? _logger;
 

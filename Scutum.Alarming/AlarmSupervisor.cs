@@ -8,7 +8,7 @@ namespace Scutum.Alarming;
 /// <summary>
 /// 报警监督器：加载报警配置、在循环中守护数据处理与提交线程；配置变更时可重建内存态（对齐 IIoT <see cref="Scutum.IIoT.DataSupervisor"/> 职责划分）。
 /// </summary>
-public class DataSupervisor
+public class AlarmSupervisor
 {
     private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
 
@@ -18,7 +18,7 @@ public class DataSupervisor
     private DateTime _startDateTime = DateTime.MinValue;
     private int _interval = 10000;
 
-    public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory)
+    public AlarmSupervisor(IDbContextFactory<ScutumContext> dbContextFactory)
     {
         _dbContextFactory = dbContextFactory;
     }
@@ -38,12 +38,12 @@ public class DataSupervisor
             StartDateTime = DateTime.Now;
             _task = new Task(DoWork);
             _task.Start();
-            DataAlarmLogger.Logger.Info("【AlarmSupervisor】Start");
+            AlarmLogger.Logger.Info("【AlarmSupervisor】Start");
         }
         catch (Exception ex)
         {
             Shutdown();
-            DataAlarmLogger.Logger.Error($"【AlarmSupervisor】Start Exception: {ex.Message}");
+            AlarmLogger.Logger.Error($"【AlarmSupervisor】Start Exception: {ex.Message}");
         }
     }
 
@@ -55,15 +55,15 @@ public class DataSupervisor
         try
         {
             _isRunning = false;
-            DataProcessor.Instance.Shutdown();
-            DataCommitter.Instance.Shutdown();
+            AlarmProcessor.Instance.Shutdown();
+            AlarmMsgCommitter.Instance.Shutdown();
             _isInit = false;
             Thread.Sleep(20);
-            DataAlarmLogger.Logger.Info("【AlarmSupervisor】Stop.");
+            AlarmLogger.Logger.Info("【AlarmSupervisor】Stop.");
         }
         catch (Exception ex)
         {
-            DataAlarmLogger.Logger.Error($"【AlarmSupervisor】Stop Exception: {ex.Message}");
+            AlarmLogger.Logger.Error($"【AlarmSupervisor】Stop Exception: {ex.Message}");
         }
     }
 
@@ -81,7 +81,7 @@ public class DataSupervisor
             }
             catch (Exception ex)
             {
-                DataAlarmLogger.Logger.Error($"【AlarmSupervisor】Unknown Exception: {ex.Message}");
+                AlarmLogger.Logger.Error($"【AlarmSupervisor】Unknown Exception: {ex.Message}");
             }
         }
     }
@@ -91,11 +91,11 @@ public class DataSupervisor
     /// </summary>
     private void ReinitializeServices()
     {
-        DataProcessor.Instance.Shutdown();
-        DataCommitter.Instance.Shutdown();
-        DataCommitter.Instance.FlushPendingAlarmsBeforeClear();
+        AlarmProcessor.Instance.Shutdown();
+        AlarmMsgCommitter.Instance.Shutdown();
+        AlarmMsgCommitter.Instance.FlushPendingAlarmsBeforeClear();
 
-        lock (DataPool.LockObject)
+        lock (AlarmDataPool.LockObject)
         {
             Initialize();
         }
@@ -105,27 +105,27 @@ public class DataSupervisor
     {
         try
         {
-            DataPool.Instance.Clear();
+            AlarmDataPool.Instance.Clear();
             LoadAlarmSettingsAndSnapshots();
             _isInit = true;
-            DataAlarmLogger.Logger.Info("【AlarmSupervisor】Initialize Successful");
+            AlarmLogger.Logger.Info("【AlarmSupervisor】Initialize Successful");
         }
         catch (Exception ex)
         {
             _isInit = false;
-            DataAlarmLogger.Logger.Error($"【AlarmSupervisor】Initialize Exception: {ex.Message}");
+            AlarmLogger.Logger.Error($"【AlarmSupervisor】Initialize Exception: {ex.Message}");
         }
     }
 
     /// <summary>
-    /// 从库中加载报警设定，并初始化 <see cref="DataPool.NewestAlarmList"/> 快照（判定逻辑在 <see cref="DataProcessor"/> 中细化）。
+    /// 从库中加载报警设定，并初始化 <see cref="AlarmDataPool.NewestAlarmList"/> 快照（判定逻辑在 <see cref="AlarmProcessor"/> 中细化）。
     /// </summary>
     private void LoadAlarmSettingsAndSnapshots()
     {
         using var db = _dbContextFactory.CreateDbContext();
 
-        DataPool.Instance.AlarmSettingList.Clear();
-        DataPool.Instance.NewestAlarmList.Clear();
+        AlarmDataPool.Instance.AlarmSettingList.Clear();
+        AlarmDataPool.Instance.NewestAlarmList.Clear();
         var andonAlarmSetting = from a in db.Alarm.AsNoTracking()
                                 join b in db.AlarmSource.AsNoTracking() on a.AlarmSourceId equals b.AlarmSourceId
                                 join c in db.AndonAlarmSetting.AsNoTracking() on b.AlarmSourceId equals c.AlarmSourceId
@@ -177,7 +177,7 @@ public class DataSupervisor
                                                                              }).ToList()
                                                        }).ToList()
                                 };
-        DataPool.Instance.AlarmSettingList.AddRange(andonAlarmSetting.ToList());
+        AlarmDataPool.Instance.AlarmSettingList.AddRange(andonAlarmSetting.ToList());
         var paramAlarmSetting = from a in db.Alarm.AsNoTracking()
                     join b in db.AlarmSource.AsNoTracking() on a.AlarmSourceId equals b.AlarmSourceId
                     join c in db.ParamAlarmSetting.AsNoTracking() on b.AlarmSourceId equals c.AlarmSourceId
@@ -229,7 +229,7 @@ public class DataSupervisor
                                                                  }).ToList()
                                            }).ToList()
                     };
-        DataPool.Instance.AlarmSettingList.AddRange(paramAlarmSetting.ToList());
+        AlarmDataPool.Instance.AlarmSettingList.AddRange(paramAlarmSetting.ToList());
 
         //从数据库取出报警的当前状态值
         var newestAlarmStatusList = (from row in db.ts_alarm
@@ -241,7 +241,7 @@ public class DataSupervisor
                                          AlarmDateTime = g.OrderByDescending(m => m.timestamp).First().timestamp
                                      }).ToList();
 
-        var query = from setting in DataPool.Instance.AlarmSettingList
+        var query = from setting in AlarmDataPool.Instance.AlarmSettingList
                     join status in newestAlarmStatusList on setting.AlarmId equals status.AlarmId into statusTemp
                     from status in statusTemp.DefaultIfEmpty()
                     select new AlarmStatusDto()
@@ -250,15 +250,15 @@ public class DataSupervisor
                         AlarmOn = status == null ? false : status.AlarmOn,
                         AlarmDateTime = status == null ? DateTime.MinValue : status.AlarmDateTime
                     };
-        DataPool.Instance.NewestAlarmList.AddRange(query.ToList());
+        AlarmDataPool.Instance.NewestAlarmList.AddRange(query.ToList());
     }
 
     private static void GuardDataServices()
     {
-        if (!DataCommitter.Instance.IsRunning)
-            DataCommitter.Instance.Startup();
+        if (!AlarmMsgCommitter.Instance.IsRunning)
+            AlarmMsgCommitter.Instance.Startup();
 
-        if (!DataProcessor.Instance.IsRunning)
-            DataProcessor.Instance.Startup();
+        if (!AlarmProcessor.Instance.IsRunning)
+            AlarmProcessor.Instance.Startup();
     }
 }

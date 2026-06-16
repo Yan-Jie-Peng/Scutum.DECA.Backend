@@ -18,7 +18,7 @@ namespace Scutum.Api
         /// <summary>
         /// 返回的数据
         /// </summary>
-        public string Data { get; set; }
+        public object Data { get; set; }
 
         public string ExCode { get; set; }
         public string ExMsg { get; set; }
@@ -33,7 +33,8 @@ namespace Scutum.Api
             {
                 Status = ExecStatus.Success,
                 Code = string.Empty,
-                Data = JsonConvert.SerializeObject(data),
+                //Data = JsonConvert.SerializeObject(data),
+                Data = data,
                 ExCode = string.Empty,
                 ExMsg = string.Empty,
                 ExInnerMsg = string.Empty

@@ -66,15 +66,16 @@ namespace Scutum.Api
         }
 
         /// <summary>
-        /// 添加EF数据库上下文
+        /// 添加EF数据库上下文（Factory 优先：Singleton Factory 供后台监督器，Scoped DbContext 供业务 Service）
         /// </summary>
         public void AddDbContext()
         {
             string sDefaultConnection = _Configuration["AppSettings:RdbmsConnectionString"];
             void ConfigureOptions(DbContextOptionsBuilder options) => options.UseNpgsql(sDefaultConnection);
 
-            _Services.AddDbContext<ScutumContext>(ConfigureOptions);
             _Services.AddDbContextFactory<ScutumContext>(ConfigureOptions);
+            _Services.AddScoped(sp =>
+                sp.GetRequiredService<IDbContextFactory<ScutumContext>>().CreateDbContext());
         }
 
         /// <summary>

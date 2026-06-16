@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Scutum.Data.Models;
 
@@ -13,6 +14,7 @@ public partial class ScutumContext : DbContext
         _ConnectionString = connectionString;
     }
 
+    [ActivatorUtilitiesConstructor]
     public ScutumContext(DbContextOptions<ScutumContext> options)
         : base(options)
     {

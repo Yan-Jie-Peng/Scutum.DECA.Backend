@@ -10,9 +10,9 @@ namespace Scutum.Api.HostedService
     public class AlarmHostedService : IHostedService
     {
         private readonly IOptions<AppSettingArgs> _appsetting;
-        private readonly DataSupervisor _alarmSupervisor;
+        private readonly AlarmSupervisor _alarmSupervisor;
 
-        public AlarmHostedService(IOptions<AppSettingArgs> appsetting, DataSupervisor alarmSupervisor)
+        public AlarmHostedService(IOptions<AppSettingArgs> appsetting, AlarmSupervisor alarmSupervisor)
         {
             _appsetting = appsetting;
             _alarmSupervisor = alarmSupervisor;
@@ -20,7 +20,7 @@ namespace Scutum.Api.HostedService
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            DataCommitter.Instance.Configure(_appsetting.Value);
+            AlarmMsgCommitter.Instance.Configure(_appsetting.Value);
             _alarmSupervisor.Startup();
             return Task.CompletedTask;
         }

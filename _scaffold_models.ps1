@@ -37,6 +37,7 @@ private readonly string _ConnectionString;
         _ConnectionString = connectionString;
     }
 
+    [ActivatorUtilitiesConstructor]
     public ScutumContext(DbContextOptions<ScutumContext> options)
         : base(options)
     {

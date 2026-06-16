@@ -3,16 +3,16 @@ using Scutum.Data.Dtos;
 
 namespace Scutum.Alarming
 {
-    public class DataPool
+    public class AlarmDataPool
     {
         public static readonly object LockObject = new object();
-        private static DataPool? _Instance = null;
-        public static DataPool Instance
+        private static AlarmDataPool? _Instance = null;
+        public static AlarmDataPool Instance
         {
             get
             {
                 if (_Instance == null)
-                    _Instance = new DataPool();
+                    _Instance = new AlarmDataPool();
                 return _Instance;
             }
         }
@@ -26,7 +26,7 @@ namespace Scutum.Alarming
         public List<AlarmStatusDto> NewestAlarmList { get; set; }
         public ConcurrentQueue<AlarmStatusDto> PendingAlarmQueue { get; set; }
 
-        private DataPool()
+        private AlarmDataPool()
         {
             AlarmSettingList = new List<AlarmSettingDto>();
             NewestAlarmList = new List<AlarmStatusDto>();

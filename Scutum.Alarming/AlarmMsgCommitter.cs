@@ -5,27 +5,24 @@ using Scutum.Data.Models;
 
 namespace Scutum.Alarming;
 
-/// <summary>
-/// 将 <see cref="DataPool.PendingAlarmQueue"/> 批量写入时序表 <c>ts_alarm</c>（对齐 IIoT <see cref="Scutum.IIoT.DataCommitter"/> 批处理与刷盘语义）。
-/// </summary>
-public class DataCommitter
+public class AlarmMsgCommitter
 {
     private readonly SemaphoreSlim _alarmCommitGate = new(1, 1);
 
     private Task? _task;
-    private static DataCommitter? _instance;
+    private static AlarmMsgCommitter? _instance;
     private string _rdbmsConnectionString = string.Empty;
 
     public int PoolSize { get; set; }
     public int Interval { get; set; } = 1000;
     public bool IsRunning { get; set; }
 
-    public static DataCommitter Instance
+    public static AlarmMsgCommitter Instance
     {
-        get { return _instance ??= new DataCommitter(); }
+        get { return _instance ??= new AlarmMsgCommitter(); }
     }
 
-    private DataCommitter()
+    private AlarmMsgCommitter()
     {
     }
 
@@ -42,7 +39,7 @@ public class DataCommitter
     {
         IsRunning = true;
         _task = Task.Run(async () => await DoWorkAsync().ConfigureAwait(false));
-        DataAlarmLogger.Logger.Info("【AlarmDataCommitter】Start");
+        AlarmLogger.Logger.Info("【AlarmDataCommitter】Start");
     }
 
     public void Shutdown()
@@ -55,14 +52,14 @@ public class DataCommitter
         }
         catch (Exception ex)
         {
-            DataAlarmLogger.Logger.Error("【AlarmDataCommitter】Shutdown 等待后台任务: " + ex.Message);
+            AlarmLogger.Logger.Error("【AlarmDataCommitter】Shutdown 等待后台任务: " + ex.Message);
         }
 
-        DataAlarmLogger.Logger.Info("【AlarmDataCommitter】Stop");
+        AlarmLogger.Logger.Info("【AlarmDataCommitter】Stop");
     }
 
     /// <summary>
-    /// 在清空 <see cref="DataPool"/> 前尽力排空待写入报警（与后台提交互斥）。
+    /// 在清空 <see cref="AlarmDataPool"/> 前尽力排空待写入报警（与后台提交互斥）。
     /// </summary>
     public void FlushPendingAlarmsBeforeClear()
     {
@@ -73,7 +70,7 @@ public class DataCommitter
         }
         catch (Exception ex)
         {
-            DataAlarmLogger.Logger.Error("【AlarmDataCommitter】FlushPendingAlarmsBeforeClear: " + ex.Message);
+            AlarmLogger.Logger.Error("【AlarmDataCommitter】FlushPendingAlarmsBeforeClear: " + ex.Message);
         }
         finally
         {
@@ -89,7 +86,7 @@ public class DataCommitter
             await CommitAlarmQueueAsync().ConfigureAwait(false);
         }
 
-        while (!DataPool.Instance.PendingAlarmQueue.IsEmpty)
+        while (!AlarmDataPool.Instance.PendingAlarmQueue.IsEmpty)
             await CommitAlarmQueueAsync().ConfigureAwait(false);
     }
 
@@ -102,7 +99,7 @@ public class DataCommitter
         }
         catch (Exception ex)
         {
-            DataAlarmLogger.Logger.Error("【AlarmDataCommitter】Commit ts_alarm Exception:" + ex.Message);
+            AlarmLogger.Logger.Error("【AlarmDataCommitter】Commit ts_alarm Exception:" + ex.Message);
         }
         finally
         {
@@ -113,10 +110,10 @@ public class DataCommitter
     private void DrainPendingAlarmBatchesSync()
     {
         var maxBatch = PoolSize > 0 ? PoolSize : 300;
-        while (!DataPool.Instance.PendingAlarmQueue.IsEmpty)
+        while (!AlarmDataPool.Instance.PendingAlarmQueue.IsEmpty)
         {
             var batch = new List<Data.Dtos.AlarmStatusDto>();
-            for (var i = 0; i < maxBatch && DataPool.Instance.PendingAlarmQueue.TryDequeue(out var item); i++)
+            for (var i = 0; i < maxBatch && AlarmDataPool.Instance.PendingAlarmQueue.TryDequeue(out var item); i++)
             {
                 if (item != null)
                     batch.Add(item);
@@ -146,7 +143,7 @@ public class DataCommitter
         }
         catch (Exception ex)
         {
-            DataAlarmLogger.Logger.Error("【AlarmDataCommitter】构建 ts_alarm 异常，回灌本批: " + ex.Message);
+            AlarmLogger.Logger.Error("【AlarmDataCommitter】构建 ts_alarm 异常，回灌本批: " + ex.Message);
             RequeuePendingAlarms(batch);
             return;
         }
@@ -156,7 +153,7 @@ public class DataCommitter
 
         if (string.IsNullOrWhiteSpace(_rdbmsConnectionString))
         {
-            DataAlarmLogger.Logger.Error("【AlarmDataCommitter】RdbmsConnectionString 未配置，回灌本批");
+            AlarmLogger.Logger.Error("【AlarmDataCommitter】RdbmsConnectionString 未配置，回灌本批");
             RequeuePendingAlarms(batch);
             return;
         }
@@ -182,7 +179,7 @@ public class DataCommitter
         catch (Exception ex)
         {
             var inner = ex.InnerException != null ? " Inner: " + ex.InnerException.Message : string.Empty;
-            DataAlarmLogger.Logger.Error("【AlarmDataCommitter】COPY ts_alarm 失败，回灌待提交队列: " + ex.Message + inner);
+            AlarmLogger.Logger.Error("【AlarmDataCommitter】COPY ts_alarm 失败，回灌待提交队列: " + ex.Message + inner);
             RequeuePendingAlarms(batch);
         }
     }
@@ -194,7 +191,7 @@ public class DataCommitter
         foreach (var a in alarms)
         {
             if (a != null)
-                DataPool.Instance.PendingAlarmQueue.Enqueue(a);
+                AlarmDataPool.Instance.PendingAlarmQueue.Enqueue(a);
         }
     }
 }

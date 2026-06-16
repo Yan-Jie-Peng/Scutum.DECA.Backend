@@ -3,26 +3,26 @@ using Scutum.Data.Dtos;
 namespace Scutum.Alarming;
 
 /// <summary>
-/// 报警处理：按设定比对实时值与阈值，更新内存报警状态，并将待落库记录写入 <see cref="DataPool.PendingAlarmQueue"/>。
+/// 报警处理：按设定比对实时值与阈值，更新内存报警状态，并将待落库记录写入 <see cref="AlarmDataPool.PendingAlarmQueue"/>。
 /// 实时值当前从 IIoT <see cref="Scutum.IIoT.DataPool"/> 快照读取（采集未启动时无数据）。
 /// </summary>
-public class DataProcessor
+public class AlarmProcessor
 {
     private Task? _task;
     private int _interval = 1000;
-    private static DataProcessor? _instance;
+    private static AlarmProcessor? _instance;
 
     private volatile bool _isRunning;
 
     public bool IsRunning { get => _isRunning; set => _isRunning = value; }
     public int Interval { get => _interval; set => _interval = value; }
 
-    public static DataProcessor Instance
+    public static AlarmProcessor Instance
     {
-        get { return _instance ??= new DataProcessor(); }
+        get { return _instance ??= new AlarmProcessor(); }
     }
 
-    private DataProcessor()
+    private AlarmProcessor()
     {
     }
 
@@ -32,7 +32,7 @@ public class DataProcessor
             _task = new Task(DoWork);
         _isRunning = true;
         _task.Start();
-        DataAlarmLogger.Logger.Info("【DataProcessor】Start");
+        AlarmLogger.Logger.Info("【DataProcessor】Start");
     }
 
     public void Shutdown()
@@ -45,10 +45,10 @@ public class DataProcessor
         }
         catch (Exception ex)
         {
-            DataAlarmLogger.Logger.Error("【DataProcessor】Shutdown 等待后台任务异常: " + ex.Message);
+            AlarmLogger.Logger.Error("【DataProcessor】Shutdown 等待后台任务异常: " + ex.Message);
         }
 
-        DataAlarmLogger.Logger.Info("【DataProcessor】Stop");
+        AlarmLogger.Logger.Info("【DataProcessor】Stop");
     }
 
     private void DoWork()
@@ -58,23 +58,23 @@ public class DataProcessor
             Thread.Sleep(_interval);
             try
             {
-                lock (DataPool.LockObject)
+                lock (AlarmDataPool.LockObject)
                 {
                     ProcessAlarmSettings();
                 }
             }
             catch (Exception ex)
             {
-                DataAlarmLogger.Logger.Error("【DataProcessor】DoWork Exception: " + ex.Message);
+                AlarmLogger.Logger.Error("【DataProcessor】DoWork Exception: " + ex.Message);
             }
         }
     }
 
     private void ProcessAlarmSettings()
     {
-        foreach (var setting in DataPool.Instance.AlarmSettingList)
+        foreach (var setting in AlarmDataPool.Instance.AlarmSettingList)
         {
-            var status = DataPool.Instance.NewestAlarmList.FirstOrDefault(x => x.AlarmId == setting.AlarmId);
+            var status = AlarmDataPool.Instance.NewestAlarmList.FirstOrDefault(x => x.AlarmId == setting.AlarmId);
             if (status == null)
                 continue;
 
@@ -86,7 +86,7 @@ public class DataProcessor
             status.AlarmDateTime = DateTime.Now;
 
             if (previous != status.AlarmOn)
-                DataPool.Instance.PendingAlarmQueue.Enqueue(CloneStatus(status));
+                AlarmDataPool.Instance.PendingAlarmQueue.Enqueue(CloneStatus(status));
         }
     }
 

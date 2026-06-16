@@ -13,8 +13,14 @@ public partial class RoutingCenterAsgmtDto
     /// </summary>
     public int Id { get; set; }
 
+    /// <summary>
+    /// 区域 ID
+    /// </summary>
     public int AreaId { get; set; }
 
+    /// <summary>
+    /// 区域名称
+    /// </summary>
     public string AreaName { get; set; }
 
     /// <summary>

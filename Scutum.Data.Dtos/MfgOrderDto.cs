@@ -3,69 +3,168 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 制造订单
+/// </summary>
 public partial class MfgOrderDto
 {
+    /// <summary>
+    /// 制造订单标识
+    /// </summary>
     public int MfgOrderId { get; set; }
 
+    /// <summary>
+    /// 制造订单类型标识
+    /// </summary>
     public int MfgOrderTypeId { get; set; }
 
+    /// <summary>
+    /// 制造订单类型编码
+    /// </summary>
     public string MfgOrderTypeCode { get; set; }
 
+    /// <summary>
+    /// 制造订单类型名称
+    /// </summary>
     public string MfgOrderTypeName { get; set; }
 
+    /// <summary>
+    /// 工厂标识
+    /// </summary>
     public int SiteId { get; set; }
 
+    /// <summary>
+    /// 工厂编码
+    /// </summary>
     public string SiteCode { get; set; }
 
+    /// <summary>
+    /// 工厂名称
+    /// </summary>
     public string SiteName { get; set; }
 
+    /// <summary>
+    /// 区域标识
+    /// </summary>
     public int? AreaId { get; set; }
 
+    /// <summary>
+    /// 区域编码
+    /// </summary>
     public string AreaCode { get; set; }
 
+    /// <summary>
+    /// 区域名称
+    /// </summary>
     public string AreaName { get; set; }
 
+    /// <summary>
+    /// 生产订单号
+    /// </summary>
     public string ProdOrderNo { get; set; }
 
+    /// <summary>
+    /// 制造订单号
+    /// </summary>
     public string MfgOrderNo { get; set; }
 
+    /// <summary>
+    /// 制造订单状态
+    /// </summary>
     public int MfgOrderStatus { get; set; }
 
+    /// <summary>
+    /// 制造订单日期
+    /// </summary>
     public DateOnly MfgOrderDate { get; set; }
 
+    /// <summary>
+    /// 产品标识
+    /// </summary>
     public int ProductId { get; set; }
 
+    /// <summary>
+    /// 产品编码
+    /// </summary>
     public string ProductCode { get; set; }
 
+    /// <summary>
+    /// 产品名称
+    /// </summary>
     public string ProductName { get; set; }
 
+    /// <summary>
+    /// 产品型号
+    /// </summary>
     public string ProductModelNo { get; set; }
 
+    /// <summary>
+    /// 产品计量单位名称
+    /// </summary>
     public string ProductUnitName { get; set; }
 
+    /// <summary>
+    /// 工艺路线标识
+    /// </summary>
     public int? RoutingId { get; set; }
 
+    /// <summary>
+    /// 工艺路线名称
+    /// </summary>
     public string RoutingName { get; set; }
 
+    /// <summary>
+    /// 工艺路线设计号
+    /// </summary>
     public string RoutingDesignNo { get; set; }
 
+    /// <summary>
+    /// 物料清单标识
+    /// </summary>
     public int? BomId { get; set; }
 
+    /// <summary>
+    /// 物料清单版本
+    /// </summary>
     public string BomVersion { get; set; }
 
+    /// <summary>
+    /// 计划数量
+    /// </summary>
     public decimal Qty { get; set; }
 
+    /// <summary>
+    /// 完工数量
+    /// </summary>
     public decimal CpltQty { get; set; }
 
+    /// <summary>
+    /// 计划开始时间
+    /// </summary>
     public DateTime PlanStartAt { get; set; }
 
+    /// <summary>
+    /// 计划结束时间
+    /// </summary>
     public DateTime PlanEndAt { get; set; }
 
+    /// <summary>
+    /// 备注
+    /// </summary>
     public string Memo { get; set; }
 
+    /// <summary>
+    /// 操作人标识
+    /// </summary>
     public int OpUserId { get; set; }
 
+    /// <summary>
+    /// 操作人姓名
+    /// </summary>
     public string OpUserName { get; set; }
 
+    /// <summary>
+    /// 操作时间
+    /// </summary>
     public DateTime OpDateTime { get; set; }
 }

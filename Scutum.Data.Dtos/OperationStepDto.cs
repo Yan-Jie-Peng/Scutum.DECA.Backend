@@ -9,14 +9,29 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public partial class OperationStepDto
 {
+    /// <summary>
+    /// 工步 ID
+    /// </summary>
     public int StepId { get; set; }
 
+    /// <summary>
+    /// 工序 ID
+    /// </summary>
     public int OperationId { get; set; }
 
+    /// <summary>
+    /// 工步名称
+    /// </summary>
     public string StepName { get; set; }
 
+    /// <summary>
+    /// 工步序号
+    /// </summary>
     public int StepSn { get; set; }
 
+    /// <summary>
+    /// 备注
+    /// </summary>
     public string Memo { get; set; }
 
     /// <summary>

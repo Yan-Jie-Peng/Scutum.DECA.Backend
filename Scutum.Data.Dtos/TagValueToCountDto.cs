@@ -3,6 +3,9 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 标记值出现次数统计
+/// </summary>
 public partial class TagValueToCountDto
 {
     /// <summary>
@@ -15,6 +18,9 @@ public partial class TagValueToCountDto
     /// </summary>
     public string TagValue { get; set; }
 
+    /// <summary>
+    /// 出现次数
+    /// </summary>
     public int Count {  get; set; }
 
 }

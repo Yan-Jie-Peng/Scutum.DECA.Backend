@@ -2,6 +2,9 @@ using System;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 标记历史值
+/// </summary>
 public partial class TagValueDto
 {
     /// <summary>

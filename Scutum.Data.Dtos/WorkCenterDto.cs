@@ -2,24 +2,54 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos
 {
+    /// <summary>
+    /// 工作中心
+    /// </summary>
     public partial class WorkCenterDto
     {
+        /// <summary>
+        /// 工作中心Id
+        /// </summary>
         public int WorkCenterId { get; set; }
 
+        /// <summary>
+        /// 区域Id
+        /// </summary>
         public int AreaId { get; set; }
 
+        /// <summary>
+        /// 区域编码
+        /// </summary>
         public string AreaCode { get; set; }
 
+        /// <summary>
+        /// 区域名称
+        /// </summary>
         public string AreaName { get; set; }
 
+        /// <summary>
+        /// 工作中心类型
+        /// </summary>
         public int WorkCenterType { get; set; }
 
+        /// <summary>
+        /// 工作中心编码
+        /// </summary>
         public string WorkCenterCode { get; set; }
 
+        /// <summary>
+        /// 工作中心名称
+        /// </summary>
         public string WorkCenterName { get; set; }
 
+        /// <summary>
+        /// 工作中心规格
+        /// </summary>
         public string WorkCenterSpec { get; set; }
 
+        /// <summary>
+        /// 备注
+        /// </summary>
         public string Memo { get; set; }
     }
 
@@ -28,16 +58,34 @@ namespace Scutum.Data.Dtos
     /// </summary>
     public partial class WorkCenterSummaryDto
     {
+        /// <summary>
+        /// 工作中心Id
+        /// </summary>
         public int WorkCenterId { get; set; }
 
+        /// <summary>
+        /// 区域Id
+        /// </summary>
         public int AreaId { get; set; }
 
+        /// <summary>
+        /// 工作中心类型
+        /// </summary>
         public int WorkCenterType { get; set; }
 
+        /// <summary>
+        /// 工作中心编码
+        /// </summary>
         public string WorkCenterCode { get; set; }
 
+        /// <summary>
+        /// 工作中心名称
+        /// </summary>
         public string WorkCenterName { get; set; }
 
+        /// <summary>
+        /// 工作中心状态
+        /// </summary>
         public int WorkCenterStatus { get; set; }
 
         /// <summary>
@@ -80,16 +128,34 @@ namespace Scutum.Data.Dtos
         /// </summary>
         public decimal CpltQty {  get; set; }
 
+        /// <summary>
+        /// 周期时间
+        /// </summary>
         public decimal Ct { get; set; }
 
+        /// <summary>
+        /// 设备综合效率（OEE）
+        /// </summary>
         public double Oee { get; set; }
 
+        /// <summary>
+        /// 昨日设备综合效率（OEE）
+        /// </summary>
         public double YesterdayOee { get; set; }
 
+        /// <summary>
+        /// 备注
+        /// </summary>
         public string Memo { get; set; }
 
+        /// <summary>
+        /// 工作中心图片
+        /// </summary>
         public string WorkCenterImage { get; set; }
 
+        /// <summary>
+        /// 设备状态汇总列表
+        /// </summary>
         public virtual ICollection<EqStatusConcatDto> EqStatusConcat { get; set; } = new List<EqStatusConcatDto>();
     }
 }

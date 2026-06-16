@@ -7,24 +7,54 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public class MfgOrderRateReportDto
 {
+    /// <summary>
+    /// 制造订单 ID
+    /// </summary>
     public int MfgOrderId { get; set; }
 
+    /// <summary>
+    /// 制造订单号
+    /// </summary>
     public string MfgOrderNo { get; set; }
 
+    /// <summary>
+    /// 生产订单号
+    /// </summary>
     public string ProdOrderNo { get; set; }
 
+    /// <summary>
+    /// 制造订单状态
+    /// </summary>
     public int MfgOrderStatus { get; set; }
 
+    /// <summary>
+    /// 产品 ID
+    /// </summary>
     public int ProductId { get; set; }
 
+    /// <summary>
+    /// 产品编码
+    /// </summary>
     public string ProductCode { get; set; }
 
+    /// <summary>
+    /// 产品名称
+    /// </summary>
     public string ProductName { get; set; }
 
+    /// <summary>
+    /// 区域 ID
+    /// </summary>
     public int? AreaId { get; set; }
 
+    /// <summary>
+    /// 区域编码
+    /// </summary>
     public string AreaCode { get; set; }
 
+    /// <summary>
+    /// 区域名称
+    /// </summary>
     public string AreaName { get; set; }
 
     /// <summary>计划数量（MfgOrder.Qty）</summary>
@@ -36,8 +66,14 @@ public class MfgOrderRateReportDto
     /// <summary>达成率（0~100），ActualQty / PlanQty</summary>
     public decimal AttainmentRate { get; set; }
 
+    /// <summary>
+    /// 计划开始时间
+    /// </summary>
     public DateTime PlanStartTime { get; set; }
 
+    /// <summary>
+    /// 计划结束时间
+    /// </summary>
     public DateTime PlanEndTime { get; set; }
 
     /// <summary>计划时间窗内工序完工量（WorkCpltOrder.Qty 合计）</summary>

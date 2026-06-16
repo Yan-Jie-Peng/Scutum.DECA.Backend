@@ -8,10 +8,19 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public class InspOrderDto
 {
+    /// <summary>
+    /// 检验单标识
+    /// </summary>
     public int InspOrderId { get; set; }
 
+    /// <summary>
+    /// 检验单日期
+    /// </summary>
     public DateOnly InspOrderDate { get; set; }
 
+    /// <summary>
+    /// 检验单号
+    /// </summary>
     public string InspOrderNo { get; set; }
 
     /// <summary>
@@ -19,8 +28,14 @@ public class InspOrderDto
     /// </summary>
     public int InspOrderStatus { get; set; }
 
+    /// <summary>
+    /// 来源类型
+    /// </summary>
     public string SourceType { get; set; }
 
+    /// <summary>
+    /// 来源标识
+    /// </summary>
     public int SourceId { get; set; }
 
     /// <summary>
@@ -33,10 +48,19 @@ public class InspOrderDto
     /// </summary>
     public int ControlPlanStage { get; set; }
 
+    /// <summary>
+    /// 物料标识
+    /// </summary>
     public int InventoryId { get; set; }
 
+    /// <summary>
+    /// 物料编码
+    /// </summary>
     public string InventoryCode { get; set; }
 
+    /// <summary>
+    /// 物料名称
+    /// </summary>
     public string InventoryName { get; set; }
 
     /// <summary>
@@ -44,8 +68,14 @@ public class InspOrderDto
     /// </summary>
     public string BatchNo { get; set; }
 
+    /// <summary>
+    /// 检验规程标识
+    /// </summary>
     public int SipId { get; set; }
 
+    /// <summary>
+    /// 检验规程名称
+    /// </summary>
     public string SipName { get; set; }
 
     /// <summary>
@@ -53,22 +83,49 @@ public class InspOrderDto
     /// </summary>
     public int InspType { get; set; }
 
+    /// <summary>
+    /// 检验数量
+    /// </summary>
     public decimal Qty { get; set; }
 
+    /// <summary>
+    /// 合格数量
+    /// </summary>
     public decimal QualifiedQty { get; set; }
 
+    /// <summary>
+    /// 备注
+    /// </summary>
     public string Memo { get; set; }
 
+    /// <summary>
+    /// 创建人标识
+    /// </summary>
     public int CreatedBy { get; set; }
 
+    /// <summary>
+    /// 创建人姓名
+    /// </summary>
     public string CreatedByName { get; set; }
 
+    /// <summary>
+    /// 创建时间
+    /// </summary>
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// 审核人标识
+    /// </summary>
     public int? ReviewedBy { get; set; }
 
+    /// <summary>
+    /// 审核人姓名
+    /// </summary>
     public string ReviewedByName { get; set; }
 
+    /// <summary>
+    /// 审核时间
+    /// </summary>
     public DateTime? ReviewedAt { get; set; }
 
     /// <summary>

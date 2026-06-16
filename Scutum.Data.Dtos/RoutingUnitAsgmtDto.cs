@@ -8,11 +8,23 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public partial class RoutingUnitAsgmtDto
 {
+    /// <summary>
+    /// 主键 ID
+    /// </summary>
     public int Id { get; set; }
 
+    /// <summary>
+    /// 工作单元 ID
+    /// </summary>
     public int WorkUnitId { get; set; }
 
+    /// <summary>
+    /// 工步 ID
+    /// </summary>
     public int StepId { get; set; }
 
+    /// <summary>
+    /// 工作单元名称
+    /// </summary>
     public string WorkUnitName { get; set; }
 }

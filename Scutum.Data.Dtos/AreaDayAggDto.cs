@@ -3,12 +3,24 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 区域日汇总统计
+/// </summary>
 public partial class AreaDayAggDto
 {
+    /// <summary>
+    /// 主键
+    /// </summary>
     public int Id { get; set; }
 
+    /// <summary>
+    /// 区域 ID
+    /// </summary>
     public int AreaId { get; set; }
 
+    /// <summary>
+    /// 统计日期
+    /// </summary>
     public DateOnly StatsDate { get; set; }
 
     /// <summary>
@@ -71,6 +83,9 @@ public partial class AreaDayAggDto
     /// </summary>
     public decimal Oee { get; set; }
 
+    /// <summary>
+    /// 综合生产效率RealQty/TargetQty
+    /// </summary>
     public decimal Ope { get; set; }
 
     /// <summary>

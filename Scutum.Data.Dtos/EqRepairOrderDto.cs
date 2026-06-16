@@ -2,43 +2,103 @@ using System;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 设备维修工单
+/// </summary>
 public class EqRepairOrderDto
 {
+    /// <summary>
+    /// 维修工单标识
+    /// </summary>
     public int EqRepairOrderId { get; set; }
 
+    /// <summary>
+    /// 维修工单号
+    /// </summary>
     public string EqRepairOrderNO { get; set; }
 
+    /// <summary>
+    /// 维修申请标识
+    /// </summary>
     public int EqRepairReqId { get; set; }
 
+    /// <summary>
+    /// 维修申请单号
+    /// </summary>
     public string EqRepairReqNO { get; set; }
 
+    /// <summary>
+    /// 设备标识
+    /// </summary>
     public int EqId { get; set; }
 
+    /// <summary>
+    /// 设备编码
+    /// </summary>
     public string EqCode { get; set; }
 
+    /// <summary>
+    /// 设备名称
+    /// </summary>
     public string EqName { get; set; }
 
+    /// <summary>
+    /// 指派维修人标识
+    /// </summary>
     public int? AssignTo { get; set; }
 
+    /// <summary>
+    /// 指派维修人姓名
+    /// </summary>
     public string AssignToName { get; set; }
 
+    /// <summary>
+    /// 根本原因
+    /// </summary>
     public string RootCause { get; set; }
 
+    /// <summary>
+    /// 解决方案
+    /// </summary>
     public string Solution { get; set; }
 
+    /// <summary>
+    /// 维修工单状态
+    /// </summary>
     public int EqRepairOrderStatus { get; set; }
 
+    /// <summary>
+    /// 开始时间
+    /// </summary>
     public DateTime? StartedAt { get; set; }
 
+    /// <summary>
+    /// 完成时间
+    /// </summary>
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>
+    /// 关闭时间
+    /// </summary>
     public DateTime? ClosedAt { get; set; }
 
+    /// <summary>
+    /// 创建人标识
+    /// </summary>
     public int CreatedBy { get; set; }
 
+    /// <summary>
+    /// 创建人姓名
+    /// </summary>
     public string CreatedByName { get; set; }
 
+    /// <summary>
+    /// 创建时间
+    /// </summary>
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// 备注
+    /// </summary>
     public string Memo { get; set; }
 }

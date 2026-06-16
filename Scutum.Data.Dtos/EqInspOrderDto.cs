@@ -3,45 +3,108 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 设备点检单
+/// </summary>
 public class EqInspOrderDto
 {
+    /// <summary>
+    /// 点检单标识
+    /// </summary>
     public int EqInspOrderId { get; set; }
 
+    /// <summary>
+    /// 点检单号
+    /// </summary>
     public string OrderNO { get; set; }
 
+    /// <summary>
+    /// 设备标识
+    /// </summary>
     public int EqId { get; set; }
 
+    /// <summary>
+    /// 设备编码
+    /// </summary>
     public string EqCode { get; set; }
 
+    /// <summary>
+    /// 设备名称
+    /// </summary>
     public string EqName { get; set; }
 
+    /// <summary>
+    /// 点检规程标识
+    /// </summary>
     public int EqInspSpecId { get; set; }
 
+    /// <summary>
+    /// 点检规程编码
+    /// </summary>
     public string EqInspSpecCode { get; set; }
 
+    /// <summary>
+    /// 点检规程名称
+    /// </summary>
     public string EqInspSpecName { get; set; }
 
+    /// <summary>
+    /// 计划日期
+    /// </summary>
     public DateOnly PlanDate { get; set; }
 
+    /// <summary>
+    /// 点检单状态
+    /// </summary>
     public int EqInspOrderStatus { get; set; }
 
+    /// <summary>
+    /// 操作人标识
+    /// </summary>
     public int? OperatorId { get; set; }
 
+    /// <summary>
+    /// 操作人姓名
+    /// </summary>
     public string OperatorName { get; set; }
 
+    /// <summary>
+    /// 开始时间
+    /// </summary>
     public DateTime? StartedAt { get; set; }
 
+    /// <summary>
+    /// 完成时间
+    /// </summary>
     public DateTime? CompletedAt { get; set; }
 
+    /// <summary>
+    /// 关闭时间
+    /// </summary>
     public DateTime? ClosedAt { get; set; }
 
+    /// <summary>
+    /// 创建人标识
+    /// </summary>
     public int CreatedBy { get; set; }
 
+    /// <summary>
+    /// 创建人姓名
+    /// </summary>
     public string CreatedByName { get; set; }
 
+    /// <summary>
+    /// 创建时间
+    /// </summary>
     public DateTime CreatedAt { get; set; }
 
+    /// <summary>
+    /// 备注
+    /// </summary>
     public string Memo { get; set; }
 
+    /// <summary>
+    /// 点检明细列表
+    /// </summary>
     public List<EqInspDetailDto> EqInspDetail { get; set; } = new List<EqInspDetailDto>();
 }

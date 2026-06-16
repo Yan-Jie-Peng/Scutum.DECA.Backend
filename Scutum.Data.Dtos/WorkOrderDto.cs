@@ -3,60 +3,144 @@ using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
+/// <summary>
+/// 生产工单
+/// </summary>
 public partial class WorkOrderDto
 {
+    /// <summary>
+    /// 工单Id
+    /// </summary>
     public int WorkOrderId { get; set; }
 
+    /// <summary>
+    /// 制造订单Id
+    /// </summary>
     public int MfgOrderId { get; set; }
 
+    /// <summary>
+    /// 制造订单号
+    /// </summary>
     public string MfgOrderNo { get; set; }
 
+    /// <summary>
+    /// 工单类型
+    /// </summary>
     public int WorkOrderType { get; set; }
 
+    /// <summary>
+    /// 关联工单Id
+    /// </summary>
     public int? LinkedWorkOrderId { get; set; }
 
+    /// <summary>
+    /// 工序Id
+    /// </summary>
     public int? OperationId { get; set; }
 
+    /// <summary>
+    /// 工序名称
+    /// </summary>
     public string OperationName { get; set; }
 
+    /// <summary>
+    /// 工序序号
+    /// </summary>
     public int OperationSn { get; set; }
 
+    /// <summary>
+    /// 工厂Id
+    /// </summary>
     public int SiteId { get; set; }
 
+    /// <summary>
+    /// 工厂编码
+    /// </summary>
     public string SiteCode { get; set; }
 
+    /// <summary>
+    /// 工厂名称
+    /// </summary>
     public string SiteName { get; set; }
 
+    /// <summary>
+    /// 区域Id
+    /// </summary>
     public int AreaId { get; set; }
 
+    /// <summary>
+    /// 区域编码
+    /// </summary>
     public string AreaCode { get; set; }
 
+    /// <summary>
+    /// 区域名称
+    /// </summary>
     public string AreaName { get; set; }
 
+    /// <summary>
+    /// 工作中心Id
+    /// </summary>
     public int WorkCenterId { get; set; }
 
+    /// <summary>
+    /// 工作中心编码
+    /// </summary>
     public string WorkCenterCode { get; set; }
 
+    /// <summary>
+    /// 工作中心名称
+    /// </summary>
     public string WorkCenterName { get; set; }
 
+    /// <summary>
+    /// 工单日期
+    /// </summary>
     public DateOnly WorkOrderDate { get; set; }
 
+    /// <summary>
+    /// 工单号
+    /// </summary>
     public string WorkOrderNo { get; set; }
 
+    /// <summary>
+    /// 工单状态
+    /// </summary>
     public int WorkOrderStatus { get; set; }
 
+    /// <summary>
+    /// 产品Id
+    /// </summary>
     public int ProductId { get; set; }
 
+    /// <summary>
+    /// 产品编码
+    /// </summary>
     public string ProductCode { get; set; }
 
+    /// <summary>
+    /// 产品名称
+    /// </summary>
     public string ProductName { get; set; }
 
+    /// <summary>
+    /// 产品型号
+    /// </summary>
     public string ProductModelNo { get; set; }
 
+    /// <summary>
+    /// 模穴数
+    /// </summary>
     public int CavityQty { get; set; }
 
+    /// <summary>
+    /// 单位名称
+    /// </summary>
     public string UnitName { get; set; }
 
+    /// <summary>
+    /// 计划数量
+    /// </summary>
     public decimal Qty { get; set; }
 
     /// <summary>
@@ -89,19 +173,43 @@ public partial class WorkOrderDto
     /// </summary>
     public decimal ReviewedCpltBadQty { get; set; }
 
+    /// <summary>
+    /// 计划开始时间
+    /// </summary>
     public DateTime PlanStartAt { get; set; }
 
+    /// <summary>
+    /// 计划结束时间
+    /// </summary>
     public DateTime PlanEndAt { get; set; }
 
+    /// <summary>
+    /// 备注
+    /// </summary>
     public string Memo { get; set; }
 
+    /// <summary>
+    /// 操作人Id
+    /// </summary>
     public int OpUserId { get; set; }
 
+    /// <summary>
+    /// 操作人姓名
+    /// </summary>
     public string OpUserName { get; set; }
 
+    /// <summary>
+    /// 操作时间
+    /// </summary>
     public DateTime OpDateTime { get; set; }
 
+    /// <summary>
+    /// 记录状态
+    /// </summary>
     public int RcdStatus { get; set; }
 
+    /// <summary>
+    /// 记录时间戳
+    /// </summary>
     public DateTime RcdTimestamp { get; set; }
 }

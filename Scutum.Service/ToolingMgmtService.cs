@@ -815,8 +815,12 @@ namespace Scutum.Service
                                 ToolingCurrentStockId = a.ToolingCurrentStockId,
                                 ToolingId = a.ToolingId,
                                 StorageZoneId = a.StorageZoneId,
-                                StorageCellId = a.StorageCellId,
+                                StorageZoneCode = e.StorageZoneCode,
+                                StorageZoneName = e.StorageZoneName,
                                 StorageUnitId = a.StorageUnitId,
+                                StorageUnitName = d.StorageUnitName,
+                                StorageCellId = a.StorageCellId,
+                                StorageCellName = c.StorageCellName,
                                 Qty = a.Qty,
                             };
 

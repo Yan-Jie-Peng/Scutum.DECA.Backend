@@ -621,30 +621,25 @@ namespace Scutum.Service
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var existingByDate = _DbContext.WorkingCalendar
+                    var existingDates = _DbContext.WorkingCalendar
                         .Where(m => m.SiteId == siteId && m.TargetDate >= startDate && m.TargetDate <= endDate)
-                        .ToDictionary(m => m.TargetDate);
+                        .Select(m => m.TargetDate)
+                        .ToHashSet();
 
                     var toAdd = new List<WorkingCalendar>();
                     for (var date = startDate; date <= endDate; date = date.AddDays(1))
                     {
-                        var (isWorkDay, isLegalHoliday) = ResolveCalendarFlags(date, holidayMap);
+                        if (existingDates.Contains(date))
+                            continue;
 
-                        if (existingByDate.TryGetValue(date, out var calendar))
+                        var (isWorkDay, isLegalHoliday) = ResolveCalendarFlags(date, holidayMap);
+                        toAdd.Add(new WorkingCalendar
                         {
-                            calendar.IsWorkDay = isWorkDay;
-                            calendar.IsLegalHoliday = isLegalHoliday;
-                        }
-                        else
-                        {
-                            toAdd.Add(new WorkingCalendar
-                            {
-                                SiteId = siteId,
-                                TargetDate = date,
-                                IsWorkDay = isWorkDay,
-                                IsLegalHoliday = isLegalHoliday
-                            });
-                        }
+                            SiteId = siteId,
+                            TargetDate = date,
+                            IsWorkDay = isWorkDay,
+                            IsLegalHoliday = isLegalHoliday
+                        });
                     }
 
                     if (toAdd.Count > 0)

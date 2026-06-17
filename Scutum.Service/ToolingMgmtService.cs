@@ -79,7 +79,10 @@ namespace Scutum.Service
                     throw new BusinessException("工装类型编号已存在");
 
                 if (model.HasStorage && !entity.HasStorage &&
-                    HasToolingTypeCurrentStock(entity.ToolingTypeId))
+                    (from tooling in _DbContext.Tooling
+                     join stock in _DbContext.ToolingCurrentStock on tooling.ToolingId equals stock.ToolingId
+                     where tooling.ToolingTypeId == entity.ToolingTypeId && stock.Qty > 0
+                     select stock).Any())
                     throw new BusinessException("该工装类型下存在库存，无法关闭仓储管理");
 
                 using var ts = _DbContext.Database.BeginTransaction();
@@ -147,7 +150,18 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
-                model.StorageZones = GetToolingStorageZones(id);
+                model.StorageZones = (from tz in _DbContext.ToolingStorageZone.AsNoTracking()
+                                      join sz in _DbContext.StorageZone.AsNoTracking() on tz.StorageZoneId equals sz.StorageZoneId
+                                      where tz.ToolingTypeId == id
+                                      orderby sz.StorageZoneCode
+                                      select new ToolingStorageZoneDto
+                                      {
+                                          ToolingStorageZoneId = tz.ToolingStorageZoneId,
+                                          ToolingTypeId = tz.ToolingTypeId,
+                                          StorageZoneId = tz.StorageZoneId,
+                                          StorageZoneCode = sz.StorageZoneCode,
+                                          StorageZoneName = sz.StorageZoneName,
+                                      }).ToList();
                 return model;
             }
             catch (Exception ex)
@@ -178,20 +192,6 @@ namespace Scutum.Service
                 throw;
             }
         }
-
-        private List<ToolingStorageZoneDto> GetToolingStorageZones(int toolingTypeId) =>
-            (from tz in _DbContext.ToolingStorageZone.AsNoTracking()
-             join sz in _DbContext.StorageZone.AsNoTracking() on tz.StorageZoneId equals sz.StorageZoneId
-             where tz.ToolingTypeId == toolingTypeId
-             orderby sz.StorageZoneCode
-             select new ToolingStorageZoneDto
-             {
-                 ToolingStorageZoneId = tz.ToolingStorageZoneId,
-                 ToolingTypeId = tz.ToolingTypeId,
-                 StorageZoneId = tz.StorageZoneId,
-                 StorageZoneCode = sz.StorageZoneCode,
-                 StorageZoneName = sz.StorageZoneName,
-             }).ToList();
 
         private void SyncToolingStorageZones(int toolingTypeId, ToolingTypeDto entity)
         {
@@ -244,36 +244,6 @@ namespace Scutum.Service
             }
 
             _DbContext.SaveChanges();
-        }
-
-        private bool HasToolingTypeCurrentStock(int toolingTypeId) =>
-            (from tooling in _DbContext.Tooling
-             join stock in _DbContext.ToolingCurrentStock on tooling.ToolingId equals stock.ToolingId
-             where tooling.ToolingTypeId == toolingTypeId && stock.Qty > 0
-             select stock).Any();
-
-        private void EnsureStorageZoneAllowed(int toolingTypeId, int storageZoneId)
-        {
-            if (storageZoneId <= 0)
-                throw new BusinessException("库区无效");
-
-            if (!_DbContext.ToolingStorageZone.Any(x =>
-                    x.ToolingTypeId == toolingTypeId && x.StorageZoneId == storageZoneId))
-                throw new BusinessException("该库区不允许存放此类型工装");
-        }
-
-        private int ResolveStorageZoneId((int StorageZoneId, int StorageUnitId, int StorageCellId) location)
-        {
-            if (location.StorageZoneId > 0)
-                return location.StorageZoneId;
-
-            if (location.StorageUnitId <= 0)
-                return 0;
-
-            return _DbContext.StorageUnit
-                .Where(u => u.StorageUnitId == location.StorageUnitId)
-                .Select(u => u.StorageZoneId)
-                .FirstOrDefault();
         }
 
         #endregion
@@ -349,7 +319,28 @@ namespace Scutum.Service
                     model.Manufacturer = entity.Manufacturer;
                     model.MfgDate = entity.MfgDate;
                     model.Memo = entity.Memo;
-                    SyncInjectionMold(model, entity);
+
+                    var mold = model.InjectionMold.FirstOrDefault();
+                    if (HasInjectionMoldData(entity))
+                    {
+                        if (mold == null)
+                            model.InjectionMold.Add(CreateInjectionMoldFromDto(entity.InjectionMold));
+                        else
+                        {
+                            mold.Depth = entity.InjectionMold.Depth;
+                            mold.Width = entity.InjectionMold.Width;
+                            mold.Height = entity.InjectionMold.Height;
+                            mold.CavityQty = entity.InjectionMold.CavityQty;
+                            mold.UsefulCavityQty = entity.InjectionMold.UsefulCavityQty;
+                            mold.StandardWorkTimes = entity.InjectionMold.StandardWorkTimes;
+                            mold.CurrentWorkTimes = entity.InjectionMold.CurrentWorkTimes;
+                        }
+                    }
+                    else if (mold != null)
+                    {
+                        _DbContext.InjectionMold.Remove(mold);
+                    }
+
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -458,13 +449,16 @@ namespace Scutum.Service
             return model.ToolingId;
         }
 
-        private static bool HasInjectionMoldData(ToolingDto entity) =>
-            entity.InjectionMold != null && HasInjectionMoldData(entity.InjectionMold);
+        private static bool HasInjectionMoldData(ToolingDto entity)
+        {
+            if (entity.InjectionMold == null)
+                return false;
 
-        private static bool HasInjectionMoldData(InjectionMoldDto dto) =>
-            dto.Depth > 0 || dto.Width > 0 || dto.Height > 0 ||
-            dto.CavityQty > 0 || dto.UsefulCavityQty > 0 ||
-            dto.StandardWorkTimes > 0 || dto.CurrentWorkTimes > 0;
+            var dto = entity.InjectionMold;
+            return dto.Depth > 0 || dto.Width > 0 || dto.Height > 0 ||
+                dto.CavityQty > 0 || dto.UsefulCavityQty > 0 ||
+                dto.StandardWorkTimes > 0 || dto.CurrentWorkTimes > 0;
+        }
 
         private static InjectionMold CreateInjectionMoldFromDto(InjectionMoldDto dto) => new()
         {
@@ -476,33 +470,6 @@ namespace Scutum.Service
             StandardWorkTimes = dto.StandardWorkTimes,
             CurrentWorkTimes = dto.CurrentWorkTimes
         };
-
-        private static void ApplyInjectionMoldFromDto(InjectionMold mold, InjectionMoldDto dto)
-        {
-            mold.Depth = dto.Depth;
-            mold.Width = dto.Width;
-            mold.Height = dto.Height;
-            mold.CavityQty = dto.CavityQty;
-            mold.UsefulCavityQty = dto.UsefulCavityQty;
-            mold.StandardWorkTimes = dto.StandardWorkTimes;
-            mold.CurrentWorkTimes = dto.CurrentWorkTimes;
-        }
-
-        private void SyncInjectionMold(Tooling model, ToolingDto entity)
-        {
-            var mold = model.InjectionMold.FirstOrDefault();
-            if (HasInjectionMoldData(entity))
-            {
-                if (mold == null)
-                    model.InjectionMold.Add(CreateInjectionMoldFromDto(entity.InjectionMold));
-                else
-                    ApplyInjectionMoldFromDto(mold, entity.InjectionMold);
-            }
-            else if (mold != null)
-            {
-                _DbContext.InjectionMold.Remove(mold);
-            }
-        }
 
         private IQueryable<ToolingDto> BuildToolingQuery() =>
             from a in _DbContext.Tooling.AsNoTracking()
@@ -667,10 +634,29 @@ namespace Scutum.Service
             if (!tooling.ToolingType.HasStorage)
                 throw new BusinessException("该工装类型无需仓储管理");
 
-            var location = ResolveStorageLocation(entity);
-            EnsureStorageZoneAllowed(
-                tooling.ToolingTypeId,
-                ResolveStorageZoneId(location));
+            if (entity.StorageZoneId <= 0 || entity.StorageUnitId <= 0 || entity.StorageCellId <= 0)
+                throw new BusinessException("库位信息不完整，请指定库区、存储单元和货位");
+
+            if (!_DbContext.StorageZone.Any(x => x.StorageZoneId == entity.StorageZoneId))
+                throw new BusinessException("库区不存在");
+
+            var storageUnit = _DbContext.StorageUnit.FirstOrDefault(x => x.StorageUnitId == entity.StorageUnitId);
+            if (storageUnit == null)
+                throw new BusinessException("存储单元不存在");
+
+            if (storageUnit.StorageZoneId != entity.StorageZoneId)
+                throw new BusinessException("存储单元不属于指定库区");
+
+            var storageCell = _DbContext.StorageCell.FirstOrDefault(x => x.StorageCellId == entity.StorageCellId);
+            if (storageCell == null)
+                throw new BusinessException("货位不存在");
+
+            if (storageCell.StorageUnitId != entity.StorageUnitId)
+                throw new BusinessException("货位不属于指定存储单元");
+
+            if (!_DbContext.ToolingStorageZone.Any(x =>
+                    x.ToolingTypeId == tooling.ToolingTypeId && x.StorageZoneId == entity.StorageZoneId))
+                throw new BusinessException("该库区不允许存放此类型工装");
 
             var operatedAt = entity.OperatedAt == default ? DateTime.Now : entity.OperatedAt;
 
@@ -685,9 +671,9 @@ namespace Scutum.Service
             {
                 ToolingStockBizType = (int)bizType,
                 ToolingId = entity.ToolingId,
-                StorageZoneId = location.StorageZoneId,
-                StorageCellId = location.StorageCellId,
-                StorageUnitId = location.StorageUnitId,
+                StorageZoneId = entity.StorageZoneId,
+                StorageCellId = entity.StorageCellId,
+                StorageUnitId = entity.StorageUnitId,
                 OperatedBy = entity.OperatedBy,
                 OperatedAt = operatedAt,
                 Memo = entity.Memo ?? ""
@@ -696,74 +682,42 @@ namespace Scutum.Service
             _DbContext.SaveChanges();
 
             if (bizType == ToolingStockBizType.Inbound)
-                ApplyInboundToCurrentStock(entity.ToolingId, location);
-            else
-                ApplyOutboundFromCurrentStock(entity.ToolingId);
-        }
-
-        private (int StorageZoneId, int StorageUnitId, int StorageCellId) ResolveStorageLocation(ToolingStockRecordDto entity)
-        {
-            if (entity.StorageZoneId == 0 && entity.StorageUnitId > 0 && entity.StorageCellId > 0)
             {
-                if (!_DbContext.StorageCell.Any(m => m.StorageCellId == entity.StorageCellId))
-                    throw new BusinessException("存储单元格不存在");
-
-                return (entity.StorageZoneId, entity.StorageUnitId, entity.StorageCellId);
-            }
-
-            if (entity.StorageZoneId > 0 && entity.StorageUnitId == 0 && entity.StorageCellId == 0)
-            {
-                var unit = _DbContext.StorageUnit.FirstOrDefault(x => x.StorageZoneId == entity.StorageZoneId);
-                if (unit == null)
-                    throw new BusinessException("库区下无可用货位");
-
-                var cell = _DbContext.StorageCell.FirstOrDefault(x => x.StorageUnitId == unit.StorageUnitId);
-                if (cell == null)
-                    throw new BusinessException("库区下无可用货位");
-
-                return (entity.StorageZoneId, unit.StorageUnitId, cell.StorageCellId);
-            }
-
-            throw new BusinessException("请指定库位信息（库区或货位单元格）");
-        }
-
-        private void ApplyInboundToCurrentStock(int toolingId, (int StorageZoneId, int StorageUnitId, int StorageCellId) location)
-        {
-            var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == toolingId);
-            if (currentStock == null)
-            {
-                _DbContext.ToolingCurrentStock.Add(new ToolingCurrentStock
+                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
+                if (currentStock == null)
                 {
-                    ToolingId = toolingId,
-                    StorageZoneId = location.StorageZoneId,
-                    StorageCellId = location.StorageCellId,
-                    StorageUnitId = location.StorageUnitId,
-                    Qty = 1,
-                });
+                    _DbContext.ToolingCurrentStock.Add(new ToolingCurrentStock
+                    {
+                        ToolingId = entity.ToolingId,
+                        StorageZoneId = entity.StorageZoneId,
+                        StorageCellId = entity.StorageCellId,
+                        StorageUnitId = entity.StorageUnitId,
+                        Qty = 1,
+                    });
+                }
+                else
+                {
+                    currentStock.StorageZoneId = entity.StorageZoneId;
+                    currentStock.StorageCellId = entity.StorageCellId;
+                    currentStock.StorageUnitId = entity.StorageUnitId;
+                    currentStock.Qty += 1;
+                }
+
+                _DbContext.SaveChanges();
             }
             else
             {
-                currentStock.StorageZoneId = location.StorageZoneId;
-                currentStock.StorageCellId = location.StorageCellId;
-                currentStock.StorageUnitId = location.StorageUnitId;
-                currentStock.Qty += 1;
+                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
+                if (currentStock != null)
+                {
+                    if (currentStock.Qty <= 1)
+                        _DbContext.ToolingCurrentStock.Remove(currentStock);
+                    else
+                        currentStock.Qty -= 1;
+
+                    _DbContext.SaveChanges();
+                }
             }
-
-            _DbContext.SaveChanges();
-        }
-
-        private void ApplyOutboundFromCurrentStock(int toolingId)
-        {
-            var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == toolingId);
-            if (currentStock == null)
-                return;
-
-            if (currentStock.Qty <= 1)
-                _DbContext.ToolingCurrentStock.Remove(currentStock);
-            else
-                currentStock.Qty -= 1;
-
-            _DbContext.SaveChanges();
         }
 
         public ToolingStockRecordDto GetToolingStockRecordByID(int id)

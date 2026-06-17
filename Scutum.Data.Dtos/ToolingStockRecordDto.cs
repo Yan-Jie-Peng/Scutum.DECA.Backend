@@ -49,14 +49,34 @@ public partial class ToolingStockRecordDto
     public int StorageZoneId { get; set; }
 
     /// <summary>
+    /// 存储区域编码
+    /// </summary>
+    public string StorageZoneCode { get; set; }
+
+    /// <summary>
+    /// 存储区域名称
+    /// </summary>
+    public string StorageZoneName { get; set; }
+
+    /// <summary>
     /// 存储单元Id
     /// </summary>
     public int StorageUnitId { get; set; }
 
     /// <summary>
+    /// 存储单元名称
+    /// </summary>
+    public string StorageUnitName { get; set; }
+
+    /// <summary>
     /// 存储货位Id
     /// </summary>
     public int StorageCellId { get; set; }
+
+    /// <summary>
+    /// 存储货位名称
+    /// </summary>
+    public string StorageCellName { get; set; }
 
     /// <summary>
     /// 操作时间

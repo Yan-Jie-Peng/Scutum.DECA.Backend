@@ -774,6 +774,8 @@ namespace Scutum.Service
                             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
                             join c in _DbContext.StorageCell.AsNoTracking() on a.StorageCellId equals c.StorageCellId
                             join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
+                            join e in _DbContext.StorageUnit.AsNoTracking() on a.StorageUnitId equals e.StorageUnitId
+                            join f in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals f.StorageZoneId
                             where a.ToolingStockRecordId == id
                             select new ToolingStockRecordDto
                             {
@@ -783,8 +785,12 @@ namespace Scutum.Service
                                 ToolingCode = b.ToolingCode,
                                 ToolingName = b.ToolingName,
                                 StorageZoneId = a.StorageZoneId,
-                                StorageCellId = a.StorageCellId,
+                                StorageZoneCode = f.StorageZoneCode,
+                                StorageZoneName = f.StorageZoneName,
                                 StorageUnitId = a.StorageUnitId,
+                                StorageUnitName = e.StorageUnitName,
+                                StorageCellId = a.StorageCellId,
+                                StorageCellName = c.StorageCellName,
                                 OperatedBy = a.OperatedBy,
                                 OperatedByName = d.UserName,
                                 OperatedAt = a.OperatedAt,
@@ -821,8 +827,12 @@ namespace Scutum.Service
                                 ToolingCode = b.ToolingCode,
                                 ToolingName = b.ToolingName,
                                 StorageZoneId = a.StorageZoneId,
-                                StorageCellId = a.StorageCellId,
+                                StorageZoneCode = f.StorageZoneCode,
+                                StorageZoneName = f.StorageZoneName,
                                 StorageUnitId = a.StorageUnitId,
+                                StorageUnitName = e.StorageUnitName,
+                                StorageCellId = a.StorageCellId,
+                                StorageCellName = c.StorageCellName,
                                 OperatedBy = a.OperatedBy,
                                 OperatedByName = d.UserName,
                                 OperatedAt = a.OperatedAt,

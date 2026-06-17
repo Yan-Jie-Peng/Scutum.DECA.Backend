@@ -683,7 +683,10 @@ namespace Scutum.Service
 
             if (bizType == ToolingStockBizType.Inbound)
             {
-                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
+                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId
+                && a.StorageZoneId == entity.StorageZoneId
+                && a.StorageUnitId == entity.StorageUnitId
+                && a.StorageCellId == entity.StorageCellId);
                 if (currentStock == null)
                 {
                     _DbContext.ToolingCurrentStock.Add(new ToolingCurrentStock

@@ -762,17 +762,5 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-        #region 系统升级
-        /// <summary>
-        /// 系统升级(数据库初始化)
-        /// </summary>
-        /// <returns></returns>
-        [HttpGet]
-        public ExecResult SystemUpgrade()
-        {
-            _Service.SystemUpgrade();
-            return ExecResult.Success();
-        }
-        #endregion
     }
 }

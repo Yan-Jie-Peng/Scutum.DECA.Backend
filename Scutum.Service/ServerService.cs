@@ -1,20 +1,11 @@
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Net.NetworkInformation;
-using System.Reflection;
 using System.Threading.Tasks;
-using System.Xml.Linq;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
-using Newtonsoft.Json.Linq;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -71,7 +62,7 @@ namespace Scutum.Service
             if (string.IsNullOrWhiteSpace(networkInfo.IPAddress)
                 || string.IsNullOrWhiteSpace(networkInfo.SubNetMask))
             {
-                throw new BusinessException("IP��ַ�������������");
+                throw new BusinessException("IP地址格式不正确");
             }
 
             var NetworkInterfaceInfo = NetworkInterface.GetAllNetworkInterfaces()

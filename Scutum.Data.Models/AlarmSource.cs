@@ -23,7 +23,5 @@ public partial class AlarmSource
 
     public virtual ICollection<AndonAlarmSetting> AndonAlarmSetting { get; set; } = new List<AndonAlarmSetting>();
 
-    public virtual ICollection<IndicatorAlarmSetting> IndicatorAlarmSetting { get; set; } = new List<IndicatorAlarmSetting>();
-
     public virtual ICollection<ParamAlarmSetting> ParamAlarmSetting { get; set; } = new List<ParamAlarmSetting>();
 }

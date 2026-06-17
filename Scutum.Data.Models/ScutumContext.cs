@@ -54,8 +54,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<BomOutput> BomOutput { get; set; }
 
-    public virtual DbSet<Caliber> Caliber { get; set; }
-
     public virtual DbSet<Channel> Channel { get; set; }
 
     public virtual DbSet<ControlPlan> ControlPlan { get; set; }
@@ -102,8 +100,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<DigitalEntityType> DigitalEntityType { get; set; }
 
-    public virtual DbSet<Dimension> Dimension { get; set; }
-
     public virtual DbSet<Employee> Employee { get; set; }
 
     public virtual DbSet<Enterprise> Enterprise { get; set; }
@@ -140,15 +136,7 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<EqUnitAsgmt> EqUnitAsgmt { get; set; }
 
-    public virtual DbSet<Granularity> Granularity { get; set; }
-
     public virtual DbSet<HaltExecPolicy> HaltExecPolicy { get; set; }
-
-    public virtual DbSet<Indicator> Indicator { get; set; }
-
-    public virtual DbSet<IndicatorAlarmSetting> IndicatorAlarmSetting { get; set; }
-
-    public virtual DbSet<IndicatorDim> IndicatorDim { get; set; }
 
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
@@ -179,12 +167,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<MaterialRequirement> MaterialRequirement { get; set; }
 
     public virtual DbSet<MaterialReturn> MaterialReturn { get; set; }
-
-    public virtual DbSet<Metric> Metric { get; set; }
-
-    public virtual DbSet<MetricDim> MetricDim { get; set; }
-
-    public virtual DbSet<MetricStatsData> MetricStatsData { get; set; }
 
     public virtual DbSet<MfgOrder> MfgOrder { get; set; }
 
@@ -831,23 +813,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("FK_BOMOUTPUT_REF_INV");
         });
 
-        modelBuilder.Entity<Caliber>(entity =>
-        {
-            entity.HasKey(e => e.CaliberId).HasName("pk_caliber");
-
-            entity.ToTable(tb => tb.HasComment("统计口径"));
-
-            entity.Property(e => e.CaliberId).ValueGeneratedNever();
-            entity.Property(e => e.CaliberName)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.Dimension).WithMany(p => p.Caliber)
-                .HasForeignKey(d => d.DimensionId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_clb_ref_dim");
-        });
-
         modelBuilder.Entity<Channel>(entity =>
         {
             entity.HasKey(e => e.ChannelId).HasName("pk_channel");
@@ -1422,18 +1387,6 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(500);
         });
 
-        modelBuilder.Entity<Dimension>(entity =>
-        {
-            entity.HasKey(e => e.DimensionId).HasName("pk_dimension");
-
-            entity.ToTable(tb => tb.HasComment("时间"));
-
-            entity.Property(e => e.DimensionId).ValueGeneratedNever();
-            entity.Property(e => e.DimensionName)
-                .IsRequired()
-                .HasMaxLength(50);
-        });
-
         modelBuilder.Entity<Employee>(entity =>
         {
             entity.HasKey(e => e.EmplId).HasName("PK_EMPLOYEE");
@@ -1995,23 +1948,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_equa_ref_workunit");
         });
 
-        modelBuilder.Entity<Granularity>(entity =>
-        {
-            entity.HasKey(e => e.GranularityId).HasName("pk_granularity");
-
-            entity.ToTable(tb => tb.HasComment("日/周/月"));
-
-            entity.Property(e => e.GranularityId).ValueGeneratedNever();
-            entity.Property(e => e.GranularityName)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.Dimension).WithMany(p => p.Granularity)
-                .HasForeignKey(d => d.DimensionId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_gran_ref_dim");
-        });
-
         modelBuilder.Entity<HaltExecPolicy>(entity =>
         {
             entity.HasKey(e => e.HaltExecPolicyId).HasName("pk_haltexecpolicy");
@@ -2032,86 +1968,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.TagId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_heplc_ref_tag");
-        });
-
-        modelBuilder.Entity<Indicator>(entity =>
-        {
-            entity.HasKey(e => e.IndicatorId).HasName("pk_indicator");
-
-            entity.ToTable(tb => tb.HasComment("指标"));
-
-            entity.Property(e => e.IndicatorId).HasDefaultValueSql("\"nextval\"('\"Indicator_IndicatorId_seq\"'::\"regclass\")");
-            entity.Property(e => e.CalcExpression)
-                .IsRequired()
-                .HasMaxLength(500)
-                .HasComment("计算表达式（针对Metric度量及Weight权重）");
-            entity.Property(e => e.HighestThreshold)
-                .HasPrecision(18, 6)
-                .HasComment("高阈值");
-            entity.Property(e => e.IndicatorName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.LowestThreshold)
-                .HasPrecision(18, 6)
-                .HasComment("低阈值");
-            entity.Property(e => e.StatsDataType).HasComment("Nominal Data,Ordinal Data,Interval Data,Ratio Data");
-
-            entity.HasOne(d => d.SystemModule).WithMany(p => p.Indicator)
-                .HasForeignKey(d => d.SystemModuleId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_ind_ref_sysmodule");
-        });
-
-        modelBuilder.Entity<IndicatorAlarmSetting>(entity =>
-        {
-            entity.HasKey(e => e.IndicatorAlarmSettingId).HasName("pk_indicatoralarmsetting");
-
-            entity.HasIndex(e => e.AlarmSourceId, "IX_IndAlmSt_AlmSrc");
-
-            entity.HasIndex(e => e.IndicatorId, "IX_IndAlmSt_Ind");
-
-            entity.Property(e => e.IndicatorAlarmSettingId).HasDefaultValueSql("\"nextval\"('\"IndicatorAlarmSetting_IndicatorAlarmSettingId_seq\"'::\"regclass\")");
-            entity.Property(e => e.DowntrendThreshold).HasPrecision(18, 6);
-            entity.Property(e => e.UptrendThreshold).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.AlarmSource).WithMany(p => p.IndicatorAlarmSetting)
-                .HasForeignKey(d => d.AlarmSourceId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_indalmst_ref_almsrc");
-
-            entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorAlarmSetting)
-                .HasForeignKey(d => d.IndicatorId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_indalmst_ref_ind");
-        });
-
-        modelBuilder.Entity<IndicatorDim>(entity =>
-        {
-            entity.HasKey(e => e.IndicatorDimId).HasName("pk_indicatordim");
-
-            entity.ToTable(tb => tb.HasComment("指标维度及粒度"));
-
-            entity.Property(e => e.IndicatorDimId).HasDefaultValueSql("\"nextval\"('\"IndicatorDim_IndicatorDimId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Caliber).WithMany(p => p.IndicatorDim)
-                .HasForeignKey(d => d.CaliberId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inddim_ref_clb");
-
-            entity.HasOne(d => d.Dimension).WithMany(p => p.IndicatorDim)
-                .HasForeignKey(d => d.DimensionId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inddim_ref_dim");
-
-            entity.HasOne(d => d.Granularity).WithMany(p => p.IndicatorDim)
-                .HasForeignKey(d => d.GranularityId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inddim_ref_gran");
-
-            entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorDim)
-                .HasForeignKey(d => d.IndicatorId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_inddim_ref_ind");
         });
 
         modelBuilder.Entity<InjectionMold>(entity =>
@@ -2573,60 +2429,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ReturnedBy)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_MATERIAL_REFERENCE_USER");
-        });
-
-        modelBuilder.Entity<Metric>(entity =>
-        {
-            entity.HasKey(e => e.MetricId).HasName("pk_metric");
-
-            entity.ToTable(tb => tb.HasComment("Metric量度"));
-
-            entity.Property(e => e.MetricId).ValueGeneratedNever();
-            entity.Property(e => e.MetricName)
-                .IsRequired()
-                .HasMaxLength(50);
-            entity.Property(e => e.StatsDataType).HasComment("Nominal Data,Ordinal Data,Interval Data,Ratio Data");
-        });
-
-        modelBuilder.Entity<MetricDim>(entity =>
-        {
-            entity.HasKey(e => e.MetricDimId).HasName("pk_metricdim");
-
-            entity.ToTable(tb => tb.HasComment("度量的维度及粒度"));
-
-            entity.Property(e => e.MetricDimId).HasDefaultValueSql("\"nextval\"('\"MetricDim_MetricDimId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Dimension).WithMany(p => p.MetricDim)
-                .HasForeignKey(d => d.DimensionId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_metricdim_ref_dim");
-
-            entity.HasOne(d => d.Granularity).WithMany(p => p.MetricDim)
-                .HasForeignKey(d => d.GranularityId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_metricdim_ref_gran");
-
-            entity.HasOne(d => d.Metric).WithMany(p => p.MetricDim)
-                .HasForeignKey(d => d.MetricId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_metricdim_ref_metric");
-        });
-
-        modelBuilder.Entity<MetricStatsData>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_metricstatsdata");
-
-            entity.ToTable(tb => tb.HasComment("度量统计数据"));
-
-            entity.HasIndex(e => e.MetricId, "ix_msd_metric");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MetricStatsData_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.DataValue).HasPrecision(18, 6);
-
-            entity.HasOne(d => d.Metric).WithMany(p => p.MetricStatsData)
-                .HasForeignKey(d => d.MetricId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_msd_ref_metric");
         });
 
         modelBuilder.Entity<MfgOrder>(entity =>

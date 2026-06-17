@@ -200,16 +200,6 @@ namespace Scutum.IService
 
         #endregion
 
-        /// <summary>
-        /// 系统更新
-        /// 0，检查内置admin账号
-        /// 1，更新DeviceType及DeviceTagTmpl
-        /// 2，更新NaviItem
-        /// 3，更新Param
-        /// 4，更新DigitalEntity模板
-        /// </summary>
-        void SystemUpgrade();
-
         Task<List<LogNameKeyValueDto>> GetLogLevel();
 
         Task<List<LogCategoryDto>> GetLogCategoryTree(string logType);

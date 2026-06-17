@@ -13,8 +13,6 @@ public partial class SystemModule
 
     public string Description { get; set; }
 
-    public virtual ICollection<Indicator> Indicator { get; set; } = new List<Indicator>();
-
     public virtual ICollection<NavItem> NavItem { get; set; } = new List<NavItem>();
 
     public virtual ICollection<SystemFunction> SystemFunction { get; set; } = new List<SystemFunction>();

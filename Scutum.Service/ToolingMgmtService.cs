@@ -710,7 +710,10 @@ namespace Scutum.Service
             }
             else
             {
-                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId);
+                var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId
+                 && a.StorageZoneId == entity.StorageZoneId
+                && a.StorageUnitId == entity.StorageUnitId
+                && a.StorageCellId == entity.StorageCellId);
                 if (currentStock != null)
                 {
                     if (currentStock.Qty <= 1)

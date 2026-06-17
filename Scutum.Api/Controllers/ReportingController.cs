@@ -108,6 +108,16 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 上传/覆盖打印模板 .repx 文件
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateReportTemplateFile(int id, [FromBody] byte[] templateFile)
+        {
+            _Service.UpdateReportTemplateFile(id, templateFile ?? Array.Empty<byte>());
+            return ExecResult.Success();
+        }
+
         #endregion
 
     }

@@ -33,6 +33,7 @@ namespace Scutum.Service
             Dictionary<string, string> dsList = new Dictionary<string, string>();
             dsList.Add(nameof(InventoryDto), "Inventory");
             dsList.Add(nameof(EqDto), "Equipment");
+            dsList.Add(nameof(WorkOrderDto), "WorkOrder");
             return dsList;
         }
 

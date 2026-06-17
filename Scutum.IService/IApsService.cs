@@ -38,8 +38,18 @@ namespace Scutum.IService
 
         List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(QueryCondition queryCondition);
 
-
         List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder();
+
+        /// <summary>
+        /// 批量排产制造订单：更新计划时间、按工序拆单并绑定工作中心，工单直接下达（Scheduled）；不修改制造订单状态。
+        /// </summary>
+        /// <returns>本次新建的工单 Id 列表</returns>
+        List<int> ScheduleMfgOrderList(List<MfgOrderUnscheduledDto> entities);
+
+        /// <summary>
+        /// 批量排产工单：绑定工作中心、更新计划时间并下达（Scheduled）。
+        /// </summary>
+        void ScheduleWorkOrderList(List<WorkOrderUnscheduledDto> entities);
 
         #endregion
 

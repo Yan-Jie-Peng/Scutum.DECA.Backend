@@ -54,6 +54,28 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 批量排产制造订单（拆单并直接下达工单）
+        /// </summary>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult<List<int>> ScheduleMfgOrderList(List<MfgOrderUnscheduledDto> entities)
+        {
+            var ids = _Service.ScheduleMfgOrderList(entities);
+            return ExecResult.Success(ids);
+        }
+
+        /// <summary>
+        /// 批量排产工单（绑定工作中心并下达）
+        /// </summary>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult ScheduleWorkOrderList(List<WorkOrderUnscheduledDto> entities)
+        {
+            _Service.ScheduleWorkOrderList(entities);
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region WorkingSchedule

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
@@ -1787,7 +1787,7 @@ namespace Scutum.Service
                 var sip = _DbContext.Sip.AsNoTracking().FirstOrDefault(x => x.SipId == entity.SipId);
                 if (sip == null) throw new BusinessException("质检规程不存在");
 
-                var orderNo = _SystemMgmtService.GetOrderNo((int)OrderType.QcOrder);
+                var orderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
                 var createdBy = entity.CreatedBy;
                 EnsureOpUserExists(createdBy);
 

@@ -251,6 +251,21 @@ public partial class WorkOrderUnscheduledDto
     public decimal UnscheduledQty { get; set; }
 
     /// <summary>
+    /// 本次排产数量（未填时默认等于 <see cref="UnscheduledQty"/>）
+    /// </summary>
+    public decimal ScheduleQty { get; set; }
+
+    /// <summary>
+    /// 工作中心 Id（排产下达必填）
+    /// </summary>
+    public int WorkCenterId { get; set; }
+
+    /// <summary>
+    /// 操作人 Id（写状态流转记录；未填时使用制造订单上的 OpUserId）
+    /// </summary>
+    public int OpUserId { get; set; }
+
+    /// <summary>
     /// 安装时间（秒）
     /// </summary>
     public int SetupTime { get; set; }

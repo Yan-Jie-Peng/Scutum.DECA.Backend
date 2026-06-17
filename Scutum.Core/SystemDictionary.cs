@@ -193,30 +193,22 @@ namespace Scutum.Core
     {
         [Display(Name = "生产订单")]
         MfgOrder = 1010,
+        //[Display(Name = "完工单")]
+        //ProdCpltOrder = 1011,
         [Display(Name = "生产工单")]
         WorkOrder = 1020,
-        [Display(Name = "完工单")]
-        WorkCpltOrder = 1030,
+        //[Display(Name = "报工单")]
+        //WorkCpltOrder = 1021,
         [Display(Name = "质检单")]
-        QcOrder = 1040
-    }
-
-    public enum OrderStatus
-    {
-        [Display(Name = "创建")]
-        Created = 100,
-        [Display(Name = "审核")]
-        Checked = 200,
-        [Display(Name = "执行")]
-        Execution = 210,
-        [Display(Name = "暂停")]
-        Suspended = 220,
-        [Display(Name = "停止")]
-        Stop = 230,
-        [Display(Name = "完成")]
-        Completed = 300,
-        [Display(Name = "关闭")]
-        Closed = 400
+        InspOrder = 1040,
+        [Display(Name = "设备点检单")]
+        EqInspOrder = 1051,
+        [Display(Name = "设备保养单")]
+        EqMaintOrder = 1052,
+        [Display(Name = "设备维修申请单")]
+        EqRepairReq = 1053,
+        [Display(Name = "设备维修单")]
+        EqRepairOrder = 1054
     }
 
     /// <summary>

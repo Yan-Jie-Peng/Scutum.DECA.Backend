@@ -24,12 +24,14 @@ namespace Scutum.Service
         private readonly ScutumContext _DbContext;
         private readonly IOptions<AppSettingArgs> _Appsetting;
         private readonly IHttpContextAccessor _httpContext;
+        private readonly ISystemMgmtService _SystemMgmtService;
 
-        public ApsService(ScutumContext context, IOptions<AppSettingArgs> settings, IHttpContextAccessor httpContext)
+        public ApsService(ScutumContext context, IOptions<AppSettingArgs> settings, IHttpContextAccessor httpContext, ISystemMgmtService systemMgmtService)
         {
             _DbContext = context;
             _Appsetting = settings;
             _httpContext = httpContext;
+            _SystemMgmtService = systemMgmtService;
         }
 
         #region ProdPlan
@@ -144,6 +146,8 @@ namespace Scutum.Service
             }
         }
 
+
+
         public List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder()
         {
             try
@@ -237,6 +241,279 @@ namespace Scutum.Service
             catch (Exception ex)
             {
                 throw ex;
+            }
+        }
+
+        public List<int> ScheduleMfgOrderList(List<MfgOrderUnscheduledDto> entities)
+        {
+            if (entities == null || entities.Count == 0)
+                throw new BusinessException("排产数据不能为空");
+
+            var createdWorkOrderIds = new List<int>();
+            using var ts = _DbContext.Database.BeginTransaction();
+            try
+            {
+                foreach (var entity in entities)
+                {
+                    if (entity == null)
+                        throw new BusinessException("排产数据不能为空");
+                    if (entity.MfgOrderId <= 0)
+                        throw new BusinessException("制造订单不能为空");
+
+                    var mfgOrder = _DbContext.MfgOrder.FirstOrDefault(m => m.MfgOrderId == entity.MfgOrderId)
+                        ?? throw new BusinessException($"制造订单不存在：{entity.MfgOrderNo}");
+
+                    if (mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Closed ||
+                        mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Completed)
+                        throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】已关闭或完工，不可排产");
+
+                    if (entity.PlanStartAt != default)
+                        mfgOrder.PlanStartAt = entity.PlanStartAt;
+                    if (entity.PlanEndAt != default)
+                        mfgOrder.PlanEndAt = entity.PlanEndAt;
+                    if (entity.Memo != null)
+                        mfgOrder.Memo = entity.Memo;
+
+                    var opUserId = entity.OpUserId > 0 ? entity.OpUserId : 1;
+                    var lines = entity.WorkOrderUnscheduledList?
+                        .Where(l => l != null && (l.ScheduleQty > 0 || l.UnscheduledQty > 0))
+                        .ToList() ?? new List<WorkOrderUnscheduledDto>();
+
+                    if (lines.Count == 0)
+                        throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】未指定排产工序");
+
+                    foreach (var line in lines)
+                    {
+                        var scheduleQty = line.ScheduleQty > 0 ? line.ScheduleQty : line.UnscheduledQty;
+                        if (scheduleQty <= 0)
+                            continue;
+
+                        if (line.OperationId <= 0)
+                            throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】工序无效");
+
+                        if (line.WorkCenterId <= 0)
+                            throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】工序【{line.OperationName}】未指定工作中心");
+
+                        if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == line.WorkCenterId))
+                            throw new BusinessException($"工作中心不存在：{line.WorkCenterId}");
+
+                        ValidateOperationForMfgOrder(mfgOrder, line.OperationId);
+
+                        var unscheduledQty = CalculateUnscheduledQty(
+                            mfgOrder.MfgOrderId,
+                            line.OperationId,
+                            line.ProductId > 0 ? line.ProductId : mfgOrder.ProductId,
+                            mfgOrder.Qty);
+
+                        if (scheduleQty > unscheduledQty)
+                            throw new BusinessException(
+                                $"制造订单【{mfgOrder.MfgOrderNo}】工序【{line.OperationName}】排产数量 {scheduleQty} 超过可排数量 {unscheduledQty}");
+
+                        var workOrderNo = ResolveWorkOrderNo(line.WorkOrderNo);
+                        if (_DbContext.WorkOrder.Any(w => w.WorkOrderNo == workOrderNo))
+                            throw new BusinessException($"工单号【{workOrderNo}】已存在");
+
+                        var planStartAt = line.PlanStartAt != default ? line.PlanStartAt : entity.PlanStartAt;
+                        var planEndAt = line.PlanEndAt != default ? line.PlanEndAt : entity.PlanEndAt;
+                        if (planEndAt != default && planStartAt != default && planEndAt < planStartAt)
+                            throw new BusinessException($"工单计划结束时间不能早于开始时间：{workOrderNo}");
+
+                        var lineOpUserId = line.OpUserId > 0 ? line.OpUserId : opUserId;
+                        var workOrderDate = line.WorkOrderDate != default ? line.WorkOrderDate : mfgOrder.MfgOrderDate;
+
+                        var workOrder = new WorkOrder
+                        {
+                            MfgOrderId = mfgOrder.MfgOrderId,
+                            ProductId = line.ProductId > 0 ? line.ProductId : mfgOrder.ProductId,
+                            WorkOrderType = line.WorkOrderType > 0 ? line.WorkOrderType : WorkOrderType.Common.ToInt32(),
+                            OperationId = line.OperationId,
+                            WorkOrderNo = workOrderNo,
+                            WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
+                            WorkOrderDate = workOrderDate,
+                            Qty = scheduleQty,
+                            PlanStartAt = planStartAt,
+                            PlanEndAt = planEndAt,
+                            Memo = entity.Memo ?? "",
+                        };
+                        _DbContext.WorkOrder.Add(workOrder);
+                        _DbContext.SaveChanges();
+
+                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                        {
+                            WorkCenterId = line.WorkCenterId,
+                            WorkOrderId = workOrder.WorkOrderId,
+                            RcdStatus = RcdStatus.Active.ToInt32(),
+                            RcdTimestamp = DateTime.Now,
+                        });
+
+                        var now = DateTime.Now;
+                        _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
+                        {
+                            WorkOrderId = workOrder.WorkOrderId,
+                            WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
+                            OpUserId = lineOpUserId,
+                            OpDateTime = now,
+                        });
+                        _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
+                        {
+                            WorkOrderId = workOrder.WorkOrderId,
+                            WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
+                            OpUserId = lineOpUserId,
+                            OpDateTime = now,
+                        });
+                        _DbContext.SaveChanges();
+
+                        createdWorkOrderIds.Add(workOrder.WorkOrderId);
+                    }
+                }
+
+                _DbContext.SaveChanges();
+                ts.Commit();
+                return createdWorkOrderIds;
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        public void ScheduleWorkOrderList(List<WorkOrderUnscheduledDto> entities)
+        {
+            if (entities == null || entities.Count == 0)
+                throw new BusinessException("排产数据不能为空");
+
+            using var ts = _DbContext.Database.BeginTransaction();
+            try
+            {
+                foreach (var entity in entities)
+                {
+                    if (entity == null)
+                        throw new BusinessException("排产数据不能为空");
+                    if (entity.WorkOrderId <= 0)
+                        throw new BusinessException("工单不能为空");
+                    if (entity.WorkCenterId <= 0)
+                        throw new BusinessException($"工单【{entity.WorkOrderNo}】未指定工作中心");
+
+                    var opUserId = entity.OpUserId > 0 ? entity.OpUserId : 1;
+                    if (!_DbContext.User.Any(u => u.UserId == opUserId))
+                        throw new BusinessException("操作人不存在");
+
+                    PublishWorkOrder(entity.WorkOrderId, entity.WorkCenterId, entity.PlanStartAt, entity.PlanEndAt, opUserId);
+                }
+
+                ts.Commit();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        private string ResolveWorkOrderNo(string workOrderNo)
+        {
+            if (!string.IsNullOrWhiteSpace(workOrderNo))
+                return workOrderNo.Trim();
+            return _SystemMgmtService.GetOrderNo((int)OrderType.WorkOrder);
+        }
+
+        private void ValidateOperationForMfgOrder(MfgOrder mfgOrder, int operationId)
+        {
+            var routing = _DbContext.Routing.AsNoTracking()
+                .FirstOrDefault(m => m.ProductId == mfgOrder.ProductId && m.RoutingStatus == RoutingStatus.Review.ToInt32());
+            if (routing == null)
+                throw new BusinessException($"产品未配置已审核工艺路线：{mfgOrder.MfgOrderNo}");
+
+            if (!_DbContext.RoutingOperation.Any(o => o.RoutingId == routing.RoutingId && o.OperationId == operationId))
+                throw new BusinessException($"工序不属于该制造订单工艺路线：{mfgOrder.MfgOrderNo}");
+        }
+
+        private decimal CalculateUnscheduledQty(int mfgOrderId, int operationId, int productId, decimal mfgOrderQty)
+        {
+            var scheduledQty = _DbContext.WorkOrder
+                .Where(m => m.MfgOrderId == mfgOrderId && m.OperationId == operationId)
+                .Sum(m => m.Qty);
+
+            var bom = _DbContext.Bom.AsNoTracking()
+                .Include(b => b.BomOutput)
+                .FirstOrDefault(m => m.ProductId == productId && m.BomStatus == BomStatus.Release.ToInt32());
+            var bomOutput = bom?.BomOutput.FirstOrDefault(o => o.ProductId == productId)
+                            ?? bom?.BomOutput.FirstOrDefault();
+
+            if (bomOutput != null && bomOutput.DQuantity != 0)
+                return mfgOrderQty * (bomOutput.NQuantity / bomOutput.DQuantity) - scheduledQty;
+
+            return mfgOrderQty - scheduledQty;
+        }
+
+        private void PublishWorkOrder(int workOrderId, int workCenterId, DateTime planStartAt, DateTime planEndAt, int opUserId)
+        {
+            var model = _DbContext.WorkOrder.FirstOrDefault(w => w.WorkOrderId == workOrderId)
+                ?? throw new BusinessException($"工单不存在：{workOrderId}");
+
+            if (model.WorkOrderStatus != (int)WorkOrderStatus.Created &&
+                model.WorkOrderStatus != (int)WorkOrderStatus.Suspended)
+                throw new BusinessException($"工单【{model.WorkOrderNo}】不是创建或挂起状态，不可排产下达");
+
+            if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == workCenterId))
+                throw new BusinessException($"工作中心不存在：{workCenterId}");
+
+            if (planStartAt != default)
+                model.PlanStartAt = planStartAt;
+            if (planEndAt != default)
+                model.PlanEndAt = planEndAt;
+            if (model.PlanEndAt != default && model.PlanStartAt != default && model.PlanEndAt < model.PlanStartAt)
+                throw new BusinessException($"工单【{model.WorkOrderNo}】计划结束时间不能早于开始时间");
+
+            SyncWorkOrderCenterAsgmt(workOrderId, workCenterId);
+
+            if (model.WorkOrderStatus != (int)WorkOrderStatus.Scheduled)
+            {
+                model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
+                _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
+                {
+                    WorkOrderId = model.WorkOrderId,
+                    WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
+                    OpUserId = opUserId,
+                    OpDateTime = DateTime.Now,
+                });
+            }
+
+            _DbContext.SaveChanges();
+        }
+
+        private void SyncWorkOrderCenterAsgmt(int workOrderId, int workCenterId)
+        {
+            var asgmt = _DbContext.WorkOrderCenterAsgmt
+                .Where(m => m.WorkOrderId == workOrderId)
+                .OrderByDescending(m => m.RcdTimestamp)
+                .FirstOrDefault();
+
+            if (asgmt == null)
+            {
+                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                {
+                    WorkCenterId = workCenterId,
+                    WorkOrderId = workOrderId,
+                    RcdStatus = RcdStatus.Active.ToInt32(),
+                    RcdTimestamp = DateTime.Now,
+                });
+                return;
+            }
+
+            if (asgmt.WorkCenterId != workCenterId)
+            {
+                asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                {
+                    WorkCenterId = workCenterId,
+                    WorkOrderId = workOrderId,
+                    RcdStatus = RcdStatus.Active.ToInt32(),
+                    RcdTimestamp = DateTime.Now,
+                });
+            }
+            else if (asgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
+            {
+                asgmt.RcdStatus = RcdStatus.Active.ToInt32();
             }
         }
 

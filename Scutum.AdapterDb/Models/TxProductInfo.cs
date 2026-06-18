@@ -2,7 +2,6 @@ namespace Scutum.AdapterDb.Models;
 
 /// <summary>
 /// MES 回传成品入库（TxProductInfo，出站）。
-/// 由已审核的 <c>ProdCpltOrder</c> 驱动。
 /// </summary>
 public class TxProductInfo : AdapterRecordBase
 {
@@ -15,7 +14,7 @@ public class TxProductInfo : AdapterRecordBase
     /// <summary>制造订单号</summary>
     public string MfgOrderNo { get; set; } = string.Empty;
 
-    /// <summary>业务类型（如 Inbound）</summary>
+    /// <summary>业务类型</summary>
     public string OrderBizType { get; set; } = string.Empty;
 
     /// <summary>单据号</summary>

@@ -2,7 +2,6 @@ namespace Scutum.AdapterDb.Models;
 
 /// <summary>
 /// MES 回传 IQC 检验结果（TxIqcResult，出站）。
-/// 由已审核的 IQC <c>InspOrder</c> 驱动。
 /// </summary>
 public class TxIqcResult : AdapterRecordBase
 {
@@ -18,7 +17,7 @@ public class TxIqcResult : AdapterRecordBase
     /// <summary>单据状态</summary>
     public string OrderStatus { get; set; } = string.Empty;
 
-    /// <summary>单据日期</summary>
+    /// <summary>检验日期</summary>
     public DateOnly OrderDate { get; set; }
 
     /// <summary>物料编码</summary>
@@ -33,7 +32,7 @@ public class TxIqcResult : AdapterRecordBase
     /// <summary>不合格数量</summary>
     public decimal UnqualifiedQty { get; set; }
 
-    /// <summary>是否合格</summary>
+    /// <summary>是否接收</summary>
     public bool IsAcceptable { get; set; }
 
     /// <summary>备注</summary>

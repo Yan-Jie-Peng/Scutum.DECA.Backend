@@ -33,7 +33,10 @@ public class ExInventoryInboundHandler : AdapterInboundHandlerBase<ExInventory>
             throw new InvalidOperationException("MainUnit/StockUnit 不能为空");
 
         var (unitGroupId, unitId) = await _lookup.ResolveUnitAsync(db, unitCode, cancellationToken);
-        var (classId, typeId) = await _lookup.ResolveInventoryDefaultsAsync(db, cancellationToken);
+        var (defaultClassId, typeId) = await _lookup.ResolveInventoryDefaultsAsync(db, cancellationToken);
+        var classId = !string.IsNullOrWhiteSpace(row.InventoryClass)
+            ? await _lookup.ResolveInventoryClassIdAsync(db, row.InventoryClass, cancellationToken)
+            : defaultClassId;
 
         var existing = await db.Inventory.FirstOrDefaultAsync(i => i.InventoryCode == row.InventoryCode, cancellationToken);
         var startDate = row.IsEffective ? row.EffectiveDate : DateTime.Now;
@@ -72,6 +75,7 @@ public class ExInventoryInboundHandler : AdapterInboundHandlerBase<ExInventory>
         }
         else
         {
+            existing.InventoryClassId = classId;
             existing.InventoryName = row.InventoryName;
             existing.InventoryModelNo = row.InventoryModelNo ?? string.Empty;
             existing.InventoryExtCode = row.InventoryExtCode ?? string.Empty;

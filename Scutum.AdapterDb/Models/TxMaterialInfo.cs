@@ -2,7 +2,6 @@ namespace Scutum.AdapterDb.Models;
 
 /// <summary>
 /// MES 回传物料业务单（TxMaterialInfo，出站）。
-/// 当前由主库 <c>MaterialReturn</c> 退料记录驱动。
 /// </summary>
 public class TxMaterialInfo : AdapterRecordBase
 {
@@ -15,7 +14,7 @@ public class TxMaterialInfo : AdapterRecordBase
     /// <summary>车间/区域编码</summary>
     public string AreaCode { get; set; } = string.Empty;
 
-    /// <summary>业务类型（如 Return）</summary>
+    /// <summary>业务类型</summary>
     public string OrderBizType { get; set; } = string.Empty;
 
     /// <summary>单据号</summary>

@@ -108,6 +108,19 @@ public class AdapterLookupHelper
         return (unit.UnitGroupId, unit.UnitId);
     }
 
+    /// <summary>按物料分类编码解析 InventoryClassId</summary>
+    public async Task<int> ResolveInventoryClassIdAsync(ScutumContext db, string inventoryClassCode, CancellationToken ct)
+    {
+        var id = await db.InventoryClass.AsNoTracking()
+            .Where(c => c.InventoryClassCode == inventoryClassCode)
+            .Select(c => (int?)c.InventoryClassId)
+            .FirstOrDefaultAsync(ct);
+
+        if (id == null)
+            throw new InvalidOperationException($"物料分类不存在: {inventoryClassCode}");
+        return id.Value;
+    }
+
     /// <summary>解析入站存货同步默认物料分类与类型</summary>
     public async Task<(int ClassId, int TypeId)> ResolveInventoryDefaultsAsync(ScutumContext db, CancellationToken ct)
     {

@@ -2,7 +2,6 @@ namespace Scutum.AdapterDb.Models;
 
 /// <summary>
 /// 第三方推送的成品退回通知（RxProductInfo，入站）。
-/// 当前仅校验关联订单与物料存在后确认接收。
 /// </summary>
 public class RxProductInfo : AdapterRecordBase
 {

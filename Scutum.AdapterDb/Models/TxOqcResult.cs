@@ -2,7 +2,6 @@ namespace Scutum.AdapterDb.Models;
 
 /// <summary>
 /// MES 回传 OQC 检验结果（TxOqcResult，出站）。
-/// 由已审核的 OQC <c>InspOrder</c> 驱动。
 /// </summary>
 public class TxOqcResult : AdapterRecordBase
 {
@@ -24,7 +23,7 @@ public class TxOqcResult : AdapterRecordBase
     /// <summary>物料编码</summary>
     public string InventoryCode { get; set; } = string.Empty;
 
-    /// <summary>检验数量</summary>
+    /// <summary>数量</summary>
     public decimal Qty { get; set; }
 
     /// <summary>批次号</summary>
@@ -33,7 +32,7 @@ public class TxOqcResult : AdapterRecordBase
     /// <summary>不合格数量</summary>
     public decimal UnqualifiedQty { get; set; }
 
-    /// <summary>是否合格</summary>
+    /// <summary>是否允许发货</summary>
     public bool IsAcceptable { get; set; }
 
     /// <summary>备注</summary>

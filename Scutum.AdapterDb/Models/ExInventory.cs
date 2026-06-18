@@ -1,63 +1,62 @@
 namespace Scutum.AdapterDb.Models;
 
 /// <summary>
-/// 第三方推送的存货主数据（ExInventory，入站）。
-/// MES 同步至主库 <c>Inventory</c>。
+/// ERP->MES 存货档案（ExInventory，入站）。
 /// </summary>
 public class ExInventory : AdapterRecordBase
 {
-    /// <summary>物料编码</summary>
+    /// <summary>编码</summary>
     public string InventoryCode { get; set; } = string.Empty;
 
-    /// <summary>物料名称</summary>
+    /// <summary>名称</summary>
     public string InventoryName { get; set; } = string.Empty;
 
-    /// <summary>规格型号</summary>
+    /// <summary>型号</summary>
     public string InventoryModelNo { get; set; } = string.Empty;
 
-    /// <summary>外部编码</summary>
+    /// <summary>扩展编码</summary>
     public string InventoryExtCode { get; set; } = string.Empty;
 
-    /// <summary>品牌</summary>
+    /// <summary>厂家</summary>
     public string InventoryBrand { get; set; } = string.Empty;
 
     /// <summary>产地</summary>
     public string InventoryOrigin { get; set; } = string.Empty;
 
-    /// <summary>主计量单位编码</summary>
+    /// <summary>生产单位</summary>
     public string MainUnit { get; set; } = string.Empty;
 
-    /// <summary>库存单位编码</summary>
+    /// <summary>库存单位</summary>
     public string StockUnit { get; set; } = string.Empty;
 
-    /// <summary>换算率（当前同步未写入主库）</summary>
+    /// <summary>换算率，默认 1</summary>
     public decimal ExchRate { get; set; }
 
-    /// <summary>是否批次管理</summary>
+    /// <summary>批次管理</summary>
     public bool HasBatch { get; set; }
 
-    /// <summary>是否序列号管理</summary>
+    /// <summary>序列号管理</summary>
     public bool HasSN { get; set; }
 
-    /// <summary>是否 GTIN 管理</summary>
+    /// <summary>GTIN</summary>
     public bool HasGtin { get; set; }
 
-    /// <summary>是否保质期管理</summary>
+    /// <summary>有效期管理</summary>
     public bool HasShelfLife { get; set; }
 
-    /// <summary>保质期天数</summary>
+    /// <summary>有效期天数</summary>
     public int ShelfLifeDays { get; set; }
 
-    /// <summary>是否自制</summary>
+    /// <summary>自制件</summary>
     public bool IsSelf { get; set; }
 
-    /// <summary>是否采购</summary>
+    /// <summary>采购件</summary>
     public bool IsPurchase { get; set; }
 
-    /// <summary>是否委外</summary>
+    /// <summary>外协件</summary>
     public bool IsOutsourcing { get; set; }
 
-    /// <summary>是否销售</summary>
+    /// <summary>销售件</summary>
     public bool IsSale { get; set; }
 
     /// <summary>是否生效</summary>
@@ -68,4 +67,7 @@ public class ExInventory : AdapterRecordBase
 
     /// <summary>备注</summary>
     public string Memo { get; set; } = string.Empty;
+
+    /// <summary>存货分类编码（ERP）</summary>
+    public string InventoryClass { get; set; } = string.Empty;
 }

@@ -2,7 +2,6 @@ namespace Scutum.AdapterDb.Models;
 
 /// <summary>
 /// 第三方推送的物料收发单（RxMaterialInfo，入站）。
-/// 当前实现将收料类数据写入主库 <c>MaterialRecive</c>。
 /// </summary>
 public class RxMaterialInfo : AdapterRecordBase
 {

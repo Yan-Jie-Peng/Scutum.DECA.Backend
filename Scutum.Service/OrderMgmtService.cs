@@ -170,8 +170,10 @@ namespace Scutum.Service
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    if (_DbContext.MfgOrder.Any(m => m.MfgOrderNo == entity.MfgOrderNo))
-                        throw new BusinessException("生产订单编码不能重复！");
+                if (_DbContext.MfgOrder.Any(m => m.MfgOrderNo == entity.MfgOrderNo))
+                    throw new BusinessException("生产订单编码不能重复！");
+                if (entity.CreatedBy <= 0)
+                    throw new BusinessException("创建人不能为空");
 
                     //生产订单
                     var model = new MfgOrder()
@@ -189,21 +191,10 @@ namespace Scutum.Service
                         PlanStartAt = entity.PlanStartAt,
                         PlanEndAt = entity.PlanEndAt,
                         Memo = entity.Memo ?? "",
+                        CreatedBy = entity.CreatedBy,
+                        CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                     };
-
                     _DbContext.MfgOrder.Add(model);
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的创建记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Created.ToInt32(),
-                        OpUserId = entity.OpUserId,
-                        OpDateTime = entity.OpDateTime,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -277,18 +268,8 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     model.MfgOrderStatus = MfgOrderStatus.Scheduled.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的审核记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Scheduled.ToInt32(),
-                        OpUserId = opUserId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = opUserId;
+                    model.ReviewedAt = DateTime.Now;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -314,25 +295,15 @@ namespace Scutum.Service
                     throw new BusinessException($"当前生产订单不存在");
 
                 //生产订单状态检查，非审核状态不可撤审
-                if (model.MfgOrderStatus != MfgOrderStatus.Created.ToInt32())
+                if (model.MfgOrderStatus != MfgOrderStatus.Scheduled.ToInt32())
                     throw new BusinessException($"当前生产订单不是审核状态，不可撤审");
 
                 //尽量晚启动事务
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     model.MfgOrderStatus = MfgOrderStatus.Created.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的撤审记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Created.ToInt32(),
-                        OpUserId = opUserId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = null;
+                    model.ReviewedAt = null;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -381,6 +352,12 @@ namespace Scutum.Service
                             join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
                             join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
                             from es in eTemp.DefaultIfEmpty()
+                            join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                            from cu in cuGrp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                            from ru in ruGrp.DefaultIfEmpty()
+                            join clo in _DbContext.User.AsNoTracking() on a.ClosedBy equals clo.UserId into cloGrp
+                            from clo in cloGrp.DefaultIfEmpty()
                             where a.MfgOrderId == id
                             select new MfgOrderDto
                             {
@@ -405,6 +382,15 @@ namespace Scutum.Service
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
+                                CreatedBy = a.CreatedBy,
+                                CreatedByName = cu != null ? cu.UserName : "",
+                                CreatedAt = a.CreatedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedByName = ru != null ? ru.UserName : "",
+                                ReviewedAt = a.ReviewedAt,
+                                ClosedBy = a.ClosedBy,
+                                ClosedByName = clo != null ? clo.UserName : "",
+                                ClosedAt = a.ClosedAt,
                             };
 
                 var model = query.FirstOrDefault();
@@ -430,6 +416,12 @@ namespace Scutum.Service
                             join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals f.UnitId
+                            join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                            from cu in cuGrp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                            from ru in ruGrp.DefaultIfEmpty()
+                            join clo in _DbContext.User.AsNoTracking() on a.ClosedBy equals clo.UserId into cloGrp
+                            from clo in cloGrp.DefaultIfEmpty()
                             select new MfgOrderDto
                             {
                                 MfgOrderId = a.MfgOrderId,
@@ -455,6 +447,15 @@ namespace Scutum.Service
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
+                                CreatedBy = a.CreatedBy,
+                                CreatedByName = cu != null ? cu.UserName : "",
+                                CreatedAt = a.CreatedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedByName = ru != null ? ru.UserName : "",
+                                ReviewedAt = a.ReviewedAt,
+                                ClosedBy = a.ClosedBy,
+                                ClosedByName = clo != null ? clo.UserName : "",
+                                ClosedAt = a.ClosedAt,
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);
@@ -477,18 +478,8 @@ namespace Scutum.Service
                         throw new BusinessException("生产订单不存在！");
                     }
                     model.MfgOrderStatus = MfgOrderStatus.Scheduled.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的创建记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Scheduled.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = userId;
+                    model.ReviewedAt = DateTime.Now;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -512,18 +503,8 @@ namespace Scutum.Service
                         throw new BusinessException("生产订单不存在！");
                     }
                     model.MfgOrderStatus = MfgOrderStatus.Created.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的创建记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Created.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = null;
+                    model.ReviewedAt = null;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -547,18 +528,8 @@ namespace Scutum.Service
                         throw new BusinessException("生产订单不存在！");
                     }
                     model.MfgOrderStatus = (int)MfgOrderStatus.Closed;
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的创建记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Closed.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
+                    model.ClosedBy = userId;
+                    model.ClosedAt = DateTime.Now;
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -582,18 +553,6 @@ namespace Scutum.Service
                         throw new BusinessException("生产订单不存在！");
                     }
                     model.MfgOrderStatus = (int)MfgOrderStatus.Completed;
-                    _DbContext.SaveChanges();
-
-                    //增加生产订单的创建记录
-                    var orderOpHistory = new MfgOrderTransRcd()
-                    {
-                        Id = 0,
-                        MfgOrderId = model.MfgOrderId,
-                        MfgOrderStatus = MfgOrderStatus.Completed.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.MfgOrderTransRcd.Add(orderOpHistory);
                     _DbContext.SaveChanges();
 
                     ts.Commit();
@@ -624,6 +583,8 @@ namespace Scutum.Service
 
                 if (entity.Qty <= 0)
                     throw new BusinessException($"订单数量不可为0或者小于0");
+                if (entity.CreatedBy <= 0)
+                    throw new BusinessException("创建人不能为空");
 
                 //尽量晚启动事务
                 using (var ts = _DbContext.Database.BeginTransaction())
@@ -644,6 +605,8 @@ namespace Scutum.Service
                         PlanStartAt = entity.PlanStartAt,
                         PlanEndAt = entity.PlanEndAt,
                         Memo = entity.Memo,
+                        CreatedBy = entity.CreatedBy,
+                        CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                     };
                     _DbContext.WorkOrder.Add(model);
                     _DbContext.SaveChanges();
@@ -661,18 +624,6 @@ namespace Scutum.Service
                         _DbContext.WorkOrderCenterAsgmt.Add(workOrderCenterAsgmt);
                         _DbContext.SaveChanges();
                     }
-
-                    //增加生产订单的创建记录
-                    var orderOpHistory = new WorkOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkOrderId = model.WorkOrderId,
-                        WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                        OpUserId = entity.OpUserId,
-                        OpDateTime = entity.OpDateTime,
-                    };
-                    _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
-                    _DbContext.SaveChanges();
 
                     ts.Commit();
                 }
@@ -801,7 +752,7 @@ namespace Scutum.Service
                     _DbContext.WorkOrderCenterAsgmt.RemoveRange(_DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == id));
                     _DbContext.SaveChanges();
 
-                    _DbContext.WorkOrderTransRcd.RemoveRange(_DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == id));
+                    _DbContext.WorkOrderOpRcd.RemoveRange(_DbContext.WorkOrderOpRcd.Where(m => m.WorkOrderId == id));
                     _DbContext.SaveChanges();
 
                     _DbContext.WorkOrder.Remove(model);
@@ -831,6 +782,12 @@ namespace Scutum.Service
                             from cs in cTemp.DefaultIfEmpty()
                             join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dTemp
                             from ds in dTemp.DefaultIfEmpty()
+                            join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                            from cu in cuGrp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                            from ru in ruGrp.DefaultIfEmpty()
+                            join clo in _DbContext.User.AsNoTracking() on a.ClosedBy equals clo.UserId into cloGrp
+                            from clo in cloGrp.DefaultIfEmpty()
                             where a.WorkOrderId == id
                             select new WorkOrderDto
                             {
@@ -877,12 +834,15 @@ namespace Scutum.Service
                                 PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
 
-                                OpUserId = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
-                                        _DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created).First().OpUserId : 0,
-                                OpUserName = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
-                                        _DbContext.User.First(m => m.UserId == _DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created).First().OpUserId).UserName : "",
-                                OpDateTime = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
-                                        _DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created).First().OpDateTime : DateTime.MinValue,
+                                CreatedBy = a.CreatedBy,
+                                CreatedByName = cu != null ? cu.UserName : "",
+                                CreatedAt = a.CreatedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedByName = ru != null ? ru.UserName : "",
+                                ReviewedAt = a.ReviewedAt,
+                                ClosedBy = a.ClosedBy,
+                                ClosedByName = clo != null ? clo.UserName : "",
+                                ClosedAt = a.ClosedAt,
                             };
 
                 var model = query.FirstOrDefault();
@@ -916,6 +876,12 @@ namespace Scutum.Service
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.WorkCenter.AsNoTracking() on es.WorkCenterId equals f.WorkCenterId into fTemp
                             from fs in fTemp.DefaultIfEmpty()
+                            join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                            from cu in cuGrp.DefaultIfEmpty()
+                            join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                            from ru in ruGrp.DefaultIfEmpty()
+                            join clo in _DbContext.User.AsNoTracking() on a.ClosedBy equals clo.UserId into cloGrp
+                            from clo in cloGrp.DefaultIfEmpty()
                             select new WorkOrderDto
                             {
                                 WorkOrderId = a.WorkOrderId,
@@ -958,12 +924,15 @@ namespace Scutum.Service
                                 PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
 
-                                OpUserId = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
-                                        _DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created).First().OpUserId : 0,
-                                OpUserName = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
-                                        _DbContext.User.First(m => m.UserId == _DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created).First().OpUserId).UserName : "",
-                                OpDateTime = _DbContext.WorkOrderTransRcd.Any(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created) ?
-                                        _DbContext.WorkOrderTransRcd.Where(m => m.WorkOrderId == a.WorkOrderId && m.WorkOrderStatus == (int)WorkOrderStatus.Created).First().OpDateTime : DateTime.MinValue,
+                                CreatedBy = a.CreatedBy,
+                                CreatedByName = cu != null ? cu.UserName : "",
+                                CreatedAt = a.CreatedAt,
+                                ReviewedBy = a.ReviewedBy,
+                                ReviewedByName = ru != null ? ru.UserName : "",
+                                ReviewedAt = a.ReviewedAt,
+                                ClosedBy = a.ClosedBy,
+                                ClosedByName = clo != null ? clo.UserName : "",
+                                ClosedAt = a.ClosedAt,
                             };
 
                 if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
@@ -1005,17 +974,8 @@ namespace Scutum.Service
                         throw new BusinessException($"当前工单未绑定有效的生产中心，不可发布");
 
                     model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkOrderId = model.WorkOrderId,
-                        WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = userId;
+                    model.ReviewedAt = DateTime.Now;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1040,17 +1000,8 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkOrderId = model.WorkOrderId,
-                        WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                    model.ReviewedBy = null;
+                    model.ReviewedAt = null;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1084,17 +1035,8 @@ namespace Scutum.Service
                             throw new BusinessException($"当前工单未绑定有效的生产中心，不可发布");
 
                         model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
-                        _DbContext.SaveChanges();
-
-                        var orderOpHistory = new WorkOrderTransRcd()
-                        {
-                            Id = 0,
-                            WorkOrderId = model.WorkOrderId,
-                            WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
-                            OpUserId = userId,
-                            OpDateTime = DateTime.Now,
-                        };
-                        _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                        model.ReviewedBy = userId;
+                        model.ReviewedAt = DateTime.Now;
                         _DbContext.SaveChanges();
                     }
                     ts.Commit();
@@ -1122,17 +1064,8 @@ namespace Scutum.Service
                             throw new BusinessException($"当前工单不是下达状态，不可取消发布");
 
                         model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
-                        _DbContext.SaveChanges();
-
-                        var orderOpHistory = new WorkOrderTransRcd()
-                        {
-                            Id = 0,
-                            WorkOrderId = model.WorkOrderId,
-                            WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                            OpUserId = userId,
-                            OpDateTime = DateTime.Now,
-                        };
-                        _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                        model.ReviewedBy = null;
+                        model.ReviewedAt = null;
                         _DbContext.SaveChanges();
                     }
                     ts.Commit();
@@ -1178,6 +1111,8 @@ namespace Scutum.Service
                                 PlanStartAt = entity.PlanStartAt,
                                 PlanEndAt = entity.PlanEndAt,
                                 Memo = entity.Memo,
+                                CreatedBy = entity.CreatedBy,
+                                CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                             };
                             _DbContext.WorkOrder.Add(workOrder);
                             _DbContext.SaveChanges();
@@ -1195,18 +1130,6 @@ namespace Scutum.Service
                                 _DbContext.WorkOrderCenterAsgmt.Add(workOrderCenterAsgmt);
                                 _DbContext.SaveChanges();
                             }
-
-                            //增加生产订单的创建记录
-                            var orderOpHistory = new WorkOrderTransRcd()
-                            {
-                                Id = 0,
-                                WorkOrderId = workOrder.WorkOrderId,
-                                WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                                OpUserId = entity.OpUserId,
-                                OpDateTime = entity.OpDateTime,
-                            };
-                            _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
-                            _DbContext.SaveChanges();
                         }
                         else
                         {
@@ -1328,6 +1251,8 @@ namespace Scutum.Service
                                 PlanStartAt = entity.PlanStartAt,
                                 PlanEndAt = entity.PlanEndAt,
                                 Memo = entity.Memo ?? "",
+                                CreatedBy = entity.CreatedBy,
+                                CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                             };
                             _DbContext.WorkOrder.Add(workOrder);
                             _DbContext.SaveChanges();
@@ -1343,15 +1268,6 @@ namespace Scutum.Service
                                 });
                                 _DbContext.SaveChanges();
                             }
-
-                            _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
-                            {
-                                WorkOrderId = workOrder.WorkOrderId,
-                                WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                                OpUserId = entity.OpUserId,
-                                OpDateTime = entity.OpDateTime != default ? entity.OpDateTime : DateTime.Now,
-                            });
-                            _DbContext.SaveChanges();
                         }
                         else
                         {
@@ -1432,7 +1348,7 @@ namespace Scutum.Service
             }
         }
 
-        public void StartWorkOrder(int id, int userId)
+        public void StartWorkOrder(int id, int userId, string memo = "")
         {
             try
             {
@@ -1440,50 +1356,14 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException($"当前工单不存在");
 
-                if (model.WorkOrderStatus == WorkOrderStatus.Created.ToInt32())
-                    throw new BusinessException($"当前工单为创建状态，无法启动");
-                if (model.WorkOrderStatus == WorkOrderStatus.Closed.ToInt32())
-                    throw new BusinessException($"当前工单为关闭状态，无法启动");
-                if (model.WorkOrderStatus == WorkOrderStatus.Completed.ToInt32())
-                    throw new BusinessException($"当前工单为完成状态，无法启动");
+                if (model.WorkOrderStatus != WorkOrderStatus.Scheduled.ToInt32())
+                    throw new BusinessException($"当前工单不是下达状态，无法启动");
 
-                var asgmt = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkCenter).Where(m => m.WorkOrderId == id).OrderByDescending(m => m.RcdTimestamp).FirstOrDefault();
-                if (asgmt == null || asgmt.RcdStatus != (int)RcdStatus.Active)
-                {
-                    throw new BusinessException($"未指定生产中心，无法启动");
-                }
-                else
-                {
-                    //查看该生产中心，是否有其他的工单正在生产
-                    if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m => m.WorkOrderId != id && m.WorkCenterId == asgmt.WorkCenterId && m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess))
-                    {
-                        var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m => m.WorkOrderId != id && m.WorkCenterId == asgmt.WorkCenterId && m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess);
-                        throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】正在执行工单【{wo.WorkOrder.WorkOrderNo}】");
-                    }
-                    else
-                    {
-                        if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m => m.WorkOrderId != id && m.WorkCenterId == asgmt.WorkCenterId && m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active))
-                        {
-                            var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m => m.WorkOrderId != id && m.WorkCenterId == asgmt.WorkCenterId && m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active);
-                            throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】被工单【{wo.WorkOrder.WorkOrderNo}】占用");
-                        }
-                    }
-                }
+                ValidateWorkOrderCenterForRun(id, model);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    model.WorkOrderStatus = WorkOrderStatus.InProcess.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkOrderId = model.WorkOrderId,
-                        WorkOrderStatus = WorkOrderStatus.InProcess.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Start, userId, memo);
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1494,7 +1374,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CpltWorkOrder(int id, int userId)
+        public void ResumeWorkOrder(int id, int userId, string memo = "")
         {
             try
             {
@@ -1502,27 +1382,14 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException($"当前工单不存在");
 
-                if (model.WorkOrderStatus == WorkOrderStatus.Created.ToInt32())
-                    throw new BusinessException($"当前工单为创建状态，不允许完成");
-                if (model.WorkOrderStatus == WorkOrderStatus.Closed.ToInt32())
-                    throw new BusinessException($"当前工单为关闭状态，无法完成");
-                if (model.WorkOrderStatus == WorkOrderStatus.Completed.ToInt32())
-                    throw new BusinessException($"当前工单为完成状态，无需再次完成");
+                if (model.WorkOrderStatus != WorkOrderStatus.Suspended.ToInt32())
+                    throw new BusinessException($"当前工单不是挂起状态，无法恢复");
+
+                ValidateWorkOrderCenterForRun(id, model);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    model.WorkOrderStatus = WorkOrderStatus.Completed.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkOrderId = model.WorkOrderId,
-                        WorkOrderStatus = WorkOrderStatus.Completed.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-                    _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Resume, userId, memo);
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1533,7 +1400,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CloseWorkOrder(int id, int userId)
+        public void CloseWorkOrder(int id, int userId, string memo = "")
         {
             try
             {
@@ -1541,26 +1408,14 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException($"当前工单不存在");
 
-                if (model.WorkOrderStatus == WorkOrderStatus.Completed.ToInt32())
-                    throw new BusinessException($"当前工单为完成状态，无法关闭");
                 if (model.WorkOrderStatus == WorkOrderStatus.Closed.ToInt32())
                     throw new BusinessException($"当前工单为关闭状态，无需再次关闭");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    model.WorkOrderStatus = WorkOrderStatus.Closed.ToInt32();
-                    _DbContext.SaveChanges();
-
-                    var orderOpHistory = new WorkOrderTransRcd()
-                    {
-                        Id = 0,
-                        WorkOrderId = model.WorkOrderId,
-                        WorkOrderStatus = WorkOrderStatus.Closed.ToInt32(),
-                        OpUserId = userId,
-                        OpDateTime = DateTime.Now,
-                    };
-
-                    _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
+                    model.ClosedBy = userId;
+                    model.ClosedAt = DateTime.Now;
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Close, userId, memo);
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1571,7 +1426,7 @@ namespace Scutum.Service
             }
         }
 
-        public void SuspendWorkOrder(int id, int userId, bool isRelease)
+        public void SuspendWorkOrder(int id, int userId, string memo = "")
         {
             try
             {
@@ -1584,46 +1439,8 @@ namespace Scutum.Service
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    if (isRelease)
-                    {
-                        model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
-                        _DbContext.SaveChanges();
-
-                        var asgmt = _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == id).OrderByDescending(m => m.RcdTimestamp).FirstOrDefault();
-                        if (asgmt != null)
-                        {
-                            asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
-                            _DbContext.SaveChanges();
-                        }
-
-                        var orderOpHistory = new WorkOrderTransRcd()
-                        {
-                            Id = 0,
-                            WorkOrderId = model.WorkOrderId,
-                            WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                            OpUserId = userId,
-                            OpDateTime = DateTime.Now,
-                        };
-                        _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
-                        _DbContext.SaveChanges();
-                    }
-                    else
-                    {
-                        model.WorkOrderStatus = WorkOrderStatus.Suspended.ToInt32();
-                        _DbContext.SaveChanges();
-
-                        var orderOpHistory = new WorkOrderTransRcd()
-                        {
-                            Id = 0,
-                            WorkOrderId = model.WorkOrderId,
-                            WorkOrderStatus = WorkOrderStatus.Suspended.ToInt32(),
-                            OpUserId = userId,
-                            OpDateTime = DateTime.Now,
-                        };
-                        _DbContext.WorkOrderTransRcd.Add(orderOpHistory);
-                        _DbContext.SaveChanges();
-                    }
-
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Suspend, userId, memo);
+                    _DbContext.SaveChanges();
                     ts.Commit();
                 }
             }
@@ -2161,5 +1978,59 @@ namespace Scutum.Service
         }
 
         #endregion
+
+        private void ValidateWorkOrderCenterForRun(int workOrderId, WorkOrder model)
+        {
+            var asgmt = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkCenter)
+                .Where(m => m.WorkOrderId == workOrderId)
+                .OrderByDescending(m => m.RcdTimestamp)
+                .FirstOrDefault();
+            if (asgmt == null || asgmt.RcdStatus != (int)RcdStatus.Active)
+                throw new BusinessException($"未指定生产中心，无法操作");
+
+            if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m =>
+                    m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
+                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess))
+            {
+                var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m =>
+                    m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
+                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess);
+                throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】正在执行工单【{wo.WorkOrder.WorkOrderNo}】");
+            }
+
+            if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m =>
+                    m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
+                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active))
+            {
+                var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m =>
+                    m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
+                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active);
+                throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】被工单【{wo.WorkOrder.WorkOrderNo}】占用");
+            }
+        }
+
+        /// <summary>
+        /// 写入 WorkOrderOpRcd 并按操作类型同步 WorkOrderStatus。
+        /// </summary>
+        private static void ApplyWorkOrderOp(ScutumContext db, WorkOrder order, WorkOrderOpType opType, int userId, string memo = "")
+        {
+            order.WorkOrderStatus = opType switch
+            {
+                WorkOrderOpType.Start => WorkOrderStatus.InProcess.ToInt32(),
+                WorkOrderOpType.Resume => WorkOrderStatus.InProcess.ToInt32(),
+                WorkOrderOpType.Suspend => WorkOrderStatus.Suspended.ToInt32(),
+                WorkOrderOpType.Close => WorkOrderStatus.Closed.ToInt32(),
+                _ => throw new InvalidOperationException($"不支持的工单操作类型：{opType}")
+            };
+
+            db.WorkOrderOpRcd.Add(new WorkOrderOpRcd
+            {
+                WorkOrderId = order.WorkOrderId,
+                OpType = opType.ToInt32(),
+                OpUserId = userId,
+                OpDateTime = DateTime.Now,
+                Memo = memo ?? "",
+            });
+        }
     }
 }

@@ -154,17 +154,47 @@ public partial class MfgOrderDto
     public string Memo { get; set; }
 
     /// <summary>
-    /// 操作人标识
+    /// 创建人标识
     /// </summary>
-    public int OpUserId { get; set; }
+    public int CreatedBy { get; set; }
 
     /// <summary>
-    /// 操作人姓名
+    /// 创建人姓名
     /// </summary>
-    public string OpUserName { get; set; }
+    public string CreatedByName { get; set; }
 
     /// <summary>
-    /// 操作时间
+    /// 创建时间
     /// </summary>
-    public DateTime OpDateTime { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>
+    /// 审核人标识
+    /// </summary>
+    public int? ReviewedBy { get; set; }
+
+    /// <summary>
+    /// 审核人姓名
+    /// </summary>
+    public string ReviewedByName { get; set; }
+
+    /// <summary>
+    /// 审核时间
+    /// </summary>
+    public DateTime? ReviewedAt { get; set; }
+
+    /// <summary>
+    /// 关闭人标识
+    /// </summary>
+    public int? ClosedBy { get; set; }
+
+    /// <summary>
+    /// 关闭人姓名
+    /// </summary>
+    public string ClosedByName { get; set; }
+
+    /// <summary>
+    /// 关闭时间
+    /// </summary>
+    public DateTime? ClosedAt { get; set; }
 }

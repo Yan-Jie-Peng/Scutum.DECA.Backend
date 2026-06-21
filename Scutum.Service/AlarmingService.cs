@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
@@ -142,53 +143,6 @@ namespace Scutum.Service
                     _DbContext.Alarm.Add(alarm);
                     _DbContext.SaveChanges();
 
-                    if (entity.AlarmPolicy != null && entity.AlarmPolicy.Count > 0)
-                    {
-                        foreach (var policy in entity.AlarmPolicy)
-                        {
-                            var alarmPolicy = new AlarmPolicy()
-                            {
-                                AlarmPolicyId = 0,
-                                AlarmId = alarm.AlarmId,
-                                TriggerType = policy.TriggerType,
-                                TriggerThreshold = policy.TriggerThreshold
-                            };
-                            _DbContext.AlarmPolicy.Add(alarmPolicy);
-                            _DbContext.SaveChanges();
-
-                            if (policy.CrossRptPolicy != null && policy.CrossRptPolicy.Count > 0)
-                            {
-                                foreach (var crp in policy.CrossRptPolicy)
-                                {
-                                    var crossRptPolicy = new CrossRptPolicy()
-                                    {
-                                        CrossRptPolicyId = 0,
-                                        AlarmPolicyId = alarmPolicy.AlarmPolicyId,
-                                        UserId = crp.UserId
-                                    };
-                                    _DbContext.CrossRptPolicy.Add(crossRptPolicy);
-                                    _DbContext.SaveChanges();
-                                }
-                            }
-
-                            if (policy.HaltExecPolicy != null && policy.HaltExecPolicy.Count > 0)
-                            {
-                                foreach (var hep in policy.HaltExecPolicy)
-                                {
-                                    var haltExecPolicy = new HaltExecPolicy()
-                                    {
-                                        HaltExecPolicyId = 0,
-                                        AlarmPolicyId = alarmPolicy.AlarmPolicyId,
-                                        TagId = hep.TagId,
-                                        TagValue = hep.TagValue
-                                    };
-                                    _DbContext.HaltExecPolicy.Add(haltExecPolicy);
-                                    _DbContext.SaveChanges();
-                                }
-                            }
-                        }
-                    }
-
                     if (entity.AlarmMsgHandler != null && entity.AlarmMsgHandler.Count > 0)
                     {
                         foreach (var handler in entity.AlarmMsgHandler)
@@ -264,7 +218,6 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var alarm = _DbContext.Alarm
-                        .Include(a => a.AlarmPolicy)
                         .Include(a => a.AlarmMsgHandler)
                         .Include(a => a.AlarmIoHandler)
                         .FirstOrDefault(a => a.AlarmId == entity.AlarmId);
@@ -300,145 +253,6 @@ namespace Scutum.Service
                             andonAlarmSetting.Threshold = entity.AndonAlarmSetting.Threshold;
                             andonAlarmSetting.AndonTypeId = entity.AndonAlarmSetting.AndonTypeId;
                             _DbContext.SaveChanges();
-                        }
-                    }
-
-                    foreach (var itemOld in alarm.AlarmPolicy)
-                    {
-                        if (!entity.AlarmPolicy.Any(w => w.AlarmPolicyId == itemOld.AlarmPolicyId))
-                        {
-                            _DbContext.CrossRptPolicy.RemoveRange(_DbContext.CrossRptPolicy.Where(a => a.AlarmPolicyId == itemOld.AlarmPolicyId));
-                            _DbContext.HaltExecPolicy.RemoveRange(_DbContext.HaltExecPolicy.Where(a => a.AlarmPolicyId == itemOld.AlarmPolicyId));
-                            _DbContext.AlarmPolicy.Remove(itemOld);
-                        }
-                    }
-                    _DbContext.SaveChanges();
-
-                    if (entity.AlarmPolicy != null && entity.AlarmPolicy.Count > 0)
-                    {
-                        foreach (var policy in entity.AlarmPolicy)
-                        {
-                            var aPolicy = alarm.AlarmPolicy.FirstOrDefault(a => a.AlarmPolicyId == policy.AlarmPolicyId);
-                            if (aPolicy == null)
-                            {
-                                var alarmPolicy = new AlarmPolicy()
-                                {
-                                    AlarmPolicyId = 0,
-                                    AlarmId = alarm.AlarmId,
-                                    TriggerType = policy.TriggerType,
-                                    TriggerThreshold = policy.TriggerThreshold
-                                };
-                                _DbContext.AlarmPolicy.Add(alarmPolicy);
-                                _DbContext.SaveChanges();
-
-                                if (policy.CrossRptPolicy != null && policy.CrossRptPolicy.Count > 0)
-                                {
-                                    foreach (var crp in policy.CrossRptPolicy)
-                                    {
-                                        var crossRptPolicy = new CrossRptPolicy()
-                                        {
-                                            CrossRptPolicyId = 0,
-                                            AlarmPolicyId = alarmPolicy.AlarmPolicyId,
-                                            UserId = crp.UserId
-                                        };
-                                        _DbContext.CrossRptPolicy.Add(crossRptPolicy);
-                                        _DbContext.SaveChanges();
-                                    }
-                                }
-
-                                if (policy.HaltExecPolicy != null && policy.HaltExecPolicy.Count > 0)
-                                {
-                                    foreach (var hep in policy.HaltExecPolicy)
-                                    {
-                                        var haltExecPolicy = new HaltExecPolicy()
-                                        {
-                                            HaltExecPolicyId = 0,
-                                            AlarmPolicyId = alarmPolicy.AlarmPolicyId,
-                                            TagId = hep.TagId,
-                                            TagValue = hep.TagValue
-                                        };
-                                        _DbContext.HaltExecPolicy.Add(haltExecPolicy);
-                                        _DbContext.SaveChanges();
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                aPolicy.CrossRptPolicy = _DbContext.CrossRptPolicy.Where(a => a.AlarmPolicyId == policy.AlarmPolicyId).ToList();
-                                aPolicy.HaltExecPolicy = _DbContext.HaltExecPolicy.Where(a => a.AlarmPolicyId == policy.AlarmPolicyId).ToList();
-
-                                aPolicy.TriggerType = policy.TriggerType;
-                                aPolicy.TriggerThreshold = policy.TriggerThreshold;
-                                _DbContext.SaveChanges();
-
-                                foreach (var itemOld in aPolicy.CrossRptPolicy)
-                                {
-                                    if (!policy.CrossRptPolicy.Any(w => w.CrossRptPolicyId == itemOld.CrossRptPolicyId))
-                                    {
-                                        _DbContext.CrossRptPolicy.Remove(itemOld);
-                                    }
-                                }
-                                _DbContext.SaveChanges();
-
-                                if (policy.CrossRptPolicy != null && policy.CrossRptPolicy.Count > 0)
-                                {
-                                    foreach (var crp in policy.CrossRptPolicy)
-                                    {
-                                        var crpPolicy = _DbContext.CrossRptPolicy.FirstOrDefault(a => a.CrossRptPolicyId == crp.CrossRptPolicyId);
-                                        if (crpPolicy == null)
-                                        {
-                                            var crossRptPolicy = new CrossRptPolicy()
-                                            {
-                                                CrossRptPolicyId = 0,
-                                                AlarmPolicyId = aPolicy.AlarmPolicyId,
-                                                UserId = crp.UserId
-                                            };
-                                            _DbContext.CrossRptPolicy.Add(crossRptPolicy);
-                                            _DbContext.SaveChanges();
-                                        }
-                                        else
-                                        {
-                                            crpPolicy.UserId = crp.UserId;
-                                            _DbContext.SaveChanges();
-                                        }
-                                    }
-                                }
-
-                                foreach (var itemOld in aPolicy.HaltExecPolicy)
-                                {
-                                    if (!policy.HaltExecPolicy.Any(w => w.HaltExecPolicyId == itemOld.HaltExecPolicyId))
-                                    {
-                                        _DbContext.HaltExecPolicy.Remove(itemOld);
-                                    }
-                                }
-                                _DbContext.SaveChanges();
-
-                                if (policy.HaltExecPolicy != null && policy.HaltExecPolicy.Count > 0)
-                                {
-                                    foreach (var hep in policy.HaltExecPolicy)
-                                    {
-                                        var hepPolicy = _DbContext.HaltExecPolicy.FirstOrDefault(a => a.HaltExecPolicyId == hep.HaltExecPolicyId);
-                                        if (hepPolicy == null)
-                                        {
-                                            var haltExecPolicy = new HaltExecPolicy()
-                                            {
-                                                HaltExecPolicyId = 0,
-                                                AlarmPolicyId = aPolicy.AlarmPolicyId,
-                                                TagId = hep.TagId,
-                                                TagValue = hep.TagValue
-                                            };
-                                            _DbContext.HaltExecPolicy.Add(haltExecPolicy);
-                                            _DbContext.SaveChanges();
-                                        }
-                                        else
-                                        {
-                                            hepPolicy.TagId = hep.TagId;
-                                            hepPolicy.TagValue = hep.TagValue;
-                                            _DbContext.SaveChanges();
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
 
@@ -590,17 +404,6 @@ namespace Scutum.Service
                     _DbContext.AndonAlarmSetting.RemoveRange(_DbContext.AndonAlarmSetting.Where(m => m.AlarmSourceId == alarm.AlarmSourceId));
                     _DbContext.SaveChanges();
 
-                    var policies = _DbContext.AlarmPolicy.Where(m => m.AlarmId == id).ToList();
-                    foreach (var policy in policies)
-                    {
-                        _DbContext.CrossRptPolicy.RemoveRange(_DbContext.CrossRptPolicy.Where(m => m.AlarmPolicyId == policy.AlarmPolicyId));
-                        _DbContext.SaveChanges();
-                        _DbContext.HaltExecPolicy.RemoveRange(_DbContext.HaltExecPolicy.Where(m => m.AlarmPolicyId == policy.AlarmPolicyId));
-                        _DbContext.SaveChanges();
-                    }
-                    _DbContext.AlarmPolicy.RemoveRange(policies);
-                    _DbContext.SaveChanges();
-
                     _DbContext.AlarmIoHandler.RemoveRange(_DbContext.AlarmIoHandler.Where(m => m.AlarmId == id));
                     _DbContext.SaveChanges();
 
@@ -641,39 +444,7 @@ namespace Scutum.Service
                                 AlarmSourceName = b.AlarmSourceName,
                                 AlarmType = a.AlarmType,
                                 Memo = b.Memo,
-                                AlarmPolicy = (from aa in _DbContext.AlarmPolicy.AsNoTracking()
-                                               where aa.AlarmId == a.AlarmId
-                                               select new AlarmPolicyDto
-                                               {
-                                                   AlarmPolicyId = aa.AlarmPolicyId,
-                                                   AlarmId = aa.AlarmId,
-                                                   TriggerType = aa.TriggerType,
-                                                   TriggerThreshold = aa.TriggerThreshold,
-                                                   CrossRptPolicy = (from aaa in _DbContext.CrossRptPolicy.AsNoTracking()
-                                                                     join aab in _DbContext.User.AsNoTracking() on aaa.UserId equals aab.UserId
-                                                                     where aaa.AlarmPolicyId == aa.AlarmPolicyId
-                                                                     select new CrossRptPolicyDto
-                                                                     {
-                                                                         CrossRptPolicyId = aaa.CrossRptPolicyId,
-                                                                         AlarmPolicyId = aaa.AlarmPolicyId,
-                                                                         UserId = aaa.UserId,
-                                                                         UserCode = aab.UserCode,
-                                                                         UserName = aab.UserName
-                                                                     }).ToList(),
-                                                   HaltExecPolicy = (from baa in _DbContext.HaltExecPolicy.AsNoTracking()
-                                                                     join bab in _DbContext.Tag.AsNoTracking() on baa.TagId equals bab.TagId
-                                                                     join bac in _DbContext.Device.AsNoTracking() on bab.DeviceId equals bac.DeviceId
-                                                                     join bad in _DbContext.Channel.AsNoTracking() on bac.ChannelId equals bad.ChannelId
-                                                                     where baa.AlarmPolicyId == aa.AlarmPolicyId
-                                                                     select new HaltExecPolicyDto
-                                                                     {
-                                                                         HaltExecPolicyId = baa.HaltExecPolicyId,
-                                                                         AlarmPolicyId = baa.AlarmPolicyId,
-                                                                         TagId = baa.TagId,
-                                                                         TagValue = baa.TagValue,
-                                                                         TagFullName = bad.ChannelName + "." + bac.DeviceName + "." + bab.TagName
-                                                                     }).ToList()
-                                               }).ToList(),
+                                AlarmPolicy = new List<AlarmPolicyDto>(),
                                 AlarmIoHandler = (from baa in _DbContext.AlarmIoHandler.AsNoTracking()
                                                   join bab in _DbContext.Tag.AsNoTracking() on baa.TagId equals bab.TagId
                                                   join bac in _DbContext.Device.AsNoTracking() on bab.DeviceId equals bac.DeviceId

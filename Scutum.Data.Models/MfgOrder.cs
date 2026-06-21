@@ -18,6 +18,9 @@ public partial class MfgOrder
 
     public string MfgOrderNo { get; set; }
 
+    /// <summary>
+    /// 订单状态：1=创建Created、2=下达Scheduled、3=备料Prepared、5=进行InProcess、6=完工Completed、7=入库Stocked、8=关闭Closed
+    /// </summary>
     public int MfgOrderStatus { get; set; }
 
     public DateOnly MfgOrderDate { get; set; }
@@ -40,7 +43,23 @@ public partial class MfgOrder
 
     public int? AreaId { get; set; }
 
+    public DateTime CreatedAt { get; set; }
+
+    public int CreatedBy { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
+
+    public int? ReviewedBy { get; set; }
+
+    public DateTime? ClosedAt { get; set; }
+
+    public int? ClosedBy { get; set; }
+
     public virtual Area Area { get; set; }
+
+    public virtual User ClosedByNavigation { get; set; }
+
+    public virtual User CreatedByNavigation { get; set; }
 
     public virtual ICollection<MaterialConsumption> MaterialConsumption { get; set; } = new List<MaterialConsumption>();
 
@@ -50,8 +69,6 @@ public partial class MfgOrder
 
     public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
 
-    public virtual ICollection<MfgOrderTransRcd> MfgOrderTransRcd { get; set; } = new List<MfgOrderTransRcd>();
-
     public virtual MfgOrderType MfgOrderType { get; set; }
 
     public virtual ICollection<PackingOrderDetail> PackingOrderDetail { get; set; } = new List<PackingOrderDetail>();
@@ -59,6 +76,8 @@ public partial class MfgOrder
     public virtual ICollection<ProdCpltOrder> ProdCpltOrder { get; set; } = new List<ProdCpltOrder>();
 
     public virtual Inventory Product { get; set; }
+
+    public virtual User ReviewedByNavigation { get; set; }
 
     public virtual Site Site { get; set; }
 

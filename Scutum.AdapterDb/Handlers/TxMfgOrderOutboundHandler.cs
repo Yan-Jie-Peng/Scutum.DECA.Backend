@@ -37,7 +37,8 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             .Include(m => m.Product)
             .Include(m => m.Area)
             .Where(m => m.MfgOrderStatus == (int)MfgOrderStatus.InProcess ||
-                        m.MfgOrderStatus == (int)MfgOrderStatus.Completed)
+                        m.MfgOrderStatus == (int)MfgOrderStatus.Completed ||
+                        m.MfgOrderStatus == (int)MfgOrderStatus.Stocked)
             .OrderBy(m => m.MfgOrderId)
             .Take(50)
             .ToListAsync(cancellationToken);
@@ -47,13 +48,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             if (await _outbox.HasInFlightOutboxAsync("MfgOrder", order.MfgOrderId, cancellationToken))
                 continue;
 
-            var trans = await db.MfgOrderTransRcd.AsNoTracking()
-                .Where(t => t.MfgOrderId == order.MfgOrderId)
-                .OrderBy(t => t.OpDateTime)
-                .ToListAsync(cancellationToken);
-
-            var start = trans.FirstOrDefault(t => t.MfgOrderStatus == (int)MfgOrderStatus.InProcess)?.OpDateTime ?? order.PlanStartAt;
-            var end = trans.LastOrDefault(t => t.MfgOrderStatus == (int)MfgOrderStatus.Completed)?.OpDateTime ?? order.PlanEndAt;
+            var (start, end) = await ResolveActualTimesAsync(db, order, cancellationToken);
 
             var row = new TxMfgOrder
             {
@@ -99,6 +94,8 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             item.SyncStatus = (int)AdapterSyncStatus.Retrying;
             await _outbox.UpdateOutboxAsync(item, cancellationToken);
 
+            var (start, end) = await ResolveActualTimesAsync(mesDb, order, cancellationToken);
+
             var row = new TxMfgOrder
             {
                 MfgOrderType = order.MfgOrderType?.MfgOrderTypeCode ?? string.Empty,
@@ -109,8 +106,8 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
                 MfgOrderDate = order.MfgOrderDate,
                 ProductCode = order.Product?.InventoryCode ?? string.Empty,
                 Qty = order.Qty,
-                ActlStartTime = order.PlanStartAt,
-                ActlEndTime = order.PlanEndAt,
+                ActlStartTime = start,
+                ActlEndTime = end,
                 Memo = order.Memo ?? string.Empty
             };
 
@@ -120,5 +117,32 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             item.NextRetryAt = null;
             await _outbox.UpdateOutboxAsync(item, cancellationToken);
         }
+    }
+
+    private static async Task<(DateTime Start, DateTime End)> ResolveActualTimesAsync(
+        ScutumContext db,
+        MfgOrder order,
+        CancellationToken cancellationToken)
+    {
+        var workOrderIds = await db.WorkOrder.AsNoTracking()
+            .Where(w => w.MfgOrderId == order.MfgOrderId)
+            .Select(w => w.WorkOrderId)
+            .ToListAsync(cancellationToken);
+
+        DateTime? start = null;
+        if (workOrderIds.Count > 0)
+        {
+            start = await db.WorkOrderOpRcd.AsNoTracking()
+                .Where(r => workOrderIds.Contains(r.WorkOrderId) && r.OpType == (int)WorkOrderOpType.Start)
+                .MinAsync(r => (DateTime?)r.OpDateTime, cancellationToken);
+        }
+
+        start ??= order.ReviewedAt ?? order.PlanStartAt;
+
+        var end = order.MfgOrderStatus is (int)MfgOrderStatus.Completed or (int)MfgOrderStatus.Stocked or (int)MfgOrderStatus.Closed
+            ? order.ClosedAt ?? order.PlanEndAt
+            : order.PlanEndAt;
+
+        return (start.Value, end);
     }
 }

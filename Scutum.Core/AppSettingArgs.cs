@@ -52,7 +52,7 @@ namespace Scutum.Core
         /// <summary>
         /// 入站同步默认站点 Id，0 表示取主库第一个站点
         /// </summary>
-        public int AdapterDefaultSiteId { get; set; }
+        public int AdapterDefaultSiteId { get; set; } = 1;
 
         /// <summary>
         /// 入站存货同步默认物料分类编码

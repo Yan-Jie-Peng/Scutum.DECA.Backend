@@ -46,8 +46,6 @@ public partial class User
 
     public virtual ICollection<ControlPlan> ControlPlanReviewedByNavigation { get; set; } = new List<ControlPlan>();
 
-    public virtual ICollection<CrossRptPolicy> CrossRptPolicy { get; set; } = new List<CrossRptPolicy>();
-
     public virtual ICollection<Employee> Employee { get; set; } = new List<Employee>();
 
     public virtual ICollection<EqInspOrder> EqInspOrderCreatedByNavigation { get; set; } = new List<EqInspOrder>();
@@ -98,6 +96,12 @@ public partial class User
 
     public virtual ICollection<MaterialReturn> MaterialReturn { get; set; } = new List<MaterialReturn>();
 
+    public virtual ICollection<MfgOrder> MfgOrderClosedByNavigation { get; set; } = new List<MfgOrder>();
+
+    public virtual ICollection<MfgOrder> MfgOrderCreatedByNavigation { get; set; } = new List<MfgOrder>();
+
+    public virtual ICollection<MfgOrder> MfgOrderReviewedByNavigation { get; set; } = new List<MfgOrder>();
+
     public virtual ICollection<Routing> RoutingDesignedByNavigation { get; set; } = new List<Routing>();
 
     public virtual ICollection<Routing> RoutingObsoletedByNavigation { get; set; } = new List<Routing>();
@@ -139,6 +143,14 @@ public partial class User
     public virtual ICollection<UiSetting> UiSetting { get; set; } = new List<UiSetting>();
 
     public virtual ICollection<UserRole> UserRole { get; set; } = new List<UserRole>();
+
+    public virtual ICollection<WorkOrder> WorkOrderClosedByNavigation { get; set; } = new List<WorkOrder>();
+
+    public virtual ICollection<WorkOrder> WorkOrderCreatedByNavigation { get; set; } = new List<WorkOrder>();
+
+    public virtual ICollection<WorkOrderOpRcd> WorkOrderOpRcd { get; set; } = new List<WorkOrderOpRcd>();
+
+    public virtual ICollection<WorkOrder> WorkOrderReviewedByNavigation { get; set; } = new List<WorkOrder>();
 
     public virtual ICollection<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; } = new List<WorkOrderUserAsgmt>();
 }

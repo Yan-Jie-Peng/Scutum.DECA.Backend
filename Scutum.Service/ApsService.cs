@@ -43,7 +43,12 @@ namespace Scutum.Service
             {
                 List<MfgOrderUnscheduledDto> result = new List<MfgOrderUnscheduledDto>();
                 var mfgOrderQuery = from a in _DbContext.MfgOrder.AsNoTracking()
-                                    where a.MfgOrderStatus != (int)MfgOrderStatus.Created && a.MfgOrderStatus != (int)MfgOrderStatus.Closed && a.MfgOrderStatus != (int)MfgOrderStatus.Completed
+                                    join creator in _DbContext.User.AsNoTracking() on a.CreatedBy equals creator.UserId into creatorTemp
+                                    from creator in creatorTemp.DefaultIfEmpty()
+                                    where a.MfgOrderStatus != (int)MfgOrderStatus.Created
+                                        && a.MfgOrderStatus != (int)MfgOrderStatus.Closed
+                                        && a.MfgOrderStatus != (int)MfgOrderStatus.Completed
+                                        && a.MfgOrderStatus != (int)MfgOrderStatus.Stocked
                                     select new MfgOrderUnscheduledDto()
                                     {
                                         MfgOrderId = a.MfgOrderId,
@@ -65,12 +70,9 @@ namespace Scutum.Service
                                         PlanStartAt = a.PlanStartAt,
                                         PlanEndAt = a.PlanEndAt,
                                         Memo = "",
-                                        OpUserId = _DbContext.MfgOrderTransRcd.Any(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created) ?
-                                        _DbContext.MfgOrderTransRcd.Where(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created).First().OpUserId : 0,
-                                        OpUserName = _DbContext.MfgOrderTransRcd.Any(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created) ?
-                                        _DbContext.User.First(m => m.UserId == _DbContext.MfgOrderTransRcd.Where(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created).First().OpUserId).UserName : "",
-                                        OpDateTime = _DbContext.MfgOrderTransRcd.Any(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created) ?
-                                        _DbContext.MfgOrderTransRcd.Where(m => m.MfgOrderId == a.MfgOrderId && m.MfgOrderStatus == (int)MfgOrderStatus.Created).First().OpDateTime : DateTime.MinValue,
+                                        OpUserId = a.CreatedBy,
+                                        OpUserName = creator != null ? creator.UserName : "",
+                                        OpDateTime = a.CreatedAt,
                                     };
 
                 if (queryCondition != null && queryCondition.FilterConditions != null && queryCondition.FilterConditions.Count > 0)
@@ -264,8 +266,9 @@ namespace Scutum.Service
                         ?? throw new BusinessException($"制造订单不存在：{entity.MfgOrderNo}");
 
                     if (mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Closed ||
-                        mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Completed)
-                        throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】已关闭或完工，不可排产");
+                        mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Completed ||
+                        mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Stocked)
+                        throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】已关闭、完工或入库，不可排产");
 
                     if (entity.PlanStartAt != default)
                         mfgOrder.PlanStartAt = entity.PlanStartAt;
@@ -321,6 +324,7 @@ namespace Scutum.Service
                         var lineOpUserId = line.OpUserId > 0 ? line.OpUserId : opUserId;
                         var workOrderDate = line.WorkOrderDate != default ? line.WorkOrderDate : mfgOrder.MfgOrderDate;
 
+                        var now = DateTime.Now;
                         var workOrder = new WorkOrder
                         {
                             MfgOrderId = mfgOrder.MfgOrderId,
@@ -334,6 +338,10 @@ namespace Scutum.Service
                             PlanStartAt = planStartAt,
                             PlanEndAt = planEndAt,
                             Memo = entity.Memo ?? "",
+                            CreatedBy = lineOpUserId,
+                            CreatedAt = now,
+                            ReviewedBy = lineOpUserId,
+                            ReviewedAt = now,
                         };
                         _DbContext.WorkOrder.Add(workOrder);
                         _DbContext.SaveChanges();
@@ -343,23 +351,7 @@ namespace Scutum.Service
                             WorkCenterId = line.WorkCenterId,
                             WorkOrderId = workOrder.WorkOrderId,
                             RcdStatus = RcdStatus.Active.ToInt32(),
-                            RcdTimestamp = DateTime.Now,
-                        });
-
-                        var now = DateTime.Now;
-                        _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
-                        {
-                            WorkOrderId = workOrder.WorkOrderId,
-                            WorkOrderStatus = WorkOrderStatus.Created.ToInt32(),
-                            OpUserId = lineOpUserId,
-                            OpDateTime = now,
-                        });
-                        _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
-                        {
-                            WorkOrderId = workOrder.WorkOrderId,
-                            WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
-                            OpUserId = lineOpUserId,
-                            OpDateTime = now,
+                            RcdTimestamp = now,
                         });
                         _DbContext.SaveChanges();
 
@@ -469,13 +461,8 @@ namespace Scutum.Service
             if (model.WorkOrderStatus != (int)WorkOrderStatus.Scheduled)
             {
                 model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
-                _DbContext.WorkOrderTransRcd.Add(new WorkOrderTransRcd
-                {
-                    WorkOrderId = model.WorkOrderId,
-                    WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32(),
-                    OpUserId = opUserId,
-                    OpDateTime = DateTime.Now,
-                });
+                model.ReviewedBy = opUserId;
+                model.ReviewedAt = DateTime.Now;
             }
 
             _DbContext.SaveChanges();

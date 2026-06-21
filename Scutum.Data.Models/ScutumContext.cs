@@ -32,8 +32,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<AlarmMsgToUser> AlarmMsgToUser { get; set; }
 
-    public virtual DbSet<AlarmPolicy> AlarmPolicy { get; set; }
-
     public virtual DbSet<AlarmSource> AlarmSource { get; set; }
 
     public virtual DbSet<AndonAlarmSetting> AndonAlarmSetting { get; set; }
@@ -61,8 +59,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<ControlPlanDefect> ControlPlanDefect { get; set; }
 
     public virtual DbSet<ControlPlanItem> ControlPlanItem { get; set; }
-
-    public virtual DbSet<CrossRptPolicy> CrossRptPolicy { get; set; }
 
     public virtual DbSet<Customer> Customer { get; set; }
 
@@ -136,8 +132,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<EqUnitAsgmt> EqUnitAsgmt { get; set; }
 
-    public virtual DbSet<HaltExecPolicy> HaltExecPolicy { get; set; }
-
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
     public virtual DbSet<InspOrder> InspOrder { get; set; }
@@ -169,8 +163,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<MaterialReturn> MaterialReturn { get; set; }
 
     public virtual DbSet<MfgOrder> MfgOrder { get; set; }
-
-    public virtual DbSet<MfgOrderTransRcd> MfgOrderTransRcd { get; set; }
 
     public virtual DbSet<MfgOrderType> MfgOrderType { get; set; }
 
@@ -338,9 +330,9 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<WorkOrderCenterAsgmt> WorkOrderCenterAsgmt { get; set; }
 
-    public virtual DbSet<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; }
+    public virtual DbSet<WorkOrderOpRcd> WorkOrderOpRcd { get; set; }
 
-    public virtual DbSet<WorkOrderTransRcd> WorkOrderTransRcd { get; set; }
+    public virtual DbSet<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; }
 
     public virtual DbSet<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; }
 
@@ -488,21 +480,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_almmtu_ref_usr");
-        });
-
-        modelBuilder.Entity<AlarmPolicy>(entity =>
-        {
-            entity.HasKey(e => e.AlarmPolicyId).HasName("pk_alarmpolicy");
-
-            entity.HasIndex(e => e.AlarmId, "IX_AlmPlc_Alm");
-
-            entity.Property(e => e.AlarmPolicyId).HasDefaultValueSql("\"nextval\"('\"AlarmPolicy_AlarmPolicyId_seq\"'::\"regclass\")");
-            entity.Property(e => e.TriggerType).HasComment("time limit exceeded;count limit exceeded;");
-
-            entity.HasOne(d => d.Alarm).WithMany(p => p.AlarmPolicy)
-                .HasForeignKey(d => d.AlarmId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_alarmplc_ref_alarm");
         });
 
         modelBuilder.Entity<AlarmSource>(entity =>
@@ -957,25 +934,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.RoutingId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_CPI_REF_ROUTING");
-        });
-
-        modelBuilder.Entity<CrossRptPolicy>(entity =>
-        {
-            entity.HasKey(e => e.CrossRptPolicyId).HasName("pk_crossrptpolicy");
-
-            entity.HasIndex(e => e.AlarmPolicyId, "IX_CrsRptPlc_AlmPlc");
-
-            entity.Property(e => e.CrossRptPolicyId).HasDefaultValueSql("\"nextval\"('\"CrossRptPolicy_CrossRptPolicyId_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.AlarmPolicy).WithMany(p => p.CrossRptPolicy)
-                .HasForeignKey(d => d.AlarmPolicyId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_crplc_ref_almplc");
-
-            entity.HasOne(d => d.User).WithMany(p => p.CrossRptPolicy)
-                .HasForeignKey(d => d.UserId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_crplc_ref_usr");
         });
 
         modelBuilder.Entity<Customer>(entity =>
@@ -1948,28 +1906,6 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_equa_ref_workunit");
         });
 
-        modelBuilder.Entity<HaltExecPolicy>(entity =>
-        {
-            entity.HasKey(e => e.HaltExecPolicyId).HasName("pk_haltexecpolicy");
-
-            entity.HasIndex(e => e.AlarmPolicyId, "IX_CrsRptPlc_AlmPlc2");
-
-            entity.Property(e => e.HaltExecPolicyId).HasDefaultValueSql("\"nextval\"('\"HaltExecPolicy_HaltExecPolicyId_seq\"'::\"regclass\")");
-            entity.Property(e => e.TagValue)
-                .IsRequired()
-                .HasMaxLength(50);
-
-            entity.HasOne(d => d.AlarmPolicy).WithMany(p => p.HaltExecPolicy)
-                .HasForeignKey(d => d.AlarmPolicyId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_heplc_ref_almplc");
-
-            entity.HasOne(d => d.Tag).WithMany(p => p.HaltExecPolicy)
-                .HasForeignKey(d => d.TagId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_heplc_ref_tag");
-        });
-
         modelBuilder.Entity<InjectionMold>(entity =>
         {
             entity.HasKey(e => e.InjectionMoldId).HasName("PK_INJECTIONMOLD");
@@ -2436,12 +2372,15 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.MfgOrderId).HasName("pk_mfgorder");
 
             entity.Property(e => e.MfgOrderId).HasDefaultValueSql("\"nextval\"('\"MfgOrder_MfgOrderId_seq\"'::\"regclass\")");
+            entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
             entity.Property(e => e.MfgOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.MfgOrderStatus).HasComment("订单状态：1=创建Created、2=下达Scheduled、3=备料Prepared、5=进行InProcess、6=完工Completed、7=入库Stocked、8=关闭Closed");
             entity.Property(e => e.PlanEndAt)
                 .HasComment("计划结束")
                 .HasColumnType("timestamp without time zone");
@@ -2453,11 +2392,22 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50)
                 .HasComment("产品订单号：来源于ERP，用于Mo关联");
             entity.Property(e => e.Qty).HasPrecision(18, 6);
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.Area).WithMany(p => p.MfgOrder)
                 .HasForeignKey(d => d.AreaId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_mo_ref_area");
+
+            entity.HasOne(d => d.ClosedByNavigation).WithMany(p => p.MfgOrderClosedByNavigation)
+                .HasForeignKey(d => d.ClosedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MO_REF_CLSUSER");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.MfgOrderCreatedByNavigation)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MO_REF_CUSER");
 
             entity.HasOne(d => d.MfgOrderType).WithMany(p => p.MfgOrder)
                 .HasForeignKey(d => d.MfgOrderTypeId)
@@ -2469,23 +2419,15 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_mo_ref_inv");
 
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.MfgOrderReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MO_REF_RUSER");
+
             entity.HasOne(d => d.Site).WithMany(p => p.MfgOrder)
                 .HasForeignKey(d => d.SiteId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_mo_ref_site");
-        });
-
-        modelBuilder.Entity<MfgOrderTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_mfgordertransrcd");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"MfgOrderTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.MfgOrder).WithMany(p => p.MfgOrderTransRcd)
-                .HasForeignKey(d => d.MfgOrderId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_motr_ref_mo");
         });
 
         modelBuilder.Entity<MfgOrderType>(entity =>
@@ -4421,6 +4363,8 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.WorkOrderId).HasName("pk_workorder");
 
             entity.Property(e => e.WorkOrderId).HasDefaultValueSql("\"nextval\"('\"WorkOrder_WorkOrderId_seq\"'::\"regclass\")");
+            entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -4429,10 +4373,21 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Qty)
                 .HasPrecision(18, 6)
                 .HasComment("计划数量");
+            entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.WorkOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
             entity.Property(e => e.WorkOrderType).HasDefaultValue(100);
+
+            entity.HasOne(d => d.ClosedByNavigation).WithMany(p => p.WorkOrderClosedByNavigation)
+                .HasForeignKey(d => d.ClosedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WO_REF_CLSUSER");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.WorkOrderCreatedByNavigation)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WO_REF_CUSER");
 
             entity.HasOne(d => d.MfgOrder).WithMany(p => p.WorkOrder)
                 .HasForeignKey(d => d.MfgOrderId)
@@ -4448,6 +4403,11 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_wo_ref_inv");
+
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.WorkOrderReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WO_REF_RUSER");
         });
 
         modelBuilder.Entity<WorkOrderCenterAsgmt>(entity =>
@@ -4469,6 +4429,30 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_woca_ref_wo");
         });
 
+        modelBuilder.Entity<WorkOrderOpRcd>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_WORKORDEROPRCD");
+
+            entity.ToTable(tb => tb.HasComment("工单操作记录：启动、挂起、恢复执行"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkOrderOpRcd_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.OpType).HasComment("启动1=Start，挂起2=Suspend，恢复3=Resume，4关闭4=Close");
+
+            entity.HasOne(d => d.OpUser).WithMany(p => p.WorkOrderOpRcd)
+                .HasForeignKey(d => d.OpUserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WOOPRCD_REF_USER");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.WorkOrderOpRcd)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WOOPRCD_REF_WO");
+        });
+
         modelBuilder.Entity<WorkOrderToolingAsgmt>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("pk_workordertoolingasgmt");
@@ -4486,19 +4470,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.WorkOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_wota_ref_wo");
-        });
-
-        modelBuilder.Entity<WorkOrderTransRcd>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_workordertransrcd");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkOrderTransRcd_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.WorkOrder).WithMany(p => p.WorkOrderTransRcd)
-                .HasForeignKey(d => d.WorkOrderId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_wotr_ref_wo");
         });
 
         modelBuilder.Entity<WorkOrderUserAsgmt>(entity =>

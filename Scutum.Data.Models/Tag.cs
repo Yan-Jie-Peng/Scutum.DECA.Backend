@@ -66,6 +66,4 @@ public partial class Tag
     public virtual Device Device { get; set; }
 
     public virtual ICollection<DigitalEntityParamItem> DigitalEntityParamItem { get; set; } = new List<DigitalEntityParamItem>();
-
-    public virtual ICollection<HaltExecPolicy> HaltExecPolicy { get; set; } = new List<HaltExecPolicy>();
 }

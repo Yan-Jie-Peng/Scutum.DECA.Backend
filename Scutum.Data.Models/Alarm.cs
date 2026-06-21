@@ -18,7 +18,5 @@ public partial class Alarm
 
     public virtual ICollection<AlarmMsgHandler> AlarmMsgHandler { get; set; } = new List<AlarmMsgHandler>();
 
-    public virtual ICollection<AlarmPolicy> AlarmPolicy { get; set; } = new List<AlarmPolicy>();
-
     public virtual AlarmSource AlarmSource { get; set; }
 }

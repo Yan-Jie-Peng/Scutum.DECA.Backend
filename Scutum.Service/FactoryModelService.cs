@@ -632,10 +632,13 @@ namespace Scutum.Service
                             workCenterDetail.Qty = currentWorkOrder.Qty;
 
                             // 根据获取到的工单，找到工单的实际开始时间
-                            var workOrderTransRcd = _DbContext.WorkOrderTransRcd.AsNoTracking().Where(a => a.WorkOrderId == workOrderCenterAsgmt.WorkOrderId && a.WorkOrderStatus == WorkOrderStatus.InProcess.ToInt32()).OrderBy(a => a.OpDateTime).FirstOrDefault();
-                            if (workOrderTransRcd != null)
+                            var workOrderStartOp = _DbContext.WorkOrderOpRcd.AsNoTracking()
+                                .Where(a => a.WorkOrderId == workOrderCenterAsgmt.WorkOrderId && a.OpType == WorkOrderOpType.Start.ToInt32())
+                                .OrderBy(a => a.OpDateTime)
+                                .FirstOrDefault();
+                            if (workOrderStartOp != null)
                             {
-                                var start = workOrderTransRcd.OpDateTime.ToUniversalTime();
+                                var start = workOrderStartOp.OpDateTime.ToUniversalTime();
                                 var end = currentDateTime.ToUniversalTime();
 
                                 if (eqOutputTag != null)
@@ -863,14 +866,14 @@ namespace Scutum.Service
                     .ToDictionary(g => g.Key, g => g.First());
 
                 var woIdsNeedingTrans = asmtByWorkCenter.Values.Select(x => x.wca.WorkOrderId).Distinct().ToList();
-                Dictionary<int, WorkOrderTransRcd>? transFirstByWo = null;
+                Dictionary<int, WorkOrderOpRcd>? startOpFirstByWo = null;
                 if (woIdsNeedingTrans.Count > 0)
                 {
-                    var transRows = _DbContext.WorkOrderTransRcd.AsNoTracking()
-                        .Where(a => woIdsNeedingTrans.Contains(a.WorkOrderId) && a.WorkOrderStatus == WorkOrderStatus.InProcess.ToInt32())
+                    var startOpRows = _DbContext.WorkOrderOpRcd.AsNoTracking()
+                        .Where(a => woIdsNeedingTrans.Contains(a.WorkOrderId) && a.OpType == WorkOrderOpType.Start.ToInt32())
                         .OrderBy(a => a.OpDateTime)
                         .ToList();
-                    transFirstByWo = transRows
+                    startOpFirstByWo = startOpRows
                         .GroupBy(a => a.WorkOrderId)
                         .ToDictionary(g => g.Key, g => g.First());
                 }
@@ -995,11 +998,11 @@ namespace Scutum.Service
                                 workCenterDetail.WorkOrderNo = currentWorkOrder.WorkOrderNo;
                                 workCenterDetail.Qty = currentWorkOrder.Qty;
 
-                                WorkOrderTransRcd? workOrderTransRcd = null;
-                                transFirstByWo?.TryGetValue(workOrderCenterAsgmt.WorkOrderId, out workOrderTransRcd);
-                                if (workOrderTransRcd != null)
+                                WorkOrderOpRcd? workOrderStartOp = null;
+                                startOpFirstByWo?.TryGetValue(workOrderCenterAsgmt.WorkOrderId, out workOrderStartOp);
+                                if (workOrderStartOp != null)
                                 {
-                                    var start = workOrderTransRcd.OpDateTime.ToUniversalTime();
+                                    var start = workOrderStartOp.OpDateTime.ToUniversalTime();
                                     var end = currentDateTime.ToUniversalTime();
 
                                     if (eqOutputTag != null)

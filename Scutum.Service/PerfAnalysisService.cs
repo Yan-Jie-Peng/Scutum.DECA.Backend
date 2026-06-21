@@ -670,7 +670,7 @@ namespace Scutum.Service
         #region 工单相关
 
         /// <summary>
-        /// 工单产出：时间来自 WorkOrderTransRcd；机台来自 WorkOrderAsgmt（支持多条按 RcdTimestamp 切换工作中心/机台）；
+        /// 工单产出：时间来自 WorkOrderOpRcd（启动）及工单关闭审计字段；机台来自 WorkOrderAsgmt（支持多条按 RcdTimestamp 切换工作中心/机台）；
         /// 产量来自 ts_tag_orig 的 CycleCount 差分；按自然日、班次汇总，班次下按机台拆分。
         /// </summary>
         public WorkOrderOutputResultDto GetWoOutputById(int workOrderId)
@@ -679,24 +679,39 @@ namespace Scutum.Service
             if (wo == null)
                 return null;
 
-            var trans = _DbContext.WorkOrderTransRcd.AsNoTracking()
+            var opRcds = _DbContext.WorkOrderOpRcd.AsNoTracking()
                 .Where(t => t.WorkOrderId == workOrderId)
                 .ToList();
 
-            var startRcd = trans
-                .Where(t => t.WorkOrderStatus == (int)WorkOrderStatus.InProcess)
+            var startOp = opRcds
+                .Where(t => t.OpType == (int)WorkOrderOpType.Start)
                 .OrderBy(t => t.OpDateTime)
                 .FirstOrDefault();
-            if (startRcd == null)
+            if (startOp == null)
                 return null;
 
-            var woStart = startRcd.OpDateTime;
-            var endRcd = trans
-                .Where(t => t.WorkOrderStatus == (int)WorkOrderStatus.Completed || t.WorkOrderStatus == (int)WorkOrderStatus.Closed)
-                .OrderBy(t => t.OpDateTime)
-                .FirstOrDefault();
-            var isRunning = endRcd == null;
-            var woEnd = isRunning ? DateTime.Now : endRcd.OpDateTime;
+            var woStart = startOp.OpDateTime;
+            DateTime woEnd;
+            bool isRunning;
+            if (wo.ClosedAt.HasValue)
+            {
+                woEnd = wo.ClosedAt.Value;
+                isRunning = false;
+            }
+            else if (wo.WorkOrderStatus == (int)WorkOrderStatus.Closed)
+            {
+                var closeOp = opRcds
+                    .Where(t => t.OpType == (int)WorkOrderOpType.Close)
+                    .OrderBy(t => t.OpDateTime)
+                    .FirstOrDefault();
+                woEnd = closeOp?.OpDateTime ?? DateTime.Now;
+                isRunning = false;
+            }
+            else
+            {
+                woEnd = DateTime.Now;
+                isRunning = true;
+            }
 
             var assignments = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                 .Where(a => a.WorkOrderId == workOrderId && a.RcdStatus != (int)RcdStatus.Deleted)

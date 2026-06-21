@@ -35,6 +35,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         var productId = await _lookup.ResolveInventoryIdAsync(db, row.ProductCode, cancellationToken);
         var areaId = await _lookup.ResolveAreaIdAsync(db, row.AreaCode, cancellationToken);
         var status = MfgOrderStatusMapper.ToMesStatus(row.MfgOrderStatus);
+        var systemUserId = _lookup.ResolveSystemUserId();
 
         var existing = await db.MfgOrder.FirstOrDefaultAsync(m => m.MfgOrderNo == row.MfgOrderNo, cancellationToken);
         if (existing == null)
@@ -52,18 +53,11 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 Qty = row.Qty,
                 PlanStartAt = row.PlanStartTime,
                 PlanEndAt = row.PlanEndTime,
-                Memo = row.Memo ?? string.Empty
+                Memo = row.Memo ?? string.Empty,
+                CreatedBy = systemUserId,
+                CreatedAt = DateTime.Now
             };
             db.MfgOrder.Add(model);
-            await db.SaveChangesAsync(cancellationToken);
-
-            db.MfgOrderTransRcd.Add(new MfgOrderTransRcd
-            {
-                MfgOrderId = model.MfgOrderId,
-                MfgOrderStatus = status,
-                OpUserId = _lookup.ResolveSystemUserId(),
-                OpDateTime = DateTime.Now
-            });
         }
         else
         {

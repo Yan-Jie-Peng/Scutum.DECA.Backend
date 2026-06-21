@@ -287,15 +287,44 @@ namespace Scutum.Core
     public enum MfgOrderStatus
     {
         [Display(Name = "创建")]
-        Created = 100,
+        Created = 1,
+
         [Display(Name = "下达")]
-        Scheduled = 200,
+        Scheduled = 2,
+
+        [Display(Name = "备料")]
+        Prepared = 3,
+
         [Display(Name = "进行")]
-        InProcess = 210,
+        InProcess = 5,
+
         [Display(Name = "完工")]
-        Completed = 300,
+        Completed = 6,
+
+        [Display(Name = "入库")]
+        Stocked = 7,
+
         [Display(Name = "关闭")]
-        Closed = 400
+        Closed = 8
+    }
+
+    /// <summary>
+    /// 工单操作类型（WorkOrderOpRcd.OpType），写入操作记录时同步更新 WorkOrderStatus：
+    /// Start/Resume → InProcess，Suspend → Suspended，Close → Closed。
+    /// </summary>
+    public enum WorkOrderOpType
+    {
+        [Display(Name = "启动")]
+        Start = 1,
+
+        [Display(Name = "挂起")]
+        Suspend = 2,
+
+        [Display(Name = "恢复")]
+        Resume = 3,
+
+        [Display(Name = "关闭")]
+        Close = 4
     }
 
     public enum LineShiftRunStatus
@@ -320,8 +349,6 @@ namespace Scutum.Core
         InProcess = 210,
         [Display(Name = "挂起")]
         Suspended = 220,
-        [Display(Name = "完工")]
-        Completed = 300,
         [Display(Name = "关闭")]
         Closed = 400
     }

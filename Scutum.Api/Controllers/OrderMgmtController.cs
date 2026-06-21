@@ -332,49 +332,39 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [AllowAnonymous]
         [HttpGet]
-        public ExecResult StartWorkOrder(int id, int userId)
+        public ExecResult StartWorkOrder(int id, int userId, string memo = "")
         {
-            _Service.StartWorkOrder(id, userId);
+            _Service.StartWorkOrder(id, userId, memo);
             return ExecResult.Success();
         }
 
         /// <summary>
-        /// 工单挂起
+        /// 工单恢复
         /// </summary>
-        /// <param name="id"></param>
-        /// <param name="userId"></param>
-        /// <param name="isRelease"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult SuspendWorkOrder(int id, int userId, bool isRelease)
+        public ExecResult ResumeWorkOrder(int id, int userId, string memo = "")
         {
-            _Service.SuspendWorkOrder(id, userId, isRelease);
+            _Service.ResumeWorkOrder(id, userId, memo);
             return ExecResult.Success();
         }
 
         /// <summary>
-        /// 工单完成
+        /// 工单挂起（仅 InProcess 可挂起）
         /// </summary>
-        /// <param name="id"></param>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult CpltWorkOrder(int id, int userId)
+        public ExecResult SuspendWorkOrder(int id, int userId, string memo = "")
         {
-            _Service.CpltWorkOrder(id, userId);
+            _Service.SuspendWorkOrder(id, userId, memo);
             return ExecResult.Success();
         }
 
         /// <summary>
         /// 工单关闭
         /// </summary>
-        /// <param name="id"></param>
-        /// <param name="userId"></param>
-        /// <returns></returns>
         [HttpGet]
-        public ExecResult CloseWorkOrder(int id, int userId)
+        public ExecResult CloseWorkOrder(int id, int userId, string memo = "")
         {
-            _Service.CloseWorkOrder(id, userId);
+            _Service.CloseWorkOrder(id, userId, memo);
             return ExecResult.Success();
         }
 

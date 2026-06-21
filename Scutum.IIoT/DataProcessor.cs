@@ -204,23 +204,23 @@ namespace Scutum.IIoT
                     // 创建NCalc表达式
                     NCalc.Expression expr = new NCalc.Expression(normalizedExpression);
                     var evalAt = dtTimestamp;
-                    expr.EvaluateFunction += (string name, FunctionArgs args) =>
+                    expr.EvaluateFunction += (string name, FunctionEventArgs args) =>
                     {
-                        if (string.Equals(name, "nowMs", StringComparison.OrdinalIgnoreCase) && (args?.Parameters == null || args.Parameters.Length == 0))
+                        if (string.Equals(name, "nowMs", StringComparison.OrdinalIgnoreCase) && args.Parameters.Count == 0)
                         {
                             // 与 GetTagPropertyValue(LastUpdateTime) 一致：本地时间 → Unix 毫秒；与本轮计算使用的 evalAt 对齐
                             args.Result = (double)new DateTimeOffset(evalAt).ToUnixTimeMilliseconds();
                             return;
                         }
-                        if (string.Equals(name, "ageSeconds", StringComparison.OrdinalIgnoreCase) && args?.Parameters != null && args.Parameters.Length == 1)
+                        if (string.Equals(name, "ageSeconds", StringComparison.OrdinalIgnoreCase) && args.Parameters.Count == 1)
                         {
-                            var lastMs = Convert.ToDouble(args.Parameters[0].Evaluate());
+                            var lastMs = Convert.ToDouble(args.Parameters.Evaluate(0));
                             var nowMs = (double)new DateTimeOffset(evalAt).ToUnixTimeMilliseconds();
                             args.Result = (nowMs - lastMs) / 1000.0;
                             return;
                         }
                     };
-                    expr.EvaluateParameter += (string name, ParameterArgs args) =>
+                    expr.EvaluateParameter += (string name, ParameterEventArgs args) =>
                     {
                         if (!placeholderMap.TryGetValue(name, out var variableInfo))
                         {

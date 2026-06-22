@@ -1364,6 +1364,19 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Start, userId, memo);
+
+                    var mfgOrder = _DbContext.MfgOrder.Find(model.MfgOrderId)
+                        ?? throw new BusinessException($"关联制造订单不存在");
+                    if (mfgOrder.MfgOrderStatus != (int)MfgOrderStatus.InProcess)
+                    {
+                        if (mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Closed ||
+                            mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Completed ||
+                            mfgOrder.MfgOrderStatus == (int)MfgOrderStatus.Stocked)
+                            throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】已结束，无法启动工单");
+
+                        mfgOrder.MfgOrderStatus = MfgOrderStatus.InProcess.ToInt32();
+                    }
+
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }

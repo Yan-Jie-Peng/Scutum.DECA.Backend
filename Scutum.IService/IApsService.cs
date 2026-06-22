@@ -51,6 +51,11 @@ namespace Scutum.IService
         /// </summary>
         void ScheduleWorkOrderList(List<WorkOrderUnscheduledDto> entities);
 
+        /// <summary>
+        /// 将指定工单取消排产：Suspended 时失效工作中心分配，Scheduled 时删除分配记录，状态回退为 Created。
+        /// </summary>
+        void SetUnscheduledWorkOrder(List<int> workOrderIds);
+
         #endregion
 
 

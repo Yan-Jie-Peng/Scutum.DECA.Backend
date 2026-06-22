@@ -401,6 +401,54 @@ namespace Scutum.Service
             }
         }
 
+        public void SetUnscheduledWorkOrder(List<int> workOrderIds)
+        {
+            if (workOrderIds == null || workOrderIds.Count == 0)
+                throw new BusinessException("工单不能为空");
+
+            using var ts = _DbContext.Database.BeginTransaction();
+            try
+            {
+                foreach (var workOrderId in workOrderIds.Distinct())
+                {
+                    if (workOrderId <= 0)
+                        throw new BusinessException("工单不能为空");
+
+                    var model = _DbContext.WorkOrder.FirstOrDefault(w => w.WorkOrderId == workOrderId)
+                        ?? throw new BusinessException($"工单不存在：{workOrderId}");
+
+                    if (model.WorkOrderStatus == (int)WorkOrderStatus.Suspended)
+                    {
+                        var activeAsgmts = _DbContext.WorkOrderCenterAsgmt
+                            .Where(m => m.WorkOrderId == workOrderId && m.RcdStatus == RcdStatus.Active.ToInt32())
+                            .ToList();
+                        foreach (var asgmt in activeAsgmts)
+                            asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+
+                        model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
+                    }
+                    else if (model.WorkOrderStatus == (int)WorkOrderStatus.Scheduled)
+                    {
+                        _DbContext.WorkOrderCenterAsgmt.RemoveRange(
+                            _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == workOrderId));
+
+                        model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
+                    }
+                    else
+                    {
+                        throw new BusinessException($"工单【{model.WorkOrderNo}】不是下达或挂起状态，不可取消排产");
+                    }
+                }
+
+                _DbContext.SaveChanges();
+                ts.Commit();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         private string ResolveWorkOrderNo(string workOrderNo)
         {
             if (!string.IsNullOrWhiteSpace(workOrderNo))

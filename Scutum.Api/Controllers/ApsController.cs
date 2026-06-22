@@ -76,6 +76,17 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        /// <summary>
+        /// 取消排产：释放工作中心并将工单状态回退为 Created
+        /// </summary>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult SetUnscheduledWorkOrder(List<int> workOrderIds)
+        {
+            _Service.SetUnscheduledWorkOrder(workOrderIds);
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region WorkingSchedule

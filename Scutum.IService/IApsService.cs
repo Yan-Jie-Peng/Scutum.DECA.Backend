@@ -41,6 +41,11 @@ namespace Scutum.IService
         List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder();
 
         /// <summary>
+        /// 将指定工单取消排产：Suspended 时失效工作中心分配，Scheduled 时删除分配记录，状态回退为 Created。
+        /// </summary>
+        void SetUnscheduledWorkOrder(List<int> workOrderIds);
+
+        /// <summary>
         /// 批量排产制造订单：更新计划时间、按工序拆单并绑定工作中心，工单直接下达（Scheduled）；不修改制造订单状态。
         /// </summary>
         /// <returns>本次新建的工单 Id 列表</returns>
@@ -50,11 +55,6 @@ namespace Scutum.IService
         /// 批量排产工单：绑定工作中心、更新计划时间并下达（Scheduled）。
         /// </summary>
         void ScheduleWorkOrderList(List<WorkOrderUnscheduledDto> entities);
-
-        /// <summary>
-        /// 将指定工单取消排产：Suspended 时失效工作中心分配，Scheduled 时删除分配记录，状态回退为 Created。
-        /// </summary>
-        void SetUnscheduledWorkOrder(List<int> workOrderIds);
 
         #endregion
 

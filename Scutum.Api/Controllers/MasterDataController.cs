@@ -628,5 +628,59 @@ namespace Scutum.Api.Controllers
         }
 
         #endregion
+
+        #region Department
+
+        /// <summary>
+        /// 创建部门
+        /// </summary>
+        [HttpPost]
+        public ExecResult CreateDepartment(DepartmentDto entity)
+        {
+            _Service.CreateDepartment(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 编辑部门
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateDepartment(DepartmentDto entity)
+        {
+            _Service.UpdateDepartment(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除部门
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteDepartmentById(int id)
+        {
+            _Service.DeleteDepartmentByID(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询部门
+        /// </summary>
+        [HttpGet]
+        public ExecResult<DepartmentDto> GetDepartmentById(int id)
+        {
+            var result = _Service.GetDepartmentByID(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询部门列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<DepartmentDto>> GetDepartmentList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetDepartmentList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
     }
 }

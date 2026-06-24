@@ -1479,5 +1479,91 @@ namespace Scutum.Service
         }
 
         #endregion
+
+        #region Department
+
+        public void CreateDepartment(DepartmentDto entity)
+        {
+            if (_DbContext.Department.Any(m => m.DeptCode == entity.DeptCode))
+                throw new BusinessException("部门编码已存在，请检查。");
+
+            if (entity.ParentId > 0 && !_DbContext.Department.Any(m => m.DeptId == entity.ParentId))
+                throw new BusinessException("上级部门不存在，请检查。");
+
+            var model = new Department
+            {
+                DeptCode = entity.DeptCode,
+                DeptName = entity.DeptName,
+                ParentId = entity.ParentId,
+                Memo = entity.Memo ?? ""
+            };
+            _DbContext.Department.Add(model);
+            _DbContext.SaveChanges();
+        }
+
+        public void UpdateDepartment(DepartmentDto entity)
+        {
+            var model = _DbContext.Department.Find(entity.DeptId)
+                ?? throw new BusinessException("当前部门不存在，请检查。");
+
+            if (_DbContext.Department.Any(m => m.DeptCode == entity.DeptCode && m.DeptId != entity.DeptId))
+                throw new BusinessException("部门编码已存在，请检查。");
+
+            if (entity.ParentId > 0 && !_DbContext.Department.Any(m => m.DeptId == entity.ParentId))
+                throw new BusinessException("上级部门不存在，请检查。");
+
+            if (entity.ParentId == entity.DeptId)
+                throw new BusinessException("上级部门不能选择自身，请检查。");
+
+            model.DeptCode = entity.DeptCode;
+            model.DeptName = entity.DeptName;
+            model.ParentId = entity.ParentId;
+            model.Memo = entity.Memo ?? "";
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteDepartmentByID(int id)
+        {
+            var model = _DbContext.Department.Find(id)
+                ?? throw new BusinessException("当前部门不存在，请检查。");
+
+            if (_DbContext.MfgOrder.Any(m => m.DeptId == id))
+                throw new BusinessException("该部门下存在制造订单，不可删除");
+
+            if (_DbContext.Department.Any(m => m.ParentId == id))
+                throw new BusinessException("该部门下存在子部门，不可删除");
+
+            _DbContext.Department.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public DepartmentDto GetDepartmentByID(int id)
+        {
+            return QueryDepartment().Where(a => a.DeptId == id).FirstOrDefault()
+                ?? throw new BusinessException("当前部门不存在，请检查。");
+        }
+
+        public QueryResult<DepartmentDto> GetDepartmentList(QueryCondition queryCondition)
+        {
+            return QueryDepartment().ToQueryResultByCondition(queryCondition);
+        }
+
+        private IQueryable<DepartmentDto> QueryDepartment()
+        {
+            return from a in _DbContext.Department.AsNoTracking()
+                   join parent in _DbContext.Department.AsNoTracking() on a.ParentId equals parent.DeptId into parentTemp
+                   from parent in parentTemp.DefaultIfEmpty()
+                   select new DepartmentDto
+                   {
+                       DeptId = a.DeptId,
+                       DeptCode = a.DeptCode,
+                       DeptName = a.DeptName,
+                       ParentId = a.ParentId,
+                       ParentName = parent != null ? parent.DeptName : "",
+                       Memo = a.Memo,
+                   };
+        }
+
+        #endregion
     }
 }

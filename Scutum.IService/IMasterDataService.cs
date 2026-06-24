@@ -147,6 +147,20 @@ namespace Scutum.IService
 
         #endregion
 
+        #region Department
+
+        void CreateDepartment(DepartmentDto entity);
+
+        void UpdateDepartment(DepartmentDto entity);
+
+        void DeleteDepartmentByID(int id);
+
+        DepartmentDto GetDepartmentByID(int id);
+
+        QueryResult<DepartmentDto> GetDepartmentList(QueryCondition queryCondition);
+
+        #endregion
+
 
     }
 }

@@ -23,6 +23,9 @@ public static class AdapterDbServiceCollectionExtensions
         if (!enabled || string.IsNullOrWhiteSpace(conn))
             return services;
 
+        // 与主库 ScutumContext 一致：允许 DateTimeKind.Unspecified 读写 timestamp without time zone
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
         services.AddDbContextFactory<AdapterDbContext>(options => options.UseNpgsql(conn));
 
         services.AddScoped<AdapterLookupHelper>();

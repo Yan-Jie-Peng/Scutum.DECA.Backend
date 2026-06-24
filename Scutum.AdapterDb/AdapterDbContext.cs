@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Scutum.AdapterDb.Models;
 
 namespace Scutum.AdapterDb;
@@ -59,7 +60,21 @@ public class AdapterDbContext : DbContext
         ConfigureAdapterTable<RxOqcNotification>(modelBuilder, "RxOqcNotification", "IX_ONTFY_RCDSTS");
         ConfigureAdapterTable<TxIqcResult>(modelBuilder, "TxIqcResult", "IX_INTFY_RCDSTS2");
         ConfigureAdapterTable<TxOqcResult>(modelBuilder, "TxOqcResult", "IX_ONTFY_RCDSTS2");
+
+        ConfigureTimestampWithoutTimeZone(
+            modelBuilder.Entity<ExInventory>(),
+            e => e.EffectiveDate);
+        ConfigureTimestampWithoutTimeZone(
+            modelBuilder.Entity<RxMfgOrder>(),
+            e => e.PlanStartTime,
+            e => e.PlanEndTime);
+        ConfigureTimestampWithoutTimeZone(
+            modelBuilder.Entity<TxMfgOrder>(),
+            e => e.ActlStartTime,
+            e => e.ActlEndTime);
     }
+
+    private const string TimestampWithoutTimeZone = "timestamp without time zone";
 
     private static void ConfigureAdapterTable<T>(ModelBuilder modelBuilder, string tableName, string rcdStatusIndex)
         where T : AdapterRecordBase
@@ -69,6 +84,16 @@ public class AdapterDbContext : DbContext
         entity.HasKey(e => e.Id);
         entity.Property(e => e.Id).UseIdentityColumn();
         entity.Property(e => e.RcdInfo).HasMaxLength(500).IsRequired();
+        entity.Property(e => e.RcdTimestamp).HasColumnType(TimestampWithoutTimeZone);
         entity.HasIndex(e => e.RcdStatus).HasDatabaseName(rcdStatusIndex);
+    }
+
+    private static void ConfigureTimestampWithoutTimeZone<TEntity>(
+        EntityTypeBuilder<TEntity> entity,
+        params System.Linq.Expressions.Expression<Func<TEntity, DateTime>>[] properties)
+        where TEntity : class
+    {
+        foreach (var property in properties)
+            entity.Property(property).HasColumnType(TimestampWithoutTimeZone);
     }
 }

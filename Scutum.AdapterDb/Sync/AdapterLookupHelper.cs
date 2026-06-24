@@ -43,6 +43,25 @@ public class AdapterLookupHelper
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>按部门编码解析 Department，返回 (DeptId, 从Memo中解析的AreaId)</summary>
+    public async Task<(int DeptId, int? AreaId)> ResolveDepartmentAsync(ScutumContext db, string areaCode, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(areaCode))
+            throw new InvalidOperationException("车间编码/部门编码不能为空");
+
+        var dept = await db.Department.AsNoTracking()
+            .Where(d => d.DeptCode == areaCode)
+            .Select(d => new { d.DeptId, d.Memo })
+            .FirstOrDefaultAsync(ct)
+            ?? throw new InvalidOperationException($"部门不存在: {areaCode}");
+
+        int? areaId = null;
+        if (!string.IsNullOrWhiteSpace(dept.Memo) && int.TryParse(dept.Memo, out var parsedAreaId))
+            areaId = parsedAreaId;
+
+        return (dept.DeptId, areaId);
+    }
+
     /// <summary>按物料编码解析 InventoryId</summary>
     public async Task<int> ResolveInventoryIdAsync(ScutumContext db, string inventoryCode, CancellationToken ct)
     {

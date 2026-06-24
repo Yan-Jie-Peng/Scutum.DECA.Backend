@@ -35,7 +35,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         var siteId = await _lookup.ResolveSiteIdAsync(db, cancellationToken);
         var typeId = await _lookup.ResolveMfgOrderTypeIdAsync(db, row.MfgOrderType, cancellationToken);
         var productId = await _lookup.ResolveInventoryIdAsync(db, row.ProductCode, cancellationToken);
-        var areaId = await _lookup.ResolveAreaIdAsync(db, row.AreaCode, cancellationToken);
+        var (deptId, areaId) = await _lookup.ResolveDepartmentAsync(db, row.AreaCode, cancellationToken);
         var status = MfgOrderStatusMapper.ToMesStatus(row.MfgOrderStatus);
         var systemUserId = _lookup.ResolveSystemUserId();
 
@@ -46,6 +46,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
             {
                 MfgOrderTypeId = typeId,
                 SiteId = siteId,
+                DeptId = deptId,
                 AreaId = areaId,
                 ProdOrderNo = row.ProdOrderNo,
                 MfgOrderNo = row.MfgOrderNo,
@@ -64,6 +65,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         else
         {
             existing.MfgOrderTypeId = typeId;
+            existing.DeptId = deptId;
             existing.AreaId = areaId;
             existing.ProdOrderNo = row.ProdOrderNo;
             existing.MfgOrderStatus = status;

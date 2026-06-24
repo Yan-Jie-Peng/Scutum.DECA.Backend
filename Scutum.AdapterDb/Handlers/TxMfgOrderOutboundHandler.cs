@@ -37,8 +37,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             .Include(m => m.Product)
             .Include(m => m.Area)
             .Where(m => m.MfgOrderStatus == (int)MfgOrderStatus.InProcess ||
-                        m.MfgOrderStatus == (int)MfgOrderStatus.Completed ||
-                        m.MfgOrderStatus == (int)MfgOrderStatus.Stocked)
+                        m.MfgOrderStatus == (int)MfgOrderStatus.Completed)
             .OrderBy(m => m.MfgOrderId)
             .Take(50)
             .ToListAsync(cancellationToken);

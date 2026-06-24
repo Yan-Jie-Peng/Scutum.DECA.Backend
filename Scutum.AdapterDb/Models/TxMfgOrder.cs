@@ -1,40 +1,49 @@
 namespace Scutum.AdapterDb.Models;
 
 /// <summary>
-/// MES 回传制造订单执行状态（TxMfgOrder，出站）。
+/// /// MES->ERP制造订单 ///
 /// </summary>
 public class TxMfgOrder : AdapterRecordBase
 {
-    /// <summary>制造订单类型编码</summary>
+    /// <summary>
+        /// 订单类型
+        /// </summary>
     public string MfgOrderType { get; set; } = string.Empty;
-
-    /// <summary>车间/区域编码</summary>
+    /// <summary>
+        /// 车间编码/部门编码
+        /// </summary>
     public string AreaCode { get; set; } = string.Empty;
-
-    /// <summary>生产订单号</summary>
+    /// <summary>
+        /// ERP订单号/客户订单号
+        /// </summary>
     public string ProdOrderNo { get; set; } = string.Empty;
-
-    /// <summary>制造订单号</summary>
+    /// <summary>
+        /// 订单号
+        /// </summary>
     public string MfgOrderNo { get; set; } = string.Empty;
-
-    /// <summary>订单状态</summary>
+    /// <summary>
+        /// 订单状态
+        /// </summary>
     public string MfgOrderStatus { get; set; } = string.Empty;
-
-    /// <summary>订单日期</summary>
+    /// <summary>
+        /// 制单日期
+        /// </summary>
     public DateOnly MfgOrderDate { get; set; }
-
-    /// <summary>产品物料编码</summary>
+    /// <summary>
+        /// 料号
+        /// </summary>
     public string ProductCode { get; set; } = string.Empty;
-
-    /// <summary>数量</summary>
+    /// <summary>
+        /// 数量
+        /// </summary>
     public decimal Qty { get; set; }
-
-    /// <summary>实际开工时间</summary>
+    /// <summary>
+        /// 实际开始
+        /// </summary>
     public DateTime ActlStartTime { get; set; }
-
-    /// <summary>实际完工时间</summary>
+    /// <summary>
+        /// 实际结束
+        /// </summary>
     public DateTime ActlEndTime { get; set; }
-
-    /// <summary>备注</summary>
     public string Memo { get; set; } = string.Empty;
 }

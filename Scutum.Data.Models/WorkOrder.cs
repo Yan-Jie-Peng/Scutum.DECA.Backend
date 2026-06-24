@@ -17,6 +17,9 @@ public partial class WorkOrder
 
     public string WorkOrderNo { get; set; }
 
+    /// <summary>
+    /// 工单状态：创建Created、下达Scheduled、进行InProcess、挂起Suspended 、关闭Closed 
+    /// </summary>
     public int WorkOrderStatus { get; set; }
 
     /// <summary>

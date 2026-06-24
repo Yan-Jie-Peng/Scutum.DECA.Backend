@@ -70,6 +70,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Defect> Defect { get; set; }
 
+    public virtual DbSet<Department> Department { get; set; }
+
     public virtual DbSet<Device> Device { get; set; }
 
     public virtual DbSet<DeviceTagTmpl> DeviceTagTmpl { get; set; }
@@ -1033,6 +1035,22 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .HasMaxLength(500)
                 .HasComment("备注");
+        });
+
+        modelBuilder.Entity<Department>(entity =>
+        {
+            entity.HasKey(e => e.DeptId).HasName("PK_DEPARTMENT");
+
+            entity.Property(e => e.DeptId).HasDefaultValueSql("\"nextval\"('\"Department_DeptId_seq\"'::\"regclass\")");
+            entity.Property(e => e.DeptCode)
+                .IsRequired()
+                .HasMaxLength(25);
+            entity.Property(e => e.DeptName)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
         });
 
         modelBuilder.Entity<Device>(entity =>
@@ -2374,6 +2392,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.MfgOrderId).HasDefaultValueSql("\"nextval\"('\"MfgOrder_MfgOrderId_seq\"'::\"regclass\")");
             entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.DeptId).HasDefaultValue(1);
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -2408,6 +2427,11 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_MO_REF_CUSER");
+
+            entity.HasOne(d => d.Dept).WithMany(p => p.MfgOrder)
+                .HasForeignKey(d => d.DeptId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_MO_REF_DEPT");
 
             entity.HasOne(d => d.MfgOrderType).WithMany(p => p.MfgOrder)
                 .HasForeignKey(d => d.MfgOrderTypeId)
@@ -4377,6 +4401,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.WorkOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.WorkOrderStatus).HasComment("工单状态：创建Created、下达Scheduled、进行InProcess、挂起Suspended 、关闭Closed ");
             entity.Property(e => e.WorkOrderType).HasDefaultValue(100);
 
             entity.HasOne(d => d.ClosedByNavigation).WithMany(p => p.WorkOrderClosedByNavigation)
@@ -4440,7 +4465,7 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(500);
             entity.Property(e => e.OpDateTime).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.OpType).HasComment("启动1=Start，挂起2=Suspend，恢复3=Resume，4关闭4=Close");
+            entity.Property(e => e.OpType).HasComment("启动1=Start，挂起2=Suspend，恢复3=Resume，关闭4=Close");
 
             entity.HasOne(d => d.OpUser).WithMany(p => p.WorkOrderOpRcd)
                 .HasForeignKey(d => d.OpUserId)

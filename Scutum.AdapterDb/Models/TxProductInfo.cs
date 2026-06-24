@@ -1,37 +1,45 @@
 namespace Scutum.AdapterDb.Models;
 
 /// <summary>
-/// MES 回传成品入库（TxProductInfo，出站）。
+/// /// MES->ERP产成品信息：入库 ///
 /// </summary>
 public class TxProductInfo : AdapterRecordBase
 {
-    /// <summary>车间/区域编码</summary>
+    /// <summary>
+        /// 车间编码/部门编码
+        /// </summary>
     public string AreaCode { get; set; } = string.Empty;
-
-    /// <summary>库区编码</summary>
+    /// <summary>
+        /// 仓库编码
+        /// </summary>
     public string StorageZoneCode { get; set; } = string.Empty;
-
-    /// <summary>制造订单号</summary>
+    /// <summary>
+        /// 订单号
+        /// </summary>
     public string MfgOrderNo { get; set; } = string.Empty;
-
-    /// <summary>业务类型</summary>
+    /// <summary>
+        /// 业务类型：入库
+        /// </summary>
     public string OrderBizType { get; set; } = string.Empty;
-
-    /// <summary>单据号</summary>
+    /// <summary>
+        /// 单据号
+        /// </summary>
     public string OrderNo { get; set; } = string.Empty;
-
-    /// <summary>单据状态</summary>
+    /// <summary>
+        /// 单据状态
+        /// </summary>
     public string OrderStatus { get; set; } = string.Empty;
-
-    /// <summary>单据日期</summary>
+    /// <summary>
+        /// 单据日期
+        /// </summary>
     public DateOnly OrderDate { get; set; }
-
-    /// <summary>产品物料编码</summary>
+    /// <summary>
+        /// 成品料号
+        /// </summary>
     public string ProductCode { get; set; } = string.Empty;
-
-    /// <summary>数量</summary>
+    /// <summary>
+        /// 数量
+        /// </summary>
     public decimal Qty { get; set; }
-
-    /// <summary>备注</summary>
     public string Memo { get; set; } = string.Empty;
 }

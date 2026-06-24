@@ -55,11 +55,15 @@ public partial class MfgOrder
 
     public int? ClosedBy { get; set; }
 
+    public int DeptId { get; set; }
+
     public virtual Area Area { get; set; }
 
     public virtual User ClosedByNavigation { get; set; }
 
     public virtual User CreatedByNavigation { get; set; }
+
+    public virtual Department Dept { get; set; }
 
     public virtual ICollection<MaterialConsumption> MaterialConsumption { get; set; } = new List<MaterialConsumption>();
 

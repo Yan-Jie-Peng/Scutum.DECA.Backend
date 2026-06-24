@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Scutum.Data.Models;
 
 /// <summary>
-/// 工单操作记录：Start→InProcess，Suspend→Suspended，Resume→InProcess，Close→Closed
+/// 工单操作记录：启动、挂起、恢复执行
 /// </summary>
 public partial class WorkOrderOpRcd
 {
@@ -13,7 +13,7 @@ public partial class WorkOrderOpRcd
     public int WorkOrderId { get; set; }
 
     /// <summary>
-    /// 启动1=Start，挂起2=Suspend，恢复3=Resume，4关闭4=Close
+    /// 启动1=Start，挂起2=Suspend，恢复3=Resume，关闭4=Close
     /// </summary>
     public int OpType { get; set; }
 

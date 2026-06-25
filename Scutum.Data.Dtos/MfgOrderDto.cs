@@ -59,6 +59,21 @@ public partial class MfgOrderDto
     public string AreaName { get; set; }
 
     /// <summary>
+    /// 部门Id
+    /// </summary>
+    public int DeptId { get; set; }
+
+    /// <summary>
+    /// 部门编码
+    /// </summary>
+    public string DeptCode { get; set; }
+
+    /// <summary>
+    /// 部门名称
+    /// </summary>
+    public string DeptName { get; set; }
+
+    /// <summary>
     /// 生产订单号
     /// </summary>
     public string ProdOrderNo { get; set; }

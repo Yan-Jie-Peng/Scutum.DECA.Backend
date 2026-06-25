@@ -182,6 +182,7 @@ namespace Scutum.Service
                         MfgOrderTypeId = entity.MfgOrderTypeId,
                         SiteId = entity.SiteId,
                         AreaId = entity.AreaId,
+                        DeptId = entity.DeptId,
                         ProdOrderNo = entity.ProdOrderNo,
                         MfgOrderNo = entity.MfgOrderNo,
                         MfgOrderStatus = MfgOrderStatus.Created.ToInt32(),
@@ -227,6 +228,7 @@ namespace Scutum.Service
                     model.MfgOrderTypeId = entity.MfgOrderTypeId;
                     model.SiteId = entity.SiteId;
                     model.AreaId = entity.AreaId;
+                    model.DeptId = entity.DeptId;
                     model.ProdOrderNo = entity.ProdOrderNo;
                     model.MfgOrderNo = entity.MfgOrderNo;
                     model.MfgOrderDate = entity.MfgOrderDate;
@@ -350,6 +352,7 @@ namespace Scutum.Service
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
                             join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
+                            join dep in _DbContext.Department.AsNoTracking() on a.DeptId equals dep.DeptId
                             join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
                             from es in eTemp.DefaultIfEmpty()
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
@@ -366,6 +369,9 @@ namespace Scutum.Service
                                 SiteId = a.SiteId,
                                 SiteCode = c.SiteCode,
                                 SiteName = c.SiteName,
+                                DeptId = a.DeptId,
+                                DeptCode = dep.DeptCode,
+                                DeptName = dep.DeptName,
                                 AreaId = a.AreaId,
                                 AreaCode = es == null ? "" : es.AreaCode,
                                 AreaName = es == null ? "" : es.AreaName,
@@ -413,6 +419,7 @@ namespace Scutum.Service
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
                             join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
+                            join dep in _DbContext.Department.AsNoTracking() on a.DeptId equals dep.DeptId
                             join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals f.UnitId
@@ -429,6 +436,9 @@ namespace Scutum.Service
                                 SiteId = a.SiteId,
                                 SiteCode = c.SiteCode,
                                 SiteName = c.SiteName,
+                                DeptId = a.DeptId,
+                                DeptCode = dep.DeptCode,
+                                DeptName = dep.DeptName,
                                 AreaId = a.AreaId,
                                 AreaCode = es == null ? "" : es.AreaCode,
                                 AreaName = es == null ? "" : es.AreaName,

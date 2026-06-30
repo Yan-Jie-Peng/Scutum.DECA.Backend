@@ -38,13 +38,9 @@ namespace Scutum.IIoT.SouthboundInterface
             {
                 return new LaomaMqttClientSbi(ipAddress, port, topic, tags, userName, password);
             }
-            else if (vendorType == "LsXin.Mqtt")
-            {
-                return new LsxinMqttClientSbi(ipAddress, port, topic, tags, userName, password);
-            }
             else
             {
-                throw new ArgumentException($"不支持的 MQTT 厂商类型: {vendorType}", nameof(vendorType));
+                return new MqttClientSbi(ipAddress, port, topic, tags, userName, password);
             }
         }
 
@@ -60,17 +56,5 @@ namespace Scutum.IIoT.SouthboundInterface
             return new ModbusTcpSbi(ipAddress, port, tags, string.Empty, string.Empty, interval);
         }
 
-        /// <summary>
-        /// 创建 OpcUa 客户端
-        /// </summary>
-        public static ISouthboundInterface CreateOpcUaClient(
-            string endpointUrl,
-            string deviceName,
-            string userName,
-            string password,
-            int interval)
-        {
-            return new OpcUaClientSbi(endpointUrl, deviceName, userName, password, interval);
-        }
     }
 }

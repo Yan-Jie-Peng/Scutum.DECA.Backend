@@ -138,7 +138,6 @@ namespace Scutum.IIoT
         private void InitializeSouthboundServices()
         {
             InitializeModbusTcpServers();
-            InitializeOpcUaServers();
             InitializeMqttClients();
 
             // 如需启用 Socket 设备，取消以下注释
@@ -168,49 +167,6 @@ namespace Scutum.IIoT
             {
                 var tags = GetIoTags(server.DeviceId);
                 var sbi = SbiFactory.CreateModbusTcpClient(server.IPAddress, server.Port, tags, server.ScanInterval);
-                sbi.OnTagChanged += OnTagChanged;
-                _sbiServers.Add(sbi);
-            }
-        }
-
-        /// <summary>
-        /// 初始化 OpcUa 服务
-        /// </summary>
-        private void InitializeOpcUaServers()
-        {
-            using var db = _dbContextFactory.CreateDbContext();
-            var servers = (from a in db.OpcUaDevice
-                           join b in db.Device on a.DeviceId equals b.DeviceId
-                           join c in db.Channel on b.ChannelId equals c.ChannelId
-                           join d in db.TcpipChannel on b.ChannelId equals d.ChannelId
-                           where b.IsEnable == true
-                           select new
-                           {
-                               a.DeviceId,
-                               b.DeviceName,
-                               a.EndpointUrl,
-                               a.UserName,
-                               a.Password,
-                               c.ScanInterval,
-                               d.IPAddress,
-                               d.Port,
-                           }).ToList();
-
-            foreach (var server in servers)
-            {
-                var tags = GetIoTags(server.DeviceId);
-                var sbi = SbiFactory.CreateOpcUaClient(
-                    server.EndpointUrl,
-                    server.DeviceName,
-                    server.UserName,
-                    server.Password,
-                    server.ScanInterval);
-
-                if (sbi is OpcUaClientSbi opcUaClient)
-                {
-                    opcUaClient.MonitoredTags = tags;
-                }
-
                 sbi.OnTagChanged += OnTagChanged;
                 _sbiServers.Add(sbi);
             }

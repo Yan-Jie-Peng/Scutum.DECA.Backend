@@ -14,7 +14,6 @@
     <PackageReference Include="MQTTnet" />
     <PackageReference Include="NCalcSync" />
     <PackageReference Include="NLog.Extensions.Logging" />
-    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />

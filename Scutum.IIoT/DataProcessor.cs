@@ -7,6 +7,7 @@ using Scutum.Data.Dtos;
 namespace Scutum.IIoT
 {
     /// <summary>
+    /// 数据处理线程
     /// </summary>
     public class DataProcessor
     {

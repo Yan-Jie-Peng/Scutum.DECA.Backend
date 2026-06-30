@@ -4,6 +4,7 @@ using Scutum.Data.Models;
 using Scutum.IIoT.Helpers;
 using Scutum.IIoT.NorthboundInterface;
 using Scutum.IIoT.SouthboundInterface;
+using System.Threading;
 
 namespace Scutum.IIoT
 {
@@ -33,6 +34,9 @@ namespace Scutum.IIoT
 
         // 辅助类
         private TagQueryHelper _tagQueryHelper;
+
+        // 守护启动/停止并发限流（最多 4 个并发）
+        private readonly SemaphoreSlim _guardGate = new(4, 4);
 
         #endregion
 
@@ -327,11 +331,9 @@ namespace Scutum.IIoT
             {
                 DataPool.Instance.DaqMonitor.DataAcqStatus = 4;
 
-                // 关闭南向服务
-                StopSouthboundServices();
-
-                // 关闭北向服务
-                StopNorthboundServices();
+                // 关闭南向北向服务（等待完成，带超时保护）
+                StopSouthboundServicesAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
+                StopNorthboundServicesAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult();
 
                 // 先停数据处理，再刷盘并等待提交器排空待提交队列
                 DataProcessor.Instance.Shutdown();
@@ -352,30 +354,71 @@ namespace Scutum.IIoT
         }
 
         /// <summary>
-        /// 停止所有南向服务
+        /// 停止所有南向服务（异步，带超时保护）
         /// </summary>
-        private void StopSouthboundServices()
+        private async Task StopSouthboundServicesAsync(TimeSpan timeout)
         {
+            var sbiWrappers = new List<Task>();
             foreach (var server in _sbiServers)
             {
                 if (server.CurrentState == ServiceState.Running)
                 {
-                    _ = Task.Run(async () => await server.StopMonitor());
+                    sbiWrappers.Add(WrapStopAsync(server.StopMonitor, "南向"));
                 }
+            }
+
+            if (sbiWrappers.Count == 0)
+                return;
+
+            var allDone = Task.WhenAll(sbiWrappers);
+            var completed = await Task.WhenAny(allDone, Task.Delay(timeout));
+            if (completed != allDone)
+            {
+                var pendingCount = sbiWrappers.Count(t => !t.IsCompleted);
+                DataAcqLogger.Logger.Warn(
+                    $"【DaqSupervisor】停止南向超时（{timeout.TotalSeconds}s），{pendingCount} 个服务未完成");
             }
         }
 
         /// <summary>
-        /// 停止所有北向服务
+        /// 停止所有北向服务（异步，带超时保护）
         /// </summary>
-        private void StopNorthboundServices()
+        private async Task StopNorthboundServicesAsync(TimeSpan timeout)
         {
+            var nbiWrappers = new List<Task>();
             foreach (var server in _nbiServers)
             {
                 if (server.CurrentState == ServiceState.Running)
                 {
-                    _ = Task.Run(async () => await server.Shutdown());
+                    nbiWrappers.Add(WrapStopAsync(server.Shutdown, "北向"));
                 }
+            }
+
+            if (nbiWrappers.Count == 0)
+                return;
+
+            var allDone = Task.WhenAll(nbiWrappers);
+            var completed = await Task.WhenAny(allDone, Task.Delay(timeout));
+            if (completed != allDone)
+            {
+                var pendingCount = nbiWrappers.Count(t => !t.IsCompleted);
+                DataAcqLogger.Logger.Warn(
+                    $"【DaqSupervisor】停止北向超时（{timeout.TotalSeconds}s），{pendingCount} 个服务未完成");
+            }
+        }
+
+        /// <summary>
+        /// 包装异步停止操作，隔离单个异常不影响其它任务
+        /// </summary>
+        private static async Task WrapStopAsync(Func<Task> stopAction, string label)
+        {
+            try
+            {
+                await stopAction();
+            }
+            catch (Exception ex)
+            {
+                DataAcqLogger.Logger.Error($"【DaqSupervisor】停止{label}异常: {ex.Message}");
             }
         }
 
@@ -441,17 +484,12 @@ namespace Scutum.IIoT
             {
                 var currentState = server.CurrentState;
 
-                // 情况 1: 正在运行 -> 跳过
-                if (currentState == ServiceState.Running)
+                if (currentState is ServiceState.Running or ServiceState.Starting)
                     continue;
 
-                // 情况 2: 正在启动中 -> 跳过 (防止重复创建 Task)
-                if (currentState == ServiceState.Starting)
-                    continue;
-
-                if (currentState == ServiceState.Waiting || currentState == ServiceState.Stopped)
+                if (currentState is ServiceState.Waiting or ServiceState.Stopped)
                 {
-                    _ = Task.Run(async () => await server.StartMonitor());
+                    _ = SafeGuardStartAsync(server.StartMonitor, "南向");
                 }
             }
         }
@@ -465,18 +503,33 @@ namespace Scutum.IIoT
             {
                 var currentState = server.CurrentState;
 
-                // 情况 1: 正在运行 -> 跳过
-                if (currentState == ServiceState.Running)
+                if (currentState is ServiceState.Running or ServiceState.Starting)
                     continue;
 
-                // 情况 2: 正在启动中 -> 跳过 (防止重复创建 Task)
-                if (currentState == ServiceState.Starting)
-                    continue;
-
-                if (currentState == ServiceState.Waiting || currentState == ServiceState.Stopped)
+                if (currentState is ServiceState.Waiting or ServiceState.Stopped)
                 {
-                    _ = Task.Run(async () => await server.Startup());
+                    _ = SafeGuardStartAsync(server.Startup, "北向");
                 }
+            }
+        }
+
+        /// <summary>
+        /// 带限流和异常保护的异步启动封装
+        /// </summary>
+        private async Task SafeGuardStartAsync(Func<Task> startAction, string label)
+        {
+            try
+            {
+                await _guardGate.WaitAsync();
+                await startAction();
+            }
+            catch (Exception ex)
+            {
+                DataAcqLogger.Logger.Error($"【DaqSupervisor】守护启动{label}异常: {ex.Message}");
+            }
+            finally
+            {
+                _guardGate.Release();
             }
         }
 

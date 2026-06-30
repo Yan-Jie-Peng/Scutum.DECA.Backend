@@ -11,18 +11,6 @@ namespace Scutum.IIoT.SouthboundInterface
     public class SbiFactory
     {
         /// <summary>
-        /// 创建南向接口（原有方法，保持向后兼容)
-        /// </summary>
-        /// <param name="sDeviceManufacturer">设备厂家</param>
-        /// <param name="sDeviceModel">设备型号</param>
-        /// <param name="sCommProtocol">通讯协议</param>
-        /// <returns></returns>
-        public ISouthboundInterface CreateSbi(string sDeviceManufacturer, string sDeviceModel, string sCommProtocol)
-        {
-            throw new NotImplementedException("请使用具体的 Create 方法");
-        }
-
-        /// <summary>
         /// 创建 Mqtt 客户端
         /// </summary>
         public static ISouthboundInterface CreateMqttClient(

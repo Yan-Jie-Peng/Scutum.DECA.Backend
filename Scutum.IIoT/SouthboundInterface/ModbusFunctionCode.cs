@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Scutum.IIoT.SouthboundInterface
 {
-    internal class ModbusFunctionCode
+    internal static class ModbusFunctionCode
     {
         #region 功能码
 

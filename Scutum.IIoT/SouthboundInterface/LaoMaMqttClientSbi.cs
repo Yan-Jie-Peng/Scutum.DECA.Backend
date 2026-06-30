@@ -4,6 +4,7 @@ using MQTTnet.Client;
 using Newtonsoft.Json.Linq;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.IIoT.Helpers;
 
 namespace Scutum.IIoT.SouthboundInterface
 {
@@ -22,6 +23,7 @@ namespace Scutum.IIoT.SouthboundInterface
 
         // 只读属性：获取当前状态
         public ServiceState CurrentState { get => _State; }
+        private string LogPrefix => $"[LaomaMqttSbi {_ServerIP}:{_Port}]";
 
         // 属性：监控标签列表
         public List<Data.Dtos.TagDto> MonitoredTags
@@ -57,29 +59,7 @@ namespace Scutum.IIoT.SouthboundInterface
             var list = new List<Data.Dtos.TagDto>(_Tags.Count);
             foreach (var item in _Tags)
             {
-                list.Add(new Data.Dtos.TagDto
-                {
-                    TagId = item.TagId,
-                    DeviceId = item.DeviceId,
-                    TagType = item.TagType,
-                    TagName = item.TagName,
-                    TagTopic = item.TagTopic,
-                    TagFullName = item.TagFullName,
-                    TagAddress = item.TagAddress,
-                    CalcMethod = item.CalcMethod,
-                    CalcExpression = item.CalcExpression,
-                    RwType = item.RwType,
-                    ValueType = item.ValueType,
-                    DefaultValue = item.DefaultValue,
-                    RealtimeValue = null,
-                    UploadMethod = item.UploadMethod,
-                    Memo = item.Memo,
-                    Status = "Bad",
-                    ChannelName = item.ChannelName,
-                    DeviceName = item.DeviceName,
-                    DeviceSn = item.DeviceSn,
-                    LastUpdateTime = DateTime.Now,
-                });
+                list.Add(item.CloneAsBad());
             }
 
             OnTagChanged?.Invoke(list);
@@ -161,21 +141,21 @@ namespace Scutum.IIoT.SouthboundInterface
                 {
                     _State = ServiceState.Stopped;
                     DataAcqLogger.Logger.Error(
-                        $"MqttDataSubscriptionServer Start 超时未成连: {_ServerIP}:{_Port}, 主题 {_TopicName}（已放弃，请检查网络/Broker）。");
+                        $"{LogPrefix} Start 超时未成连, 主题 {_TopicName}（已放弃，请检查网络/Broker）。");
                     NotifyAllMonitoredTagsBad();
                     return;
                 }
 
                 // 6. 更新状态为 Running
                 _State = ServiceState.Running;
-                DataAcqLogger.Logger.Info("MqttDataSubscriptionServer Start");
+                DataAcqLogger.Logger.Info($"{LogPrefix} Start");
             }
             catch (Exception ex)
             {
                 // 更新状态为 Stopped
                 _State = ServiceState.Stopped;
 
-                DataAcqLogger.Logger.Error("MqttDataSubscriptionServer Start Exception: " + ex.Message);
+                DataAcqLogger.Logger.Error($"{LogPrefix} Start Exception: " + ex.Message);
                 NotifyAllMonitoredTagsBad();
             }
         }
@@ -183,7 +163,7 @@ namespace Scutum.IIoT.SouthboundInterface
         private Task OnDisconnectedAsync(MqttClientDisconnectedEventArgs arg)
         {
             _State = ServiceState.Stopped;
-            DataAcqLogger.Logger.Info("MqttDataSubscriptionServer Disconnected");
+            DataAcqLogger.Logger.Info($"{LogPrefix} Disconnected");
             NotifyAllMonitoredTagsBad();
 
             return Task.CompletedTask;
@@ -191,7 +171,7 @@ namespace Scutum.IIoT.SouthboundInterface
 
         private Task OnConnectedAsync(MqttClientConnectedEventArgs arg)
         {
-            DataAcqLogger.Logger.Info("MqttDataSubscriptionServer Connected");
+            DataAcqLogger.Logger.Info($"{LogPrefix} Connected");
             return Task.CompletedTask;
         }
 
@@ -213,11 +193,11 @@ namespace Scutum.IIoT.SouthboundInterface
 
                 _MqttClient = null;
                 _State = ServiceState.Stopped;
-                DataAcqLogger.Logger.Info("MqttDataSubscriptionServer Stop");
+                DataAcqLogger.Logger.Info($"{LogPrefix} Stop");
             }
             catch (Exception ex)
             {
-                DataAcqLogger.Logger.Error("MqttDataSubscriptionServer Stop Exception: " + ex.Message);
+                DataAcqLogger.Logger.Error($"{LogPrefix} Stop Exception: " + ex.Message);
                 NotifyAllMonitoredTagsBad();
             }
         }
@@ -245,7 +225,7 @@ namespace Scutum.IIoT.SouthboundInterface
                 }
                 catch (Exception ex)
                 {
-                    DataAcqLogger.Logger.Error("JSON Analysis Failed: " + ex.Message);
+                    DataAcqLogger.Logger.Error($"{LogPrefix} JSON 解析失败: " + ex.Message);
                     NotifyAllMonitoredTagsBad();
                     return Task.CompletedTask;
                 }
@@ -267,25 +247,7 @@ namespace Scutum.IIoT.SouthboundInterface
                                 continue;
 
                             // 构造返回对象
-                            var tagItem = new Data.Dtos.TagDto
-                            {
-                                TagId = item.TagId,
-                                DeviceId = item.DeviceId,
-                                TagType = item.TagType,
-                                TagName = item.TagName,
-                                TagFullName = item.TagFullName,
-                                Status = "Good",
-                                TagTopic = item.TagTopic,
-                                TagAddress = item.TagAddress,
-                                CalcMethod = item.CalcMethod,
-                                CalcExpression = item.CalcExpression,
-                                RwType = item.RwType,
-                                ValueType = item.ValueType,
-                                DefaultValue = item.DefaultValue,
-                                RealtimeValue = result["Data"]?[item.TagAddress]?.ToString(),
-                                UploadMethod = item.UploadMethod,
-                                Memo = item.Memo
-                            };
+                            var tagItem = item.CloneForData(result["Data"]?[item.TagAddress]?.ToString(), "Good");
                             tagItems.Add(tagItem);
                         }
                     }
@@ -299,7 +261,7 @@ namespace Scutum.IIoT.SouthboundInterface
             }
             catch (Exception ex)
             {
-                DataAcqLogger.Logger.Error("Handle Message Failed: " + ex.Message);
+                DataAcqLogger.Logger.Error($"{LogPrefix} 消息处理失败: " + ex.Message);
                 NotifyAllMonitoredTagsBad();
             }
 

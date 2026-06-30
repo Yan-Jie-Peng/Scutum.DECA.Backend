@@ -1,6 +1,8 @@
 using System.Net.Sockets;
+using System.Threading;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.IIoT.Helpers;
 
 namespace Scutum.IIoT.SouthboundInterface
 {
@@ -14,7 +16,8 @@ namespace Scutum.IIoT.SouthboundInterface
         public string Password { get; set; } = string.Empty;
 
         private ServiceState _State = ServiceState.Waiting;
-        public ServiceState CurrentState { get => _State; set => _State = value; }
+        public ServiceState CurrentState { get => _State; }
+        private string LogPrefix => $"[ModbusTcpSbi {ServerIP}:{ServerPort}]";
 
         private Task? _Task = null;
         private readonly object _StateLock = new object();
@@ -110,7 +113,7 @@ namespace Scutum.IIoT.SouthboundInterface
                 _State = ServiceState.Running;
             }
 
-            DataAcqLogger.Logger.Info("MoldbusTcpSubscriptionServer Start");
+            DataAcqLogger.Logger.Info($"{LogPrefix} Start");
             return Task.CompletedTask;
         }
 
@@ -130,7 +133,7 @@ namespace Scutum.IIoT.SouthboundInterface
             }
             catch (Exception ex)
             {
-                DataAcqLogger.Logger.Error($"MoldbusTcpSubscriptionServer Stop 等待采集线程结束时异常 IP:{ServerIP},Port:{ServerPort}:{ex.Message}");
+                DataAcqLogger.Logger.Error($"{LogPrefix} Stop 等待采集线程异常: {ex.Message}");
             }
 
             lock (_StateLock)
@@ -138,7 +141,7 @@ namespace Scutum.IIoT.SouthboundInterface
                 _Task = null;
             }
 
-            DataAcqLogger.Logger.Info("MoldbusTcpSubscriptionServer Stop");
+            DataAcqLogger.Logger.Info($"{LogPrefix} Stop");
             return Task.CompletedTask;
         }
 
@@ -156,30 +159,9 @@ namespace Scutum.IIoT.SouthboundInterface
                     }
 
                     var tagValues = new List<Data.Dtos.TagDto>();
-
                     foreach (var tag in _Tags)
                     {
-                        tagValues.Add(new Data.Dtos.TagDto
-                        {
-                            TagId = tag.TagId,
-                            DeviceId = tag.DeviceId,
-                            TagTopic = tag.TagTopic,
-                            TagType = tag.TagType,
-                            TagName = tag.TagName,
-                            TagFullName = tag.TagFullName,
-                            TagAddress = tag.TagAddress,
-                            CalcMethod = tag.CalcMethod,
-                            CalcExpression = tag.CalcExpression,
-                            ValueType = tag.ValueType,
-                            RwType = tag.RwType,
-                            RealtimeValue = null,
-                            LastUpdateTime = DateTime.Now,
-                            ChannelName = tag.ChannelName,
-                            DeviceName = tag.DeviceName,
-                            Status = "Bad",
-                            UploadMethod = tag.UploadMethod,
-                            Memo = tag.Memo
-                        });
+                        tagValues.Add(tag.CloneAsBad());
                     }
 
                     bool cycleHadStreamError = false;
@@ -187,76 +169,89 @@ namespace Scutum.IIoT.SouthboundInterface
                     bool cycleHadAnyGood = false;
                     try
                     {
-                        var endpointLock = ModbusTcpEndpointRegistry.GetSyncRoot(ServerIP, ServerPort);
-                        lock (endpointLock)
+                        // ===== 阶段1：获取 Socket 引用（轻量锁，Connect 已在 TryEnsureConnected 内部移到锁外执行） =====
+                        Socket? socket;
+                        if (!ModbusTcpEndpointRegistry.TryEnsureConnected(ServerIP, ServerPort, out socket) ||
+                            socket == null || !socket.Connected)
                         {
-                            if (!ModbusTcpEndpointRegistry.TryEnsureConnected(ServerIP, ServerPort, out var socket) ||
-                                socket == null || !socket.Connected)
+                            MarkConnectionFailure("ConnectFailed");
+                            OnTagChanged?.Invoke(tagValues);
+                            continue;
+                        }
+
+                        // ===== 阶段2：读取所有 Tag（使用 IoGate 串行化同端点 I/O，与 SyncRoot 完全分离） =====
+                        var ioGate = ModbusTcpEndpointRegistry.GetIoGate(ServerIP, ServerPort);
+                        ioGate.Wait();
+                        try
+                        {
+                            foreach (var tag in tagValues)
                             {
-                                MarkConnectionFailure("ConnectFailed");
-                            }
-                            else
-                            {
-                                foreach (var tag in tagValues)
+                                if (_State != ServiceState.Running)
                                 {
-                                    if (_State != ServiceState.Running)
-                                    {
-                                        break;
-                                    }
+                                    break;
+                                }
 
-                                    try
+                                try
+                                {
+                                    var readOutcome = TryReadTag(socket, tag, out var tagCommunicationError, out var readFailureDetail);
+                                    if (tagCommunicationError)
                                     {
-                                        var readOutcome = TryReadTag(socket, tag, out var tagCommunicationError, out var readFailureDetail);
-                                        if (tagCommunicationError)
-                                        {
-                                            if (IsReceiveTimeoutDetail(readFailureDetail))
-                                            {
-                                                cycleHadTimeout = true;
-                                            }
-                                            else
-                                            {
-                                                cycleHadStreamError = true;
-                                            }
-                                        }
-
-                                        if (readOutcome == TagReadOutcome.Good)
-                                        {
-                                            cycleHadAnyGood = true;
-                                            var station = (byte)Convert.ToInt32(tag.TagTopic);
-                                            MarkTagReadSuccess(tag.TagId, station);
-                                        }
-                                        else if (readOutcome == TagReadOutcome.ReadFailed)
-                                        {
-                                            var station = (byte)Convert.ToInt32(tag.TagTopic);
-                                            MarkTagReadFailure(tag.TagId, station, "NoSuccessfulTagValue", readFailureDetail);
-                                        }
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        if (IsStreamDesyncMessage(ex.Message))
-                                        {
-                                            cycleHadStreamError = true;
-                                        }
-                                        else
+                                        if (IsReceiveTimeoutDetail(readFailureDetail))
                                         {
                                             cycleHadTimeout = true;
                                         }
+                                        else
+                                        {
+                                            cycleHadStreamError = true;
+                                        }
+                                    }
 
-                                        var station = TryParseStation(tag.TagTopic);
-                                        MarkTagReadFailure(tag.TagId, station, "TagReadException", ex.Message);
-                                        DataAcqLogger.Logger.Error(string.Format("ModbusTcpDataServer IP:{0},Port:{1},Ex:", ServerIP, ServerPort) + ex.Message);
+                                    if (readOutcome == TagReadOutcome.Good)
+                                    {
+                                        cycleHadAnyGood = true;
+                                        var station = (byte)Convert.ToInt32(tag.TagTopic);
+                                        MarkTagReadSuccess(tag.TagId, station);
+                                    }
+                                    else if (readOutcome == TagReadOutcome.ReadFailed)
+                                    {
+                                        var station = (byte)Convert.ToInt32(tag.TagTopic);
+                                        MarkTagReadFailure(tag.TagId, station, "NoSuccessfulTagValue", readFailureDetail);
                                     }
                                 }
+                                catch (Exception ex)
+                                {
+                                    if (IsStreamDesyncMessage(ex.Message))
+                                    {
+                                        cycleHadStreamError = true;
+                                    }
+                                    else
+                                    {
+                                        cycleHadTimeout = true;
+                                    }
 
-                                HandleCycleConnectionHealth(cycleHadStreamError, cycleHadTimeout, cycleHadAnyGood);
+                                    var station = TryParseStation(tag.TagTopic);
+                                    MarkTagReadFailure(tag.TagId, station, "TagReadException", ex.Message);
+                                    DataAcqLogger.Logger.Error($"{LogPrefix} 采集异常: {ex.Message}");
+                                }
                             }
+                        }
+                        finally
+                        {
+                            ioGate.Release();
+                        }
+
+                        // ===== 阶段3：更新连接健康状态（轻量锁，仅更新计数器，不含 I/O） =====
+                        var endpointLock = ModbusTcpEndpointRegistry.GetSyncRoot(ServerIP, ServerPort);
+                        lock (endpointLock)
+                        {
+                            HandleCycleConnectionHealth(cycleHadStreamError, cycleHadTimeout, cycleHadAnyGood);
                         }
 
                         OnTagChanged?.Invoke(tagValues);
                     }
                     catch (Exception ex)
                     {
-                        DataAcqLogger.Logger.Error(string.Format("ModbusTcpDataServer IP:{0},Port:{1},Ex:", ServerIP, ServerPort) + ex.Message);
+                        DataAcqLogger.Logger.Error($"{LogPrefix} 采集异常: {ex.Message}");
                         MarkConnectionFailure("CycleInvokeException");
                         InvalidateEndpointConnection("CycleInvokeException");
                         OnTagChanged?.Invoke(tagValues);
@@ -334,7 +329,7 @@ namespace Scutum.IIoT.SouthboundInterface
             }
 
             DataAcqLogger.Logger.Error(
-                $"ModbusTcpDataServer TriggerReconnect IP:{ServerIP},Port:{ServerPort},Reason:{reason},ConsecutiveConnectionFail:{_ConsecutiveConnectionFailureCount}");
+                $"{LogPrefix} 重连, Reason:{reason}, ConsecutiveFail:{_ConsecutiveConnectionFailureCount}");
             ModbusTcpEndpointRegistry.CloseEndpoint(ServerIP, ServerPort);
             _ConsecutiveConnectionFailureCount = 0;
         }
@@ -372,7 +367,7 @@ namespace Scutum.IIoT.SouthboundInterface
         private void InvalidateEndpointConnection(string reason)
         {
             DataAcqLogger.Logger.Error(
-                $"ModbusTcpDataServer InvalidateEndpoint IP:{ServerIP},Port:{ServerPort},Reason:{reason}");
+                $"{LogPrefix} 连接失效, Reason:{reason}");
             ModbusTcpEndpointRegistry.CloseEndpoint(ServerIP, ServerPort);
             _ConsecutiveConnectionFailureCount = 0;
             _ConsecutiveTimeoutCycles = 0;
@@ -410,7 +405,7 @@ namespace Scutum.IIoT.SouthboundInterface
                 if ((now - tagHealth.LastSuccessfulReadUtc) >= TagNoGoodLogInterval)
                 {
                     DataAcqLogger.Logger.Warn(
-                        $"ModbusTcpDataServer TagNoGood IP:{ServerIP},Port:{ServerPort},TagId:{tagId},Reason:{reason},ConsecutiveReadFail:{tagHealth.ConsecutiveReadFailures},NoGoodDurationMs:{(now - tagHealth.LastSuccessfulReadUtc).TotalMilliseconds:F0}{detailSuffix}");
+                        $"{LogPrefix} Tag异常, TagId:{tagId}, Reason:{reason}, ConsecutiveFail:{tagHealth.ConsecutiveReadFailures}, NoGoodMs:{(now - tagHealth.LastSuccessfulReadUtc).TotalMilliseconds:F0}{detailSuffix}");
                 }
             }
 
@@ -420,7 +415,7 @@ namespace Scutum.IIoT.SouthboundInterface
                 if ((now - stationHealth.LastSuccessfulReadUtc) >= TagNoGoodLogInterval)
                 {
                     DataAcqLogger.Logger.Warn(
-                        $"ModbusTcpDataServer StationNoGood IP:{ServerIP},Port:{ServerPort},Station:{station},Reason:{reason},ConsecutiveReadFail:{stationHealth.ConsecutiveReadFailures},NoGoodDurationMs:{(now - stationHealth.LastSuccessfulReadUtc).TotalMilliseconds:F0}{detailSuffix}");
+                        $"{LogPrefix} Station异常, Station:{station}, Reason:{reason}, ConsecutiveFail:{stationHealth.ConsecutiveReadFailures}, NoGoodMs:{(now - stationHealth.LastSuccessfulReadUtc).TotalMilliseconds:F0}{detailSuffix}");
                 }
             }
         }
@@ -1046,12 +1041,4 @@ namespace Scutum.IIoT.SouthboundInterface
 
     }
 
-    public class ResultInfomation<T>
-    {
-        public bool IsSucceed { get; set; } = false;
-        public bool IsCommunicationError { get; set; } = false;
-        public short Code { get; set; } = 0;
-        public string Message { get; set; } = "";
-        public T Result { get; set; }
-    }
 }

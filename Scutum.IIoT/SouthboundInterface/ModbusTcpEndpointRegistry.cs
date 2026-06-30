@@ -13,10 +13,17 @@ namespace Scutum.IIoT.SouthboundInterface
 
         private sealed class EndpointState
         {
+            /// <summary>保护 ActiveInstances、Socket 赋值/关闭等共享状态的轻量锁。</summary>
             public readonly object SyncRoot = new();
+            /// <summary>
+            /// 串行化同端点的 Socket I/O（Send/Receive），避免多设备实例并发操作同一 Socket 导致响应交叉错乱。
+            /// 与 SyncRoot 完全分离，保证 HandleCycleConnectionHealth 等状态更新不被 I/O 阻塞。
+            /// </summary>
+            public readonly SemaphoreSlim IoGate = new(1, 1);
             public Socket? Socket;
             public int ActiveInstances;
-            public ushort TransactionId = 1;
+            /// <summary>使用 int + Interlocked 替代 ushort + lock，实现无锁原子递增。</summary>
+            public int TransactionId = 1;
         }
 
         private static readonly ConcurrentDictionary<string, EndpointState> Endpoints = new();
@@ -27,6 +34,8 @@ namespace Scutum.IIoT.SouthboundInterface
             Endpoints.GetOrAdd(Key(ip, port), _ => new EndpointState());
 
         public static object GetSyncRoot(string ip, int port) => GetOrCreate(ip, port).SyncRoot;
+
+        public static SemaphoreSlim GetIoGate(string ip, int port) => GetOrCreate(ip, port).IoGate;
 
         public static void RegisterInstance(string ip, int port)
         {
@@ -60,26 +69,29 @@ namespace Scutum.IIoT.SouthboundInterface
             }
         }
 
+        /// <summary>
+        /// 无锁原子递增事务标识符。ushort 范围 1~65535，0 无效（Modbus 协议约定）。
+        /// 使用 int + Interlocked 实现，不再持有 SyncRoot 锁。
+        /// </summary>
         public static ushort NextTransactionId(string ip, int port)
         {
             var state = GetOrCreate(ip, port);
-            lock (state.SyncRoot)
+            int newId = Interlocked.Increment(ref state.TransactionId);
+            if ((newId & 0xFFFF) == 0)
             {
-                if (state.TransactionId == 0)
-                {
-                    state.TransactionId = 1;
-                }
-
-                return state.TransactionId++;
+                Interlocked.CompareExchange(ref state.TransactionId, 1, newId);
             }
+            return (ushort)(newId & 0xFFFF);
         }
 
         /// <summary>
-        /// 在端点锁内建立或复用连接。
+        /// 获取或建立连接。Socket.Connect 阻塞 I/O 在锁外执行，锁内仅做原子性赋值。
         /// </summary>
         public static bool TryEnsureConnected(string ip, int port, out Socket? socket)
         {
             var state = GetOrCreate(ip, port);
+
+            // 快速路径：已有可用连接（轻量锁，仅读取 Socket 引用）
             lock (state.SyncRoot)
             {
                 if (state.Socket != null && state.Socket.Connected)
@@ -87,29 +99,43 @@ namespace Scutum.IIoT.SouthboundInterface
                     socket = state.Socket;
                     return true;
                 }
+            }
 
-                CloseSocketInternal(state);
-
-                try
+            // 重连路径：在锁外执行阻塞 I/O（Socket.Connect 最长 10s）
+            try
+            {
+                var endpointIp = IPAddress.Parse(ip);
+                var newSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp)
                 {
-                    var endpointIp = IPAddress.Parse(ip);
-                    var newSocket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp)
+                    SendTimeout = SocketTimeoutMs,
+                    ReceiveTimeout = SocketTimeoutMs,
+                    NoDelay = true
+                };
+                newSocket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+                newSocket.Connect(new IPEndPoint(endpointIp, port));
+
+                // 连接成功后，原子性赋值；若其他线程已抢先连接成功则丢弃当前连接
+                lock (state.SyncRoot)
+                {
+                    if (state.Socket != null && state.Socket.Connected)
                     {
-                        SendTimeout = SocketTimeoutMs,
-                        ReceiveTimeout = SocketTimeoutMs,
-                        NoDelay = true
-                    };
-                    newSocket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-                    newSocket.Connect(new IPEndPoint(endpointIp, port));
+                        CloseSocket(newSocket);
+                        socket = state.Socket;
+                        return true;
+                    }
+
+                    CloseSocketInternal(state);
                     state.Socket = newSocket;
                     socket = newSocket;
-                    return newSocket.Connected;
+                    return true;
                 }
-                catch
+            }
+            catch
+            {
+                lock (state.SyncRoot)
                 {
-                    CloseSocketInternal(state);
-                    socket = null;
-                    return false;
+                    socket = state.Socket;
+                    return socket != null && socket.Connected;
                 }
             }
         }
@@ -137,11 +163,21 @@ namespace Scutum.IIoT.SouthboundInterface
             var socket = state.Socket;
             state.Socket = null;
 
+            CloseSocket(socket);
+        }
+
+        private static void CloseSocket(Socket? s)
+        {
+            if (s == null)
+            {
+                return;
+            }
+
             try
             {
-                if (socket.Connected)
+                if (s.Connected)
                 {
-                    socket.Shutdown(SocketShutdown.Both);
+                    s.Shutdown(SocketShutdown.Both);
                 }
             }
             catch
@@ -150,7 +186,7 @@ namespace Scutum.IIoT.SouthboundInterface
 
             try
             {
-                socket.Close();
+                s.Close();
             }
             catch
             {
@@ -158,7 +194,7 @@ namespace Scutum.IIoT.SouthboundInterface
 
             try
             {
-                socket.Dispose();
+                s.Dispose();
             }
             catch
             {

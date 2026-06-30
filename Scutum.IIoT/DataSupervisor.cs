@@ -117,10 +117,6 @@ namespace Scutum.IIoT
             AddTagsToDataPool(opcUaTags);
             AddTagsToDataPool(modbusTags);
             AddTagsToDataPool(mqttTags);
-
-            // 如需启用 Socket 设备，取消以下注释
-            // var socketTags = _tagQueryHelper.GetSocketDeviceTags();
-            // AddTagsToDataPool(socketTags);
         }
 
         /// <summary>
@@ -139,9 +135,6 @@ namespace Scutum.IIoT
         {
             InitializeModbusTcpServers();
             InitializeMqttClients();
-
-            // 如需启用 Socket 设备，取消以下注释
-            // InitializeSocketServers();
         }
 
         /// <summary>

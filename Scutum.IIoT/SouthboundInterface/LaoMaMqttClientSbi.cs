@@ -306,24 +306,5 @@ namespace Scutum.IIoT.SouthboundInterface
             return Task.CompletedTask;
         }
 
-        TagDto ISouthboundInterface.Read(TagDto tag)
-        {
-            throw new NotImplementedException();
-        }
-
-        List<TagDto> ISouthboundInterface.ReadList(List<TagDto> tags)
-        {
-            throw new NotImplementedException();
-        }
-
-        bool ISouthboundInterface.Write(TagDto tag)
-        {
-            throw new NotImplementedException();
-        }
-
-        bool ISouthboundInterface.WriteList(List<TagDto> tags)
-        {
-            throw new NotImplementedException();
-        }
     }
 }

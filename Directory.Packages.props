@@ -16,15 +16,11 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="8.0.2" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.FileExtensions" Version="8.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="8.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="8.0.2" />
     <!-- PostgreSQL -->
     <PackageVersion Include="Npgsql" Version="8.0.9" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.10" />
     <!-- Logging (NLog 统一系列) -->
-    <PackageVersion Include="NLog" Version="5.4.0" />
     <PackageVersion Include="NLog.Extensions.Logging" Version="5.3.15" />
     <PackageVersion Include="NLog.Web.AspNetCore" Version="5.3.15" />
     <!-- Swagger -->
@@ -46,9 +42,8 @@
     <!-- JSON / Config -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageVersion Include="System.Configuration.ConfigurationManager" Version="8.0.1" />
-    <!-- IIoT / OPC / MQTT -->
+    <!-- IIoT / MQTT -->
     <PackageVersion Include="MQTTnet" Version="4.3.7.1207" />
-    <PackageVersion Include="OPCFoundation.NetStandard.Opc.Ua.Client" Version="1.5.374.158" />
     <!-- Misc -->
     <PackageVersion Include="SSH.NET" Version="2024.2.0" />
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.3.0" />

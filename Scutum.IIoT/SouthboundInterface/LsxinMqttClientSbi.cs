@@ -64,7 +64,11 @@ namespace Scutum.IIoT.SouthboundInterface
                     _MqttClient.ApplicationMessageReceivedAsync += OnSubscriberMessageReceived;
                 }
 
-                while (_MqttClient.IsConnected == false)
+                // 连接循环（自动重连）- 单次连接设置超时，整轮启动设置总截止时间
+                const int reconnectDelayMs = 3000;
+                var giveUpUtc = DateTime.UtcNow.AddMinutes(15);
+
+                while (_MqttClient.IsConnected == false && DateTime.UtcNow < giveUpUtc)
                 {
                     var options = new MqttClientOptionsBuilder()
                         .WithTcpServer(_ServerIP, _Port)
@@ -81,20 +85,30 @@ namespace Scutum.IIoT.SouthboundInterface
                         break;
                     }
                     else
-                        await Task.Delay(3000);
+                        await Task.Delay(reconnectDelayMs);
                 }
+
+                if (!_MqttClient.IsConnected)
+                {
+                    _State = ServiceState.Stopped;
+                    DataAcqLogger.Logger.Error(
+                        $"MqttDataSubscriptionServer Start 超时未成连: {_ServerIP}:{_Port}, 主题 {_TopicName}（已放弃，请检查网络/Broker）。");
+                    return;
+                }
+
                 _State = ServiceState.Running;
                 DataAcqLogger.Logger.Info("?MqttDataSubscriptionServer?Start");
             }
             catch (Exception ex)
             {
+                _State = ServiceState.Stopped;
                 DataAcqLogger.Logger.Error("?MqttDataSubscriptionServer?Start Exception", ex);
             }
         }
 
         private Task OnDisconnectedAsync(MqttClientDisconnectedEventArgs arg)
         {
-            DataAcqLogger.Logger.Info("?MqttDataSubscriptionServer?Disconnected");
+            _State = ServiceState.Stopped;
             return Task.CompletedTask;
         }
 

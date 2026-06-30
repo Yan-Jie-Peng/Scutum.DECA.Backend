@@ -332,7 +332,7 @@ namespace Scutum.IIoT.SouthboundInterface
         /// 停止OpcUa客户端
         /// </summary>
         /// <returns></returns>
-        public Task StopMonitor()
+        public async Task StopMonitor()
         {
             try
             {
@@ -349,7 +349,7 @@ namespace Scutum.IIoT.SouthboundInterface
                     _ReconnectHandler = null;
                 }
 
-                _sessionRpcLock.Wait();
+                await _sessionRpcLock.WaitAsync();
                 try
                 {
                     // 订阅清理
@@ -363,7 +363,9 @@ namespace Scutum.IIoT.SouthboundInterface
                     // 会话关闭（与 Read/Write 互斥，避免并发关闭与同步调用导致卡死或崩溃）
                     if (_Session != null)
                     {
-                        _Session.Close(10000);
+                        // 同步 Close 隔离到 Task.Run，10s 超时兜底
+                        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                        await Task.Run(() => _Session.Close(10000), cts.Token);
                         _Session = null;
                     }
                 }
@@ -381,9 +383,6 @@ namespace Scutum.IIoT.SouthboundInterface
                 try { NotifyAllMonitoredTagsBad(); }
                 catch { /* 避免停止路径二次异常 */ }
             }
-
-            // 返回值
-            return Task.CompletedTask;
         }
 
         /// <summary>
@@ -661,7 +660,7 @@ namespace Scutum.IIoT.SouthboundInterface
                         DataValueCollection? results = null;
                         DiagnosticInfoCollection? diagnosticInfos = null;
 
-                        _sessionRpcLock.Wait();
+                        _sessionRpcLock.WaitAsync().GetAwaiter().GetResult();
                         try
                         {
                             if (_Session == null)
@@ -695,14 +694,30 @@ namespace Scutum.IIoT.SouthboundInterface
                                 return daqDeviceTagArray;
                             }
 
-                            // 调用 OPC UA 会话的同步读取方法（单次操作受 OperationTimeout 约束；会话 API 不建议并发调用）
-                            _Session.Read(
-                                null, // 请求头
-                                0, // 最大年龄
-                                TimestampsToReturn.Neither, // 不返回时间戳
-                                nodesToRead, // 要读取的节点集合
-                                out results, // 读取结果
-                                out diagnosticInfos); // 诊断信息
+                            // 同步 I/O 隔离到 Task.Run，外层 CancellationTokenSource 超时兜底
+                            using var readCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                            try
+                            {
+                                Task.Run(() =>
+                                {
+                                    _Session.Read(
+                                        null,
+                                        0,
+                                        TimestampsToReturn.Neither,
+                                        nodesToRead,
+                                        out results,
+                                        out diagnosticInfos);
+                                }, readCts.Token).GetAwaiter().GetResult();
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                DataAcqLogger.Logger.Error("OpcUa ReadList 超时（5s），Session.Read 被取消");
+                                foreach (var t in tags)
+                                {
+                                    daqDeviceTagArray.Add(MakeBadTagDto(t));
+                                }
+                                return daqDeviceTagArray;
+                            }
 
                             // 验证响应结果和诊断信息是否有效
                             ClientBase.ValidateResponse(results, nodesToRead);
@@ -827,18 +842,32 @@ namespace Scutum.IIoT.SouthboundInterface
             if (_Session == null)
                 return isWriteSucess;
 
-            _sessionRpcLock.Wait();
+            _sessionRpcLock.WaitAsync().GetAwaiter().GetResult();
             try
             {
                 if (_Session == null)
                     return isWriteSucess;
 
-                // 调用 OPC UA 会话的同步写入方法
-                _Session.Write(
-                    null,
-                    valuesToWrite,
-                    out StatusCodeCollection results,
-                    out DiagnosticInfoCollection diagnosticInfos);
+                // 同步 I/O 隔离到 Task.Run，5s 超时兜底
+                StatusCodeCollection? results = null;
+                DiagnosticInfoCollection? diagnosticInfos = null;
+                using var writeCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                try
+                {
+                    Task.Run(() =>
+                    {
+                        _Session.Write(
+                            null,
+                            valuesToWrite,
+                            out results,
+                            out diagnosticInfos);
+                    }, writeCts.Token).GetAwaiter().GetResult();
+                }
+                catch (OperationCanceledException)
+                {
+                    DataAcqLogger.Logger.Error("OpcUa Write 超时（5s），操作被取消");
+                    return false;
+                }
 
                 ClientBase.ValidateResponse(results, valuesToWrite);
                 ClientBase.ValidateDiagnosticInfos(diagnosticInfos, valuesToWrite);
@@ -883,18 +912,32 @@ namespace Scutum.IIoT.SouthboundInterface
             if (_Session == null)
                 return isWriteSucess;
 
-            _sessionRpcLock.Wait();
+            _sessionRpcLock.WaitAsync().GetAwaiter().GetResult();
             try
             {
                 if (_Session == null)
                     return isWriteSucess;
 
-                // 调用 OPC UA 会话的同步写入方法
-                _Session.Write(
-                    null, // 请求头
-                    valuesToWrite, // 要写入的值集合
-                    out StatusCodeCollection results, // 写入结果状态码集合
-                    out DiagnosticInfoCollection diagnosticInfos); // 诊断信息
+                // 同步 I/O 隔离到 Task.Run，5s 超时兜底
+                StatusCodeCollection? results = null;
+                DiagnosticInfoCollection? diagnosticInfos = null;
+                using var writeCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                try
+                {
+                    Task.Run(() =>
+                    {
+                        _Session.Write(
+                            null,
+                            valuesToWrite,
+                            out results,
+                            out diagnosticInfos);
+                    }, writeCts.Token).GetAwaiter().GetResult();
+                }
+                catch (OperationCanceledException)
+                {
+                    DataAcqLogger.Logger.Error("OpcUa WriteList 超时（5s），操作被取消");
+                    return false;
+                }
 
                 // 验证写入响应和诊断信息是否有效
                 ClientBase.ValidateResponse(results, valuesToWrite);
@@ -1026,6 +1069,33 @@ namespace Scutum.IIoT.SouthboundInterface
                 };
                 ep.EndpointUrl = builder.ToString();
             }
+        }
+
+        /// <summary>构建 Bad 状态的 TagDto（结果取值为空）</summary>
+        private static Data.Dtos.TagDto MakeBadTagDto(Data.Dtos.TagDto t)
+        {
+            return new Data.Dtos.TagDto()
+            {
+                TagId = t.TagId,
+                DeviceId = t.DeviceId,
+                TagType = t.TagType,
+                TagName = t.TagName,
+                TagTopic = t.TagTopic,
+                TagAddress = t.TagAddress,
+                CalcMethod = t.CalcMethod,
+                CalcExpression = t.CalcExpression,
+                RwType = t.RwType,
+                ValueType = t.ValueType,
+                DefaultValue = t.DefaultValue,
+                RealtimeValue = null,
+                UploadMethod = t.UploadMethod,
+                Memo = t.Memo,
+                Status = "Bad",
+                ChannelName = t.ChannelName,
+                DeviceName = t.DeviceName,
+                LastUpdateTime = DateTime.Now,
+                TagFullName = t.TagFullName
+            };
         }
     }
 }

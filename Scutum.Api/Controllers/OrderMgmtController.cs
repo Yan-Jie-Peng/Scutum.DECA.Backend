@@ -208,6 +208,16 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        /// <summary>
+        /// 为制造订单自动复制同区域下已审核制造订单的工艺路线
+        /// </summary>
+        [HttpPost]
+        public ExecResult AutoCloneRoutingForMfgOrder(int id, int userId)
+        {
+            _Service.AutoCloneRoutingForMfgOrder(id, userId);
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region WorkOrder

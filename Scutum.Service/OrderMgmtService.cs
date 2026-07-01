@@ -1044,6 +1044,15 @@ namespace Scutum.Service
                         if (!model.WorkOrderCenterAsgmt.Any(a => a.RcdStatus == RcdStatus.Active.ToInt32()))
                             throw new BusinessException($"当前工单未绑定有效的生产中心，不可发布");
 
+                        var mfgOrder = _DbContext.MfgOrder.FirstOrDefault(m => m.MfgOrderId == model.MfgOrderId);
+                        if (mfgOrder == null)
+                            throw new BusinessException($"工单【{model.WorkOrderNo}】关联的制造订单不存在");
+                        var totalWorkOrderQty = _DbContext.WorkOrder
+                            .Where(w => w.MfgOrderId == model.MfgOrderId)
+                            .Sum(w => w.Qty);
+                        if (totalWorkOrderQty > mfgOrder.Qty)
+                            throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】的工单总数量 {totalWorkOrderQty} 超过制造订单数量 {mfgOrder.Qty}，不可发布");
+
                         model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
                         model.ReviewedBy = userId;
                         model.ReviewedAt = DateTime.Now;

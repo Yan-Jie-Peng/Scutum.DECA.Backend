@@ -298,19 +298,36 @@ namespace Scutum.Service
                         if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == line.WorkCenterId))
                             throw new BusinessException($"工作中心不存在：{line.WorkCenterId}");
 
-                        ValidateOperationForMfgOrder(mfgOrder, line.OperationId);
+                        var routing = _DbContext.Routing.AsNoTracking()
+                            .FirstOrDefault(m => m.ProductId == mfgOrder.ProductId && m.RoutingStatus == RoutingStatus.Review.ToInt32());
+                        if (routing == null)
+                            throw new BusinessException($"产品未配置已审核工艺路线：{mfgOrder.MfgOrderNo}");
+                        if (!_DbContext.RoutingOperation.Any(o => o.RoutingId == routing.RoutingId && o.OperationId == line.OperationId))
+                            throw new BusinessException($"工序不属于该制造订单工艺路线：{mfgOrder.MfgOrderNo}");
 
-                        var unscheduledQty = CalculateUnscheduledQty(
-                            mfgOrder.MfgOrderId,
-                            line.OperationId,
-                            line.ProductId > 0 ? line.ProductId : mfgOrder.ProductId,
-                            mfgOrder.Qty);
+                        var productId = line.ProductId > 0 ? line.ProductId : mfgOrder.ProductId;
+                        var scheduledQty = _DbContext.WorkOrder
+                            .Where(m => m.MfgOrderId == mfgOrder.MfgOrderId && m.OperationId == line.OperationId)
+                            .Sum(m => m.Qty);
+                        var bom = _DbContext.Bom.AsNoTracking()
+                            .Include(b => b.BomOutput)
+                            .FirstOrDefault(m => m.ProductId == productId && m.BomStatus == BomStatus.Release.ToInt32());
+                        var bomOutput = bom?.BomOutput.FirstOrDefault(o => o.ProductId == productId)
+                                        ?? bom?.BomOutput.FirstOrDefault();
+
+                        decimal unscheduledQty;
+                        if (bomOutput != null && bomOutput.DQuantity != 0)
+                            unscheduledQty = mfgOrder.Qty * (bomOutput.NQuantity / bomOutput.DQuantity) - scheduledQty;
+                        else
+                            unscheduledQty = mfgOrder.Qty - scheduledQty;
 
                         if (scheduleQty > unscheduledQty)
                             throw new BusinessException(
                                 $"制造订单【{mfgOrder.MfgOrderNo}】工序【{line.OperationName}】排产数量 {scheduleQty} 超过可排数量 {unscheduledQty}");
 
-                        var workOrderNo = ResolveWorkOrderNo(line.WorkOrderNo);
+                        var workOrderNo = !string.IsNullOrWhiteSpace(line.WorkOrderNo)
+                            ? line.WorkOrderNo.Trim()
+                            : _SystemMgmtService.GetOrderNo((int)OrderType.WorkOrder);
                         if (_DbContext.WorkOrder.Any(w => w.WorkOrderNo == workOrderNo))
                             throw new BusinessException($"工单号【{workOrderNo}】已存在");
 
@@ -388,7 +405,62 @@ namespace Scutum.Service
                     if (!_DbContext.User.Any(u => u.UserId == opUserId))
                         throw new BusinessException("操作人不存在");
 
-                    PublishWorkOrder(entity.WorkOrderId, entity.WorkCenterId, entity.PlanStartAt, entity.PlanEndAt, opUserId);
+                    var model = _DbContext.WorkOrder.FirstOrDefault(w => w.WorkOrderId == entity.WorkOrderId)
+                        ?? throw new BusinessException($"工单不存在：{entity.WorkOrderId}");
+
+                    if (model.WorkOrderStatus != (int)WorkOrderStatus.Created &&
+                        model.WorkOrderStatus != (int)WorkOrderStatus.Suspended)
+                        throw new BusinessException($"工单【{model.WorkOrderNo}】不是创建或挂起状态，不可排产下达");
+
+                    if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == entity.WorkCenterId))
+                        throw new BusinessException($"工作中心不存在：{entity.WorkCenterId}");
+
+                    if (entity.PlanStartAt != default)
+                        model.PlanStartAt = entity.PlanStartAt;
+                    if (entity.PlanEndAt != default)
+                        model.PlanEndAt = entity.PlanEndAt;
+                    if (model.PlanEndAt != default && model.PlanStartAt != default && model.PlanEndAt < model.PlanStartAt)
+                        throw new BusinessException($"工单【{model.WorkOrderNo}】计划结束时间不能早于开始时间");
+
+                    var asgmt = _DbContext.WorkOrderCenterAsgmt
+                        .Where(m => m.WorkOrderId == entity.WorkOrderId)
+                        .OrderByDescending(m => m.RcdTimestamp)
+                        .FirstOrDefault();
+
+                    if (asgmt == null)
+                    {
+                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                        {
+                            WorkCenterId = entity.WorkCenterId,
+                            WorkOrderId = entity.WorkOrderId,
+                            RcdStatus = RcdStatus.Active.ToInt32(),
+                            RcdTimestamp = DateTime.Now,
+                        });
+                    }
+                    else if (asgmt.WorkCenterId != entity.WorkCenterId)
+                    {
+                        asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                        {
+                            WorkCenterId = entity.WorkCenterId,
+                            WorkOrderId = entity.WorkOrderId,
+                            RcdStatus = RcdStatus.Active.ToInt32(),
+                            RcdTimestamp = DateTime.Now,
+                        });
+                    }
+                    else if (asgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
+                    {
+                        asgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                    }
+
+                    if (model.WorkOrderStatus != (int)WorkOrderStatus.Scheduled)
+                    {
+                        model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
+                        model.ReviewedBy = opUserId;
+                        model.ReviewedAt = DateTime.Now;
+                    }
+
+                    _DbContext.SaveChanges();
                 }
 
                 ts.Commit();
@@ -444,109 +516,6 @@ namespace Scutum.Service
             catch
             {
                 throw;
-            }
-        }
-
-        private string ResolveWorkOrderNo(string workOrderNo)
-        {
-            if (!string.IsNullOrWhiteSpace(workOrderNo))
-                return workOrderNo.Trim();
-            return _SystemMgmtService.GetOrderNo((int)OrderType.WorkOrder);
-        }
-
-        private void ValidateOperationForMfgOrder(MfgOrder mfgOrder, int operationId)
-        {
-            var routing = _DbContext.Routing.AsNoTracking()
-                .FirstOrDefault(m => m.ProductId == mfgOrder.ProductId && m.RoutingStatus == RoutingStatus.Review.ToInt32());
-            if (routing == null)
-                throw new BusinessException($"产品未配置已审核工艺路线：{mfgOrder.MfgOrderNo}");
-
-            if (!_DbContext.RoutingOperation.Any(o => o.RoutingId == routing.RoutingId && o.OperationId == operationId))
-                throw new BusinessException($"工序不属于该制造订单工艺路线：{mfgOrder.MfgOrderNo}");
-        }
-
-        private decimal CalculateUnscheduledQty(int mfgOrderId, int operationId, int productId, decimal mfgOrderQty)
-        {
-            var scheduledQty = _DbContext.WorkOrder
-                .Where(m => m.MfgOrderId == mfgOrderId && m.OperationId == operationId)
-                .Sum(m => m.Qty);
-
-            var bom = _DbContext.Bom.AsNoTracking()
-                .Include(b => b.BomOutput)
-                .FirstOrDefault(m => m.ProductId == productId && m.BomStatus == BomStatus.Release.ToInt32());
-            var bomOutput = bom?.BomOutput.FirstOrDefault(o => o.ProductId == productId)
-                            ?? bom?.BomOutput.FirstOrDefault();
-
-            if (bomOutput != null && bomOutput.DQuantity != 0)
-                return mfgOrderQty * (bomOutput.NQuantity / bomOutput.DQuantity) - scheduledQty;
-
-            return mfgOrderQty - scheduledQty;
-        }
-
-        private void PublishWorkOrder(int workOrderId, int workCenterId, DateTime planStartAt, DateTime planEndAt, int opUserId)
-        {
-            var model = _DbContext.WorkOrder.FirstOrDefault(w => w.WorkOrderId == workOrderId)
-                ?? throw new BusinessException($"工单不存在：{workOrderId}");
-
-            if (model.WorkOrderStatus != (int)WorkOrderStatus.Created &&
-                model.WorkOrderStatus != (int)WorkOrderStatus.Suspended)
-                throw new BusinessException($"工单【{model.WorkOrderNo}】不是创建或挂起状态，不可排产下达");
-
-            if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == workCenterId))
-                throw new BusinessException($"工作中心不存在：{workCenterId}");
-
-            if (planStartAt != default)
-                model.PlanStartAt = planStartAt;
-            if (planEndAt != default)
-                model.PlanEndAt = planEndAt;
-            if (model.PlanEndAt != default && model.PlanStartAt != default && model.PlanEndAt < model.PlanStartAt)
-                throw new BusinessException($"工单【{model.WorkOrderNo}】计划结束时间不能早于开始时间");
-
-            SyncWorkOrderCenterAsgmt(workOrderId, workCenterId);
-
-            if (model.WorkOrderStatus != (int)WorkOrderStatus.Scheduled)
-            {
-                model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
-                model.ReviewedBy = opUserId;
-                model.ReviewedAt = DateTime.Now;
-            }
-
-            _DbContext.SaveChanges();
-        }
-
-        private void SyncWorkOrderCenterAsgmt(int workOrderId, int workCenterId)
-        {
-            var asgmt = _DbContext.WorkOrderCenterAsgmt
-                .Where(m => m.WorkOrderId == workOrderId)
-                .OrderByDescending(m => m.RcdTimestamp)
-                .FirstOrDefault();
-
-            if (asgmt == null)
-            {
-                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
-                {
-                    WorkCenterId = workCenterId,
-                    WorkOrderId = workOrderId,
-                    RcdStatus = RcdStatus.Active.ToInt32(),
-                    RcdTimestamp = DateTime.Now,
-                });
-                return;
-            }
-
-            if (asgmt.WorkCenterId != workCenterId)
-            {
-                asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
-                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
-                {
-                    WorkCenterId = workCenterId,
-                    WorkOrderId = workOrderId,
-                    RcdStatus = RcdStatus.Active.ToInt32(),
-                    RcdTimestamp = DateTime.Now,
-                });
-            }
-            else if (asgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
-            {
-                asgmt.RcdStatus = RcdStatus.Active.ToInt32();
             }
         }
 
@@ -648,7 +617,18 @@ namespace Scutum.Service
                 if (!_DbContext.Site.Any(x => x.SiteId == siteId))
                     throw new BusinessException("所选工厂不存在，请检查。");
 
-                var holidayMap = FetchTimorHolidayMap(year);
+                Dictionary<string, TimorHolidayDay> holidayMap;
+                using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
+                {
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Scutum.DECA/1.0");
+                    var json = client.GetStringAsync($"https://timor.tech/api/holiday/year/{year}").GetAwaiter().GetResult();
+                    var response = JsonSerializer.Deserialize<TimorYearResponse>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                    if (response == null)
+                        throw new BusinessException("节假日接口返回为空，请检查。");
+                    if (response.code != 0)
+                        throw new BusinessException($"节假日接口返回错误（code={response.code}）。");
+                    holidayMap = response.holiday ?? new Dictionary<string, TimorHolidayDay>();
+                }
                 var startDate = new DateOnly(year, 1, 1);
                 var endDate = new DateOnly(year, 12, 31);
 
@@ -665,7 +645,19 @@ namespace Scutum.Service
                         if (existingDates.Contains(date))
                             continue;
 
-                        var (isWorkDay, isLegalHoliday) = ResolveCalendarFlags(date, holidayMap);
+                        var key = date.ToString("MM-dd");
+                        bool isWorkDay, isLegalHoliday;
+                        if (holidayMap.TryGetValue(key, out var special))
+                        {
+                            isWorkDay = !special.holiday;
+                            isLegalHoliday = special.holiday;
+                        }
+                        else
+                        {
+                            var isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+                            isWorkDay = !isWeekend;
+                            isLegalHoliday = false;
+                        }
                         toAdd.Add(new WorkingCalendar
                         {
                             SiteId = siteId,
@@ -691,40 +683,6 @@ namespace Scutum.Service
                 throw new BusinessException($"同步工作日历失败：{ex.Message}");
             }
         }
-
-        private static Dictionary<string, TimorHolidayDay> FetchTimorHolidayMap(int year)
-        {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Scutum.DECA/1.0");
-
-            var url = $"https://timor.tech/api/holiday/year/{year}";
-            var json = client.GetStringAsync(url).GetAwaiter().GetResult();
-
-            var response = JsonSerializer.Deserialize<TimorYearResponse>(json, JsonOptions);
-            if (response == null)
-                throw new BusinessException("节假日接口返回为空，请检查。");
-            if (response.code != 0)
-                throw new BusinessException($"节假日接口返回错误（code={response.code}）。");
-
-            return response.holiday ?? new Dictionary<string, TimorHolidayDay>();
-        }
-
-        private static (bool IsWorkDay, bool IsLegalHoliday) ResolveCalendarFlags(
-            DateOnly date,
-            Dictionary<string, TimorHolidayDay> holidayMap)
-        {
-            var key = date.ToString("MM-dd");
-            if (holidayMap.TryGetValue(key, out var special))
-                return (!special.holiday, special.holiday);
-
-            var isWeekend = date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
-            return (!isWeekend, false);
-        }
-
-        private static readonly JsonSerializerOptions JsonOptions = new()
-        {
-            PropertyNameCaseInsensitive = true
-        };
 
         private class TimorYearResponse
         {

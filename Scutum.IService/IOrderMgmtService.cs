@@ -47,6 +47,13 @@ namespace Scutum.IService
 
         void CpltMfgOrder(int id, int userId);
 
+        /// <summary>
+        /// 为制造订单自动复制一个同Area下制造订单的Routing
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        void AutoCloneRoutingForMfgOrder(int id, int userId);
+
         MfgOrderDto GetMfgOrderByID(int id);
 
         QueryResult<MfgOrderDto> GetMfgOrderList(QueryCondition queryCondition);

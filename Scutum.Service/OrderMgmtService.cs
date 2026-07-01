@@ -574,6 +574,91 @@ namespace Scutum.Service
             }
         }
 
+        public void AutoCloneRoutingForMfgOrder(int id, int userId)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var targetMfgOrder = _DbContext.MfgOrder.Find(id);
+                    if (targetMfgOrder == null)
+                        throw new BusinessException("制造订单不存在");
+
+                    if (targetMfgOrder.AreaId == null || targetMfgOrder.AreaId <= 0)
+                        throw new BusinessException($"制造订单【{targetMfgOrder.MfgOrderNo}】未指定区域，无法自动复制工艺路线");
+
+                    var sourceMfgOrder = _DbContext.MfgOrder.AsNoTracking()
+                        .Where(m => m.MfgOrderId != id
+                            && m.AreaId == targetMfgOrder.AreaId
+                            && m.MfgOrderStatus != (int)MfgOrderStatus.Created)
+                        .OrderByDescending(m => m.ReviewedAt ?? m.CreatedAt)
+                        .FirstOrDefault();
+                    if (sourceMfgOrder == null)
+                        throw new BusinessException($"未在区域中找到可参考的已审核制造订单，无法自动复制工艺路线");
+
+                    var sourceRouting = _DbContext.Routing.AsNoTracking()
+                        .Include(r => r.RoutingOperation)
+                        .Where(r => r.ProductId == sourceMfgOrder.ProductId
+                            && r.RoutingStatus == RoutingStatus.Review.ToInt32())
+                        .OrderByDescending(r => r.RoutingId)
+                        .FirstOrDefault();
+                    if (sourceRouting == null)
+                        throw new BusinessException($"参考制造订单【{sourceMfgOrder.MfgOrderNo}】的产品未配置已审核工艺路线");
+
+                    if (_DbContext.Routing.Any(r => r.ProductId == targetMfgOrder.ProductId
+                        && r.RoutingStatus == RoutingStatus.Review.ToInt32()))
+                        throw new BusinessException($"产品已存在已审核工艺路线，不可重复复制");
+
+                    var now = DateTime.Now;
+                    var newRouting = new Routing
+                    {
+                        RoutingId = 0,
+                        ProductId = targetMfgOrder.ProductId,
+                        RoutingName = sourceRouting.RoutingName,
+                        RoutingDesignNo = sourceRouting.RoutingDesignNo,
+                        RoutingType = sourceRouting.RoutingType,
+                        RoutingScope = sourceRouting.RoutingScope,
+                        RoutingStatus = RoutingStatus.Release.ToInt32(),
+                        RoutingVersion = sourceRouting.RoutingVersion,
+                        DesignedBy = userId,
+                        DesignedAt = now,
+                        ReviewedBy = userId,
+                        ReviewedAt = now,
+                        ReleasedBy = userId,
+                        ReleasedAt = now,
+                        Memo = $"从制造订单【{sourceMfgOrder.MfgOrderNo}】自动复制",
+                    };
+                    _DbContext.Routing.Add(newRouting);
+                    _DbContext.SaveChanges();
+
+                    foreach (var srcOp in sourceRouting.RoutingOperation.OrderBy(o => o.OperationSn))
+                    {
+                        _DbContext.RoutingOperation.Add(new RoutingOperation
+                        {
+                            OperationId = 0,
+                            RoutingId = newRouting.RoutingId,
+                            OperationExecMode = srcOp.OperationExecMode,
+                            OperationName = srcOp.OperationName,
+                            OperationSn = srcOp.OperationSn,
+                            SetupTime = srcOp.SetupTime,
+                            TeardownTime = srcOp.TeardownTime,
+                            RunTime = srcOp.RunTime,
+                            LaborTime = srcOp.LaborTime,
+                            StandardTime = srcOp.StandardTime,
+                            Memo = srcOp.Memo,
+                        });
+                    }
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
+
         #endregion
 
         #region WorkOrder

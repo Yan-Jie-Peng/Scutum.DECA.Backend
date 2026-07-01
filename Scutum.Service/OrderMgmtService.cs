@@ -588,26 +588,25 @@ namespace Scutum.Service
                         throw new BusinessException($"制造订单【{targetMfgOrder.MfgOrderNo}】未指定区域，无法自动复制工艺路线");
 
                     var sourceMfgOrder = _DbContext.MfgOrder.AsNoTracking()
-                        .Where(m => m.MfgOrderId != id
-                            && m.AreaId == targetMfgOrder.AreaId
+                        .Where(m => m.AreaId == targetMfgOrder.AreaId
                             && m.MfgOrderStatus != (int)MfgOrderStatus.Created)
                         .OrderByDescending(m => m.ReviewedAt ?? m.CreatedAt)
                         .FirstOrDefault();
                     if (sourceMfgOrder == null)
-                        throw new BusinessException($"未在区域中找到可参考的已审核制造订单，无法自动复制工艺路线");
+                        throw new BusinessException($"未在区域中找到可参考的制造订单，无法自动复制工艺路线");
 
                     var sourceRouting = _DbContext.Routing.AsNoTracking()
                         .Include(r => r.RoutingOperation)
                         .Where(r => r.ProductId == sourceMfgOrder.ProductId
-                            && r.RoutingStatus == RoutingStatus.Review.ToInt32())
+                            && r.RoutingStatus == RoutingStatus.Release.ToInt32())
                         .OrderByDescending(r => r.RoutingId)
                         .FirstOrDefault();
                     if (sourceRouting == null)
-                        throw new BusinessException($"参考制造订单【{sourceMfgOrder.MfgOrderNo}】的产品未配置已审核工艺路线");
+                        throw new BusinessException($"参考制造订单【{sourceMfgOrder.MfgOrderNo}】的产品未配置已发行的工艺路线");
 
                     if (_DbContext.Routing.Any(r => r.ProductId == targetMfgOrder.ProductId
-                        && r.RoutingStatus == RoutingStatus.Review.ToInt32()))
-                        throw new BusinessException($"产品已存在已审核工艺路线，不可重复复制");
+                        && r.RoutingStatus == RoutingStatus.Release.ToInt32()))
+                        throw new BusinessException($"产品已存在已发行工艺路线，不可重复复制");
 
                     var now = DateTime.Now;
                     var newRouting = new Routing

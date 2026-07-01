@@ -587,26 +587,32 @@ namespace Scutum.Service
                     if (targetMfgOrder.AreaId == null || targetMfgOrder.AreaId <= 0)
                         throw new BusinessException($"制造订单【{targetMfgOrder.MfgOrderNo}】未指定区域，无法自动复制工艺路线");
 
-                    var sourceMfgOrder = _DbContext.MfgOrder.AsNoTracking()
-                        .Where(m => m.AreaId == targetMfgOrder.AreaId
-                            && m.MfgOrderStatus != (int)MfgOrderStatus.Created)
-                        .OrderByDescending(m => m.ReviewedAt ?? m.CreatedAt)
-                        .FirstOrDefault();
-                    if (sourceMfgOrder == null)
-                        throw new BusinessException($"未在区域中找到可参考的制造订单，无法自动复制工艺路线");
-
-                    var sourceRouting = _DbContext.Routing.AsNoTracking()
-                        .Include(r => r.RoutingOperation)
-                        .Where(r => r.ProductId == sourceMfgOrder.ProductId
-                            && r.RoutingStatus == RoutingStatus.Release.ToInt32())
-                        .OrderByDescending(r => r.RoutingId)
-                        .FirstOrDefault();
-                    if (sourceRouting == null)
-                        throw new BusinessException($"参考制造订单【{sourceMfgOrder.MfgOrderNo}】的产品未配置已发行的工艺路线");
-
                     if (_DbContext.Routing.Any(r => r.ProductId == targetMfgOrder.ProductId
                         && r.RoutingStatus == RoutingStatus.Release.ToInt32()))
                         throw new BusinessException($"产品已存在已发行工艺路线，不可重复复制");
+
+                    var releaseStatus = RoutingStatus.Release.ToInt32();
+                    var source = _DbContext.MfgOrder.AsNoTracking()
+                        .Where(m => m.AreaId == targetMfgOrder.AreaId
+                            && m.MfgOrderStatus != (int)MfgOrderStatus.Created)
+                        .OrderByDescending(m => m.ReviewedAt ?? m.CreatedAt)
+                        .Select(m => new
+                        {
+                            MfgOrder = m,
+                            Routing = _DbContext.Routing.AsNoTracking()
+                                .Include(r => r.RoutingOperation)
+                                .Where(r => r.ProductId == m.ProductId && r.RoutingStatus == releaseStatus)
+                                .OrderByDescending(r => r.RoutingId)
+                                .FirstOrDefault()
+                        })
+                        .FirstOrDefault();
+                    if (source == null)
+                        throw new BusinessException($"未在区域中找到可参考的制造订单，无法自动复制工艺路线");
+                    if (source.Routing == null)
+                        throw new BusinessException($"参考制造订单【{source.MfgOrder.MfgOrderNo}】的产品未配置已发行的工艺路线");
+
+                    var sourceMfgOrder = source.MfgOrder;
+                    var sourceRouting = source.Routing;
 
                     var now = DateTime.Now;
                     var newRouting = new Routing

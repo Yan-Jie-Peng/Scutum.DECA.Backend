@@ -424,10 +424,6 @@ namespace Scutum.Service
                             join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals f.UnitId
-                            join r in _DbContext.Routing.AsNoTracking()
-                                on new { ProductId = a.ProductId, Status = releaseStatus }
-                                equals new { ProductId = r.ProductId, Status = r.RoutingStatus } into rTemp
-                            from rs in rTemp.OrderByDescending(r => r.RoutingId).Take(1).DefaultIfEmpty()
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
                             join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -458,9 +454,21 @@ namespace Scutum.Service
                                 ProductName = b.InventoryName,
                                 ProductModelNo = b.InventoryModelNo,
                                 ProductUnitName = f.UnitName,
-                                RoutingId = rs == null ? null : rs.RoutingId,
-                                RoutingName = rs == null ? "" : rs.RoutingName,
-                                RoutingDesignNo = rs == null ? "" : rs.RoutingDesignNo,
+                                RoutingId = _DbContext.Routing.AsNoTracking()
+                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
+                                    .OrderByDescending(r => r.RoutingId)
+                                    .Select(r => (int?)r.RoutingId)
+                                    .FirstOrDefault(),
+                                RoutingName = _DbContext.Routing.AsNoTracking()
+                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
+                                    .OrderByDescending(r => r.RoutingId)
+                                    .Select(r => r.RoutingName)
+                                    .FirstOrDefault(),
+                                RoutingDesignNo = _DbContext.Routing.AsNoTracking()
+                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
+                                    .OrderByDescending(r => r.RoutingId)
+                                    .Select(r => r.RoutingDesignNo)
+                                    .FirstOrDefault(),
                                 Qty = a.Qty,
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,

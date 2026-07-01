@@ -415,6 +415,7 @@ namespace Scutum.Service
         {
             try
             {
+                var releaseStatus = RoutingStatus.Release.ToInt32();
                 var query = from a in _DbContext.MfgOrder.AsNoTracking()
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
@@ -423,6 +424,10 @@ namespace Scutum.Service
                             join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals f.UnitId
+                            join r in _DbContext.Routing.AsNoTracking()
+                                on new { ProductId = a.ProductId, Status = releaseStatus }
+                                equals new { ProductId = r.ProductId, Status = r.RoutingStatus } into rTemp
+                            from rs in rTemp.OrderByDescending(r => r.RoutingId).Take(1).DefaultIfEmpty()
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
                             join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -453,6 +458,9 @@ namespace Scutum.Service
                                 ProductName = b.InventoryName,
                                 ProductModelNo = b.InventoryModelNo,
                                 ProductUnitName = f.UnitName,
+                                RoutingId = rs == null ? null : rs.RoutingId,
+                                RoutingName = rs == null ? "" : rs.RoutingName,
+                                RoutingDesignNo = rs == null ? "" : rs.RoutingDesignNo,
                                 Qty = a.Qty,
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,

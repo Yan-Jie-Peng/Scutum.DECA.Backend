@@ -283,6 +283,15 @@ namespace Scutum.Service
                     if (lines.Count == 0)
                         throw new BusinessException($"制造订单【{mfgOrder.MfgOrderNo}】未指定排产工序");
 
+                    var existingWorkOrderQty = _DbContext.WorkOrder
+                        .Where(w => w.MfgOrderId == mfgOrder.MfgOrderId)
+                        .Sum(w => w.Qty);
+                    var newScheduleQty = lines.Sum(l =>
+                        l.ScheduleQty > 0 ? l.ScheduleQty : l.UnscheduledQty);
+                    if (existingWorkOrderQty + newScheduleQty > mfgOrder.Qty)
+                        throw new BusinessException(
+                            $"制造订单【{mfgOrder.MfgOrderNo}】已有工单数量 {existingWorkOrderQty} + 本次排产数量 {newScheduleQty} = {existingWorkOrderQty + newScheduleQty}，超过制造订单数量 {mfgOrder.Qty}，不可排产");
+
                     foreach (var line in lines)
                     {
                         var scheduleQty = line.ScheduleQty > 0 ? line.ScheduleQty : line.UnscheduledQty;

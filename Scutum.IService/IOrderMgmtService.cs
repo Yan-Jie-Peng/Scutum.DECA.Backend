@@ -87,7 +87,7 @@ namespace Scutum.IService
 
         #endregion
 
-        #region WorkCpltOrder
+        #region WorkCpltOrder 报工
 
         void CreateWorkCpltOrder(WorkCpltOrderDto entity);
 
@@ -105,7 +105,7 @@ namespace Scutum.IService
 
         #endregion
 
-        #region ProdCpltOrder
+        #region ProdCpltOrder 完工
 
         void CreateProdCpltOrder(ProdCpltOrderDto entity);
 

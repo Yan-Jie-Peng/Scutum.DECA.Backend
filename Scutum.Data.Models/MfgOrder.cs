@@ -41,7 +41,7 @@ public partial class MfgOrder
 
     public string Memo { get; set; }
 
-    public int? AreaId { get; set; }
+    public int AreaId { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

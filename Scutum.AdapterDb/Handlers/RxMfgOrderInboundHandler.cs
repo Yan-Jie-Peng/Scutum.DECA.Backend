@@ -36,6 +36,8 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         var typeId = await _lookup.ResolveMfgOrderTypeIdAsync(db, row.MfgOrderType, cancellationToken);
         var productId = await _lookup.ResolveInventoryIdAsync(db, row.ProductCode, cancellationToken);
         var (deptId, areaId) = await _lookup.ResolveDepartmentAsync(db, row.AreaCode, cancellationToken);
+        if (areaId is not int resolvedAreaId or <= 0)
+            throw new InvalidOperationException($"无法从部门【{row.AreaCode}】解析区域，请在部门 Memo 中配置 AreaId");
         var status = MfgOrderStatusMapper.ToMesStatus(row.MfgOrderStatus);
         var systemUserId = _lookup.ResolveSystemUserId();
 
@@ -47,7 +49,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 MfgOrderTypeId = typeId,
                 SiteId = siteId,
                 DeptId = deptId,
-                AreaId = areaId,
+                AreaId = resolvedAreaId,
                 ProdOrderNo = row.ProdOrderNo,
                 MfgOrderNo = row.MfgOrderNo,
                 MfgOrderStatus = status,
@@ -66,7 +68,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         {
             existing.MfgOrderTypeId = typeId;
             existing.DeptId = deptId;
-            existing.AreaId = areaId;
+            existing.AreaId = resolvedAreaId;
             existing.ProdOrderNo = row.ProdOrderNo;
             existing.MfgOrderStatus = status;
             existing.MfgOrderDate = row.MfgOrderDate;

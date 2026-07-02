@@ -164,6 +164,12 @@ namespace Scutum.Service
 
         #region MfgOrder
 
+        private void EnsureMfgOrderAreaValid(int areaId)
+        {
+            if (areaId <= 0 || !_DbContext.Area.Any(a => a.AreaId == areaId))
+                throw new BusinessException("请指定有效的生产区域");
+        }
+
         public void CreateMfgOrder(MfgOrderDto entity)
         {
             try
@@ -174,6 +180,7 @@ namespace Scutum.Service
                     throw new BusinessException("生产订单编码不能重复！");
                 if (entity.CreatedBy <= 0)
                     throw new BusinessException("创建人不能为空");
+                EnsureMfgOrderAreaValid(entity.AreaId);
 
                     //生产订单
                     var model = new MfgOrder()
@@ -218,6 +225,8 @@ namespace Scutum.Service
                         .FirstOrDefault(a => a.MfgOrderId == entity.MfgOrderId);
                     if (model == null)
                         throw new BusinessException($"当前生产订单不存在");
+
+                    EnsureMfgOrderAreaValid(entity.AreaId);
 
                     if (model.MfgOrderStatus != (int)MfgOrderStatus.Created)
 
@@ -353,8 +362,7 @@ namespace Scutum.Service
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
                             join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
                             join dep in _DbContext.Department.AsNoTracking() on a.DeptId equals dep.DeptId
-                            join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
-                            from es in eTemp.DefaultIfEmpty()
+                            join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
                             join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -373,8 +381,8 @@ namespace Scutum.Service
                                 DeptCode = dep.DeptCode,
                                 DeptName = dep.DeptName,
                                 AreaId = a.AreaId,
-                                AreaCode = es == null ? "" : es.AreaCode,
-                                AreaName = es == null ? "" : es.AreaName,
+                                AreaCode = e.AreaCode,
+                                AreaName = e.AreaName,
                                 MfgOrderTypeCode = d.MfgOrderTypeCode,
                                 MfgOrderTypeName = d.MfgOrderTypeName,
                                 ProdOrderNo = a.ProdOrderNo,
@@ -421,8 +429,7 @@ namespace Scutum.Service
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
                             join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
                             join dep in _DbContext.Department.AsNoTracking() on a.DeptId equals dep.DeptId
-                            join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId into eTemp
-                            from es in eTemp.DefaultIfEmpty()
+                            join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId
                             join f in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals f.UnitId
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
@@ -441,8 +448,8 @@ namespace Scutum.Service
                                 DeptCode = dep.DeptCode,
                                 DeptName = dep.DeptName,
                                 AreaId = a.AreaId,
-                                AreaCode = es == null ? "" : es.AreaCode,
-                                AreaName = es == null ? "" : es.AreaName,
+                                AreaCode = e.AreaCode,
+                                AreaName = e.AreaName,
                                 MfgOrderTypeCode = d.MfgOrderTypeCode,
                                 MfgOrderTypeName = d.MfgOrderTypeName,
                                 ProdOrderNo = a.ProdOrderNo,
@@ -600,7 +607,7 @@ namespace Scutum.Service
                     if (targetMfgOrder == null)
                         throw new BusinessException("制造订单不存在");
 
-                    if (targetMfgOrder.AreaId == null || targetMfgOrder.AreaId <= 0)
+                    if (targetMfgOrder.AreaId <= 0)
                         throw new BusinessException($"制造订单【{targetMfgOrder.MfgOrderNo}】未指定区域，无法自动复制工艺路线");
 
                     if (_DbContext.Routing.Any(r => r.ProductId == targetMfgOrder.ProductId

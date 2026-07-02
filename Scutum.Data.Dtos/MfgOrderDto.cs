@@ -46,7 +46,7 @@ public partial class MfgOrderDto
     /// <summary>
     /// 区域标识
     /// </summary>
-    public int? AreaId { get; set; }
+    public int AreaId { get; set; }
 
     /// <summary>
     /// 区域编码

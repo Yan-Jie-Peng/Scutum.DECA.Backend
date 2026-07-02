@@ -27948,9 +27948,9 @@ DESTINATION 0 新宋体,8,N</a:FontList>
 </o:ReferenceSymbol>
 <o:ReferenceSymbol Id="o1020">
 <a:CreationDate>1779163284</a:CreationDate>
-<a:ModificationDate>1781751876</a:ModificationDate>
-<a:Rect>((-72522,4042), (-57876,5433))</a:Rect>
-<a:ListOfPoints>((-60467,4669),(-62938,4669),(-62938,5208),(-72522,5208))</a:ListOfPoints>
+<a:ModificationDate>1782964451</a:ModificationDate>
+<a:Rect>((-77973,4394), (-57390,5873))</a:Rect>
+<a:ListOfPoints>((-57390,4933),(-62938,4933),(-62938,5648),(-77973,5648))</a:ListOfPoints>
 <a:CornerStyle>1</a:CornerStyle>
 <a:ArrowStyle>1</a:ArrowStyle>
 <a:LineColor>12615680</a:LineColor>
@@ -28082,9 +28082,9 @@ Table.Comment 0</a:SymbolContent>
 </o:TableSymbol>
 <o:TableSymbol Id="o1021">
 <a:CreationDate>1779163209</a:CreationDate>
-<a:ModificationDate>1782870038</a:ModificationDate>
+<a:ModificationDate>1782964451</a:ModificationDate>
 <a:IconMode>-1</a:IconMode>
-<a:Rect>((-62540,-5352), (-43358,14690))</a:Rect>
+<a:Rect>((-59463,-5088), (-40281,14954))</a:Rect>
 <a:AutoAdjustToText>0</a:AutoAdjustToText>
 <a:LineColor>12615680</a:LineColor>
 <a:FillColor>16570034</a:FillColor>
@@ -28109,9 +28109,9 @@ LABL 0 新宋体,8,N</a:FontList>
 </o:TableSymbol>
 <o:TableSymbol Id="o1022">
 <a:CreationDate>1779163272</a:CreationDate>
-<a:ModificationDate>1781751876</a:ModificationDate>
+<a:ModificationDate>1782964448</a:ModificationDate>
 <a:IconMode>-1</a:IconMode>
-<a:Rect>((-86208,1197), (-71585,9819))</a:Rect>
+<a:Rect>((-91659,1637), (-77036,10259))</a:Rect>
 <a:AutoAdjustToText>0</a:AutoAdjustToText>
 <a:LineColor>16512</a:LineColor>
 <a:FillColor>166354</a:FillColor>
@@ -28664,11 +28664,11 @@ Table.Comment 0</a:SymbolContent>
 </o:Column>
 <o:Column Id="o1063">
 <a:ObjectID>DBFAD414-A4BE-4007-9927-920AC3C8BC75</a:ObjectID>
-<a:Name>PerformanceRate​</a:Name>
-<a:Code>PerformanceRate​</a:Code>
+<a:Name>PerformanceRate</a:Name>
+<a:Code>PerformanceRate</a:Code>
 <a:CreationDate>1779163907</a:CreationDate>
 <a:Creator>phile</a:Creator>
-<a:ModificationDate>1779164412</a:ModificationDate>
+<a:ModificationDate>1783001197</a:ModificationDate>
 <a:Modifier>phile</a:Modifier>
 <a:Comment>性能开动率RealCt/TargetCt</a:Comment>
 <a:DataType>DECIMAL(18,6)</a:DataType>
@@ -29008,11 +29008,11 @@ Table.Comment 0</a:SymbolContent>
 </o:Column>
 <o:Column Id="o1084">
 <a:ObjectID>BDA6FBEB-831D-4B69-BEAA-0F335DEBFAD0</a:ObjectID>
-<a:Name>PerformanceRate​</a:Name>
-<a:Code>PerformanceRate​</a:Code>
+<a:Name>PerformanceRate</a:Name>
+<a:Code>PerformanceRate</a:Code>
 <a:CreationDate>1781752499</a:CreationDate>
 <a:Creator>phile</a:Creator>
-<a:ModificationDate>1781752506</a:ModificationDate>
+<a:ModificationDate>1783001179</a:ModificationDate>
 <a:Modifier>phile</a:Modifier>
 <a:Comment>性能开动率RealCt/TargetCt</a:Comment>
 <a:DataType>DECIMAL(18,6)</a:DataType>

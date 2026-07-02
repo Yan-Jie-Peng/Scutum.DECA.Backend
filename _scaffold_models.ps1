@@ -107,5 +107,34 @@ if ($missing.Count -gt 0) {
     }
 }
 
+# WorkCenterAgg.PerformanceRate 列名含零宽字符，映射到标准属性名
+$wcAggPath = Join-Path $project "WorkCenterAgg.cs"
+if (Test-Path $wcAggPath) {
+    $wc = [System.IO.File]::ReadAllText($wcAggPath)
+    if ($wc -match 'PerformanceRate.') {
+        if ($wc -notmatch 'using System\.ComponentModel\.DataAnnotations\.Schema;') {
+            $wc = $wc -replace '(using System\.Collections\.Generic;)', "`$1`r`nusing System.ComponentModel.DataAnnotations.Schema;"
+        }
+        $wc = [regex]::Replace($wc, 'public decimal PerformanceRate.\s*\{ get; set; \}', "[Column(`"PerformanceRate`u200b`")]`r`n    public decimal PerformanceRate { get; set; }")
+        $wc = $wc -replace 'PerformanceRate.', 'PerformanceRate'
+        [System.IO.File]::WriteAllText($wcAggPath, $wc)
+        Write-Host "Fixed WorkCenterAgg.PerformanceRate zero-width column mapping"
+    }
+}
+
+$content = [System.IO.File]::ReadAllText($contextPath)
+if ($content -match 'entity\.Property\(e => e\.PerformanceRate.\)') {
+    $content = [regex]::Replace(
+        $content,
+        'entity\.Property\(e => e\.PerformanceRate.\)\s*\r?\n\s*\.HasPrecision\(18, 6\)',
+@'
+entity.Property(e => e.PerformanceRate)
+                .HasColumnName("PerformanceRate`u200b")
+                .HasPrecision(18, 6)
+'@)
+    [System.IO.File]::WriteAllText($contextPath, $content)
+    Write-Host "Fixed ScutumContext WorkCenterAgg.PerformanceRate mapping"
+}
+
 $count = (Get-ChildItem $project -Filter "*.cs" -File).Count
 Write-Host "Done. $count files in project root."

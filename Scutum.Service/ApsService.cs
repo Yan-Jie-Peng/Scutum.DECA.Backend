@@ -84,7 +84,7 @@ namespace Scutum.Service
                 {
                     // 根据产品找到对应的工艺路线的ID
                     item.RoutingId = 0;
-                    var routing = _DbContext.Routing.AsNoTracking().FirstOrDefault(m => m.ProductId == item.ProductId && m.RoutingStatus == RoutingStatus.Review.ToInt32());
+                    var routing = _DbContext.Routing.AsNoTracking().FirstOrDefault(m => m.ProductId == item.ProductId && m.RoutingStatus == RoutingStatus.Release.ToInt32());
                     if (routing != null)
                         item.RoutingId = routing.RoutingId;
 
@@ -308,9 +308,9 @@ namespace Scutum.Service
                             throw new BusinessException($"工作中心不存在：{line.WorkCenterId}");
 
                         var routing = _DbContext.Routing.AsNoTracking()
-                            .FirstOrDefault(m => m.ProductId == mfgOrder.ProductId && m.RoutingStatus == RoutingStatus.Review.ToInt32());
+                            .FirstOrDefault(m => m.ProductId == mfgOrder.ProductId && m.RoutingStatus == RoutingStatus.Release.ToInt32());
                         if (routing == null)
-                            throw new BusinessException($"产品未配置已审核工艺路线：{mfgOrder.MfgOrderNo}");
+                            throw new BusinessException($"产品未配置已发布的工艺路线：{mfgOrder.MfgOrderNo}");
                         if (!_DbContext.RoutingOperation.Any(o => o.RoutingId == routing.RoutingId && o.OperationId == line.OperationId))
                             throw new BusinessException($"工序不属于该制造订单工艺路线：{mfgOrder.MfgOrderNo}");
 

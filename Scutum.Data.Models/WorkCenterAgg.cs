@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Scutum.Data.Models;
 
@@ -69,7 +68,6 @@ public partial class WorkCenterAgg
     /// <summary>
     /// 性能开动率RealCt/TargetCt
     /// </summary>
-    [Column("PerformanceRate\u200b")]
     public decimal PerformanceRate { get; set; }
 
     /// <summary>

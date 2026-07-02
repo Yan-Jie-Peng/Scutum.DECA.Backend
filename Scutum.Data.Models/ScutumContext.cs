@@ -4336,7 +4336,6 @@ public partial class ScutumContext : DbContext
                 .HasPrecision(18, 6)
                 .HasComment("综合生产效率RealQty/TargetQty");
             entity.Property(e => e.PerformanceRate)
-                .HasColumnName("PerformanceRate\u200b")
                 .HasPrecision(18, 6)
                 .HasComment("性能开动率RealCt/TargetCt");
             entity.Property(e => e.PlanHours)

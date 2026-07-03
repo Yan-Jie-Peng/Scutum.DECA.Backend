@@ -68,6 +68,50 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
+        #region DatabaseBackup
+
+        /// <summary>
+        /// 获取数据库备份策略
+        /// </summary>
+        [HttpPost]
+        public async Task<ExecResult<DatabaseStorageStrategyDto>> GetDatabaseStorageStrategy()
+        {
+            var result = await _Server.GetDatabaseStorageStrategy();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 保存数据库备份策略
+        /// </summary>
+        [HttpPost]
+        public async Task<ExecResult> SetDatabaseStorageStrategy([FromBody] DatabaseStorageStrategyDto strategy)
+        {
+            await _Server.SetDatabaseStorageStrategy(strategy);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 立即执行数据库备份
+        /// </summary>
+        [HttpPost]
+        public async Task<ExecResult<string>> BackupDatabaseNow()
+        {
+            var result = await _Server.BackupDatabaseNow();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 获取数据库备份文件列表
+        /// </summary>
+        [HttpPost]
+        public async Task<ExecResult<List<DatabaseBackupFileDto>>> GetDatabaseBackupFiles()
+        {
+            var result = await _Server.GetDatabaseBackupFiles();
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
         #region Attachment
 
         /// <summary>

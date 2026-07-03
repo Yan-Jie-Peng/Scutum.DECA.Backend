@@ -2,25 +2,31 @@ using System;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Quartz;
+using Scutum.IService;
 
 namespace Scutum.Api.Tasks
 {
+    [DisallowConcurrentExecution]
     public class BackupDatabaseTask : IJob
     {
         private readonly ILogger<BackupDatabaseTask> _logger;
+        private readonly IServerService _serverService;
 
-        public Task Execute(IJobExecutionContext context)
+        public BackupDatabaseTask(ILogger<BackupDatabaseTask> logger, IServerService serverService)
+        {
+            _logger = logger;
+            _serverService = serverService;
+        }
+
+        public async Task Execute(IJobExecutionContext context)
         {
             try
             {
-                //_BackupDatabaseService.BackupDatabaseInLinuxBySSH();
-                //����ҵ�񷽷�
-                return Task.CompletedTask;
+                await _serverService.ExecuteScheduledDatabaseBackup();
             }
             catch (Exception ex)
             {
-                //_logger.LogError("BackupDatabaseTask ִ���쳣��Message(" + ex.Message + "),InnerMessage(" + ex.InnerException == null ? "" : ex.InnerException.Message + ")");
-                return Task.CompletedTask;
+                _logger.LogError(ex, "BackupDatabaseTask 执行异常：{Message}", ex.Message);
             }
         }
     }

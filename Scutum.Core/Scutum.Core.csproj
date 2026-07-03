@@ -58,25 +58,17 @@
   <ItemGroup>
     <None Remove="Permissions.json" />
     <None Remove="Scutum.Common.Core.csproj.vspscc" />
-    <None Remove="zh-CN\DatabaseStorageStrategy.json" />
     <None Remove="zh-CN\DeviceTagTemplate.json" />
     <None Remove="zh-CN\EnergyManagement.json" />
     <None Remove="zh-CN\EquipmentParamTemplate.json" />
     <None Remove="zh-CN\EquipmentParamTemplate.json~RF1c769d0.TMP" />
     <None Remove="zh-CN\FunctionItems.json" />
-    <None Remove="zh-CN\Products.json" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="zh-CN\DatabaseStorageStrategy.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
     <EmbeddedResource Include="zh-CN\DeviceTagTemplate.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="zh-CN\EquipmentParamTemplate.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-    <EmbeddedResource Include="zh-CN\Products.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </EmbeddedResource>
     <EmbeddedResource Include="zh-CN\EnergyManagement.json">

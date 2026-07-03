@@ -36,6 +36,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             .Include(m => m.MfgOrderType)
             .Include(m => m.Product)
             .Include(m => m.Area)
+            .Include(m => m.Dept)
             .Where(m => m.MfgOrderStatus == (int)MfgOrderStatus.InProcess ||
                         m.MfgOrderStatus == (int)MfgOrderStatus.Completed)
             .OrderBy(m => m.MfgOrderId)
@@ -53,6 +54,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             {
                 MfgOrderType = order.MfgOrderType?.MfgOrderTypeCode ?? string.Empty,
                 AreaCode = order.Area?.AreaCode ?? string.Empty,
+                DeptCode = order.Dept?.DeptCode ?? string.Empty,
                 ProdOrderNo = order.ProdOrderNo ?? string.Empty,
                 MfgOrderNo = order.MfgOrderNo,
                 MfgOrderStatus = MfgOrderStatusMapper.ToExternalStatus(order.MfgOrderStatus),
@@ -84,6 +86,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
                 .Include(m => m.MfgOrderType)
                 .Include(m => m.Product)
                 .Include(m => m.Area)
+                .Include(m => m.Dept)
                 .FirstOrDefaultAsync(m => m.MfgOrderId == item.SourceId, cancellationToken);
 
             if (order == null)
@@ -99,6 +102,7 @@ public class TxMfgOrderOutboundHandler : IAdapterOutboundHandler
             {
                 MfgOrderType = order.MfgOrderType?.MfgOrderTypeCode ?? string.Empty,
                 AreaCode = order.Area?.AreaCode ?? string.Empty,
+                DeptCode = order.Dept?.DeptCode ?? string.Empty,
                 ProdOrderNo = order.ProdOrderNo ?? string.Empty,
                 MfgOrderNo = order.MfgOrderNo,
                 MfgOrderStatus = MfgOrderStatusMapper.ToExternalStatus(order.MfgOrderStatus),

@@ -35,9 +35,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         var siteId = await _lookup.ResolveSiteIdAsync(db, cancellationToken);
         var typeId = await _lookup.ResolveMfgOrderTypeIdAsync(db, row.MfgOrderType, cancellationToken);
         var productId = await _lookup.ResolveInventoryIdAsync(db, row.ProductCode, cancellationToken);
-        var (deptId, areaId) = await _lookup.ResolveDepartmentAsync(db, row.AreaCode, cancellationToken);
-        if (areaId is not int resolvedAreaId || resolvedAreaId <= 0)
-            throw new InvalidOperationException($"无法从部门【{row.AreaCode}】解析区域，请在部门 Memo 中配置 AreaId");
+        var (deptId, resolvedAreaId) = await _lookup.ResolveDeptAndDefaultAreaAsync(db, row.DeptCode, cancellationToken);
         var status = MfgOrderStatusMapper.ToMesStatus(row.MfgOrderStatus);
         var systemUserId = _lookup.ResolveSystemUserId();
 

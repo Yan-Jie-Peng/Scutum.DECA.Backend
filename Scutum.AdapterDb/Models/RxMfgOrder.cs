@@ -10,7 +10,7 @@ public class RxMfgOrder : AdapterRecordBase
         /// </summary>
     public string MfgOrderType { get; set; } = string.Empty;
     /// <summary>
-        /// 车间编码/部门编码
+        /// 车间编码
         /// </summary>
     public string AreaCode { get; set; } = string.Empty;
     /// <summary>
@@ -46,4 +46,8 @@ public class RxMfgOrder : AdapterRecordBase
         /// </summary>
     public DateTime PlanEndTime { get; set; }
     public string Memo { get; set; } = string.Empty;
+    /// <summary>
+        /// 部门编码
+        /// </summary>
+    public string DeptCode { get; set; } = string.Empty;
 }

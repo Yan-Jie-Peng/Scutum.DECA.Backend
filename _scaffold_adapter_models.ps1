@@ -1,7 +1,7 @@
 $project = "d:\Code\Scutum\Scutum.DECA\Scutum.DECA.Backend\Scutum.AdapterDb"
 $modelsDir = Join-Path $project "Models"
 $tempDir = "d:\Code\Scutum\Scutum.DECA\Scutum.DECA.Backend\_adapter_scaffold_temp"
-$conn = "Host=121.41.237.41;Port=9001;Database=AdapterDb;Username=postgres;Password=FDWARE_DB 4006998382"
+$conn = "Host=192.168.76.121;Port=5432;Database=AdapterDb;Username=postgres;Password=FDWARE_DB 4006998382;sslmode=allow;"
 $startup = "d:\Code\Scutum\Scutum.DECA\Scutum.DECA.Backend\Scutum.Data.Models\Scutum.Data.Models.csproj"
 $csproj = Join-Path $project "Scutum.AdapterDb.csproj"
 

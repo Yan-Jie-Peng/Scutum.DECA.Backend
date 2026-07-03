@@ -43,6 +43,31 @@ public class AdapterLookupHelper
             .FirstOrDefaultAsync(ct);
     }
 
+    /// <summary>按部门编码解析 DeptId，并从 DeptArea 取 IsDefault 的默认 AreaId</summary>
+    public async Task<(int DeptId, int AreaId)> ResolveDeptAndDefaultAreaAsync(ScutumContext db, string deptCode, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(deptCode))
+            throw new InvalidOperationException("部门编码不能为空");
+
+        var deptId = await db.Department.AsNoTracking()
+            .Where(d => d.DeptCode == deptCode)
+            .Select(d => (int?)d.DeptId)
+            .FirstOrDefaultAsync(ct);
+
+        if (deptId == null)
+            throw new InvalidOperationException($"部门不存在: {deptCode}");
+
+        var areaId = await db.DeptArea.AsNoTracking()
+            .Where(da => da.DeptId == deptId && da.IsDefault)
+            .Select(da => (int?)da.AreaId)
+            .FirstOrDefaultAsync(ct);
+
+        if (areaId == null)
+            throw new InvalidOperationException($"部门【{deptCode}】未配置默认车间，请在 DeptArea 中设置 IsDefault");
+
+        return (deptId.Value, areaId.Value);
+    }
+
     /// <summary>按部门编码解析 Department，返回 (DeptId, 从Memo中解析的AreaId)</summary>
     public async Task<(int DeptId, int? AreaId)> ResolveDepartmentAsync(ScutumContext db, string areaCode, CancellationToken ct)
     {

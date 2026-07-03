@@ -495,11 +495,9 @@ namespace Scutum.Service
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    // 删除����Ȩ��
                     var acl = _DbContext.Acl.Where(m => m.VisitorType == visitorType && m.VisitorId == visitorId);
                     _DbContext.Acl.RemoveRange(acl);
 
-                    //����Ȩ��
                     foreach (var item in rights)
                     {
                         var aclItem = new Acl()
@@ -529,10 +527,8 @@ namespace Scutum.Service
                 List<AclSystemFunctionDto> results = null;
                 if (visitorType.ToUpper() == "USER")
                 {
-                    //��ȡ�û���Ӧ�Ľ�ɫ
                     var roles = _DbContext.UserRole.Where(ur => ur.UserId == visitorId).Select(m => m.RoleId).ToList();
 
-                    //�û��̳н�ɫȨ��
                     results = (from a in _DbContext.Acl.Include(m => m.AccessRight)
                                where a.VisitorType == "Role" && roles.Contains(a.VisitorId)
                                select new AclSystemFunctionDto
@@ -546,7 +542,6 @@ namespace Scutum.Service
                                    SystemRightCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemRightCode : ""
                                }).ToList();
 
-                    //�û�Ȩ��
                     var userRights = (from a in _DbContext.Acl.Include(m => m.AccessRight)
                                       where a.VisitorType == "User" && a.VisitorId == visitorId
                                       select new AclSystemFunctionDto
@@ -592,191 +587,6 @@ namespace Scutum.Service
             }
         }
 
-        public void InitPermission(string language)
-        {
-            try
-            {
-                var systemModules = new List<SystemModuleDto>();
-                var systemFunctions = new List<SystemFunctionDto>();
-                var systemRights = new List<SystemRightDto>();
-
-                if (string.IsNullOrEmpty(language))
-                {
-                    throw new BusinessException("Please select language");
-                }
-                var filePath = $"{AppDomain.CurrentDomain.BaseDirectory}/" + language + "/SystemModule.json";
-                if (!File.Exists(filePath))
-                {
-                    throw new BusinessException("Not Found SystemModule File");
-                }
-                string json = File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(json))
-                {
-                    try
-                    {
-                        systemModules = Newtonsoft.Json.JsonConvert.DeserializeObject<List<SystemModuleDto>>(json);
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new BusinessException("SystemModule format error?" + ex.Message);
-                    }
-                }
-                else
-                {
-                    throw new BusinessException("SystemModule file is empty");
-                }
-
-                filePath = $"{AppDomain.CurrentDomain.BaseDirectory}/" + language + "/SystemFunction.json";
-                if (!File.Exists(filePath))
-                {
-                    throw new BusinessException("Not Found SystemFunction File");
-                }
-                json = File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(json))
-                {
-                    try
-                    {
-                        systemFunctions = Newtonsoft.Json.JsonConvert.DeserializeObject<List<SystemFunctionDto>>(json);
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new BusinessException("SystemFunction format error?" + ex.Message);
-                    }
-                }
-                else
-                {
-                    throw new BusinessException("SystemFunction file is empty");
-                }
-
-                filePath = $"{AppDomain.CurrentDomain.BaseDirectory}/" + language + "/SystemFunctionRight.json";
-                if (!File.Exists(filePath))
-                {
-                    throw new BusinessException("Not Found SystemFunctionRight File");
-                }
-                json = File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(json))
-                {
-                    try
-                    {
-                        systemRights = Newtonsoft.Json.JsonConvert.DeserializeObject<List<SystemRightDto>>(json);
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new BusinessException("SystemFunctionRight format error��" + ex.Message);
-                    }
-                }
-                else
-                {
-                    throw new BusinessException("SystemFunctionRight file is empty");
-                }
-
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    //���ACL
-                    _DbContext.Acl.RemoveRange(_DbContext.Acl.ToList());
-                    _DbContext.SaveChanges();
-                    _DbContext.SystemRight.RemoveRange(_DbContext.SystemRight.ToList());
-                    _DbContext.SaveChanges();
-                    //���SystemModule��SystemFunction
-                    _DbContext.SystemFunction.RemoveRange(_DbContext.SystemFunction.ToList());
-                    _DbContext.SaveChanges();
-                    _DbContext.SystemModule.RemoveRange(_DbContext.SystemModule.ToList());
-                    _DbContext.SaveChanges();
-
-                    //��ʼ��SystemModule��SystemFunction
-                    List<SystemModule> systemModuleAdd = new List<SystemModule>();
-                    foreach (var item in systemModules)
-                    {
-                        systemModuleAdd.Add(new SystemModule()
-                        {
-                            SystemModuleId = item.SystemModuleId,
-                            SystemModuleCode = item.SystemModuleCode,
-                            SystemModuleName = item.SystemModuleName,
-                            Description = item.Description
-                        });
-                    }
-                    if (systemModuleAdd != null && systemModuleAdd.Count > 0)
-                    {
-                        _DbContext.SystemModule.AddRange(systemModuleAdd);
-                        _DbContext.SaveChanges();
-                    }
-                    List<SystemFunction> systemFunctionAdd = new List<SystemFunction>();
-                    foreach (var item in systemFunctions)
-                    {
-                        systemFunctionAdd.Add(new SystemFunction()
-                        {
-                            SystemFunctionId = item.SystemFunctionId,
-                            SystemModuleId = item.SystemModuleId,
-                            SystemFunctionCode = item.SystemFunctionCode,
-                            SystemFunctionName = item.SystemFunctionName,
-                            Description = item.Description
-                        });
-                    }
-                    if (systemFunctionAdd != null && systemFunctionAdd.Count > 0)
-                    {
-                        _DbContext.SystemFunction.AddRange(systemFunctionAdd);
-                        _DbContext.SaveChanges();
-                    }
-
-                    List<SystemRight> systemRightAdd = new List<SystemRight>();
-                    foreach (var item in systemFunctionAdd)
-                    {
-                        var func = systemFunctions.Where(m => m.SystemFunctionId == item.SystemFunctionId).FirstOrDefault();
-                        if (func != null && func.Rights != null)
-                        {
-                            foreach (var rightCode in func.Rights)
-                            {
-                                var right = systemRights.Where(m => m.SystemRightCode == rightCode).FirstOrDefault();
-                                if (right != null)
-                                {
-                                    systemRightAdd.Add(new SystemRight()
-                                    {
-                                        SystemRightId = 0,
-                                        SystemFunctionId = item.SystemFunctionId,
-                                        SystemRightCode = right.SystemRightCode,
-                                        SystemRightName = right.SystemRightName,
-                                        Description = item.Description
-                                    });
-                                }
-                            }
-                        }
-                    }
-                    if (systemRightAdd != null && systemRightAdd.Count > 0)
-                    {
-                        _DbContext.SystemRight.AddRange(systemRightAdd);
-                        _DbContext.SaveChanges();
-                    }
-
-
-                    //ΪAdmin�������Ȩ��
-                    var admin = _DbContext.User.Where(m => m.UserCode == "admin").FirstOrDefault();
-                    if (admin != null)
-                    {
-                        var acls = new List<Acl>();
-                        foreach (var item in systemRightAdd)
-                        {
-                            acls.Add(new Acl()
-                            {
-                                AclId = 0,
-                                VisitorType = "User",
-                                VisitorId = admin.UserId,
-                                AccessRightId = item.SystemRightId
-                            });
-                        }
-                        if (acls != null && acls.Count > 0)
-                        {
-                            _DbContext.Acl.AddRange(acls);
-                            _DbContext.SaveChanges();
-                        }
-                    }
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
-        }
 
         #endregion
 
@@ -1311,134 +1121,6 @@ namespace Scutum.Service
             //删除菜单
             _DbContext.NavItem.Remove(model);
             _DbContext.SaveChanges();
-        }
-
-        public void InitNavItem(string language, string systemClient)
-        {
-            try
-            {
-                var navigationItems = new List<NavItemDto>();
-
-                if (string.IsNullOrEmpty(language))
-                {
-                    throw new BusinessException("Please select language");
-                }
-                var filePath = $"{AppDomain.CurrentDomain.BaseDirectory}/" + language + "/NavigationItem.json";
-                if (!File.Exists(filePath))
-                {
-                    throw new BusinessException("Not Found Navigation Template");
-                }
-                string json = File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(json))
-                {
-                    try
-                    {
-                        navigationItems = Newtonsoft.Json.JsonConvert.DeserializeObject<List<NavItemDto>>(json);
-                    }
-                    catch (Exception ex)
-                    {
-                        throw new BusinessException("Template format error：" + ex.Message);
-                    }
-                }
-                else
-                {
-                    throw new BusinessException("Template is empty");
-                }
-
-                if (string.IsNullOrEmpty(systemClient))
-                {
-                    if (navigationItems == null || navigationItems.Count == 0)
-                    {
-                        throw new BusinessException("Navigation is null");
-                    }
-
-                    using (var ts = _DbContext.Database.BeginTransaction())
-                    {
-                        // TODO: UserHomeNavItem DbSet 不存在，暂时跳过
-                        // _DbContext.UserHomeNavItem.RemoveRange(_DbContext.UserHomeNavItem.ToList());
-                        // _DbContext.SaveChanges();
-
-                        _DbContext.NavItem.RemoveRange(_DbContext.NavItem.ToList());
-                        _DbContext.SaveChanges();
-                        var addNaviItems = new List<NavItem>();
-                        foreach (var item in navigationItems)
-                        {
-                            addNaviItems.Add(new NavItem()
-                            {
-                                NavItemId = item.NavItemId,
-                                SystemClient = item.SystemClient,
-                                SystemModuleId = item.SystemModuleId,
-                                SystemEdition = item.SystemEdition,
-                                NavItemType = item.NavItemType,
-                                NavItemSN = item.NavItemSN,
-                                NavItemAddress = item.NavItemAddress,
-                                NavItemIcon = item.NavItemIcon,
-                                NavItemName = item.NavItemName,
-                                NavItemParams = item.NavItemParams,
-                                ParentId = item.ParentId,
-                                IsVisible = item.IsVisible
-                            });
-                        }
-                        if (addNaviItems.Count > 0)
-                        {
-                            _DbContext.NavItem.AddRange(addNaviItems);
-                            _DbContext.SaveChanges();
-                        }
-
-                        ts.Commit();
-                    }
-                }
-                else
-                {
-                    navigationItems = navigationItems.Where(m => m.SystemClient == systemClient).ToList();
-                    if (navigationItems == null || navigationItems.Count == 0)
-                    {
-                        throw new BusinessException(systemClient + " navigation is null");
-                    }
-
-                    using (var ts = _DbContext.Database.BeginTransaction())
-                    {
-                        // TODO: UserHomeNavItem DbSet 不存在，暂时跳过
-                        // if (systemClient.ToUpper() == "APP")
-                        // {
-                        //     _DbContext.UserHomeNavItem.RemoveRange(_DbContext.UserHomeNavItem.ToList());
-                        //     _DbContext.SaveChanges();
-                        // }
-                        _DbContext.NavItem.RemoveRange(_DbContext.NavItem.Where(m => m.SystemClient == systemClient).ToList());
-                        _DbContext.SaveChanges();
-                        var addNaviItems = new List<NavItem>();
-                        foreach (var item in navigationItems)
-                        {
-                            addNaviItems.Add(new NavItem()
-                            {
-                                NavItemId = item.NavItemId,
-                                SystemClient = item.SystemClient,
-                                SystemModuleId = item.SystemModuleId,
-                                SystemEdition = item.SystemEdition,
-                                NavItemType = item.NavItemType,
-                                NavItemSN = item.NavItemSN,
-                                NavItemAddress = item.NavItemAddress,
-                                NavItemIcon = item.NavItemIcon,
-                                NavItemName = item.NavItemName,
-                                NavItemParams = item.NavItemParams,
-                                ParentId = item.ParentId,
-                                IsVisible = item.IsVisible
-                            });
-                        }
-                        if (addNaviItems.Count > 0)
-                        {
-                            _DbContext.NavItem.AddRange(addNaviItems);
-                            _DbContext.SaveChanges();
-                        }
-
-                        ts.Commit();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                throw;
-            }
         }
 
         #endregion

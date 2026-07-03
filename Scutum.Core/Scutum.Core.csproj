@@ -58,41 +58,11 @@
   <ItemGroup>
     <None Remove="Permissions.json" />
     <None Remove="Scutum.Common.Core.csproj.vspscc" />
-    <None Remove="zh-CN\DeviceTagTemplate.json" />
-    <None Remove="zh-CN\EnergyManagement.json" />
-    <None Remove="zh-CN\EquipmentParamTemplate.json" />
-    <None Remove="zh-CN\EquipmentParamTemplate.json~RF1c769d0.TMP" />
-    <None Remove="zh-CN\FunctionItems.json" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="zh-CN\DeviceTagTemplate.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-    <EmbeddedResource Include="zh-CN\EquipmentParamTemplate.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
-    <EmbeddedResource Include="zh-CN\EnergyManagement.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="NCalcSync" />
     <PackageReference Include="Newtonsoft.Json" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Update="zh-CN\SystemFunctionRight.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="zh-CN\SystemFunction.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="zh-CN\NavigationItem.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
-    <None Update="zh-CN\SystemModule.json">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
   <ProjectExtensions>
     <VisualStudio>

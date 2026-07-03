@@ -281,19 +281,6 @@ namespace Scutum.Api.Controllers
 
         }
 
-        /// <summary>
-        /// 权限初始化
-        /// </summary>
-        /// <param name="language"></param>
-        /// <returns></returns>
-        [HttpGet]
-        public ExecResult InitPermission(string language)
-        {
-            _Service.InitPermission(language);
-            return ExecResult.Success();
-
-        }
-
         #endregion
 
         #region SystemDictionary
@@ -492,19 +479,6 @@ namespace Scutum.Api.Controllers
         {
             var result = _Service.GetNavItemListByParentId(id);
             return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 初始化菜单
-        /// </summary>
-        /// <param name="language"></param>
-        /// <param name="systemClient"></param>
-        /// <returns></returns>
-        [HttpGet]
-        public ExecResult InitNavItem(string language, string systemClient)
-        {
-            _Service.InitNavItem(language, systemClient);
-            return ExecResult.Success();
         }
 
         #endregion

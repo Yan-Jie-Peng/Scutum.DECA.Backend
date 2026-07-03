@@ -79,8 +79,6 @@ namespace Scutum.IService
         /// <returns>权限列表</returns>
         IList<AclSystemFunctionDto> GetSystemFunctionPermission(string visitorType, int visitorID);
 
-        void InitPermission(string language);
-
         #endregion
 
         #region SystemSetting
@@ -174,7 +172,6 @@ namespace Scutum.IService
         /// <returns></returns>
         IList<NavItemDto> GetNavItemListByUserId(int id, string sysClient);
 
-        void InitNavItem(string language, string systemClient);
 
         #endregion
 

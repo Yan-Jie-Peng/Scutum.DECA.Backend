@@ -20,6 +20,8 @@ public partial class Area
 
     public virtual ICollection<AreaDayAgg> AreaDayAgg { get; set; } = new List<AreaDayAgg>();
 
+    public virtual ICollection<DeptArea> DeptArea { get; set; } = new List<DeptArea>();
+
     public virtual ICollection<LineEndRecord> LineEndRecord { get; set; } = new List<LineEndRecord>();
 
     public virtual ICollection<LineShiftSchedule> LineShiftSchedule { get; set; } = new List<LineShiftSchedule>();

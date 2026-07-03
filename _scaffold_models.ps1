@@ -1,5 +1,5 @@
 $project = "d:\Code\Scutum\Scutum.DECA\Scutum.DECA.Backend\Scutum.Data.Models"
-$conn = "Host=121.41.237.41;Port=9001;Database=Scutum2;Username=postgres;Password=FDWARE_DB 4006998382"
+$conn = "Host=192.168.76.121;Port=5432;Database=Scutum2;Username=postgres;Password=FDWARE_DB 4006998382;sslmode=allow;"
 $csproj = Join-Path $project "Scutum.Data.Models.csproj"
 
 Write-Host "Cleaning ..."

@@ -34,7 +34,4 @@
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />
-  </ItemGroup>
 </Project>

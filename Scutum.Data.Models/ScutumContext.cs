@@ -72,6 +72,10 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Department> Department { get; set; }
 
+    public virtual DbSet<DeptArea> DeptArea { get; set; }
+
+    public virtual DbSet<DeptEmp> DeptEmp { get; set; }
+
     public virtual DbSet<Device> Device { get; set; }
 
     public virtual DbSet<DeviceTagTmpl> DeviceTagTmpl { get; set; }
@@ -325,8 +329,6 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkCpltOrder> WorkCpltOrder { get; set; }
 
     public virtual DbSet<WorkGroup> WorkGroup { get; set; }
-
-    public virtual DbSet<WorkGroupLabor> WorkGroupLabor { get; set; }
 
     public virtual DbSet<WorkInstruction> WorkInstruction { get; set; }
 
@@ -1053,6 +1055,46 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<DeptArea>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_DEPTAREA");
+
+            entity.ToTable(tb => tb.HasComment("部门车间对应关系表"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"DeptArea_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.IsDefault).HasComment("默认管理车间");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.DeptArea)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_DEPTAREA_REF_AREA");
+
+            entity.HasOne(d => d.Dept).WithMany(p => p.DeptArea)
+                .HasForeignKey(d => d.DeptId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_DEPTAREA_REF_DEPT");
+        });
+
+        modelBuilder.Entity<DeptEmp>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_DEPTEMP");
+
+            entity.ToTable(tb => tb.HasComment("部门员工表"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"DeptEmp_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.IsSupervisor).HasComment("是否主管");
+
+            entity.HasOne(d => d.Dept).WithMany(p => p.DeptEmp)
+                .HasForeignKey(d => d.DeptId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_DEPTEMP_REF_DEPT");
+
+            entity.HasOne(d => d.Empl).WithMany(p => p.DeptEmp)
+                .HasForeignKey(d => d.EmplId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_DEPTEMP_REF_EMP");
         });
 
         modelBuilder.Entity<Device>(entity =>
@@ -4420,23 +4462,6 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.WorkGroupName)
                 .IsRequired()
                 .HasMaxLength(50);
-        });
-
-        modelBuilder.Entity<WorkGroupLabor>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("PK_WORKGROUPLABOR");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkGroupLabor_Id_seq\"'::\"regclass\")");
-
-            entity.HasOne(d => d.Labor).WithMany(p => p.WorkGroupLabor)
-                .HasForeignKey(d => d.LaborId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_WGL_REF_EMP");
-
-            entity.HasOne(d => d.WorkGroup).WithMany(p => p.WorkGroupLabor)
-                .HasForeignKey(d => d.WorkGroupId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_WGL_REF_WG");
         });
 
         modelBuilder.Entity<WorkInstruction>(entity =>

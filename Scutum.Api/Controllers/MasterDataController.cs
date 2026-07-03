@@ -635,10 +635,10 @@ namespace Scutum.Api.Controllers
         /// 创建部门
         /// </summary>
         [HttpPost]
-        public ExecResult CreateDepartment(DepartmentDto entity)
+        public ExecResult<int> CreateDepartment(DepartmentDto entity)
         {
-            _Service.CreateDepartment(entity);
-            return ExecResult.Success();
+            var deptId = _Service.CreateDepartment(entity);
+            return ExecResult.Success(deptId);
         }
 
         /// <summary>

@@ -14,12 +14,10 @@ namespace Scutum.Service
     public class MasterDataService : IMasterDataService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public MasterDataService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public MasterDataService(ScutumContext context)
         {
             _DbContext = context;
-            _Appsetting = settings;
         }
 
         #region InventoryClass
@@ -1328,9 +1326,6 @@ namespace Scutum.Service
             if (_DbContext.LineShiftSchedule.Any(m => m.WorkGroupId == id))
                 throw new BusinessException("当前班组已被产线排班引用，无法删除。");
 
-            if (_DbContext.WorkGroupLabor.Any(m => m.WorkGroupId == id))
-                throw new BusinessException("当前班组已分配人员，无法删除。");
-
             _DbContext.WorkGroup.Remove(model);
             _DbContext.SaveChanges();
         }
@@ -1482,7 +1477,7 @@ namespace Scutum.Service
 
         #region Department
 
-        public void CreateDepartment(DepartmentDto entity)
+        public int CreateDepartment(DepartmentDto entity)
         {
             if (_DbContext.Department.Any(m => m.DeptCode == entity.DeptCode))
                 throw new BusinessException("部门编码已存在，请检查。");
@@ -1490,6 +1485,7 @@ namespace Scutum.Service
             if (entity.ParentId > 0 && !_DbContext.Department.Any(m => m.DeptId == entity.ParentId))
                 throw new BusinessException("上级部门不存在，请检查。");
 
+            using var ts = _DbContext.Database.BeginTransaction();
             var model = new Department
             {
                 DeptCode = entity.DeptCode,
@@ -1499,6 +1495,12 @@ namespace Scutum.Service
             };
             _DbContext.Department.Add(model);
             _DbContext.SaveChanges();
+
+            SyncDeptAreaList(model.DeptId, entity.DeptArea);
+            SyncDeptEmpList(model.DeptId, entity.DeptEmp);
+            _DbContext.SaveChanges();
+            ts.Commit();
+            return model.DeptId;
         }
 
         public void UpdateDepartment(DepartmentDto entity)
@@ -1515,11 +1517,16 @@ namespace Scutum.Service
             if (entity.ParentId == entity.DeptId)
                 throw new BusinessException("上级部门不能选择自身，请检查。");
 
+            using var ts = _DbContext.Database.BeginTransaction();
             model.DeptCode = entity.DeptCode;
             model.DeptName = entity.DeptName;
             model.ParentId = entity.ParentId;
             model.Memo = entity.Memo ?? "";
+
+            SyncDeptAreaList(model.DeptId, entity.DeptArea);
+            SyncDeptEmpList(model.DeptId, entity.DeptEmp);
             _DbContext.SaveChanges();
+            ts.Commit();
         }
 
         public void DeleteDepartmentByID(int id)
@@ -1533,14 +1540,43 @@ namespace Scutum.Service
             if (_DbContext.Department.Any(m => m.ParentId == id))
                 throw new BusinessException("该部门下存在子部门，不可删除");
 
+            _DbContext.DeptArea.RemoveRange(_DbContext.DeptArea.Where(m => m.DeptId == id));
+            _DbContext.DeptEmp.RemoveRange(_DbContext.DeptEmp.Where(m => m.DeptId == id));
             _DbContext.Department.Remove(model);
             _DbContext.SaveChanges();
         }
 
         public DepartmentDto GetDepartmentByID(int id)
         {
-            return QueryDepartment().Where(a => a.DeptId == id).FirstOrDefault()
+            var result = QueryDepartment().Where(a => a.DeptId == id).FirstOrDefault()
                 ?? throw new BusinessException("当前部门不存在，请检查。");
+            result.DeptArea = (from a in _DbContext.DeptArea.AsNoTracking()
+                               join area in _DbContext.Area.AsNoTracking() on a.AreaId equals area.AreaId
+                               where a.DeptId == id
+                               orderby a.IsDefault descending, area.AreaCode
+                               select new DeptAreaDto
+                               {
+                                   Id = a.Id,
+                                   DeptId = a.DeptId,
+                                   AreaId = a.AreaId,
+                                   AreaCode = area.AreaCode,
+                                   AreaName = area.AreaName,
+                                   IsDefault = a.IsDefault,
+                               }).ToList();
+            result.DeptEmp = (from a in _DbContext.DeptEmp.AsNoTracking()
+                              join emp in _DbContext.Employee.AsNoTracking() on a.EmplId equals emp.EmplId
+                              where a.DeptId == id
+                              orderby a.IsSupervisor descending, emp.EmplCode
+                              select new DeptEmpDto
+                              {
+                                  Id = a.Id,
+                                  DeptId = a.DeptId,
+                                  EmplId = a.EmplId,
+                                  EmplCode = emp.EmplCode,
+                                  EmplName = emp.EmplName,
+                                  IsSupervisor = a.IsSupervisor,
+                              }).ToList();
+            return result;
         }
 
         public QueryResult<DepartmentDto> GetDepartmentList(QueryCondition queryCondition)
@@ -1562,6 +1598,62 @@ namespace Scutum.Service
                        ParentName = parent != null ? parent.DeptName : "",
                        Memo = a.Memo,
                    };
+        }
+
+        private void SyncDeptAreaList(int deptId, IList<DeptAreaDto> entities)
+        {
+            entities ??= new List<DeptAreaDto>();
+
+            if (entities.Select(m => m.AreaId).Distinct().Count() != entities.Count)
+                throw new BusinessException("同一部门不能重复关联相同车间，请检查。");
+
+            if (entities.Count(m => m.IsDefault) > 1)
+                throw new BusinessException("只能设置一个默认管理车间，请检查。");
+
+            foreach (var item in entities)
+            {
+                if (!_DbContext.Area.Any(m => m.AreaId == item.AreaId))
+                    throw new BusinessException("关联的车间不存在，请检查。");
+            }
+
+            _DbContext.DeptArea.RemoveRange(_DbContext.DeptArea.Where(m => m.DeptId == deptId));
+            foreach (var item in entities)
+            {
+                _DbContext.DeptArea.Add(new DeptArea
+                {
+                    DeptId = deptId,
+                    AreaId = item.AreaId,
+                    IsDefault = item.IsDefault,
+                });
+            }
+        }
+
+        private void SyncDeptEmpList(int deptId, IList<DeptEmpDto> entities)
+        {
+            entities ??= new List<DeptEmpDto>();
+
+            if (entities.Select(m => m.EmplId).Distinct().Count() != entities.Count)
+                throw new BusinessException("同一部门不能重复关联相同人员，请检查。");
+
+            foreach (var item in entities)
+            {
+                var employee = _DbContext.Employee.Find(item.EmplId)
+                    ?? throw new BusinessException("关联的人员不存在，请检查。");
+
+                if (employee.EmpStatus == (int)EmpStatus.Terminated)
+                    throw new BusinessException($"人员[{employee.EmplName}]已离职，无法关联到部门。");
+            }
+
+            _DbContext.DeptEmp.RemoveRange(_DbContext.DeptEmp.Where(m => m.DeptId == deptId));
+            foreach (var item in entities)
+            {
+                _DbContext.DeptEmp.Add(new DeptEmp
+                {
+                    DeptId = deptId,
+                    EmplId = item.EmplId,
+                    IsSupervisor = item.IsSupervisor,
+                });
+            }
         }
 
         #endregion

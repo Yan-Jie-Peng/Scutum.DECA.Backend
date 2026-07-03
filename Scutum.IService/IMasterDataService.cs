@@ -149,7 +149,7 @@ namespace Scutum.IService
 
         #region Department
 
-        void CreateDepartment(DepartmentDto entity);
+        int CreateDepartment(DepartmentDto entity);
 
         void UpdateDepartment(DepartmentDto entity);
 

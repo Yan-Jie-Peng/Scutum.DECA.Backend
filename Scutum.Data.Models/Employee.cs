@@ -27,7 +27,7 @@ public partial class Employee
 
     public string Memo { get; set; }
 
-    public virtual User EmpUser { get; set; }
+    public virtual ICollection<DeptEmp> DeptEmp { get; set; } = new List<DeptEmp>();
 
-    public virtual ICollection<WorkGroupLabor> WorkGroupLabor { get; set; } = new List<WorkGroupLabor>();
+    public virtual User EmpUser { get; set; }
 }

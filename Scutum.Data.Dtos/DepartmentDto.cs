@@ -36,4 +36,14 @@ public partial class DepartmentDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    /// <summary>
+    /// 关联车间
+    /// </summary>
+    public IList<DeptAreaDto> DeptArea { get; set; } = new List<DeptAreaDto>();
+
+    /// <summary>
+    /// 关联人员
+    /// </summary>
+    public IList<DeptEmpDto> DeptEmp { get; set; } = new List<DeptEmpDto>();
 }

@@ -72,7 +72,12 @@ namespace Scutum.Api
         public void AddDbContext()
         {
             string sDefaultConnection = _Configuration["AppSettings:RdbmsConnectionString"];
-            void ConfigureOptions(DbContextOptionsBuilder options) => options.UseNpgsql(sDefaultConnection);
+            void ConfigureOptions(DbContextOptionsBuilder options)
+            {
+                options.UseNpgsql(sDefaultConnection);
+                options.UseLazyLoadingProxies();
+                AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+            }
 
             _Services.AddDbContextFactory<ScutumContext>(ConfigureOptions);
             _Services.AddScoped(sp =>

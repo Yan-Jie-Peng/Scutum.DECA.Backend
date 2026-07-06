@@ -15,9 +15,9 @@ namespace Scutum.Api.Controllers
     {
         private readonly IProcessMgmtService _Service;
 
-        public ProcessMgmtController(IProcessMgmtService seivice)
+        public ProcessMgmtController(IProcessMgmtService service)
         {
-            _Service = seivice;
+            _Service = service;
         }
 
         #region 枚举
@@ -278,7 +278,7 @@ namespace Scutum.Api.Controllers
         #region RoutingOperation
 
         /// <summary>
-        /// ��������
+        /// 创建工序
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -291,7 +291,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// �༭����
+        /// 编辑工序
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -304,7 +304,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ɾ������
+        /// 删除工序
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -317,7 +317,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����Id��ȡ����
+        /// 根据Id获取工序
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -330,7 +330,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����������ȡ����
+        /// 查询工序列表
         /// </summary>
         /// <param name="queryCondition"></param>
         /// <returns></returns>
@@ -342,6 +342,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 保存工艺路线工序列表
+        /// </summary>
+        /// <param name="routingId"></param>
+        /// <param name="entities"></param>
+        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult SaveRoutingOperation(int routingId, List<RoutingOperationDto> entities)
@@ -354,6 +360,10 @@ namespace Scutum.Api.Controllers
 
         #region OperationStep
 
+        /// <summary>
+        /// 查询作业指导类型列表
+        /// </summary>
+        /// <returns></returns>
         [HttpPost]
         public ExecResult<List<EnumEntry<WiType, int>>> GetWiTypeList()
         {
@@ -362,7 +372,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ��������
+        /// 创建工步
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -375,7 +385,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// �༭����
+        /// 编辑工步
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -388,7 +398,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ɾ������
+        /// 删除工步
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -401,7 +411,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����Id��ȡ����
+        /// 根据Id获取工步
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -414,7 +424,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����������ȡ����
+        /// 查询工步列表
         /// </summary>
         /// <param name="queryCondition"></param>
         /// <returns></returns>
@@ -426,6 +436,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 保存工序工步列表
+        /// </summary>
+        /// <param name="operationId"></param>
+        /// <param name="entities"></param>
+        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult SaveOperationStep(int operationId, List<OperationStepDto> entities)
@@ -439,7 +455,7 @@ namespace Scutum.Api.Controllers
         #region RoutingCenterAsgmt
 
         /// <summary>
-        /// ��������
+        /// 创建工作中心指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -452,7 +468,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// �༭����
+        /// 编辑工作中心指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -465,7 +481,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ɾ������
+        /// 删除工作中心指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -478,7 +494,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����Id��ȡ����
+        /// 根据Id获取工作中心指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -491,7 +507,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����������ȡ����
+        /// 查询工作中心指定列表
         /// </summary>
         /// <param name="queryCondition"></param>
         /// <returns></returns>
@@ -503,6 +519,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 保存工序工作中心指定列表
+        /// </summary>
+        /// <param name="operationId"></param>
+        /// <param name="entities"></param>
+        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult SaveRoutingCenterAsgmt(int operationId, List<RoutingCenterAsgmtDto> entities)
@@ -516,7 +538,7 @@ namespace Scutum.Api.Controllers
         #region RoutingParamAsgmt
 
         /// <summary>
-        /// 
+        /// 创建工艺参数指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -529,7 +551,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// 
+        /// 编辑工艺参数指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -542,7 +564,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// 
+        /// 删除工艺参数指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -555,7 +577,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// 
+        /// 根据Id获取工艺参数指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -568,7 +590,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// 
+        /// 查询工艺参数指定列表
         /// </summary>
         /// <param name="queryCondition"></param>
         /// <returns></returns>
@@ -580,6 +602,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 保存工序工艺参数指定列表
+        /// </summary>
+        /// <param name="operationId"></param>
+        /// <param name="entities"></param>
+        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult SaveRoutingParamAsgmt(int operationId, List<RoutingParamAsgmtDto> entities)
@@ -593,7 +621,7 @@ namespace Scutum.Api.Controllers
         #region RoutingUnitAsgmt
 
         /// <summary>
-        /// ��������
+        /// 创建工作单元指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -606,7 +634,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// �༭����
+        /// 编辑工作单元指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -619,7 +647,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ɾ������
+        /// 删除工作单元指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -632,7 +660,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����Id��ȡ����
+        /// 根据Id获取工作单元指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -645,7 +673,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����������ȡ����
+        /// 查询工作单元指定列表
         /// </summary>
         /// <param name="queryCondition"></param>
         /// <returns></returns>
@@ -657,6 +685,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 保存工步工作单元指定列表
+        /// </summary>
+        /// <param name="stepId"></param>
+        /// <param name="entities"></param>
+        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult SaveRoutingUnitAsgmt(int stepId, List<RoutingUnitAsgmtDto> entities)
@@ -670,7 +704,7 @@ namespace Scutum.Api.Controllers
         #region RoutingToolingAsgmt
 
         /// <summary>
-        /// ��������
+        /// 创建加工工具指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -683,7 +717,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// �༭����
+        /// 编辑加工工具指定
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -696,7 +730,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ɾ������
+        /// 删除加工工具指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -709,7 +743,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����Id��ȡ����
+        /// 根据Id获取加工工具指定
         /// </summary>
         /// <param name="id"></param>
         /// <returns></returns>
@@ -722,7 +756,7 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// ����������ȡ����
+        /// 查询加工工具指定列表
         /// </summary>
         /// <param name="queryCondition"></param>
         /// <returns></returns>
@@ -734,6 +768,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 保存工步加工工具指定列表
+        /// </summary>
+        /// <param name="stepId"></param>
+        /// <param name="entities"></param>
+        /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
         public ExecResult SaveRoutingToolingAsgmt(int stepId, List<RoutingToolingAsgmtDto> entities)
@@ -792,70 +832,6 @@ namespace Scutum.Api.Controllers
         {
             return ExecResult.Success(_Service.GetSopList(queryCondition));
         }
-
-        #endregion
-
-        #region TuningOrder
-
-        ///// <summary>
-        ///// 创建EqTuningOrder
-        ///// </summary>
-        ///// <param name="entity"></param>
-        ///// <returns></returns>
-        //[HttpPost]
-        //public ExecResult CreateEqTuningOrder(EqTuningOrderDto entity)
-        //{
-        //    _Service.CreateEqTuningOrder(entity);
-        //    return ExecResult.Success();
-        //}
-
-        ///// <summary>
-        ///// 编辑EqTuningOrder
-        ///// </summary>
-        ///// <param name="entity"></param>
-        ///// <returns></returns>
-        //[HttpPost]
-        //public ExecResult UpdateEqTuningOrder(EqTuningOrderDto entity)
-        //{
-        //    _Service.UpdateEqTuningOrder(entity);
-        //    return ExecResult.Success();
-        //}
-
-        ///// <summary>
-        ///// 删除EqTuningOrder
-        ///// </summary>
-        ///// <param name="id"></param>
-        ///// <returns></returns>
-        //[HttpGet]
-        //public ExecResult DeleteEqTuningOrderById(int id)
-        //{
-        //    _Service.DeleteEqTuningOrderByID(id);
-        //    return ExecResult.Success();
-        //}
-
-        ///// <summary>
-        ///// 根据ID查询EqTuningOrder
-        ///// </summary>
-        ///// <param name="id"></param>
-        ///// <returns></returns>
-        //[HttpGet]
-        //public ExecResult GetEqTuningOrderById(int id)
-        //{
-        //    var result = _Service.GetEqTuningOrderByID(id);
-        //    return ExecResult.Success(result);
-        //}
-
-        ///// <summary>
-        ///// 查询EqTuningOrder列表
-        ///// </summary>
-        ///// <param name="queryCondition"></param>
-        ///// <returns></returns>
-        //[HttpPost]
-        //public ExecResult GetEqTuningOrderList(QueryCondition queryCondition)
-        //{
-        //    var result = _Service.GetEqTuningOrderList(queryCondition);
-        //    return ExecResult.Success(result);
-        //}
 
         #endregion
     }

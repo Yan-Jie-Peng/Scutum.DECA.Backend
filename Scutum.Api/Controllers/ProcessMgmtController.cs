@@ -20,7 +20,7 @@ namespace Scutum.Api.Controllers
             _Service = service;
         }
 
-        #region 枚举
+        #region Bom
 
         /// <summary>
         /// 查询ToleranceCtlType列表
@@ -43,20 +43,6 @@ namespace Scutum.Api.Controllers
             var result = _Service.GetProductTypeList();
             return ExecResult.Success(result);
         }
-
-        /// <summary>
-        /// 查询作业规程状态列表
-        /// </summary>
-        [HttpPost]
-        public ExecResult<List<EnumEntry<SopStatus, int>>> GetSopStatusList()
-        {
-            var result = _Service.GetSopStatusList();
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region Bom
 
         /// <summary>
         /// 创建Bom
@@ -109,6 +95,36 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
+        /// 发布Bom
+        /// </summary>
+        [HttpGet]
+        public ExecResult ReleaseBom(int id, int userId)
+        {
+            _Service.ReleaseBom(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 取消发布Bom
+        /// </summary>
+        [HttpGet]
+        public ExecResult UnReleaseBom(int id, int userId)
+        {
+            _Service.UnReleaseBom(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 废止Bom
+        /// </summary>
+        [HttpGet]
+        public ExecResult ObsoleteBom(int id, int userId)
+        {
+            _Service.ObsoleteBom(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
         /// 删除Bom
         /// </summary>
         /// <param name="id"></param>
@@ -142,6 +158,118 @@ namespace Scutum.Api.Controllers
         {
             var result = _Service.GetBomList(queryCondition);
             return ExecResult.Success(result);
+        }
+
+        #endregion
+
+        #region Sop
+
+        /// <summary>
+        /// 查询作业规程状态列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<List<EnumEntry<SopStatus, int>>> GetSopStatusList()
+        {
+            var result = _Service.GetSopStatusList();
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 创建作业规程
+        /// </summary>
+        [HttpPost]
+        public ExecResult<int> CreateSop(SopDto entity)
+        {
+            var result = _Service.CreateSop(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 编辑作业规程
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateSop(SopDto entity)
+        {
+            _Service.UpdateSop(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 审核作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult CheckSop(int id, int userId)
+        {
+            _Service.CheckSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 撤审作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult UnCheckSop(int id, int userId)
+        {
+            _Service.UnCheckSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 发布作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult ReleaseSop(int id, int userId)
+        {
+            _Service.ReleaseSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 取消发布作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult UnReleaseSop(int id, int userId)
+        {
+            _Service.UnReleaseSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 废止作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult ObsoleteSop(int id, int userId)
+        {
+            _Service.ObsoleteSop(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteSopById(int id)
+        {
+            _Service.DeleteSopById(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据Id获取作业规程
+        /// </summary>
+        [HttpGet]
+        public ExecResult<SopDto> GetSopById(int id)
+        {
+            return ExecResult.Success(_Service.GetSopById(id));
+        }
+
+        /// <summary>
+        /// 查询作业规程列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<SopDto>> GetSopList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetSopList(queryCondition));
         }
 
         #endregion
@@ -248,6 +376,39 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
+        /// 发布工艺路线
+        /// </summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public ExecResult ReleaseRouting(int id, int userId)
+        {
+            _Service.ReleaseRouting(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 取消发布工艺路线
+        /// </summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public ExecResult UnReleaseRouting(int id, int userId)
+        {
+            _Service.UnReleaseRouting(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 废止工艺路线
+        /// </summary>
+        [HttpGet]
+        [AllowAnonymous]
+        public ExecResult ObsoleteRouting(int id, int userId)
+        {
+            _Service.ObsoleteRouting(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
         /// 根据id获取工艺路线
         /// </summary>
         /// <param name="id"></param>
@@ -272,8 +433,6 @@ namespace Scutum.Api.Controllers
             var result = _Service.GetRoutingList(queryCondition);
             return ExecResult.Success(result);
         }
-
-        #endregion
 
         #region RoutingOperation
 
@@ -783,55 +942,6 @@ namespace Scutum.Api.Controllers
         }
 
         #endregion
-
-        #region Sop
-
-        [HttpPost]
-        public ExecResult<int> CreateSop(SopDto entity)
-        {
-            var result = _Service.CreateSop(entity);
-            return ExecResult.Success(result);
-        }
-
-        [HttpPost]
-        public ExecResult UpdateSop(SopDto entity)
-        {
-            _Service.UpdateSop(entity);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult CheckSop(int id, int userId)
-        {
-            _Service.CheckSop(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult UnCheckSop(int id, int userId)
-        {
-            _Service.UnCheckSop(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult DeleteSopById(int id)
-        {
-            _Service.DeleteSopById(id);
-            return ExecResult.Success();
-        }
-
-        [HttpGet]
-        public ExecResult<SopDto> GetSopById(int id)
-        {
-            return ExecResult.Success(_Service.GetSopById(id));
-        }
-
-        [HttpPost]
-        public ExecResult<QueryResult<SopDto>> GetSopList(QueryCondition queryCondition)
-        {
-            return ExecResult.Success(_Service.GetSopList(queryCondition));
-        }
 
         #endregion
     }

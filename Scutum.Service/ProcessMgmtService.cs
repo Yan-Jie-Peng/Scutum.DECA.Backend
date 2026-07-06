@@ -347,6 +347,52 @@ namespace Scutum.Service
             }
         }
 
+        public void ReleaseBom(int id, int userId)
+        {
+            var model = _DbContext.Bom.Find(id);
+            if (model == null)
+                throw new BusinessException("当前选择的Bom不存在，请检查。");
+
+            if (model.BomStatus != Core.BomStatus.Review.ToInt32())
+                throw new BusinessException("当前选择的Bom不是审核状态，不可发布。");
+
+            model.BomStatus = Core.BomStatus.Release.ToInt32();
+            model.ReleasedBy = userId;
+            model.ReleasedAt = DateTime.Now;
+            _DbContext.SaveChanges();
+        }
+
+        public void UnReleaseBom(int id, int userId)
+        {
+            var model = _DbContext.Bom.Find(id);
+            if (model == null)
+                throw new BusinessException("当前选择的Bom不存在，请检查。");
+
+            if (model.BomStatus != Core.BomStatus.Release.ToInt32())
+                throw new BusinessException("当前选择的Bom不是发布状态，不可取消发布。");
+
+            model.BomStatus = Core.BomStatus.Review.ToInt32();
+            model.ReleasedBy = null;
+            model.ReleasedAt = null;
+            _DbContext.SaveChanges();
+        }
+
+        public void ObsoleteBom(int id, int userId)
+        {
+            var model = _DbContext.Bom.Find(id);
+            if (model == null)
+                throw new BusinessException("当前选择的Bom不存在，请检查。");
+
+            if (model.BomStatus != Core.BomStatus.Review.ToInt32()
+                && model.BomStatus != Core.BomStatus.Release.ToInt32())
+                throw new BusinessException("当前选择的Bom不是审核或发布状态，不可废止。");
+
+            model.BomStatus = Core.BomStatus.Obsolete.ToInt32();
+            model.ObsoletedBy = userId;
+            model.ObsoletedAt = DateTime.Now;
+            _DbContext.SaveChanges();
+        }
+
         public void DeleteBomById(int id)
         {
             try
@@ -1114,6 +1160,58 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        public void ReleaseRouting(int id, int userId)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+            var model = _DbContext.Routing.Find(id);
+            if (model == null)
+                throw new BusinessException("工艺路线不存在，请检查");
+
+            if (model.RoutingStatus != Core.RoutingStatus.Review.ToInt32())
+                throw new BusinessException("只有审核状态的工艺路线才能发布");
+
+            model.RoutingStatus = Core.RoutingStatus.Release.ToInt32();
+            model.ReleasedBy = userId;
+            model.ReleasedAt = DateTime.Now;
+            _DbContext.SaveChanges();
+            ts.Commit();
+        }
+
+        public void UnReleaseRouting(int id, int userId)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+            var model = _DbContext.Routing.Find(id);
+            if (model == null)
+                throw new BusinessException("工艺路线不存在，请检查");
+
+            if (model.RoutingStatus != Core.RoutingStatus.Release.ToInt32())
+                throw new BusinessException("只有发布状态的工艺路线才允许取消发布");
+
+            model.RoutingStatus = Core.RoutingStatus.Review.ToInt32();
+            model.ReleasedBy = null;
+            model.ReleasedAt = null;
+            _DbContext.SaveChanges();
+            ts.Commit();
+        }
+
+        public void ObsoleteRouting(int id, int userId)
+        {
+            using var ts = _DbContext.Database.BeginTransaction();
+            var model = _DbContext.Routing.Find(id);
+            if (model == null)
+                throw new BusinessException("工艺路线不存在，请检查");
+
+            if (model.RoutingStatus != Core.RoutingStatus.Review.ToInt32()
+                && model.RoutingStatus != Core.RoutingStatus.Release.ToInt32())
+                throw new BusinessException("只有审核或发布状态的工艺路线才能废止");
+
+            model.RoutingStatus = Core.RoutingStatus.Obsolete.ToInt32();
+            model.ObsoletedBy = userId;
+            model.ObsoletedAt = DateTime.Now;
+            _DbContext.SaveChanges();
+            ts.Commit();
         }
 
         /// <summary>
@@ -2745,6 +2843,49 @@ namespace Scutum.Service
             model.SopStatus = Core.SopStatus.Design.ToInt32();
             model.ReviewedBy = null;
             model.ReviewedAt = null;
+            _DbContext.SaveChanges();
+        }
+
+        public void ReleaseSop(int id, int userId)
+        {
+            var model = _DbContext.Sop.Find(id)
+                ?? throw new BusinessException("当前作业规程不存在，请检查。");
+
+            if (model.SopStatus != Core.SopStatus.Review.ToInt32())
+                throw new BusinessException("当前作业规程不是审核状态，不可发布。");
+
+            model.SopStatus = Core.SopStatus.Release.ToInt32();
+            model.ReleasedBy = userId;
+            model.ReleasedAt = DateTime.Now;
+            _DbContext.SaveChanges();
+        }
+
+        public void UnReleaseSop(int id, int userId)
+        {
+            var model = _DbContext.Sop.Find(id)
+                ?? throw new BusinessException("当前作业规程不存在，请检查。");
+
+            if (model.SopStatus != Core.SopStatus.Release.ToInt32())
+                throw new BusinessException("当前作业规程不是发布状态，不可取消发布。");
+
+            model.SopStatus = Core.SopStatus.Review.ToInt32();
+            model.ReleasedBy = null;
+            model.ReleasedAt = null;
+            _DbContext.SaveChanges();
+        }
+
+        public void ObsoleteSop(int id, int userId)
+        {
+            var model = _DbContext.Sop.Find(id)
+                ?? throw new BusinessException("当前作业规程不存在，请检查。");
+
+            if (model.SopStatus != Core.SopStatus.Review.ToInt32()
+                && model.SopStatus != Core.SopStatus.Release.ToInt32())
+                throw new BusinessException("当前作业规程不是审核或发布状态，不可废止。");
+
+            model.SopStatus = Core.SopStatus.Obsolete.ToInt32();
+            model.ObsoletedBy = userId;
+            model.ObsoletedAt = DateTime.Now;
             _DbContext.SaveChanges();
         }
 

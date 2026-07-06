@@ -5,7 +5,7 @@ using Scutum.Data.Dtos;
 namespace Scutum.IService
 {
     /// <summary>
-    /// 工艺管理：程式、BOM、路线、作业规程（Sop）
+    /// 工艺管理：BOM、作业规程（Sop）、工艺路线（Routing）
     /// </summary>
     public interface IProcessMgmtService
     {
@@ -23,11 +23,43 @@ namespace Scutum.IService
 
         void UnCheckBom(int id, int userid);
 
+        void ReleaseBom(int id, int userId);
+
+        void UnReleaseBom(int id, int userId);
+
+        void ObsoleteBom(int id, int userId);
+
         void DeleteBomById(int id);
 
         BomDto GetBomById(int id);
 
         QueryResult<BomDto> GetBomList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region Sop
+
+        List<EnumEntry<SopStatus, int>> GetSopStatusList();
+
+        int CreateSop(SopDto entity);
+
+        void UpdateSop(SopDto entity);
+
+        void CheckSop(int id, int userId);
+
+        void UnCheckSop(int id, int userId);
+
+        void ReleaseSop(int id, int userId);
+
+        void UnReleaseSop(int id, int userId);
+
+        void ObsoleteSop(int id, int userId);
+
+        void DeleteSopById(int id);
+
+        SopDto GetSopById(int id);
+
+        QueryResult<SopDto> GetSopList(QueryCondition queryCondition);
 
         #endregion
 
@@ -49,13 +81,15 @@ namespace Scutum.IService
 
         void UnCheckRouting(int id, int userid);
 
+        void ReleaseRouting(int id, int userId);
+
+        void UnReleaseRouting(int id, int userId);
+
+        void ObsoleteRouting(int id, int userId);
+
         RoutingDto GetRoutingById(int id);
 
         QueryResult<RoutingDto> GetRoutingList(QueryCondition queryCondition);
-
-        #endregion
-
-        #region RoutingOperation
 
         int CreateRoutingOperation(RoutingOperationDto entity);
 
@@ -68,10 +102,6 @@ namespace Scutum.IService
         QueryResult<RoutingOperationDto> GetRoutingOperationList(QueryCondition queryCondition);
 
         void SaveRoutingOperation(int routingId, List<RoutingOperationDto> entities);
-
-        #endregion
-
-        #region OperationStep
 
         List<EnumEntry<WiType, int>> GetWiTypeList();
 
@@ -87,10 +117,6 @@ namespace Scutum.IService
 
         void SaveOperationStep(int operationId, List<OperationStepDto> entities);
 
-        #endregion
-
-        #region RoutingCenterAsgmt
-
         void CreateRoutingCenterAsgmt(RoutingCenterAsgmtDto entity);
 
         void UpdateRoutingCenterAsgmt(RoutingCenterAsgmtDto entity);
@@ -102,10 +128,6 @@ namespace Scutum.IService
         QueryResult<RoutingCenterAsgmtDto> GetRoutingCenterAsgmtList(QueryCondition queryCondition);
 
         void SaveRoutingCenterAsgmt(int operationId, List<RoutingCenterAsgmtDto> entities);
-
-        #endregion
-
-        #region RoutingParamAsgmt
 
         void CreateRoutingParamAsgmt(RoutingParamAsgmtDto entity);
 
@@ -119,10 +141,6 @@ namespace Scutum.IService
 
         void SaveRoutingParamAsgmt(int operationId, List<RoutingParamAsgmtDto> entities);
 
-        #endregion
-
-        #region RoutingUnitAsgmt
-
         void CreateRoutingUnitAsgmt(RoutingUnitAsgmtDto entity);
 
         void UpdateRoutingUnitAsgmt(RoutingUnitAsgmtDto entity);
@@ -134,10 +152,6 @@ namespace Scutum.IService
         QueryResult<RoutingUnitAsgmtDto> GetRoutingUnitAsgmtList(QueryCondition queryCondition);
 
         void SaveRoutingUnitAsgmt(int stepId, List<RoutingUnitAsgmtDto> entities);
-
-        #endregion
-
-        #region RoutingToolingAsgmt
 
         void CreateRoutingToolingAsgmt(RoutingToolingAsgmtDto entity);
 
@@ -152,26 +166,5 @@ namespace Scutum.IService
         void SaveRoutingToolingAsgmt(int stepId, List<RoutingToolingAsgmtDto> entities);
 
         #endregion
-
-        #region Sop
-
-        List<EnumEntry<SopStatus, int>> GetSopStatusList();
-
-        int CreateSop(SopDto entity);
-
-        void UpdateSop(SopDto entity);
-
-        void CheckSop(int id, int userId);
-
-        void UnCheckSop(int id, int userId);
-
-        void DeleteSopById(int id);
-
-        SopDto GetSopById(int id);
-
-        QueryResult<SopDto> GetSopList(QueryCondition queryCondition);
-
-        #endregion
-
     }
 }

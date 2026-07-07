@@ -12,15 +12,20 @@ using Swashbuckle.AspNetCore.SwaggerUI;
 
 namespace Scutum.Api
 {
+    /// <summary>应用程序启动配置。</summary>
     public class Startup
     {
         private readonly IConfiguration _Configuration;
 
+        /// <summary>初始化启动配置。</summary>
+        /// <param name="configuration">应用配置。</param>
         public Startup(IConfiguration configuration)
         {
             _Configuration = configuration;
         }
 
+        /// <summary>注册依赖注入服务。</summary>
+        /// <param name="services">服务集合。</param>
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddHttpContextAccessor();
@@ -58,6 +63,8 @@ namespace Scutum.Api
             services.AddHostedService<HostedService.AlarmHostedService>();
         }
 
+        /// <summary>配置 HTTP 请求管道。</summary>
+        /// <param name="app">Web 应用程序。</param>
         public void Configure(WebApplication app)
         {
             // 启用路由 Endpoint 匹配

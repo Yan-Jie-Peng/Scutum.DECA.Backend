@@ -11,16 +11,20 @@ using Scutum.Core;
 namespace Scutum.Api.Tasks
 {
 
+    /// <summary>清理过期日志文件的定时任务。</summary>
     [DisallowConcurrentExecution]
     public class CleanLogTask : IJob
     {
         private readonly ILogger<CleanLogTask> _logger;
 
+        /// <summary>初始化日志清理任务。</summary>
+        /// <param name="logger">日志记录器。</param>
         public CleanLogTask(ILogger<CleanLogTask> logger)
         {
             _logger = logger;
         }
 
+        /// <inheritdoc />
         public async Task Execute(IJobExecutionContext context)
         {
             try

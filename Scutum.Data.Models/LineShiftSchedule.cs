@@ -18,6 +18,11 @@ public partial class LineShiftSchedule
 
     public int WorkGroupId { get; set; }
 
+    /// <summary>
+    /// 人员数量
+    /// </summary>
+    public int LaborCount { get; set; }
+
     public DateTime CreatedAt { get; set; }
 
     public int CreatedBy { get; set; }

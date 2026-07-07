@@ -16,6 +16,8 @@ namespace Scutum.IService
 
         List<EnumEntry<ToolingSetupType, int>> GetToolingSetupTypeList();
 
+        List<EnumEntry<InjectionMoldType, int>> GetInjectionMoldTypeList();
+
         #endregion
 
         #region ToolingType

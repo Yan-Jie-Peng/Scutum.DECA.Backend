@@ -140,6 +140,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
+    public virtual DbSet<InjectionMoldCavity> InjectionMoldCavity { get; set; }
+
     public virtual DbSet<InspOrder> InspOrder { get; set; }
 
     public virtual DbSet<InspOrderDetail> InspOrderDetail { get; set; }
@@ -1982,25 +1984,51 @@ public partial class ScutumContext : DbContext
         {
             entity.HasKey(e => e.InjectionMoldId).HasName("PK_INJECTIONMOLD");
 
+            entity.ToTable(tb => tb.HasComment("注塑模具"));
+
             entity.Property(e => e.InjectionMoldId).HasDefaultValueSql("\"nextval\"('\"InjectionMold_InjectionMoldId_seq\"'::\"regclass\")");
             entity.Property(e => e.CavityQty).HasComment("穴数");
             entity.Property(e => e.CurrentWorkTimes).HasComment("当前使用次数");
             entity.Property(e => e.Depth)
                 .HasPrecision(18, 6)
-                .HasComment("长");
+                .HasComment("长（mm）");
             entity.Property(e => e.Height)
                 .HasPrecision(18, 6)
-                .HasComment("高");
+                .HasComment("高（mm）");
+            entity.Property(e => e.InjectionMoldType).HasComment("单制品模具Simply Mold（单产品）；家族模Family Mold（A件+B件）；多色模具Multi-Shot Mold（先A色再B色）；包胶模Overmolding（分次执行）；");
+            entity.Property(e => e.IsCavityMgtByProduct).HasComment("按产品管理穴数");
             entity.Property(e => e.StandardWorkTimes).HasComment("标准使用次数");
             entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+            entity.Property(e => e.Weight)
+                .HasPrecision(18, 6)
+                .HasComment("重量（Kg）");
             entity.Property(e => e.Width)
                 .HasPrecision(18, 6)
-                .HasComment("宽");
+                .HasComment("宽（mm）");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.InjectionMold)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_TLIM_REF_TL");
+        });
+
+        modelBuilder.Entity<InjectionMoldCavity>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_INJECTIONMOLDCAVITY");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InjectionMoldCavity_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CavityQty).HasComment("穴数");
+            entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+
+            entity.HasOne(d => d.InjectionMold).WithMany(p => p.InjectionMoldCavity)
+                .HasForeignKey(d => d.InjectionMoldId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TLIMC_REF_TLIM");
+
+            entity.HasOne(d => d.Inventory).WithMany(p => p.InjectionMoldCavity)
+                .HasForeignKey(d => d.InventoryId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_TLIMC_REF_INV");
         });
 
         modelBuilder.Entity<InspOrder>(entity =>
@@ -2217,9 +2245,15 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("产线结班"));
 
+            entity.HasIndex(e => e.AreaId, "IX_LINEER_AREA");
+
+            entity.HasIndex(e => e.StartRecordId, "IX_LINEER_LINESR");
+
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineEndRecord_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.EndAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EndAt)
+                .HasComment("结班时间")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.IssueNotes)
                 .IsRequired()
                 .HasMaxLength(500)
@@ -2235,22 +2269,22 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Area).WithMany(p => p.LineEndRecord)
                 .HasForeignKey(d => d.AreaId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINEENDR_REFERENCE_AREA");
+                .HasConstraintName("FK_LINEER_REF_AREA");
 
             entity.HasOne(d => d.LeaderUser).WithMany(p => p.LineEndRecord)
                 .HasForeignKey(d => d.LeaderUserId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINEENDR_REFERENCE_USER");
+                .HasConstraintName("FK_LINEER_REF_USER");
 
             entity.HasOne(d => d.StartRecord).WithMany(p => p.LineEndRecord)
                 .HasForeignKey(d => d.StartRecordId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINEENDR_REFERENCE_LINESTAR");
+                .HasConstraintName("FK_LINEER_REF_LINESR");
 
             entity.HasOne(d => d.WorkShift).WithMany(p => p.LineEndRecord)
                 .HasForeignKey(d => d.WorkShiftId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINEENDR_REFERENCE_WORKSHIF");
+                .HasConstraintName("FK_LINEER_REF_WORKSHIFT");
         });
 
         modelBuilder.Entity<LineShiftSchedule>(entity =>
@@ -2259,23 +2293,28 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("产线排班"));
 
+            entity.HasIndex(e => e.AreaId, "IX_LINESS_AREA");
+
+            entity.HasIndex(e => e.ScheduleDate, "IX_LINESS_DATE");
+
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineShiftSchedule_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.LaborCount).HasComment("人员数量");
 
             entity.HasOne(d => d.Area).WithMany(p => p.LineShiftSchedule)
                 .HasForeignKey(d => d.AreaId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESHIF_REFERENCE_AREA");
+                .HasConstraintName("FK_LINESS_REF_AREA");
 
             entity.HasOne(d => d.WorkGroup).WithMany(p => p.LineShiftSchedule)
                 .HasForeignKey(d => d.WorkGroupId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESHIF_REFERENCE_WORKGROU");
+                .HasConstraintName("FK_LINESS_REF_WORKGROU");
 
             entity.HasOne(d => d.WorkShift).WithMany(p => p.LineShiftSchedule)
                 .HasForeignKey(d => d.WorkShiftId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESHIF_REFERENCE_WORKSHIF");
+                .HasConstraintName("FK_LINESS_REF_WORKSHIF");
         });
 
         modelBuilder.Entity<LineStartRecord>(entity =>
@@ -2284,32 +2323,41 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("产线开班"));
 
+            entity.HasIndex(e => e.AreaId, "IX_LINESR_AREA");
+
+            entity.HasIndex(e => e.ScheduleId, "IX_LINESR_SCH");
+
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"LineStartRecord_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsEquipmentOk).HasComment("设备确认");
+            entity.Property(e => e.IsMaterialReady).HasComment("物料确认");
+            entity.Property(e => e.IsStaffConfirmed).HasComment("人员确认");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.StartAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.StartAt)
+                .HasComment("开班时间")
+                .HasColumnType("timestamp without time zone");
 
             entity.HasOne(d => d.Area).WithMany(p => p.LineStartRecord)
                 .HasForeignKey(d => d.AreaId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESTAR_REFERENCE_AREA");
+                .HasConstraintName("FK_LINESR_REF_AREA");
 
             entity.HasOne(d => d.LeaderUser).WithMany(p => p.LineStartRecord)
                 .HasForeignKey(d => d.LeaderUserId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESTAR_REFERENCE_USER");
+                .HasConstraintName("FK_LINESR_REF_USER");
 
             entity.HasOne(d => d.Schedule).WithMany(p => p.LineStartRecord)
                 .HasForeignKey(d => d.ScheduleId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESTAR_REFERENCE_LINESHIF");
+                .HasConstraintName("FK_LINESR_REF_LINESS");
 
             entity.HasOne(d => d.WorkShift).WithMany(p => p.LineStartRecord)
                 .HasForeignKey(d => d.WorkShiftId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_LINESTAR_REFERENCE_WORKSHIF");
+                .HasConstraintName("FK_LINESR_REF_WORKSHIFT");
         });
 
         modelBuilder.Entity<MaterialConsumption>(entity =>

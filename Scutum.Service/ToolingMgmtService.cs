@@ -31,6 +31,9 @@ namespace Scutum.Service
         public List<EnumEntry<ToolingSetupType, int>> GetToolingSetupTypeList() =>
             EnumHelper.ConvertEnumToEntryList<ToolingSetupType, int>();
 
+        public List<EnumEntry<InjectionMoldType, int>> GetInjectionMoldTypeList() =>
+            EnumHelper.ConvertEnumToEntryList<InjectionMoldType, int>();
+
         #endregion
 
         #region ToolingType
@@ -303,6 +306,7 @@ namespace Scutum.Service
                 {
                     var model = _DbContext.Tooling
                         .Include(a => a.InjectionMold)
+                            .ThenInclude(m => m.InjectionMoldCavity)
                         .FirstOrDefault(a => a.ToolingId == entity.ToolingId);
                     if (model == null)
                         throw new BusinessException("未找到记录.");
@@ -324,20 +328,22 @@ namespace Scutum.Service
                     if (HasInjectionMoldData(entity))
                     {
                         if (mold == null)
-                            model.InjectionMold.Add(CreateInjectionMoldFromDto(entity.InjectionMold));
+                        {
+                            mold = CreateInjectionMoldFromDto(entity.InjectionMold);
+                            model.InjectionMold.Add(mold);
+                            _DbContext.SaveChanges();
+                        }
                         else
                         {
-                            mold.Depth = entity.InjectionMold.Depth;
-                            mold.Width = entity.InjectionMold.Width;
-                            mold.Height = entity.InjectionMold.Height;
-                            mold.CavityQty = entity.InjectionMold.CavityQty;
-                            mold.UsefulCavityQty = entity.InjectionMold.UsefulCavityQty;
-                            mold.StandardWorkTimes = entity.InjectionMold.StandardWorkTimes;
-                            mold.CurrentWorkTimes = entity.InjectionMold.CurrentWorkTimes;
+                            ApplyInjectionMoldFromDto(mold, entity.InjectionMold);
                         }
+
+                        SyncInjectionMoldCavities(mold, entity.InjectionMold);
                     }
                     else if (mold != null)
                     {
+                        _DbContext.InjectionMoldCavity.RemoveRange(
+                            _DbContext.InjectionMoldCavity.Where(c => c.InjectionMoldId == mold.InjectionMoldId));
                         _DbContext.InjectionMold.Remove(mold);
                     }
 
@@ -365,6 +371,9 @@ namespace Scutum.Service
                     _DbContext.ToolingStockRecord.RemoveRange(_DbContext.ToolingStockRecord.Where(a => a.ToolingId == id));
                     _DbContext.ToolingCurrentStock.RemoveRange(_DbContext.ToolingCurrentStock.Where(a => a.ToolingId == id));
                     _DbContext.ToolingSetupRecord.RemoveRange(_DbContext.ToolingSetupRecord.Where(a => a.ToolingId == id));
+                    var moldIds = _DbContext.InjectionMold.Where(a => a.ToolingId == id).Select(a => a.InjectionMoldId).ToList();
+                    _DbContext.InjectionMoldCavity.RemoveRange(
+                        _DbContext.InjectionMoldCavity.Where(c => moldIds.Contains(c.InjectionMoldId)));
                     _DbContext.InjectionMold.RemoveRange(_DbContext.InjectionMold.Where(a => a.ToolingId == id));
                     _DbContext.Tooling.Remove(model);
                     _DbContext.SaveChanges();
@@ -386,6 +395,7 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
+                FillInjectionMoldCavityDetails(model);
                 return model;
             }
             catch (Exception ex)
@@ -402,6 +412,7 @@ namespace Scutum.Service
                 if (model == null)
                     throw new BusinessException("未找到记录.");
 
+                FillInjectionMoldCavityDetails(model);
                 return model;
             }
             catch (Exception ex)
@@ -442,7 +453,14 @@ namespace Scutum.Service
             };
 
             if (HasInjectionMoldData(entity))
-                model.InjectionMold.Add(CreateInjectionMoldFromDto(entity.InjectionMold));
+            {
+                var mold = CreateInjectionMoldFromDto(entity.InjectionMold);
+                model.InjectionMold.Add(mold);
+                _DbContext.Tooling.Add(model);
+                _DbContext.SaveChanges();
+                SyncInjectionMoldCavities(mold, entity.InjectionMold);
+                return model.ToolingId;
+            }
 
             _DbContext.Tooling.Add(model);
             _DbContext.SaveChanges();
@@ -455,21 +473,126 @@ namespace Scutum.Service
                 return false;
 
             var dto = entity.InjectionMold;
-            return dto.Depth > 0 || dto.Width > 0 || dto.Height > 0 ||
+            return dto.Depth > 0 || dto.Width > 0 || dto.Height > 0 || dto.Weight > 0 ||
+                dto.InjectionMoldType > 0 || dto.IsCavityMgtByProduct ||
                 dto.CavityQty > 0 || dto.UsefulCavityQty > 0 ||
-                dto.StandardWorkTimes > 0 || dto.CurrentWorkTimes > 0;
+                dto.StandardWorkTimes > 0 || dto.CurrentWorkTimes > 0 ||
+                (dto.CavityDetails?.Count ?? 0) > 0;
         }
 
-        private static InjectionMold CreateInjectionMoldFromDto(InjectionMoldDto dto) => new()
+        private static void ApplyInjectionMoldFromDto(InjectionMold mold, InjectionMoldDto dto)
         {
-            Depth = dto.Depth,
-            Width = dto.Width,
-            Height = dto.Height,
-            CavityQty = dto.CavityQty,
-            UsefulCavityQty = dto.UsefulCavityQty,
-            StandardWorkTimes = dto.StandardWorkTimes,
-            CurrentWorkTimes = dto.CurrentWorkTimes
-        };
+            mold.Depth = dto.Depth;
+            mold.Width = dto.Width;
+            mold.Height = dto.Height;
+            mold.Weight = dto.Weight;
+            mold.InjectionMoldType = dto.InjectionMoldType;
+            mold.IsCavityMgtByProduct = dto.IsCavityMgtByProduct;
+            mold.CavityQty = dto.CavityQty;
+            mold.UsefulCavityQty = dto.UsefulCavityQty;
+            mold.StandardWorkTimes = dto.StandardWorkTimes;
+            mold.CurrentWorkTimes = dto.CurrentWorkTimes;
+        }
+
+        private static InjectionMold CreateInjectionMoldFromDto(InjectionMoldDto dto)
+        {
+            var mold = new InjectionMold();
+            ApplyInjectionMoldFromDto(mold, dto);
+            return mold;
+        }
+
+        private void ValidateInjectionMoldDto(InjectionMoldDto dto)
+        {
+            if (dto.InjectionMoldType != 0 && !Enum.IsDefined(typeof(InjectionMoldType), dto.InjectionMoldType))
+                throw new BusinessException("注塑模具类型无效");
+
+            if (dto.IsCavityMgtByProduct)
+            {
+                var details = dto.CavityDetails ?? new List<InjectionMoldCavityDto>();
+                if (details.Count == 0)
+                    throw new BusinessException("按产品管理穴数时必须维护穴数明细");
+
+                if (details.Select(d => d.InventoryId).Distinct().Count() != details.Count)
+                    throw new BusinessException("穴数明细中产品不能重复");
+            }
+        }
+
+        private void SyncInjectionMoldCavities(InjectionMold mold, InjectionMoldDto dto)
+        {
+            ValidateInjectionMoldDto(dto);
+
+            if (!dto.IsCavityMgtByProduct)
+            {
+                _DbContext.InjectionMoldCavity.RemoveRange(
+                    _DbContext.InjectionMoldCavity.Where(c => c.InjectionMoldId == mold.InjectionMoldId));
+                _DbContext.SaveChanges();
+                return;
+            }
+
+            var details = dto.CavityDetails ?? new List<InjectionMoldCavityDto>();
+            var oldList = _DbContext.InjectionMoldCavity
+                .Where(c => c.InjectionMoldId == mold.InjectionMoldId)
+                .ToList();
+
+            foreach (var old in oldList)
+            {
+                if (!details.Any(d => d.Id == old.Id))
+                    _DbContext.InjectionMoldCavity.Remove(old);
+            }
+            _DbContext.SaveChanges();
+
+            foreach (var item in details)
+            {
+                if (item.InventoryId <= 0 || !_DbContext.Inventory.Any(m => m.InventoryId == item.InventoryId))
+                    throw new BusinessException("穴数明细中的产品不存在，请检查。");
+
+                var model = item.Id > 0
+                    ? _DbContext.InjectionMoldCavity.FirstOrDefault(c => c.Id == item.Id && c.InjectionMoldId == mold.InjectionMoldId)
+                    : null;
+
+                if (model == null)
+                {
+                    _DbContext.InjectionMoldCavity.Add(new InjectionMoldCavity
+                    {
+                        InjectionMoldId = mold.InjectionMoldId,
+                        InventoryId = item.InventoryId,
+                        CavityQty = item.CavityQty,
+                        UsefulCavityQty = item.UsefulCavityQty
+                    });
+                }
+                else
+                {
+                    model.InventoryId = item.InventoryId;
+                    model.CavityQty = item.CavityQty;
+                    model.UsefulCavityQty = item.UsefulCavityQty;
+                }
+            }
+
+            _DbContext.SaveChanges();
+        }
+
+        private void FillInjectionMoldCavityDetails(ToolingDto model)
+        {
+            if (model?.InjectionMold == null || model.InjectionMold.InjectionMoldId <= 0)
+                return;
+
+            var moldId = model.InjectionMold.InjectionMoldId;
+            model.InjectionMold.CavityDetails = (
+                from c in _DbContext.InjectionMoldCavity.AsNoTracking()
+                join inv in _DbContext.Inventory.AsNoTracking() on c.InventoryId equals inv.InventoryId
+                where c.InjectionMoldId == moldId
+                orderby inv.InventoryCode
+                select new InjectionMoldCavityDto
+                {
+                    Id = c.Id,
+                    InjectionMoldId = c.InjectionMoldId,
+                    InventoryId = c.InventoryId,
+                    CavityQty = c.CavityQty,
+                    UsefulCavityQty = c.UsefulCavityQty,
+                    InventoryCode = inv.InventoryCode,
+                    InventoryName = inv.InventoryName
+                }).ToList();
+        }
 
         private IQueryable<ToolingDto> BuildToolingQuery() =>
             from a in _DbContext.Tooling.AsNoTracking()
@@ -493,6 +616,9 @@ namespace Scutum.Service
                     Depth = es.Depth,
                     Width = es.Width,
                     Height = es.Height,
+                    Weight = es.Weight,
+                    InjectionMoldType = es.InjectionMoldType,
+                    IsCavityMgtByProduct = es.IsCavityMgtByProduct,
                     CavityQty = es.CavityQty,
                     UsefulCavityQty = es.UsefulCavityQty,
                     StandardWorkTimes = es.StandardWorkTimes,

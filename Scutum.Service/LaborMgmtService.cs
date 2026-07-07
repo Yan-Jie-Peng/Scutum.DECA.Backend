@@ -49,6 +49,7 @@ namespace Scutum.Service
                 AreaId = entity.AreaId,
                 WorkShiftId = entity.WorkShiftId,
                 WorkGroupId = entity.WorkGroupId,
+                LaborCount = entity.LaborCount,
                 ScheduleDate = scheduleDate,
                 CreatedAt = entity.CreatedAt == default ? DateTime.Now : entity.CreatedAt,
                 CreatedBy = entity.CreatedBy
@@ -87,6 +88,7 @@ namespace Scutum.Service
             model.AreaId = entity.AreaId;
             model.WorkShiftId = entity.WorkShiftId;
             model.WorkGroupId = entity.WorkGroupId;
+            model.LaborCount = entity.LaborCount;
             model.ScheduleDate = scheduleDate;
             model.CreatedBy = entity.CreatedBy;
             _DbContext.SaveChanges();
@@ -153,6 +155,7 @@ namespace Scutum.Service
                        AreaId = a.AreaId,
                        WorkShiftId = a.WorkShiftId,
                        WorkGroupId = a.WorkGroupId,
+                       LaborCount = a.LaborCount,
                        ScheduleDate = a.ScheduleDate.ToDateTime(TimeOnly.MinValue),
                        CreatedAt = a.CreatedAt,
                        CreatedBy = a.CreatedBy,
@@ -221,7 +224,7 @@ namespace Scutum.Service
             if (schedule.AreaId != entity.AreaId || schedule.WorkShiftId != entity.WorkShiftId)
                 throw new BusinessException("排班记录与区域、班次不匹配，请检查。");
 
-            if (!entity.StaffConfirmed || !entity.EquipmentOk || !entity.MaterialReady)
+            if (!entity.IsStaffConfirmed || !entity.IsEquipmentOk || !entity.IsMaterialReady)
                 throw new BusinessException("人员到岗、设备状态、物料齐套须全部确认后方可开班。");
 
             if (_DbContext.LineStartRecord.Any(m =>
@@ -238,9 +241,9 @@ namespace Scutum.Service
             model.ScheduleId = entity.ScheduleId;
             model.LeaderUserId = entity.LeaderUserId;
             model.StartAt = entity.StartAt == default ? model.StartAt : entity.StartAt;
-            model.StaffConfirmed = entity.StaffConfirmed;
-            model.EquipmentOk = entity.EquipmentOk;
-            model.MaterialReady = entity.MaterialReady;
+            model.IsStaffConfirmed = entity.IsStaffConfirmed;
+            model.IsEquipmentOk = entity.IsEquipmentOk;
+            model.IsMaterialReady = entity.IsMaterialReady;
             model.Memo = entity.Memo ?? "";
             _DbContext.SaveChanges();
         }
@@ -303,7 +306,7 @@ namespace Scutum.Service
             if (schedule.AreaId != entity.AreaId || schedule.WorkShiftId != entity.WorkShiftId)
                 throw new BusinessException("排班记录与区域、班次不匹配，请检查。");
 
-            if (!entity.StaffConfirmed || !entity.EquipmentOk || !entity.MaterialReady)
+            if (!entity.IsStaffConfirmed || !entity.IsEquipmentOk || !entity.IsMaterialReady)
                 throw new BusinessException("人员到岗、设备状态、物料齐套须全部确认后方可开班。");
 
             if (_DbContext.LineStartRecord.Any(m =>
@@ -321,9 +324,9 @@ namespace Scutum.Service
                 ScheduleId = entity.ScheduleId,
                 LeaderUserId = entity.LeaderUserId,
                 StartAt = entity.StartAt == default ? DateTime.Now : entity.StartAt,
-                StaffConfirmed = entity.StaffConfirmed,
-                EquipmentOk = entity.EquipmentOk,
-                MaterialReady = entity.MaterialReady,
+                IsStaffConfirmed = entity.IsStaffConfirmed,
+                IsEquipmentOk = entity.IsEquipmentOk,
+                IsMaterialReady = entity.IsMaterialReady,
                 Memo = entity.Memo ?? "",
                 CreatedAt = entity.CreatedAt == default ? DateTime.Now : entity.CreatedAt
             };
@@ -349,9 +352,9 @@ namespace Scutum.Service
                        ScheduleId = a.ScheduleId,
                        LeaderUserId = a.LeaderUserId,
                        StartAt = a.StartAt,
-                       StaffConfirmed = a.StaffConfirmed,
-                       EquipmentOk = a.EquipmentOk,
-                       MaterialReady = a.MaterialReady,
+                       IsStaffConfirmed = a.IsStaffConfirmed,
+                       IsEquipmentOk = a.IsEquipmentOk,
+                       IsMaterialReady = a.IsMaterialReady,
                        Memo = a.Memo,
                        CreatedAt = a.CreatedAt,
                        AreaCode = area.AreaCode,

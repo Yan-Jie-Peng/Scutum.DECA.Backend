@@ -339,6 +339,24 @@ namespace Scutum.Core
         Ended = 200
     }
 
+    /// <summary>
+    /// 注塑模具类型
+    /// </summary>
+    public enum InjectionMoldType
+    {
+        [Display(Name = "单制品模")]
+        Simple = 100,
+
+        [Display(Name = "家族模")]
+        Family = 200,
+
+        [Display(Name = "多色模")]
+        MultiShot = 300,
+
+        [Display(Name = "包胶模")]
+        Overmolding = 400
+    }
+
     public enum WorkOrderStatus
     {
         [Display(Name = "创建")]

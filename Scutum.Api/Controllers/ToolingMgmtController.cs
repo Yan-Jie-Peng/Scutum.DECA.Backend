@@ -45,6 +45,15 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(_Service.GetToolingSetupTypeList());
         }
 
+        /// <summary>
+        /// 查询注塑模具类型列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<List<EnumEntry<InjectionMoldType, int>>> GetInjectionMoldTypeList()
+        {
+            return ExecResult.Success(_Service.GetInjectionMoldTypeList());
+        }
+
         #endregion
 
         #region ToolingType

@@ -28,6 +28,11 @@ public partial class LineShiftScheduleDto
     public int WorkGroupId { get; set; }
 
     /// <summary>
+    /// 人员数量
+    /// </summary>
+    public int LaborCount { get; set; }
+
+    /// <summary>
     /// 排班日期
     /// </summary>
     public DateTime ScheduleDate { get; set; }

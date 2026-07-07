@@ -18,13 +18,25 @@ public partial class LineStartRecord
 
     public int LeaderUserId { get; set; }
 
+    /// <summary>
+    /// 开班时间
+    /// </summary>
     public DateTime StartAt { get; set; }
 
-    public bool StaffConfirmed { get; set; }
+    /// <summary>
+    /// 人员确认
+    /// </summary>
+    public bool IsStaffConfirmed { get; set; }
 
-    public bool EquipmentOk { get; set; }
+    /// <summary>
+    /// 设备确认
+    /// </summary>
+    public bool IsEquipmentOk { get; set; }
 
-    public bool MaterialReady { get; set; }
+    /// <summary>
+    /// 物料确认
+    /// </summary>
+    public bool IsMaterialReady { get; set; }
 
     public string Memo { get; set; }
 

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Scutum.Data.Dtos;
 
 /// <summary>
@@ -16,37 +18,57 @@ public class InjectionMoldDto
     public int ToolingId { get; set; }
 
     /// <summary>
-    /// 深度
+    /// 长（mm）
     /// </summary>
     public decimal Depth { get; set; }
 
     /// <summary>
-    /// 宽度
+    /// 宽（mm）
     /// </summary>
     public decimal Width { get; set; }
 
     /// <summary>
-    /// 高度
+    /// 高（mm）
     /// </summary>
     public decimal Height { get; set; }
 
     /// <summary>
-    /// 模穴数量
+    /// 重量（Kg）
+    /// </summary>
+    public decimal Weight { get; set; }
+
+    /// <summary>
+    /// 模具类型，见 <see cref="Core.InjectionMoldType"/>
+    /// </summary>
+    public int InjectionMoldType { get; set; }
+
+    /// <summary>
+    /// 按产品管理穴数
+    /// </summary>
+    public bool IsCavityMgtByProduct { get; set; }
+
+    /// <summary>
+    /// 穴数
     /// </summary>
     public int CavityQty { get; set; }
 
     /// <summary>
-    /// 可用模穴数量
+    /// 可用穴数
     /// </summary>
     public int UsefulCavityQty { get; set; }
 
     /// <summary>
-    /// 标准工作次数
+    /// 标准使用次数
     /// </summary>
     public int StandardWorkTimes { get; set; }
 
     /// <summary>
-    /// 当前工作次数
+    /// 当前使用次数
     /// </summary>
     public int CurrentWorkTimes { get; set; }
+
+    /// <summary>
+    /// 按产品管理的穴数明细（<see cref="IsCavityMgtByProduct"/> 为 true 时使用）
+    /// </summary>
+    public List<InjectionMoldCavityDto> CavityDetails { get; set; } = new();
 }

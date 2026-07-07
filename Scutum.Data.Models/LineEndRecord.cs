@@ -18,6 +18,9 @@ public partial class LineEndRecord
 
     public int LeaderUserId { get; set; }
 
+    /// <summary>
+    /// 结班时间
+    /// </summary>
     public DateTime EndAt { get; set; }
 
     /// <summary>

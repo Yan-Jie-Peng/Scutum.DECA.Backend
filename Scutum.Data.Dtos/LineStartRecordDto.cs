@@ -38,19 +38,19 @@ public partial class LineStartRecordDto
     public DateTime StartAt { get; set; }
 
     /// <summary>
-    /// 人员是否确认到位
+    /// 人员确认
     /// </summary>
-    public bool StaffConfirmed { get; set; }
+    public bool IsStaffConfirmed { get; set; }
 
     /// <summary>
-    /// 设备是否正常
+    /// 设备确认
     /// </summary>
-    public bool EquipmentOk { get; set; }
+    public bool IsEquipmentOk { get; set; }
 
     /// <summary>
-    /// 物料是否备齐
+    /// 物料确认
     /// </summary>
-    public bool MaterialReady { get; set; }
+    public bool IsMaterialReady { get; set; }
 
     /// <summary>
     /// 备注

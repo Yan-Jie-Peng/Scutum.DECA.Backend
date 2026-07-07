@@ -69,6 +69,8 @@ public partial class Inventory
 
     public virtual ICollection<ControlPlan> ControlPlan { get; set; } = new List<ControlPlan>();
 
+    public virtual ICollection<InjectionMoldCavity> InjectionMoldCavity { get; set; } = new List<InjectionMoldCavity>();
+
     public virtual ICollection<InspOrder> InspOrder { get; set; } = new List<InspOrder>();
 
     public virtual InventoryClass InventoryClass { get; set; }

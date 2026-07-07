@@ -45,7 +45,7 @@ namespace Scutum.Api.Tasks
                                .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
                                .Build();
 
-                int days = int.Parse(configuration.GetSection("AppSettings:LogRetainDays").Value);
+                int days = configuration.GetLogRetainDays();
 
                 string path = $"{AppContext.BaseDirectory}Log/{name.Substring(3)}";
                 string[] deleteFilePaths = Directory.GetFiles(path).Where(path => DateTime.Parse(Path.GetFileNameWithoutExtension(path)) < DateTime.Now.Date.AddDays(days)).ToArray();

@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -14,12 +13,10 @@ namespace Scutum.Service
     public class DashboardService : IDashboardService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public DashboardService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public DashboardService(ScutumContext context)
         {
             _DbContext = context;
-            _Appsetting = settings;
         }
 
         #region Dashboard

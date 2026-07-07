@@ -1,4 +1,5 @@
 using System.Threading;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Scutum.Core;
 using Scutum.Data.Models;
@@ -11,9 +12,7 @@ public class AlarmMsgCommitter
 
     private Task? _task;
     private static AlarmMsgCommitter? _instance;
-    private string _rdbmsConnectionString = string.Empty;
-
-    public int PoolSize { get; set; }
+    private IConfiguration? _configuration;
     public int Interval { get; set; } = 1000;
     public bool IsRunning { get; set; }
 
@@ -26,13 +25,9 @@ public class AlarmMsgCommitter
     {
     }
 
-    public void Configure(AppSettingArgs settings)
+    public void Configure(IConfiguration configuration)
     {
-        if (settings == null)
-            throw new ArgumentNullException(nameof(settings));
-
-        _rdbmsConnectionString = settings.RdbmsConnectionString ?? string.Empty;
-        PoolSize = settings.PoolSize <= 0 ? 300 : settings.PoolSize;
+        _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
     }
 
     public void Startup()
@@ -109,7 +104,7 @@ public class AlarmMsgCommitter
 
     private void DrainPendingAlarmBatchesSync()
     {
-        var maxBatch = PoolSize > 0 ? PoolSize : 300;
+        var maxBatch = _configuration?.GetPoolSize() ?? 300;
         while (!AlarmDataPool.Instance.PendingAlarmQueue.IsEmpty)
         {
             var batch = new List<Data.Dtos.AlarmStatusDto>();
@@ -151,7 +146,8 @@ public class AlarmMsgCommitter
         if (rows.Count == 0)
             return;
 
-        if (string.IsNullOrWhiteSpace(_rdbmsConnectionString))
+        var connectionString = _configuration?.GetRdbmsConnectionString();
+        if (string.IsNullOrWhiteSpace(connectionString))
         {
             AlarmLogger.Logger.Error("【AlarmDataCommitter】RdbmsConnectionString 未配置，回灌本批");
             RequeuePendingAlarms(batch);
@@ -160,7 +156,7 @@ public class AlarmMsgCommitter
 
         try
         {
-            using var connection = new NpgsqlConnection(_rdbmsConnectionString);
+            using var connection = new NpgsqlConnection(connectionString);
             connection.Open();
 
             using var writer = connection.BeginBinaryImport(

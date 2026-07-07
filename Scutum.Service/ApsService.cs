@@ -6,7 +6,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -22,14 +21,12 @@ namespace Scutum.Service
     public class ApsService : IApsService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
         private readonly IHttpContextAccessor _httpContext;
         private readonly ISystemMgmtService _SystemMgmtService;
 
-        public ApsService(ScutumContext context, IOptions<AppSettingArgs> settings, IHttpContextAccessor httpContext, ISystemMgmtService systemMgmtService)
+        public ApsService(ScutumContext context, IHttpContextAccessor httpContext, ISystemMgmtService systemMgmtService)
         {
             _DbContext = context;
-            _Appsetting = settings;
             _httpContext = httpContext;
             _SystemMgmtService = systemMgmtService;
         }

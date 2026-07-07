@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using Scutum.Core;
 using Scutum.Data.Models;
 
@@ -11,19 +11,19 @@ namespace Scutum.AdapterDb.Sync;
 public class AdapterLookupHelper
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;
-    private readonly AppSettingArgs _settings;
+    private readonly IConfiguration _configuration;
 
-    public AdapterLookupHelper(IDbContextFactory<ScutumContext> mesFactory, IOptions<AppSettingArgs> settings)
+    public AdapterLookupHelper(IDbContextFactory<ScutumContext> mesFactory, IConfiguration configuration)
     {
         _mesFactory = mesFactory;
-        _settings = settings.Value;
+        _configuration = configuration;
     }
 
     /// <summary>解析站点 Id；未配置时取主库第一个站点</summary>
     public async Task<int> ResolveSiteIdAsync(ScutumContext db, CancellationToken ct)
     {
-        if (_settings.AdapterDefaultSiteId > 0)
-            return _settings.AdapterDefaultSiteId;
+        if (_configuration.GetAdapterDefaultSiteId() > 0)
+            return _configuration.GetAdapterDefaultSiteId();
 
         var siteId = await db.Site.AsNoTracking().OrderBy(s => s.SiteId).Select(s => s.SiteId).FirstOrDefaultAsync(ct);
         if (siteId == 0)
@@ -168,8 +168,8 @@ public class AdapterLookupHelper
     /// <summary>解析入站存货同步默认物料分类与类型</summary>
     public async Task<(int ClassId, int TypeId)> ResolveInventoryDefaultsAsync(ScutumContext db, CancellationToken ct)
     {
-        var classCode = _settings.AdapterDefaultInventoryClassCode;
-        var typeName = _settings.AdapterDefaultInventoryTypeName;
+        var classCode = _configuration.GetAdapterDefaultInventoryClassCode();
+        var typeName = _configuration.GetAdapterDefaultInventoryTypeName();
 
         int? classId = null;
         if (!string.IsNullOrWhiteSpace(classCode))
@@ -208,5 +208,5 @@ public class AdapterLookupHelper
     }
 
     /// <summary>自动业务记录使用的系统用户 Id</summary>
-    public int ResolveSystemUserId() => _settings.AdapterSystemUserId > 0 ? _settings.AdapterSystemUserId : 1;
+    public int ResolveSystemUserId() => _configuration.GetAdapterSystemUserId();
 }

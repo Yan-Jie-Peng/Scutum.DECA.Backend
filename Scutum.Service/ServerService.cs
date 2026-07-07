@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Npgsql;
@@ -26,7 +25,6 @@ namespace Scutum.Service
 
         private readonly IConfiguration _Configuration;
         private readonly IHostApplicationLifetime _HostApplicationLifetime;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
         private readonly ILogger<ServerService> _Logger;
 
         private static readonly object BackupLock = new object();
@@ -34,12 +32,10 @@ namespace Scutum.Service
         public ServerService(
             IConfiguration configuration,
             IHostApplicationLifetime hostApplicationLifetime,
-            IOptions<AppSettingArgs> settings,
             ILogger<ServerService> logger)
         {
             _Configuration = configuration;
             _HostApplicationLifetime = hostApplicationLifetime;
-            _Appsetting = settings;
             _Logger = logger;
         }
 
@@ -258,8 +254,7 @@ namespace Scutum.Service
                 if (!Directory.Exists(backupDir))
                     Directory.CreateDirectory(backupDir);
 
-                var connectionString = _Appsetting.Value.RdbmsConnectionString
-                    ?? _Configuration["AppSettings:RdbmsConnectionString"];
+                var connectionString = _Configuration.GetRdbmsConnectionString();
                 if (string.IsNullOrWhiteSpace(connectionString))
                     throw new BusinessException("数据库连接字符串未配置");
 

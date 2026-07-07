@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Scutum.AdapterDb.Extensions;
 using Scutum.Api.Profiles;
-using Scutum.Core;
 using Swashbuckle.AspNetCore.SwaggerUI;
 
 namespace Scutum.Api
@@ -25,8 +24,6 @@ namespace Scutum.Api
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddHttpContextAccessor();
-            services.Configure<AppSettingArgs>(_Configuration.GetSection("AppSettings")); // 注册 AppSettings 配置
-            services.AddSingleton(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppSettingArgs>>().Value);
             // 使用 AutoMapper 扫描 Profile（避免版本差异导致的重载匹配错误）
             services.AddAutoMapper(cfg => { }, typeof(AutoMapperProfiler).Assembly);
             services.AddMemoryCache(); // 注册内存缓存

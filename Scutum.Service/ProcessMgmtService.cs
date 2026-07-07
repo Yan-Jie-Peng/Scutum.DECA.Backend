@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -14,12 +13,10 @@ namespace Scutum.Service
     public class ProcessMgmtService : IProcessMgmtService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public ProcessMgmtService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public ProcessMgmtService(ScutumContext context)
         {
             _DbContext = context;
-            _Appsetting = settings;
         }
 
         #region Bom

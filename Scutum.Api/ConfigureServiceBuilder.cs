@@ -15,6 +15,7 @@ using Quartz;
 using Scutum.Api.Extensions;
 using Scutum.Api.Filters;
 using Scutum.Api.HostedService;
+using Scutum.Core;
 using Scutum.Data.Models;
 using Swashbuckle.AspNetCore.Filters;
 using Swashbuckle.AspNetCore.SwaggerGen;
@@ -71,7 +72,7 @@ namespace Scutum.Api
         /// </summary>
         public void AddDbContext()
         {
-            string sDefaultConnection = _Configuration["AppSettings:RdbmsConnectionString"];
+            string sDefaultConnection = _Configuration.GetRdbmsConnectionString();
             void ConfigureOptions(DbContextOptionsBuilder options)
             {
                 options.UseNpgsql(sDefaultConnection);

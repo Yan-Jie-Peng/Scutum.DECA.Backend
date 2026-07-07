@@ -18,8 +18,8 @@ public static class AdapterDbServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddScutumAdapterDb(this IServiceCollection services, IConfiguration configuration)
     {
-        var conn = configuration["AppSettings:AdapterDbConnectionString"];
-        var enabled = configuration.GetValue("AppSettings:AdapterSyncEnabled", true);
+        var conn = configuration.GetAdapterDbConnectionString();
+        var enabled = configuration.IsAdapterSyncEnabled();
         if (!enabled || string.IsNullOrWhiteSpace(conn))
             return services;
 
@@ -58,8 +58,8 @@ public static class AdapterDbServiceCollectionExtensions
     /// <summary>中间库同步是否已启用（配置开关 + 连接串）</summary>
     public static bool IsAdapterDbEnabled(IConfiguration configuration)
     {
-        var enabled = configuration.GetValue("AppSettings:AdapterSyncEnabled", true);
-        var conn = configuration["AppSettings:AdapterDbConnectionString"];
+        var enabled = configuration.IsAdapterSyncEnabled();
+        var conn = configuration.GetAdapterDbConnectionString();
         return enabled && !string.IsNullOrWhiteSpace(conn);
     }
 }

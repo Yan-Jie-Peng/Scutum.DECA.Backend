@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -14,12 +13,10 @@ namespace Scutum.Service
     public class IotService : IIotService
     {
         private readonly ScutumContext _DBContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public IotService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public IotService(ScutumContext context)
         {
             _DBContext = context;
-            _Appsetting = settings;
         }
 
         #region Channel

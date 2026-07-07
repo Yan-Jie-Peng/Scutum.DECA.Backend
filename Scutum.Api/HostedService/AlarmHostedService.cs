@@ -1,26 +1,25 @@
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using Scutum.Alarming;
-using Scutum.Core;
 
 namespace Scutum.Api.HostedService
 {
     public class AlarmHostedService : IHostedService
     {
-        private readonly IOptions<AppSettingArgs> _appsetting;
+        private readonly IConfiguration _configuration;
         private readonly AlarmSupervisor _alarmSupervisor;
 
-        public AlarmHostedService(IOptions<AppSettingArgs> appsetting, AlarmSupervisor alarmSupervisor)
+        public AlarmHostedService(IConfiguration configuration, AlarmSupervisor alarmSupervisor)
         {
-            _appsetting = appsetting;
+            _configuration = configuration;
             _alarmSupervisor = alarmSupervisor;
         }
 
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            AlarmMsgCommitter.Instance.Configure(_appsetting.Value);
+            AlarmMsgCommitter.Instance.Configure(_configuration);
             _alarmSupervisor.Startup();
             return Task.CompletedTask;
         }

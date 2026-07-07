@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Scutum.Core;
 using Scutum.Data.Models;
 using Scutum.IIoT.Helpers;
@@ -19,7 +20,7 @@ namespace Scutum.IIoT
         #region 私有字段
 
         private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
-        private readonly AppSettingArgs _appSettings;
+        private readonly IConfiguration _configuration;
 
         // 南向服务列表
         private readonly List<ISouthboundInterface> _sbiServers = new();
@@ -55,10 +56,10 @@ namespace Scutum.IIoT
         /// <summary>
         /// 构造函数
         /// </summary>
-        public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory, AppSettingArgs appSettings)
+        public DataSupervisor(IDbContextFactory<ScutumContext> dbContextFactory, IConfiguration configuration)
         {
             _dbContextFactory = dbContextFactory;
-            _appSettings = appSettings;
+            _configuration = configuration;
             _tagQueryHelper = new TagQueryHelper(dbContextFactory);
         }
 
@@ -97,9 +98,9 @@ namespace Scutum.IIoT
         private void InitializeNorthboundServices()
         {
             var mqttServer = new MqttServerNbi(
-                _appSettings.MqttPort,
-                _appSettings.MqttUserName,
-                _appSettings.MqttPassword);
+                _configuration.GetMqttPort(),
+                _configuration.GetMqttUserName(),
+                _configuration.GetMqttPassword());
             _nbiServers.Add(mqttServer);
         }
 

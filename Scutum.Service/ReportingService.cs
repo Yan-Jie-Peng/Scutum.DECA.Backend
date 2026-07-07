@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -15,13 +14,11 @@ namespace Scutum.Service
     public class ReportingService : IReportingService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
         private readonly Microsoft.Extensions.Hosting.IHostEnvironment _HostingEnvironment;
 
-        public ReportingService(ScutumContext context, IOptions<AppSettingArgs> settings, Microsoft.Extensions.Hosting.IHostEnvironment hostingEnvironment)
+        public ReportingService(ScutumContext context, Microsoft.Extensions.Hosting.IHostEnvironment hostingEnvironment)
         {
             _DbContext = context;
-            _Appsetting = settings;
             _HostingEnvironment = hostingEnvironment;
         }
 

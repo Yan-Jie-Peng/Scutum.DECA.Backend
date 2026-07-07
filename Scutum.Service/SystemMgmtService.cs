@@ -7,7 +7,6 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -30,14 +29,12 @@ namespace Scutum.Service
     {
         private readonly ScutumContext _DbContext;
         private readonly IConfiguration _Configuration;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
         private static object obj = new object();
 
-        public SystemMgmtService(ScutumContext context, IOptions<AppSettingArgs> settings, IConfiguration configuration)
+        public SystemMgmtService(ScutumContext context, IConfiguration configuration)
         {
             _DbContext = context;
             _Configuration = configuration;
-            _Appsetting = settings;
         }
 
         #region User
@@ -1744,7 +1741,7 @@ namespace Scutum.Service
             JObject config = JObject.Parse(json);
 
             // �޸�������
-            config["AppSettings"]["LogRetainDays"] = cycle;
+            config[AppSettingsKeys.Section]["LogRetainDays"] = cycle;
 
             // ���޸ĺ�� JSON д���ļ�
             string updatedJson = config.ToString();
@@ -1760,8 +1757,8 @@ namespace Scutum.Service
                 throw new BusinessException("�˰汾�����ڣ��޷�����");
             }
 
-            CopyFolder($"{savePath}/dist", _Configuration.GetSection("AppSettings:WebPath").Value); // ����Web��
-            CopyFolder($"{savePath}/api", _Configuration.GetSection("AppSettings:ServerPath").Value); // ���Ʒ����
+            CopyFolder($"{savePath}/dist", _Configuration.GetWebPath()); // ����Web��
+            CopyFolder($"{savePath}/api", _Configuration.GetServerPath()); // ���Ʒ����
 
             return Task.FromResult(version);
         }
@@ -1794,8 +1791,8 @@ namespace Scutum.Service
                 await WriteFile(savePath);
             }
 
-            CopyFolder($"{savePath}/dist", _Configuration.GetSection("AppSettings:WebPath").Value); // ����Web��
-            CopyFolder($"{savePath}/api", _Configuration.GetSection("AppSettings:ServerPath").Value); // ���Ʒ����
+            CopyFolder($"{savePath}/dist", _Configuration.GetWebPath()); // ����Web��
+            CopyFolder($"{savePath}/api", _Configuration.GetServerPath()); // ���Ʒ����
 
             return versionStr;
         }
@@ -2031,8 +2028,8 @@ namespace Scutum.Service
                 await WriteFile(savePath);
             }
 
-            CopyFolder($"{savePath}/dist", _Configuration.GetSection("AppSettings:WebPath").Value); // ����Web��
-            CopyFolder($"{savePath}/api", _Configuration.GetSection("AppSettings:ServerPath").Value); // ���Ʒ����
+            CopyFolder($"{savePath}/dist", _Configuration.GetWebPath()); // ����Web��
+            CopyFolder($"{savePath}/api", _Configuration.GetServerPath()); // ���Ʒ����
 
             return versionStr;
         }

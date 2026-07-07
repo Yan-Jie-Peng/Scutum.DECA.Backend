@@ -1,4 +1,5 @@
 using System.Threading;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Npgsql;
 using Scutum.Core;
@@ -21,9 +22,7 @@ namespace Scutum.IIoT
         //private Task _CrossSectionTask = null;
         private static DataCommitter _Instance = null;
 
-        private string _rdbmsConnectionString = string.Empty;
-
-        public int PoolSize { get; set; }
+        private IConfiguration _configuration;
         public int Interval { get; set; } = 1000;
 
         public bool IsRunning { get; set; }
@@ -42,13 +41,9 @@ namespace Scutum.IIoT
         {
         }
 
-        public void Configure(AppSettingArgs settings)
+        public void Configure(IConfiguration configuration)
         {
-            if (settings == null)
-                throw new ArgumentNullException(nameof(settings));
-
-            _rdbmsConnectionString = settings.RdbmsConnectionString ?? string.Empty;
-            PoolSize = settings.PoolSize <= 0 ? 300 : settings.PoolSize;
+            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
         }
 
         public void Startup()
@@ -134,7 +129,7 @@ namespace Scutum.IIoT
         /// </summary>
         private void DrainPendingTagBatchesSync()
         {
-            int maxBatch = PoolSize > 0 ? PoolSize : 300;
+            int maxBatch = _configuration?.GetPoolSize() ?? 300;
             while (!DataPool.Instance.PendingTagQueue.IsEmpty)
             {
                 var mTagsTemp = new List<Data.Dtos.TagDto>();
@@ -179,7 +174,8 @@ namespace Scutum.IIoT
             if (ts_Tag_Origs.Count == 0)
                 return;
 
-            if (string.IsNullOrWhiteSpace(_rdbmsConnectionString))
+            var connectionString = _configuration?.GetRdbmsConnectionString();
+            if (string.IsNullOrWhiteSpace(connectionString))
             {
                 DataAcqLogger.Logger.Error("【DataCommitter】RdbmsConnectionString 未配置，将本批回灌待提交队列");
                 RequeuePendingTags(tagsForCopy);
@@ -188,7 +184,7 @@ namespace Scutum.IIoT
 
             try
             {
-                using (var connection = new NpgsqlConnection(_rdbmsConnectionString))
+                using (var connection = new NpgsqlConnection(connectionString))
                 {
                     connection.Open();
 

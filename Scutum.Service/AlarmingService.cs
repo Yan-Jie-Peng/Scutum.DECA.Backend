@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -15,12 +14,10 @@ namespace Scutum.Service
     public class AlarmingService : IAlarmingService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public AlarmingService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public AlarmingService(ScutumContext context)
         {
             _DbContext = context;
-            _Appsetting = settings;
         }
 
         public void CreateAlarm(AlarmDto entity)

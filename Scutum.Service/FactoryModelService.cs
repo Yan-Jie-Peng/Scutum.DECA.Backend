@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -17,13 +16,11 @@ namespace Scutum.Service
     public class FactoryModelService : IFactoryModelService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
         private readonly IHttpContextAccessor _httpContext;
 
-        public FactoryModelService(ScutumContext context, IOptions<AppSettingArgs> settings, IHttpContextAccessor httpContext)
+        public FactoryModelService(ScutumContext context, IHttpContextAccessor httpContext)
         {
             _DbContext = context;
-            _Appsetting = settings;
             _httpContext = httpContext;
         }
 

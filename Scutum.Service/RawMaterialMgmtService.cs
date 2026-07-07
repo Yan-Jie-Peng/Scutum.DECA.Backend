@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Scutum.Core;
 using Scutum.Data.Models;
 using Scutum.Data.Dtos;
@@ -18,12 +17,10 @@ namespace Scutum.Service
     public class RawMaterialMgmtService : IRawMaterialMgmtService
     {
         private readonly ScutumContext _DbContext;
-        private readonly IOptions<AppSettingArgs> _Appsetting;
 
-        public RawMaterialMgmtService(ScutumContext context, IOptions<AppSettingArgs> settings)
+        public RawMaterialMgmtService(ScutumContext context)
         {
             _DbContext = context;
-            _Appsetting = settings;
         }
 
         #region 枚举

@@ -61,7 +61,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -135,7 +135,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -159,7 +159,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -206,7 +206,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -246,7 +246,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -271,7 +271,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -298,7 +298,7 @@ namespace Scutum.Service
                 _DbContext.SubtitleType.Add(subtitleType);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -319,7 +319,7 @@ namespace Scutum.Service
                 model.IsShowAlways = entity.IsShowAlways;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -339,7 +339,7 @@ namespace Scutum.Service
                 _DbContext.SubtitleType.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -379,7 +379,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -412,7 +412,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -438,7 +438,7 @@ namespace Scutum.Service
                 _DbContext.Subtitle.Add(subtitle);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -458,7 +458,7 @@ namespace Scutum.Service
                 model.IsEnable = entity.IsEnable;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -475,7 +475,7 @@ namespace Scutum.Service
                 _DbContext.Subtitle.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -510,7 +510,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -538,7 +538,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

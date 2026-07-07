@@ -104,7 +104,7 @@ namespace Scutum.Service
                 _DbContext.EqClass.Add(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -128,7 +128,7 @@ namespace Scutum.Service
 
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -148,7 +148,7 @@ namespace Scutum.Service
                 _DbContext.EqClass.Remove(entity);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -175,7 +175,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -197,7 +197,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -247,7 +247,7 @@ namespace Scutum.Service
                 _DbContext.EqFailure.Add(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -273,7 +273,7 @@ namespace Scutum.Service
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -290,7 +290,7 @@ namespace Scutum.Service
                 _DbContext.EqFailure.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -398,7 +398,7 @@ namespace Scutum.Service
                     return spec.EqInspSpecId;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -484,7 +484,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -509,7 +509,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -639,7 +639,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -664,7 +664,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -691,7 +691,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -718,7 +718,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -743,7 +743,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -810,7 +810,7 @@ namespace Scutum.Service
                     return spec.EqMaintSpecId;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -888,7 +888,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -913,7 +913,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1039,7 +1039,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1064,7 +1064,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1091,7 +1091,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1118,7 +1118,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1143,7 +1143,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1244,7 +1244,7 @@ namespace Scutum.Service
                     return order.EqInspOrderId;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1287,7 +1287,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1310,7 +1310,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1381,7 +1381,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1405,7 +1405,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1431,7 +1431,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1537,7 +1537,7 @@ namespace Scutum.Service
                     return order.EqMaintOrderId;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1579,7 +1579,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1602,7 +1602,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1673,7 +1673,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1697,7 +1697,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1723,7 +1723,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1767,7 +1767,7 @@ namespace Scutum.Service
                 _DbContext.SaveChanges();
                 return model.EqRepairReqId;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1792,7 +1792,7 @@ namespace Scutum.Service
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1812,7 +1812,7 @@ namespace Scutum.Service
                 _DbContext.EqRepairReq.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1902,7 +1902,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1929,7 +1929,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1979,7 +1979,7 @@ namespace Scutum.Service
                     return order.EqRepairOrderId;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2010,7 +2010,7 @@ namespace Scutum.Service
                 order.Memo = entity.Memo ?? order.Memo;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2104,7 +2104,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2128,7 +2128,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2154,7 +2154,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

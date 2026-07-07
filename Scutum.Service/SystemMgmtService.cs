@@ -326,7 +326,7 @@ namespace Scutum.Service
                     return model.RoleId;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -371,7 +371,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -393,7 +393,7 @@ namespace Scutum.Service
                 _DbContext.Role.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -432,7 +432,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -452,7 +452,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -511,7 +511,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -578,7 +578,7 @@ namespace Scutum.Service
 
                 return results;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -663,7 +663,7 @@ namespace Scutum.Service
 
                 return list;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -722,7 +722,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -760,7 +760,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -804,7 +804,7 @@ namespace Scutum.Service
                 _DbContext.NavItem.Add(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -847,7 +847,7 @@ namespace Scutum.Service
 
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -863,7 +863,7 @@ namespace Scutum.Service
             {
                 RecursionDelete(id);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -903,7 +903,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -940,7 +940,7 @@ namespace Scutum.Service
 
                 return result;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -974,7 +974,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1086,7 +1086,7 @@ namespace Scutum.Service
 
                 return sysItems;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1175,7 +1175,7 @@ namespace Scutum.Service
                 _DbContext.OrderNoCfg.Add(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1207,7 +1207,7 @@ namespace Scutum.Service
                 model.Memo = entity.Memo;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1225,7 +1225,7 @@ namespace Scutum.Service
                 _DbContext.OrderNoCfg.Remove(entity);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1259,7 +1259,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1287,7 +1287,7 @@ namespace Scutum.Service
                             };
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1379,7 +1379,7 @@ namespace Scutum.Service
                     _DbContext.SaveChanges();
                     return newOrderNO;
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     throw;
                 }
@@ -1479,7 +1479,7 @@ namespace Scutum.Service
                     return newOrderNOList;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1732,21 +1732,8 @@ namespace Scutum.Service
             return await Task.FromResult(result);
         }
 
-        public async Task SetLogDeleteCycle(int cycle)
-        {
-            string filePath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-
-            // ��ȡ appsettings.json �ļ�����
-            string json = File.ReadAllText(filePath);
-            JObject config = JObject.Parse(json);
-
-            // �޸�������
-            config[AppSettingsKeys.Section]["LogRetainDays"] = cycle;
-
-            // ���޸ĺ�� JSON д���ļ�
-            string updatedJson = config.ToString();
-            await File.WriteAllTextAsync(filePath, updatedJson);
-        }
+        public Task SetLogDeleteCycle(int cycle) =>
+            _Configuration.SetLogRetainDaysAsync(cycle);
 
         public Task FallbackVersion(string version)
         {

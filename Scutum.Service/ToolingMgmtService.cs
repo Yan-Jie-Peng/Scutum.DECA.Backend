@@ -61,7 +61,7 @@ namespace Scutum.Service
                 ts.Commit();
                 return model.ToolingTypeId;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -98,7 +98,7 @@ namespace Scutum.Service
 
                 ts.Commit();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -124,7 +124,7 @@ namespace Scutum.Service
 
                 ts.Commit();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -164,7 +164,7 @@ namespace Scutum.Service
                                       }).ToList();
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -187,7 +187,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -272,7 +272,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -289,7 +289,7 @@ namespace Scutum.Service
                     return id;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -329,7 +329,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -358,7 +358,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -375,7 +375,7 @@ namespace Scutum.Service
                 LoadInjectionMoldDetails(model);
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -392,7 +392,7 @@ namespace Scutum.Service
                 LoadInjectionMoldDetails(model);
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -404,7 +404,7 @@ namespace Scutum.Service
             {
                 return BuildToolingQuery().ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -703,7 +703,7 @@ namespace Scutum.Service
                 _DbContext.SaveChanges();
                 return model.ToolingOpRecordId;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -719,7 +719,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -731,7 +731,7 @@ namespace Scutum.Service
             {
                 return BuildToolingSetupRecordQuery().ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -770,7 +770,7 @@ namespace Scutum.Service
                 ApplyToolingStockMovement(entity, ToolingStockBizType.Inbound);
                 ts.Commit();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -784,7 +784,7 @@ namespace Scutum.Service
                 ApplyToolingStockMovement(entity, ToolingStockBizType.Outbound);
                 ts.Commit();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -930,7 +930,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -968,7 +968,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -999,7 +999,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

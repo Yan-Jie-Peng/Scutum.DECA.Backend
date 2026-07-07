@@ -81,7 +81,7 @@ namespace Scutum.Service
 
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -105,7 +105,7 @@ namespace Scutum.Service
 
                 return query.FirstOrDefault();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -138,7 +138,7 @@ namespace Scutum.Service
 
                 return model.SiteId;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -161,7 +161,7 @@ namespace Scutum.Service
                 model.Longitude = entity.Longitude;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -179,7 +179,7 @@ namespace Scutum.Service
                 _DbContext.Site.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -208,7 +208,7 @@ namespace Scutum.Service
 
                 return query.FirstOrDefault() ?? throw new BusinessException("工厂不存在，请检查");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -236,7 +236,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -265,7 +265,7 @@ namespace Scutum.Service
                 _DbContext.Area.Add(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -286,7 +286,7 @@ namespace Scutum.Service
                 model.Memo = entity.Memo;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -304,7 +304,7 @@ namespace Scutum.Service
                 _DbContext.Area.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -330,7 +330,7 @@ namespace Scutum.Service
 
                 return query.FirstOrDefault() ?? throw new BusinessException("区域不存在，请检查");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -355,7 +355,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -390,7 +390,7 @@ namespace Scutum.Service
 
                 return model.WorkCenterId;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -418,7 +418,7 @@ namespace Scutum.Service
                 model.Memo = entity.Memo;
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -438,7 +438,7 @@ namespace Scutum.Service
                 _DbContext.WorkCenter.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -469,7 +469,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -499,7 +499,7 @@ namespace Scutum.Service
                 FillWorkCenterSpecs(result.Collection);
                 return result;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -808,7 +808,7 @@ namespace Scutum.Service
 
                 return workCenterDetail;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1144,7 +1144,7 @@ namespace Scutum.Service
 
                 return workCenterDetails;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1415,7 +1415,7 @@ namespace Scutum.Service
 
                 return workCenterDetails;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1520,7 +1520,7 @@ namespace Scutum.Service
 
                 return model.WorkUnitId;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1555,7 +1555,7 @@ namespace Scutum.Service
 
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1575,7 +1575,7 @@ namespace Scutum.Service
                 _DbContext.WorkUnit.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1604,7 +1604,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1628,7 +1628,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1726,7 +1726,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1837,7 +1837,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1890,7 +1890,7 @@ namespace Scutum.Service
 
                 return query.ToList();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -1951,7 +1951,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2042,7 +2042,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2132,7 +2132,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2219,7 +2219,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2248,7 +2248,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2309,7 +2309,7 @@ namespace Scutum.Service
                     throw new BusinessException("设备不存在，请检查");
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2366,7 +2366,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2434,7 +2434,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2504,7 +2504,7 @@ namespace Scutum.Service
 
                 return eqParamItems;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2576,7 +2576,7 @@ namespace Scutum.Service
 
                 return eqParamItems;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2639,7 +2639,7 @@ namespace Scutum.Service
 
                 return eqParamItems;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2681,7 +2681,7 @@ namespace Scutum.Service
                     })
                     .ToList();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2749,7 +2749,7 @@ namespace Scutum.Service
 
                 return tagValueToCounts;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2842,7 +2842,7 @@ namespace Scutum.Service
 
                 return tagValueToTimes;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2868,7 +2868,7 @@ namespace Scutum.Service
 
                 return query.ToList();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -2949,7 +2949,7 @@ namespace Scutum.Service
 
                 return eqParamItems;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3013,7 +3013,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3093,7 +3093,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3130,7 +3130,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3159,7 +3159,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3183,7 +3183,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3240,7 +3240,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3316,7 +3316,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3341,7 +3341,7 @@ namespace Scutum.Service
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3384,7 +3384,7 @@ namespace Scutum.Service
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -3422,7 +3422,7 @@ namespace Scutum.Service
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

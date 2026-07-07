@@ -38,7 +38,7 @@ namespace Scutum.Service.SystemManagement
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -92,7 +92,7 @@ namespace Scutum.Service.SystemManagement
 
                 return query.ToList();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -121,7 +121,7 @@ namespace Scutum.Service.SystemManagement
 
                 return query.OrderBy(a => a.DigitalEntityParamClassId).OrderBy(a => a.DigitalEntityParamAttrId).OrderBy(a => a.DigitalEntityParamGroupId).ToList();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -176,7 +176,7 @@ namespace Scutum.Service.SystemManagement
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -206,7 +206,7 @@ namespace Scutum.Service.SystemManagement
                 var list = query.ToList();
                 return list;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -238,7 +238,7 @@ namespace Scutum.Service.SystemManagement
                 var list = query.ToList();
                 return list;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -309,7 +309,7 @@ namespace Scutum.Service.SystemManagement
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -382,7 +382,7 @@ namespace Scutum.Service.SystemManagement
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -406,7 +406,7 @@ namespace Scutum.Service.SystemManagement
                 _DbContext.Prop.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -460,7 +460,7 @@ namespace Scutum.Service.SystemManagement
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -508,7 +508,7 @@ namespace Scutum.Service.SystemManagement
                             };
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -579,7 +579,7 @@ namespace Scutum.Service.SystemManagement
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -652,7 +652,7 @@ namespace Scutum.Service.SystemManagement
                     ts.Commit();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -676,7 +676,7 @@ namespace Scutum.Service.SystemManagement
                 _DbContext.Param.Remove(model);
                 _DbContext.SaveChanges();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -730,7 +730,7 @@ namespace Scutum.Service.SystemManagement
 
                 return model;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -778,7 +778,7 @@ namespace Scutum.Service.SystemManagement
                             };
                 return query.ToQueryResultByCondition(queryCondition);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

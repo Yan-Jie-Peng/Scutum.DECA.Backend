@@ -262,7 +262,7 @@ namespace Scutum.Service
 
                 return outputAndCtDtos;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }
@@ -394,7 +394,7 @@ namespace Scutum.Service
 
                 return result;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 throw;
             }

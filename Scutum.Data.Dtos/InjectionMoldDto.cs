@@ -48,12 +48,12 @@ public class InjectionMoldDto
     public bool IsCavityMgtByProduct { get; set; }
 
     /// <summary>
-    /// 穴数
+    /// 穴数；<see cref="IsCavityMgtByProduct"/> 为 true 时固定为 -1，实际穴数见 <see cref="CavityDetails"/>
     /// </summary>
     public int CavityQty { get; set; }
 
     /// <summary>
-    /// 可用穴数
+    /// 可用穴数；<see cref="IsCavityMgtByProduct"/> 为 true 时固定为 -1，实际穴数见 <see cref="CavityDetails"/>
     /// </summary>
     public int UsefulCavityQty { get; set; }
 

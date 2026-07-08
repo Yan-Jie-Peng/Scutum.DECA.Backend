@@ -1,4 +1,6 @@
+using System.Text;
 using MQTTnet;
+using MQTTnet.Protocol;
 using MQTTnet.Server;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -146,6 +148,23 @@ namespace Scutum.IIoT.NorthboundInterface
 
                 DataAcqLogger.Logger.Error("Mqtt Server Startup: 启动失败，失败信息：" + ex.Message);
             }
+        }
+
+        public async Task PublishAsync(string topic, string payload)
+        {
+            if (_MqttServer == null || !_MqttServer.IsStarted)
+                return;
+
+            var message = new MqttApplicationMessageBuilder()
+                .WithTopic(topic)
+                .WithPayload(Encoding.UTF8.GetBytes(payload))
+                .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+                .Build();
+
+            await _MqttServer.InjectApplicationMessage(new InjectedMqttApplicationMessage(message)
+            {
+                SenderClientId = "DECA.Server"
+            });
         }
 
         public async Task Shutdown()

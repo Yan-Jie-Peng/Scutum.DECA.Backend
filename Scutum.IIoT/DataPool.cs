@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Scutum.IIoT.NorthboundInterface;
 
 namespace Scutum.IIoT
 {
@@ -38,12 +39,17 @@ namespace Scutum.IIoT
 
         public Data.Dtos.DataAcqMonitorDto DaqMonitor { get; set; }
 
+        public ConcurrentDictionary<string, string> GetOrderSnapList { get; set; }
+
+        public MqttServerNbi? MqttServer { get; set; }
+
         private DataPool()
         {
             OriginalTagList = new List<Data.Dtos.TagDto>();
             NewestTagList = new List<Data.Dtos.TagDto>();
             BufferTagQueue = new ConcurrentQueue<Data.Dtos.TagDto>();
             PendingTagQueue = new ConcurrentQueue<Data.Dtos.TagDto>();
+            GetOrderSnapList = new ConcurrentDictionary<string, string>();
         }
 
         public void Clear()
@@ -52,6 +58,8 @@ namespace Scutum.IIoT
             NewestTagList.Clear();
             BufferTagQueue.Clear();
             PendingTagQueue.Clear();
+            GetOrderSnapList.Clear();
+            MqttServer = null;
         }
     }
 }

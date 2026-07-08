@@ -1,21 +1,24 @@
-using MQTTnet;
-using MQTTnet.Client;
-using Newtonsoft.Json.Linq;
-using Scutum.Core;
-using Scutum.Data.Dtos;
-using Scutum.IIoT.Helpers;
 using System.Collections.Generic;
 using System.Text;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using MQTTnet;
+using MQTTnet.Client;
+using Scutum.Core;
+using Scutum.Data.Dtos;
+using Scutum.Data.Models;
+using Scutum.IIoT.Helpers;
 
 namespace Scutum.IIoT.SouthboundInterface
 {
     public class MqttClientSbi : ISouthboundInterface
     {
+        private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
         private IMqttClient? _MqttClient = null;
-        private string _ServerIP = "127.0.0.1";
-        private int _Port = 1883;
-        private string _UserName = "admin";
-        private string _Password = "admin";
+        public string _ServerIP = "127.0.0.1";
+        public int _Port = 1883;
+        public string _UserName = "admin";
+        public string _Password = "admin";
         private string _TopicName = string.Empty;
         private ServiceState _State = ServiceState.Waiting;
         private List<Data.Dtos.TagDto> _Tags = new List<Data.Dtos.TagDto>();
@@ -35,8 +38,16 @@ namespace Scutum.IIoT.SouthboundInterface
 
         public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
 
-        public MqttClientSbi(string host, int port, string topicName, List<Data.Dtos.TagDto> daqDeviceTags, string username, string password)
+        public MqttClientSbi(
+            IDbContextFactory<ScutumContext> dbContextFactory,
+            string host,
+            int port,
+            string topicName,
+            List<Data.Dtos.TagDto> daqDeviceTags,
+            string username,
+            string password)
         {
+            _dbContextFactory = dbContextFactory;
             _ServerIP = host;
             _Port = port;
             _UserName = username;
@@ -139,129 +150,126 @@ namespace Scutum.IIoT.SouthboundInterface
             }
         }
 
-        /// <summary>
-        /// ????????????????
-        /// </summary>
-        /// <param name="e"></param>
         private Task OnSubscriberMessageReceived(MqttApplicationMessageReceivedEventArgs e)
         {
             string topic = e.ApplicationMessage.Topic;
             string jsonText = Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment);
-            var tagItems = new List<Data.Dtos.TagDto>();
-            var result = JObject.Parse(jsonText);//todo ???
+            //var result = JObject.Parse(jsonText);
 
-            //??topic??????????????
-            if (topic.StartsWith("LG"))
+            if (topic.StartsWith("DECA"))
             {
-                if (result != null)
+                try
                 {
-                    var id = "";
-                    try
+                    var topicMembers = topic.Split('/').ToList();
+                    if (topicMembers.Count == 4)
                     {
-                        if (result.ContainsKey("ID"))
+                        var eqCode = topicMembers[1];
+                        var businessType = topicMembers[3];
+                        if (topicMembers[2] == "Publish")
                         {
-                            id = result?["ID"]?.ToString();
-                        }
-                        else
-                        {
-                            id = result?["id"]?.ToString();
-                        }
-                    }
-                    catch
-                    {
-                        // 日志已在 OnTagChanged 上游处理
-                    }
-                    if (!string.IsNullOrEmpty(id))
-                    {
-                        //var daqDeviceTags = _Tags.Where(e => e.Device.DeviceSn == id).ToList();
-                        //foreach (var item in daqDeviceTags)
-                        //{
-                        //    if (result?["Data"]?[item.TagAddress] == null)
-                        //        continue;
-
-                        //    var tagItem = new Data.Dtos.TagDto
-                        //    {
-                        //        TagId = item.TagId,
-                        //        DeviceId = item.DeviceId,
-                        //        TagType = item.TagType,
-                        //        TagName = item.TagName,
-                        //        TagTopic = item.TagTopic,
-                        //        TagAddress = item.TagAddress,
-                        //        CalcMethod = item.CalcMethod,
-                        //        CalcExpression = item.CalcExpression,
-                        //        RwType = item.RwType,
-                        //        ValueType = item.ValueType,
-                        //        DefaultValue = item.DefaultValue,
-                        //        RealtimeValue = result["Data"]?[item.TagAddress]?.ToString(),
-                        //        UploadMethod = item.UploadMethod,
-                        //        Memo = item.Memo
-                        //    };
-                        //    tagItems.Add(tagItem);
-                        //}
-                    }
-                }
-            }
-            else if (topic.StartsWith("ELink"))
-            {
-                if (result != null)
-                {
-                    //var id = result?["devId"]?.ToString();
-
-                    //if (!string.IsNullOrEmpty(id))
-                    //{
-                    //    var daqDeviceTags = _Tags.Where(e => e.Device.DeviceSn == id).ToList();
-                    //    foreach (var item in daqDeviceTags)
-                    //    {
-                    //        if (result?["Data"]?[item.TagAddress] == null)
-                    //            continue;
-
-                    //        var tagItem = new Data.Dtos.TagDto
-                    //        {
-                    //            TagId = item.TagId,
-                    //            DeviceId = item.DeviceId,
-                    //            TagType = item.TagType,
-                    //            TagName = item.TagName,
-                    //            TagTopic = item.TagTopic,
-                    //            TagAddress = item.TagAddress,
-                    //            CalcMethod = item.CalcMethod,
-                    //            CalcExpression = item.CalcExpression,
-                    //            RwType = item.RwType,
-                    //            ValueType = item.ValueType,
-                    //            DefaultValue = item.DefaultValue,
-                    //            RealtimeValue = result["Data"]?[item.TagAddress]?.ToString(),
-                    //            UploadMethod = item.UploadMethod,
-                    //            Memo = item.Memo
-                    //        };
-                    //        tagItems.Add(tagItem);
-                    //    }
-                    //}
-                }
-            }
-            else
-            {
-                var results = result?["d"]?.ToList();
-                if (results != null)
-                {
-                    foreach (var item in _Tags)
-                    {
-                        foreach (var tag in results)
-                        {
-                            if (tag?["tag"]?.ToString() == item.TagAddress)
+                            switch (businessType)
                             {
-                                var tagItem = item.CloneForData(tag["value"]?.ToString(), "Good");
-                                tagItems.Add(tagItem);
+                                case "HeartBeat":
+                                    { }
+                                    break;
+                                case "GetOrder":
+                                    {
+                                        DataAcqLogger.Logger.Info($"Mqtt GetOrder Received： {jsonText}");
+                                        var result = JsonSerializer.Deserialize<MqttGetOrderDto>(jsonText);
+                                        if (result != null && result.GetOrder.Count > 0)
+                                        {
+                                            if (!DataPool.Instance.GetOrderSnapList.ContainsKey(eqCode))
+                                            {
+                                                DataPool.Instance.GetOrderSnapList.TryAdd(eqCode, "");
+                                            }
+                                            var currentStatus = DataPool.Instance.GetOrderSnapList[eqCode];
+                                            if ((string.IsNullOrEmpty(currentStatus) || currentStatus == "0") && result.GetOrder[0].ToString() == "1")
+                                            {
+                                                _ = PublishWorkOrderAsync(eqCode);
+                                            }
+                                            //更新快照
+                                            if (currentStatus != result.GetOrder[0].ToString())
+                                            {
+                                                DataPool.Instance.GetOrderSnapList[eqCode] = result.GetOrder[0].ToString();
+                                            }
+                                        }
+                                    }
+                                    break;
+                                case "Data":
+                                    { }
+                                    break;
+                                default:
+                                    break;
                             }
                         }
                     }
                 }
-            }
-
-            if (tagItems.Count() > 0)
-            {
-                OnTagChanged?.Invoke(tagItems);
+                catch (Exception ex)
+                {
+                    DataAcqLogger.Logger.Error($"{LogPrefix} Received Exception", ex);
+                }
             }
 
             return Task.CompletedTask;
+        }
+
+        private async Task PublishWorkOrderAsync(string eqCode)
+        {
+            try
+            {
+                using var db = _dbContextFactory.CreateDbContext();
+                var activeStatus = RcdStatus.Active.ToInt32();
+                var scheduledStatus = WorkOrderStatus.Scheduled.ToInt32();
+
+                var orderInfo = await (
+                    from eq in db.Eq.AsNoTracking()
+                    where eq.EqCode == eqCode
+                    join eua in db.EqUnitAsgmt.AsNoTracking() on eq.EqId equals eua.EqId
+                    where eua.IsHost
+                    join wu in db.WorkUnit.AsNoTracking() on eua.WorkUnitId equals wu.WorkUnitId
+                    join woca in db.WorkOrderCenterAsgmt.AsNoTracking() on wu.WorkCenterId equals woca.WorkCenterId
+                    where woca.RcdStatus == activeStatus
+                    join wo in db.WorkOrder.AsNoTracking() on woca.WorkOrderId equals wo.WorkOrderId
+                    where wo.WorkOrderStatus == scheduledStatus
+                    join inv in db.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
+                    from inv in invGrp.DefaultIfEmpty()
+                    join mo in db.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId into moGrp
+                    from mo in moGrp.DefaultIfEmpty()
+                    orderby wo.PlanStartAt
+                    select new MqttPublishOrderDto
+                    {
+                        WorkOrderId = wo.WorkOrderId,
+                        WorkOrderNo = wo.WorkOrderNo,
+                        MfgOrderNo = mo != null ? mo.MfgOrderNo : string.Empty,
+                        Qty = wo.Qty,
+                        PlanStartAt = wo.PlanStartAt,
+                        PlanEndAt = wo.PlanEndAt,
+                        ProductCode = inv != null ? inv.InventoryCode : string.Empty,
+                        ProductName = inv != null ? inv.InventoryName : string.Empty,
+                    }).FirstOrDefaultAsync();
+
+                if (orderInfo == null)
+                {
+                    DataAcqLogger.Logger.Warn($"{LogPrefix} GetOrder 未找到已下达工单, eqCode={eqCode}");
+                    return;
+                }
+
+                var mqttServer = DataPool.Instance.MqttServer;
+                if (mqttServer == null || mqttServer.CurrentState != ServiceState.Running)
+                {
+                    DataAcqLogger.Logger.Warn($"{LogPrefix} GetOrder MqttServer 未就绪, eqCode={eqCode}");
+                    return;
+                }
+
+                var topic = $"DECA/{eqCode}/Subscribe/GetOrder";
+                var json = JsonSerializer.Serialize(orderInfo);
+                await mqttServer.PublishAsync(topic, json);
+                DataAcqLogger.Logger.Info($"{LogPrefix} GetOrder 已推送工单 {orderInfo.WorkOrderNo}, eqCode={eqCode}");
+            }
+            catch (Exception ex)
+            {
+                DataAcqLogger.Logger.Error($"{LogPrefix} GetOrder 推送工单异常, eqCode={eqCode}", ex);
+            }
         }
 
     }

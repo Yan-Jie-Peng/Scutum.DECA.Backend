@@ -101,6 +101,7 @@ namespace Scutum.IIoT
                 _configuration.GetMqttPort(),
                 _configuration.GetMqttUserName(),
                 _configuration.GetMqttPassword());
+            DataPool.Instance.MqttServer = mqttServer;
             _nbiServers.Add(mqttServer);
         }
 
@@ -203,6 +204,7 @@ namespace Scutum.IIoT
                         continue;
 
                     var sbi = SbiFactory.CreateMqttClient(
+                        _dbContextFactory,
                         server.DeviceTypeCode,
                         server.IPAddress,
                         server.Port,
@@ -214,6 +216,16 @@ namespace Scutum.IIoT
                     sbi.OnTagChanged += OnTagChanged;
                     _sbiServers.Add(sbi);
                 }
+            }
+            
+            if (DataPool.Instance.MqttServer != null)
+            {
+                var sbi = SbiFactory.CreateBuiltinHmiMqttClient(
+                    _dbContextFactory,
+                    _configuration.GetMqttPort(),
+                    _configuration.GetMqttUserName() ?? "admin",
+                    _configuration.GetMqttPassword() ?? "admin");
+                _sbiServers.Add(sbi);
             }
         }
 

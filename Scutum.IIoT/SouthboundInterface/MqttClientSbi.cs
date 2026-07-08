@@ -250,14 +250,14 @@ namespace Scutum.IIoT.SouthboundInterface
 
                 if (orderInfo == null)
                 {
-                    DataAcqLogger.Logger.Warn($"{LogPrefix} GetOrder 未找到已下达工单, eqCode={eqCode}");
+                    DataAcqLogger.Logger.Info($"{LogPrefix} GetOrder 未找到已下达工单, eqCode={eqCode}");
                     return;
                 }
 
                 var mqttServer = DataPool.Instance.MqttServer;
                 if (mqttServer == null || mqttServer.CurrentState != ServiceState.Running)
                 {
-                    DataAcqLogger.Logger.Warn($"{LogPrefix} GetOrder MqttServer 未就绪, eqCode={eqCode}");
+                    DataAcqLogger.Logger.Info($"{LogPrefix} GetOrder MqttServer 未就绪, eqCode={eqCode}");
                     return;
                 }
 

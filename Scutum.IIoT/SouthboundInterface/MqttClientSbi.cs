@@ -161,6 +161,7 @@ namespace Scutum.IIoT.SouthboundInterface
             {
                 try
                 {
+                    DataAcqLogger.Logger.Debug($"Receive Topic Push {topic}");
                     var topicMembers = topic.Split('/').ToList();
                     if (topicMembers.Count == 4)
                     {

@@ -156,12 +156,12 @@ namespace Scutum.IIoT.SouthboundInterface
             string topic = e.ApplicationMessage.Topic;
             string jsonText = Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment);
             //var result = JObject.Parse(jsonText);
-
+            DataAcqLogger.Logger.Info($"Mqtt Received： {jsonText}");
             if (topic.StartsWith("DECA"))
             {
                 try
                 {
-                    DataAcqLogger.Logger.Debug($"Receive Topic Push {topic}");
+                    DataAcqLogger.Logger.Info($"Receive Topic Push {topic}");
                     var topicMembers = topic.Split('/').ToList();
                     if (topicMembers.Count == 4)
                     {

@@ -36,6 +36,11 @@ namespace Scutum.IIoT.SouthboundInterface
         public ServiceState CurrentState { get => _State; }
         private string LogPrefix => $"[MqttClientSbi {_ServerIP}:{_Port}]";
 
+        private static readonly JsonSerializerOptions MqttGetOrderJsonOptions = new()
+        {
+            Converters = { new FlexibleDateTimeJsonConverter() }
+        };
+
         public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
 
         public MqttClientSbi(
@@ -176,8 +181,8 @@ namespace Scutum.IIoT.SouthboundInterface
                                     break;
                                 case "GetOrder":
                                     {
-                                        DataAcqLogger.Logger.Info($"Mqtt GetOrder Received： {jsonText}");
-                                        var result = JsonSerializer.Deserialize<MqttGetOrderDto>(jsonText);
+                                        var result = JsonSerializer.Deserialize<MqttGetOrderDto>(jsonText, MqttGetOrderJsonOptions);
+                                        DataAcqLogger.Logger.Info($"Mqtt GetOrder Serializer Success");
                                         if (result != null && result.GetOrder.Count > 0)
                                         {
                                             if (!DataPool.Instance.GetOrderSnapList.ContainsKey(eqCode))

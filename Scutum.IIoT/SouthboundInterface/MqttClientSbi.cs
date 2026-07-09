@@ -160,13 +160,10 @@ namespace Scutum.IIoT.SouthboundInterface
         {
             string topic = e.ApplicationMessage.Topic;
             string jsonText = Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment);
-            //var result = JObject.Parse(jsonText);
-            DataAcqLogger.Logger.Info($"Mqtt Received： {jsonText}");
             if (topic.StartsWith("DECA"))
             {
                 try
                 {
-                    DataAcqLogger.Logger.Info($"Receive Topic Push {topic}");
                     var topicMembers = topic.Split('/').ToList();
                     if (topicMembers.Count == 4)
                     {
@@ -192,13 +189,19 @@ namespace Scutum.IIoT.SouthboundInterface
                                             var currentStatus = DataPool.Instance.GetOrderSnapList[eqCode];
                                             if ((string.IsNullOrEmpty(currentStatus) || currentStatus == "0") && result.GetOrder[0].ToString() == "1")
                                             {
+                                                DataAcqLogger.Logger.Info($"Get Current WorkOrder of {eqCode}");
                                                 _ = PublishWorkOrderAsync(eqCode);
                                             }
                                             //更新快照
                                             if (currentStatus != result.GetOrder[0].ToString())
                                             {
                                                 DataPool.Instance.GetOrderSnapList[eqCode] = result.GetOrder[0].ToString();
+                                                DataAcqLogger.Logger.Info($"Mqtt GetOrder Update Snapshot");
                                             }
+                                        }
+                                        else
+                                        {
+                                            DataAcqLogger.Logger.Info($"Mqtt GetOrder Serializer Result is null");
                                         }
                                     }
                                     break;

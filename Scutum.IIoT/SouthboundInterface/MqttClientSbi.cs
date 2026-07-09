@@ -179,7 +179,6 @@ namespace Scutum.IIoT.SouthboundInterface
                                 case "GetOrder":
                                     {
                                         var result = JsonSerializer.Deserialize<MqttGetOrderDto>(jsonText, MqttGetOrderJsonOptions);
-                                        DataAcqLogger.Logger.Info($"Mqtt GetOrder Serializer Success");
                                         if (result != null && result.GetOrder.Count > 0)
                                         {
                                             if (!DataPool.Instance.GetOrderSnapList.ContainsKey(eqCode))
@@ -189,19 +188,13 @@ namespace Scutum.IIoT.SouthboundInterface
                                             var currentStatus = DataPool.Instance.GetOrderSnapList[eqCode];
                                             if ((string.IsNullOrEmpty(currentStatus) || currentStatus == "0") && result.GetOrder[0].ToString() == "1")
                                             {
-                                                DataAcqLogger.Logger.Info($"Get Current WorkOrder of {eqCode}");
                                                 _ = PublishWorkOrderAsync(eqCode);
                                             }
                                             //更新快照
                                             if (currentStatus != result.GetOrder[0].ToString())
                                             {
                                                 DataPool.Instance.GetOrderSnapList[eqCode] = result.GetOrder[0].ToString();
-                                                DataAcqLogger.Logger.Info($"Mqtt GetOrder Update Snapshot");
                                             }
-                                        }
-                                        else
-                                        {
-                                            DataAcqLogger.Logger.Info($"Mqtt GetOrder Serializer Result is null");
                                         }
                                     }
                                     break;
@@ -248,14 +241,13 @@ namespace Scutum.IIoT.SouthboundInterface
                     orderby wo.PlanStartAt
                     select new MqttPublishOrderDto
                     {
-                        WorkOrderId = wo.WorkOrderId,
-                        WorkOrderNo = wo.WorkOrderNo,
-                        MfgOrderNo = mo != null ? mo.MfgOrderNo : string.Empty,
-                        Qty = wo.Qty,
-                        PlanStartAt = wo.PlanStartAt,
-                        PlanEndAt = wo.PlanEndAt,
-                        ProductCode = inv != null ? inv.InventoryCode : string.Empty,
-                        ProductName = inv != null ? inv.InventoryName : string.Empty,
+                        GetOrder = new List<int> { 0 },
+                        InventoryCode = new List<string> { inv != null ? inv.InventoryCode : string.Empty },
+                        PlanQty = new List<decimal> { wo.Qty },
+                        DtStart = new List<string> { wo.PlanStartAt.ToString("yyyy-MM-dd HH:mm:ss") },
+                        DtEnd = new List<string> { wo.PlanEndAt.ToString("yyyy-MM-dd HH:mm:ss") },
+                        WorkOrderNo = new List<string> { wo.WorkOrderNo },
+                        ts = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                     }).FirstOrDefaultAsync();
 
                 if (orderInfo == null)

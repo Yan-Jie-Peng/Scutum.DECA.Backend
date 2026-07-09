@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
@@ -7,19 +8,16 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public class MqttPublishOrderDto
 {
-    public int WorkOrderId { get; set; }
+    public List<string> WorkOrderNo { get; set; } = new List<string>();
 
-    public string WorkOrderNo { get; set; } = string.Empty;
+    public List<decimal> PlanQty { get; set; } = new List<decimal>();
 
-    public string MfgOrderNo { get; set; } = string.Empty;
+    public List<string> DtStart { get; set; } = new List<string>();
 
-    public decimal Qty { get; set; }
+    public List<string> DtEnd { get; set; } = new List<string>();
 
-    public DateTime PlanStartAt { get; set; }
+    public List<string> InventoryCode { get; set; } = new List<string>();
 
-    public DateTime PlanEndAt { get; set; }
-
-    public string ProductCode { get; set; } = string.Empty;
-
-    public string ProductName { get; set; } = string.Empty;
+    public List<int> GetOrder { get; set; } = new List<int>();
+    public string ts { get; set; }
 }

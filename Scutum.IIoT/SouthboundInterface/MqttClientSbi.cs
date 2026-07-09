@@ -112,6 +112,7 @@ namespace Scutum.IIoT.SouthboundInterface
 
                 _State = ServiceState.Running;
                 DataAcqLogger.Logger.Info($"{LogPrefix} Start");
+
             }
             catch (Exception ex)
             {

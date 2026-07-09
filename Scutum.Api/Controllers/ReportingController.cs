@@ -126,7 +126,7 @@ namespace Scutum.Api.Controllers
         /// 记录一次打印
         /// </summary>
         [HttpPost]
-        public ExecResult<int> CreatePrintHistory(CreatePrintHistoryDto entity)
+        public ExecResult<int> CreatePrintHistory(PrintHistoryDto entity)
         {
             var id = _Service.CreatePrintHistory(entity);
             return ExecResult.Success(id);

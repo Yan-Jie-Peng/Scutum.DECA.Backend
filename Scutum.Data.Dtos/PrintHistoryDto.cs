@@ -59,29 +59,3 @@ public partial class PrintHistoryDto
     /// </summary>
     public string PrintedByName { get; set; }
 }
-
-/// <summary>
-/// 创建打印历史（打印成功后由前端提交）
-/// </summary>
-public partial class CreatePrintHistoryDto
-{
-    /// <summary>
-    /// 打印模板 ID
-    /// </summary>
-    public int PrintTemplateId { get; set; }
-
-    /// <summary>
-    /// 单据类型（OrderType 枚举值）
-    /// </summary>
-    public int OrderType { get; set; }
-
-    /// <summary>
-    /// 单据 ID
-    /// </summary>
-    public int OrderId { get; set; }
-
-    /// <summary>
-    /// 页数
-    /// </summary>
-    public int PageCount { get; set; }
-}

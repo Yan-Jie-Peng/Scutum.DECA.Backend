@@ -40,7 +40,7 @@ namespace Scutum.IService
         /// <summary>
         /// 记录一次打印（打印成功后由前端调用，打印人从 JWT 自动获取）
         /// </summary>
-        int CreatePrintHistory(CreatePrintHistoryDto entity);
+        int CreatePrintHistory(PrintHistoryDto entity);
 
         /// <summary>
         /// 按 Id 查询单条打印历史

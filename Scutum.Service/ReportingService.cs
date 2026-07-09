@@ -334,7 +334,7 @@ namespace Scutum.Service
 
         #region 打印历史
 
-        public int CreatePrintHistory(CreatePrintHistoryDto entity)
+        public int CreatePrintHistory(PrintHistoryDto entity)
         {
             if (entity == null)
                 throw new BusinessException("请求参数不能为空");

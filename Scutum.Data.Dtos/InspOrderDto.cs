@@ -101,7 +101,7 @@ public class InspOrderDto
     /// <summary>
     /// 创建人标识
     /// </summary>
-    public int CreatedBy { get; set; }
+    public int? CreatedBy { get; set; }
 
     /// <summary>
     /// 创建人姓名

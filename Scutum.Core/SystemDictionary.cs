@@ -191,6 +191,8 @@ namespace Scutum.Core
 
     public enum OrderType
     {
+        [Display(Name = "不关联")]
+        None = 0,
         [Display(Name = "生产订单")]
         MfgOrder = 1010,
         //[Display(Name = "完工单")]

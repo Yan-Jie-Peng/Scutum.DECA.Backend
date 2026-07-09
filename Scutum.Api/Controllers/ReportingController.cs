@@ -120,5 +120,49 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
+        #region 打印历史
+
+        /// <summary>
+        /// 记录一次打印
+        /// </summary>
+        [HttpPost]
+        public ExecResult<int> CreatePrintHistory(CreatePrintHistoryDto entity)
+        {
+            var id = _Service.CreatePrintHistory(entity);
+            return ExecResult.Success(id);
+        }
+
+        /// <summary>
+        /// 按 Id 查询打印历史
+        /// </summary>
+        [HttpGet]
+        public ExecResult<PrintHistoryDto> GetPrintHistoryById(int id)
+        {
+            var result = _Service.GetPrintHistoryById(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 按单据查询打印历史
+        /// </summary>
+        [HttpGet]
+        public ExecResult<List<PrintHistoryDto>> GetPrintHistoryByOrder(int orderType, int orderId)
+        {
+            var result = _Service.GetPrintHistoryByOrder(orderType, orderId);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询打印历史列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<PrintHistoryDto>> GetPrintHistoryList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetPrintHistoryList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        #endregion
+
     }
 }

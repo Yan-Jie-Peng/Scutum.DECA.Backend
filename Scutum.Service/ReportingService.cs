@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -15,11 +17,16 @@ namespace Scutum.Service
     {
         private readonly ScutumContext _DbContext;
         private readonly Microsoft.Extensions.Hosting.IHostEnvironment _HostingEnvironment;
+        private readonly IHttpContextAccessor _HttpContextAccessor;
 
-        public ReportingService(ScutumContext context, Microsoft.Extensions.Hosting.IHostEnvironment hostingEnvironment)
+        public ReportingService(
+            ScutumContext context,
+            Microsoft.Extensions.Hosting.IHostEnvironment hostingEnvironment,
+            IHttpContextAccessor httpContextAccessor)
         {
             _DbContext = context;
             _HostingEnvironment = hostingEnvironment;
+            _HttpContextAccessor = httpContextAccessor;
         }
 
         #region 数据源
@@ -163,6 +170,9 @@ namespace Scutum.Service
                     var printTemplate = _DbContext.PrintTemplate.Find(id);
                     if (printTemplate == null)
                         throw new BusinessException("打印模板不存在，请检查");
+
+                    if (_DbContext.PrintHistory.Any(h => h.PrintTemplateId == id))
+                        throw new BusinessException("该模板已有打印历史，无法删除");
 
                     // 删除 PrintTemplate 对应的附件
                     _DbContext.Attachment.RemoveRange(_DbContext.Attachment.Where(a => a.SourceType == "PrintTemplate" && a.SourceId == id));
@@ -318,6 +328,218 @@ namespace Scutum.Service
             {
                 throw ex;
             }
+        }
+
+        #endregion
+
+        #region 打印历史
+
+        public int CreatePrintHistory(CreatePrintHistoryDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("请求参数不能为空");
+
+            if (entity.PrintTemplateId <= 0)
+                throw new BusinessException("打印模板无效，请检查");
+
+            if (entity.OrderId <= 0)
+                throw new BusinessException("单据无效，请检查");
+
+            if (entity.PageCount < 1)
+                throw new BusinessException("页数必须大于 0");
+
+            if (!Enum.IsDefined(typeof(OrderType), entity.OrderType))
+                throw new BusinessException("单据类型无效，请检查");
+
+            if (!_DbContext.PrintTemplate.Any(a => a.PrintTemplateId == entity.PrintTemplateId))
+                throw new BusinessException("打印模板不存在，请检查");
+
+            var orderNo = ResolveOrderNo(entity.OrderType, entity.OrderId);
+            if (string.IsNullOrEmpty(orderNo))
+                throw new BusinessException("关联单据不存在，请检查");
+
+            var printedBy = GetCurrentUserId();
+
+            var model = new PrintHistory
+            {
+                Id = 0,
+                PrintTemplateId = entity.PrintTemplateId,
+                OrderType = entity.OrderType,
+                OrderId = entity.OrderId,
+                PageCount = entity.PageCount,
+                PrintedAt = DateTime.Now,
+                PrintedBy = printedBy
+            };
+
+            _DbContext.PrintHistory.Add(model);
+            _DbContext.SaveChanges();
+
+            return model.Id;
+        }
+
+        public PrintHistoryDto GetPrintHistoryById(int id)
+        {
+            var result = BuildPrintHistoryQuery()
+                .Where(h => h.Id == id)
+                .FirstOrDefault();
+
+            if (result == null)
+                throw new BusinessException("打印历史不存在，请检查");
+
+            EnrichPrintHistoryDto(result);
+            return result;
+        }
+
+        public List<PrintHistoryDto> GetPrintHistoryByOrder(int orderType, int orderId)
+        {
+            if (orderId <= 0)
+                throw new BusinessException("单据无效，请检查");
+
+            if (!Enum.IsDefined(typeof(OrderType), orderType))
+                throw new BusinessException("单据类型无效，请检查");
+
+            var list = BuildPrintHistoryQuery()
+                .Where(h => h.OrderType == orderType && h.OrderId == orderId)
+                .OrderByDescending(h => h.PrintedAt)
+                .ToList();
+
+            foreach (var item in list)
+                EnrichPrintHistoryDto(item);
+
+            return list;
+        }
+
+        public QueryResult<PrintHistoryDto> GetPrintHistoryList(QueryCondition queryCondition)
+        {
+            var result = BuildPrintHistoryQuery()
+                .OrderByDescending(h => h.PrintedAt)
+                .ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+
+            if (result.Collection != null)
+            {
+                foreach (var item in result.Collection)
+                    EnrichPrintHistoryDto(item);
+            }
+
+            return result;
+        }
+
+        private IQueryable<PrintHistoryDto> BuildPrintHistoryQuery()
+        {
+            var mfgOrderType = (int)OrderType.MfgOrder;
+            var workOrderType = (int)OrderType.WorkOrder;
+            var inspOrderType = (int)OrderType.InspOrder;
+            var eqInspOrderType = (int)OrderType.EqInspOrder;
+            var eqMaintOrderType = (int)OrderType.EqMaintOrder;
+            var eqRepairReqType = (int)OrderType.EqRepairReq;
+            var eqRepairOrderType = (int)OrderType.EqRepairOrder;
+
+            return from h in _DbContext.PrintHistory.AsNoTracking()
+                   join pt in _DbContext.PrintTemplate.AsNoTracking() on h.PrintTemplateId equals pt.PrintTemplateId
+                   join u in _DbContext.User.AsNoTracking() on h.PrintedBy equals u.UserId
+                   join m in _DbContext.MfgOrder.AsNoTracking() on h.OrderId equals m.MfgOrderId into mTemp
+                   from m in mTemp.DefaultIfEmpty()
+                   join w in _DbContext.WorkOrder.AsNoTracking() on h.OrderId equals w.WorkOrderId into wTemp
+                   from w in wTemp.DefaultIfEmpty()
+                   join i in _DbContext.InspOrder.AsNoTracking() on h.OrderId equals i.InspOrderId into iTemp
+                   from i in iTemp.DefaultIfEmpty()
+                   join ei in _DbContext.EqInspOrder.AsNoTracking() on h.OrderId equals ei.EqInspOrderId into eiTemp
+                   from ei in eiTemp.DefaultIfEmpty()
+                   join em in _DbContext.EqMaintOrder.AsNoTracking() on h.OrderId equals em.EqMaintOrderId into emTemp
+                   from em in emTemp.DefaultIfEmpty()
+                   join er in _DbContext.EqRepairReq.AsNoTracking() on h.OrderId equals er.EqRepairReqId into erTemp
+                   from er in erTemp.DefaultIfEmpty()
+                   join eo in _DbContext.EqRepairOrder.AsNoTracking() on h.OrderId equals eo.EqRepairOrderId into eoTemp
+                   from eo in eoTemp.DefaultIfEmpty()
+                   select new PrintHistoryDto
+                   {
+                       Id = h.Id,
+                       PrintTemplateId = h.PrintTemplateId,
+                       OrderType = h.OrderType,
+                       OrderId = h.OrderId,
+                       PageCount = h.PageCount,
+                       PrintedAt = h.PrintedAt,
+                       PrintedBy = h.PrintedBy,
+                       PrintTemplateName = pt.PrintTemplateName,
+                       PrintedByName = u.UserName,
+                       OrderNo = h.OrderType == mfgOrderType ? m.MfgOrderNo
+                           : h.OrderType == workOrderType ? w.WorkOrderNo
+                           : h.OrderType == inspOrderType ? i.InspOrderNo
+                           : h.OrderType == eqInspOrderType ? ei.OrderNO
+                           : h.OrderType == eqMaintOrderType ? em.OrderNO
+                           : h.OrderType == eqRepairReqType ? er.EqRepairReqNO
+                           : h.OrderType == eqRepairOrderType ? eo.EqRepairOrderNO
+                           : ""
+                   };
+        }
+
+        private string ResolveOrderNo(int orderType, int orderId)
+        {
+            return orderType switch
+            {
+                (int)OrderType.MfgOrder => _DbContext.MfgOrder.AsNoTracking()
+                    .Where(x => x.MfgOrderId == orderId)
+                    .Select(x => x.MfgOrderNo)
+                    .FirstOrDefault(),
+                (int)OrderType.WorkOrder => _DbContext.WorkOrder.AsNoTracking()
+                    .Where(x => x.WorkOrderId == orderId)
+                    .Select(x => x.WorkOrderNo)
+                    .FirstOrDefault(),
+                (int)OrderType.InspOrder => _DbContext.InspOrder.AsNoTracking()
+                    .Where(x => x.InspOrderId == orderId)
+                    .Select(x => x.InspOrderNo)
+                    .FirstOrDefault(),
+                (int)OrderType.EqInspOrder => _DbContext.EqInspOrder.AsNoTracking()
+                    .Where(x => x.EqInspOrderId == orderId)
+                    .Select(x => x.OrderNO)
+                    .FirstOrDefault(),
+                (int)OrderType.EqMaintOrder => _DbContext.EqMaintOrder.AsNoTracking()
+                    .Where(x => x.EqMaintOrderId == orderId)
+                    .Select(x => x.OrderNO)
+                    .FirstOrDefault(),
+                (int)OrderType.EqRepairReq => _DbContext.EqRepairReq.AsNoTracking()
+                    .Where(x => x.EqRepairReqId == orderId)
+                    .Select(x => x.EqRepairReqNO)
+                    .FirstOrDefault(),
+                (int)OrderType.EqRepairOrder => _DbContext.EqRepairOrder.AsNoTracking()
+                    .Where(x => x.EqRepairOrderId == orderId)
+                    .Select(x => x.EqRepairOrderNO)
+                    .FirstOrDefault(),
+                _ => null
+            };
+        }
+
+        private static void EnrichPrintHistoryDto(PrintHistoryDto dto)
+        {
+            if (dto == null)
+                return;
+
+            dto.OrderTypeName = GetOrderTypeName(dto.OrderType);
+            dto.OrderNo ??= "";
+            dto.PrintTemplateName ??= "";
+            dto.PrintedByName ??= "";
+        }
+
+        private static string GetOrderTypeName(int orderType)
+        {
+            if (!Enum.IsDefined(typeof(OrderType), orderType))
+                return orderType.ToString();
+
+            return EnumHelper.GetEnumDisplay((OrderType)orderType);
+        }
+
+        private int GetCurrentUserId()
+        {
+            var userIdClaim = _HttpContextAccessor.HttpContext?.User?.Claims
+                .FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Jti)?.Value;
+
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+                throw new BusinessException("未登录或登录已失效，请重新登录");
+
+            if (!_DbContext.User.Any(u => u.UserId == userId && u.IsDelete == false))
+                throw new BusinessException("当前用户不存在或已失效，请重新登录");
+
+            return userId;
         }
 
         #endregion

@@ -1793,7 +1793,7 @@ namespace Scutum.Service
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now;
+                    var now = entity.CreatedAt ?? DateTime.Now;
                     var order = new InspOrder
                     {
                         InspOrderDate = entity.InspOrderDate,

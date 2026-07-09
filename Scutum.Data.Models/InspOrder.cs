@@ -50,7 +50,7 @@ public partial class InspOrder
     /// </summary>
     public decimal QualifiedQty { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    public DateTime? CreatedAt { get; set; }
 
     public int? CreatedBy { get; set; }
 

@@ -228,6 +228,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<ParamRange> ParamRange { get; set; }
 
+    public virtual DbSet<PrintHistory> PrintHistory { get; set; }
+
     public virtual DbSet<PrintTemplate> PrintTemplate { get; set; }
 
     public virtual DbSet<ProdCpltOrder> ProdCpltOrder { get; set; }
@@ -3145,6 +3147,35 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ParamId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_paramrange_ref_param");
+        });
+
+        modelBuilder.Entity<PrintHistory>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_PRINTHISTORY");
+
+            entity.ToTable(tb => tb.HasComment("打印历史"));
+
+            entity.HasIndex(e => new { e.OrderType, e.OrderId }, "IX_PrtHis_Order");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"PrintHistory_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.OrderId).HasComment("单据Id");
+            entity.Property(e => e.OrderType).HasComment("单据来源");
+            entity.Property(e => e.PageCount).HasComment("页数");
+            entity.Property(e => e.PrintTemplateId).HasComment("打印模板");
+            entity.Property(e => e.PrintedAt)
+                .HasComment("打印时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.PrintedBy).HasComment("打印人");
+
+            entity.HasOne(d => d.PrintTemplate).WithMany(p => p.PrintHistory)
+                .HasForeignKey(d => d.PrintTemplateId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_PRTHIS_REF_PRTTMPL");
+
+            entity.HasOne(d => d.PrintedByNavigation).WithMany(p => p.PrintHistory)
+                .HasForeignKey(d => d.PrintedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_PRTHIS_REF_PUSER");
         });
 
         modelBuilder.Entity<PrintTemplate>(entity =>

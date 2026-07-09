@@ -102,6 +102,8 @@ public partial class User
 
     public virtual ICollection<MfgOrder> MfgOrderReviewedByNavigation { get; set; } = new List<MfgOrder>();
 
+    public virtual ICollection<PrintHistory> PrintHistory { get; set; } = new List<PrintHistory>();
+
     public virtual ICollection<Routing> RoutingDesignedByNavigation { get; set; } = new List<Routing>();
 
     public virtual ICollection<Routing> RoutingObsoletedByNavigation { get; set; } = new List<Routing>();

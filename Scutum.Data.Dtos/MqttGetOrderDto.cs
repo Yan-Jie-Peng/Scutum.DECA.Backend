@@ -8,4 +8,9 @@ namespace Scutum.Data.Dtos
         public List<int> GetOrder { get; set; } = new List<int>();
         public DateTime ts { get; set; }
     }
+    public class MqttOrderStatusDto
+    {
+        public List<int> OrderStatus { get; set; } = new List<int>();
+        public DateTime ts { get; set; }
+    }
 }

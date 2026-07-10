@@ -3444,7 +3444,7 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("工序"));
 
             entity.Property(e => e.OperationId).HasDefaultValueSql("\"nextval\"('\"RoutingOperation_OperationId_seq\"'::\"regclass\")");
-            entity.Property(e => e.LaborTime).HasComment("单件人工工时（秒）");
+            entity.Property(e => e.LaborTime).HasPrecision(18, 6).HasComment("单件人工工时（秒）");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -3452,10 +3452,10 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.OperationName)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.RunTime).HasComment("实际单件加工时间（秒）");
-            entity.Property(e => e.SetupTime).HasComment("安装时间（秒）");
-            entity.Property(e => e.StandardTime).HasComment("理论单件标准工时（秒）");
-            entity.Property(e => e.TeardownTime).HasComment("卸装时间（秒）");
+            entity.Property(e => e.RunTime).HasPrecision(18, 6).HasComment("实际单件加工时间（秒）");
+            entity.Property(e => e.SetupTime).HasPrecision(18, 6).HasComment("安装时间（秒）");
+            entity.Property(e => e.StandardTime).HasPrecision(18, 6).HasComment("理论单件标准工时（秒）");
+            entity.Property(e => e.TeardownTime).HasPrecision(18, 6).HasComment("卸装时间（秒）");
 
             entity.HasOne(d => d.Routing).WithMany(p => p.RoutingOperation)
                 .HasForeignKey(d => d.RoutingId)

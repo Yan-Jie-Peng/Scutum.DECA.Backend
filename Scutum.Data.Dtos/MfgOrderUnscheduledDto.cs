@@ -268,22 +268,22 @@ public partial class WorkOrderUnscheduledDto
     /// <summary>
     /// 安装时间（秒）
     /// </summary>
-    public int SetupTime { get; set; }
+    public decimal SetupTime { get; set; }
 
     /// <summary>
     /// 卸装时间（秒）
     /// </summary>
-    public int TeardownTime { get; set; }
+    public decimal TeardownTime { get; set; }
 
     /// <summary>
     /// 人工时间（秒）
     /// </summary>
-    public int LaborTime { get; set; }
+    public decimal LaborTime { get; set; }
 
     /// <summary>
     /// 加工时间（秒）
     /// </summary>
-    public int StandardTime { get; set; }
+    public decimal StandardTime { get; set; }
 
     /// <summary>
     /// 计划开始时间

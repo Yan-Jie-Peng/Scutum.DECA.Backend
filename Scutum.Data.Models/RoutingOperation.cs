@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -24,27 +24,27 @@ public partial class RoutingOperation
     /// <summary>
     /// 安装时间（秒）
     /// </summary>
-    public int SetupTime { get; set; }
+    public decimal SetupTime { get; set; }
 
     /// <summary>
     /// 卸装时间（秒）
     /// </summary>
-    public int TeardownTime { get; set; }
+    public decimal TeardownTime { get; set; }
 
     /// <summary>
     /// 单件人工工时（秒）
     /// </summary>
-    public int LaborTime { get; set; }
+    public decimal LaborTime { get; set; }
 
     /// <summary>
     /// 实际单件加工时间（秒）
     /// </summary>
-    public int RunTime { get; set; }
+    public decimal RunTime { get; set; }
 
     /// <summary>
     /// 理论单件标准工时（秒）
     /// </summary>
-    public int StandardTime { get; set; }
+    public decimal StandardTime { get; set; }
 
     public string Memo { get; set; }
 

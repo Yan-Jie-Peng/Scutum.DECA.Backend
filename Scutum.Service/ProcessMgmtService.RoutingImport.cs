@@ -629,7 +629,6 @@ namespace Scutum.Service
             var runTime = row.AutoDurationBy ?? 0;
             var laborTime = row.ManualDurationBy ?? 0;
             var teardownTime = row.AfterDuration ?? 0;
-            var standardTime = setupTime + runTime + laborTime + teardownTime;
             var operationSn = row.SortNo ?? 0;
 
             var operation = _DbContext.RoutingOperation
@@ -642,17 +641,19 @@ namespace Scutum.Service
                 {
                     RoutingId = routingId,
                     OperationName = processName,
-                    OperationExecMode = 0
+                    OperationExecMode = 0,
+                    OperationSn = 1,
+                    Memo = ""
                 };
                 _DbContext.RoutingOperation.Add(operation);
             }
 
             operation.OperationSn = operationSn;
             operation.SetupTime = setupTime;
-            operation.RunTime = runTime;
+            operation.RunTime = 0;
             operation.LaborTime = laborTime;
             operation.TeardownTime = teardownTime;
-            operation.StandardTime = standardTime;
+            operation.StandardTime = runTime;
 
             _DbContext.SaveChanges();
             return new OperationUpsertInfo

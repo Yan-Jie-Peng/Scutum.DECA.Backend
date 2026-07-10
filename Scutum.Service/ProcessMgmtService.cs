@@ -10,7 +10,7 @@ using Scutum.Exceptions;
 
 namespace Scutum.Service
 {
-    public class ProcessMgmtService : IProcessMgmtService
+    public partial class ProcessMgmtService : IProcessMgmtService
     {
         private readonly ScutumContext _DbContext;
 

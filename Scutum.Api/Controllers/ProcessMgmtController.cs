@@ -434,6 +434,19 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 批量导入工艺路线工序（逐行返回导入结果）
+        /// </summary>
+        /// <param name="request">导入请求，包含操作人及行数据</param>
+        /// <returns>与请求行数一致的结果列表及汇总</returns>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult<RoutingImportBatchResultDto> ImportRoutingRows(RoutingImportRequestDto request)
+        {
+            var result = _Service.ImportRoutingRows(request);
+            return ExecResult.Success(result);
+        }
+
         #region RoutingOperation
 
         /// <summary>

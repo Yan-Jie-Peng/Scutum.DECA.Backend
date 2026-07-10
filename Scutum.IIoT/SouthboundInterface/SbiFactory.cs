@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore;
-using Scutum.Data.Models;
 using System.Collections.Generic;
 using Scutum.IIoT.Helpers;
 
@@ -15,7 +13,6 @@ namespace Scutum.IIoT.SouthboundInterface
         /// 创建 Mqtt 客户端
         /// </summary>
         public static ISouthboundInterface CreateMqttClient(
-            IDbContextFactory<ScutumContext> dbContextFactory,
             string vendorType,
             string ipAddress,
             int port,
@@ -30,7 +27,7 @@ namespace Scutum.IIoT.SouthboundInterface
             }
             else
             {
-                return new MqttClientSbi(dbContextFactory, ipAddress, port, topic, tags, userName, password);
+                return new MqttClientSbi(ipAddress, port, topic, tags, userName, password);
             }
         }
 
@@ -38,13 +35,11 @@ namespace Scutum.IIoT.SouthboundInterface
         /// 创建内置 HMI 交互 Mqtt 客户端（连接本地 MqttServer，订阅设备上行主题）
         /// </summary>
         public static ISouthboundInterface CreateBuiltinHmiMqttClient(
-            IDbContextFactory<ScutumContext> dbContextFactory,
             int port,
             string userName,
             string password)
         {
             return new MqttClientSbi(
-                dbContextFactory,
                 "127.0.0.1",
                 port,
                 "DECA/+/Publish/#",

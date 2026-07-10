@@ -1763,12 +1763,12 @@ namespace Scutum.Service
                 if (sip == null) throw new BusinessException("质检规程不存在");
 
                 var orderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
-                var createdBy = entity.CreatedBy;
+                var createdBy = entity.CreatedBy ?? 0;
                 EnsureOpUserExists(createdBy);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var now = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now;
+                    var now = entity.CreatedAt ?? DateTime.Now;
                     var order = new InspOrder
                     {
                         InspOrderDate = entity.InspOrderDate,

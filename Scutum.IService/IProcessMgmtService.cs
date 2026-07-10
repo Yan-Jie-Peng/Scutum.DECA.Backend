@@ -165,6 +165,8 @@ namespace Scutum.IService
 
         void SaveRoutingToolingAsgmt(int stepId, List<RoutingToolingAsgmtDto> entities);
 
+        RoutingImportBatchResultDto ImportRoutingRows(RoutingImportRequestDto request);
+
         #endregion
     }
 }

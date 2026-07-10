@@ -1,19 +1,16 @@
 using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using MQTTnet;
 using MQTTnet.Client;
 using Scutum.Core;
 using Scutum.Data.Dtos;
-using Scutum.Data.Models;
 using Scutum.IIoT.Helpers;
 
 namespace Scutum.IIoT.SouthboundInterface
 {
     public class MqttClientSbi : ISouthboundInterface
     {
-        private readonly IDbContextFactory<ScutumContext> _dbContextFactory;
         private IMqttClient? _MqttClient = null;
         public string _ServerIP = "127.0.0.1";
         public int _Port = 1883;
@@ -44,7 +41,6 @@ namespace Scutum.IIoT.SouthboundInterface
         public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
 
         public MqttClientSbi(
-            IDbContextFactory<ScutumContext> dbContextFactory,
             string host,
             int port,
             string topicName,
@@ -52,7 +48,6 @@ namespace Scutum.IIoT.SouthboundInterface
             string username,
             string password)
         {
-            _dbContextFactory = dbContextFactory;
             _ServerIP = host;
             _Port = port;
             _UserName = username;
@@ -174,39 +169,36 @@ namespace Scutum.IIoT.SouthboundInterface
                             switch (businessType)
                             {
                                 case "HeartBeat":
+                                case "Data":
                                     { }
                                     break;
                                 case "GetOrder":
                                     {
                                         var result = JsonSerializer.Deserialize<MqttGetOrderDto>(jsonText, MqttGetOrderJsonOptions);
-                                        DataAcqLogger.Logger.Info($"Mqtt GetOrder Serializer Success");
-                                        if (result != null && result.GetOrder.Count > 0)
+                                        if (result != null && result.GetOrder.Count > 0 && result.GetOrder[0] == 1)
                                         {
-                                            if (!DataPool.Instance.GetOrderSnapList.ContainsKey(eqCode))
-                                            {
-                                                DataPool.Instance.GetOrderSnapList.TryAdd(eqCode, "");
-                                            }
-                                            var currentStatus = DataPool.Instance.GetOrderSnapList[eqCode];
-                                            if ((string.IsNullOrEmpty(currentStatus) || currentStatus == "0") && result.GetOrder[0].ToString() == "1")
-                                            {
-                                                DataAcqLogger.Logger.Info($"Get Current WorkOrder of {eqCode}");
-                                                _ = PublishWorkOrderAsync(eqCode);
-                                            }
-                                            //更新快照
-                                            if (currentStatus != result.GetOrder[0].ToString())
-                                            {
-                                                DataPool.Instance.GetOrderSnapList[eqCode] = result.GetOrder[0].ToString();
-                                                DataAcqLogger.Logger.Info($"Mqtt GetOrder Update Snapshot");
-                                            }
-                                        }
-                                        else
-                                        {
-                                            DataAcqLogger.Logger.Info($"Mqtt GetOrder Serializer Result is null");
+                                            EnqueueBusinessMessage(eqCode, MqttBusinessType.GetOrder);
                                         }
                                     }
                                     break;
-                                case "Data":
-                                    { }
+                                case "OrderStatus":
+                                    {
+                                        var result = JsonSerializer.Deserialize<MqttOrderStatusDto>(jsonText, MqttGetOrderJsonOptions);
+                                        if (result != null && result.OrderStatus.Count > 0)
+                                        {
+                                            switch (result.OrderStatus[0])
+                                            {
+                                                case 1:
+                                                    EnqueueBusinessMessage(eqCode, MqttBusinessType.StartWorkOrder);
+                                                    break;
+                                                case 0:
+                                                    EnqueueBusinessMessage(eqCode, MqttBusinessType.CloseWorkOrder);
+                                                    break;
+                                                default:
+                                                    break;
+                                            }
+                                        }
+                                    }
                                     break;
                                 default:
                                     break;
@@ -223,64 +215,14 @@ namespace Scutum.IIoT.SouthboundInterface
             return Task.CompletedTask;
         }
 
-        private async Task PublishWorkOrderAsync(string eqCode)
+        private static void EnqueueBusinessMessage(string eqCode, MqttBusinessType businessType)
         {
-            try
+            DataPool.Instance.PendingMqttBusinessQueue.Enqueue(new MqttBusinessMessage
             {
-                using var db = _dbContextFactory.CreateDbContext();
-                var activeStatus = RcdStatus.Active.ToInt32();
-                var scheduledStatus = WorkOrderStatus.Scheduled.ToInt32();
-
-                var orderInfo = await (
-                    from eq in db.Eq.AsNoTracking()
-                    where eq.EqCode == eqCode
-                    join eua in db.EqUnitAsgmt.AsNoTracking() on eq.EqId equals eua.EqId
-                    where eua.IsHost
-                    join wu in db.WorkUnit.AsNoTracking() on eua.WorkUnitId equals wu.WorkUnitId
-                    join woca in db.WorkOrderCenterAsgmt.AsNoTracking() on wu.WorkCenterId equals woca.WorkCenterId
-                    where woca.RcdStatus == activeStatus
-                    join wo in db.WorkOrder.AsNoTracking() on woca.WorkOrderId equals wo.WorkOrderId
-                    where wo.WorkOrderStatus == scheduledStatus
-                    join inv in db.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
-                    from inv in invGrp.DefaultIfEmpty()
-                    join mo in db.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId into moGrp
-                    from mo in moGrp.DefaultIfEmpty()
-                    orderby wo.PlanStartAt
-                    select new MqttPublishOrderDto
-                    {
-                        WorkOrderId = wo.WorkOrderId,
-                        WorkOrderNo = wo.WorkOrderNo,
-                        MfgOrderNo = mo != null ? mo.MfgOrderNo : string.Empty,
-                        Qty = wo.Qty,
-                        PlanStartAt = wo.PlanStartAt,
-                        PlanEndAt = wo.PlanEndAt,
-                        ProductCode = inv != null ? inv.InventoryCode : string.Empty,
-                        ProductName = inv != null ? inv.InventoryName : string.Empty,
-                    }).FirstOrDefaultAsync();
-
-                if (orderInfo == null)
-                {
-                    DataAcqLogger.Logger.Info($"{LogPrefix} GetOrder 未找到已下达工单, eqCode={eqCode}");
-                    return;
-                }
-
-                var mqttServer = DataPool.Instance.MqttServer;
-                if (mqttServer == null || mqttServer.CurrentState != ServiceState.Running)
-                {
-                    DataAcqLogger.Logger.Info($"{LogPrefix} GetOrder MqttServer 未就绪, eqCode={eqCode}");
-                    return;
-                }
-
-                var topic = $"DECA/{eqCode}/Subscribe/GetOrder";
-                var json = JsonSerializer.Serialize(orderInfo);
-                await mqttServer.PublishAsync(topic, json);
-                DataAcqLogger.Logger.Info($"{LogPrefix} GetOrder 已推送工单 {orderInfo.WorkOrderNo}, eqCode={eqCode}");
-            }
-            catch (Exception ex)
-            {
-                DataAcqLogger.Logger.Error($"{LogPrefix} GetOrder 推送工单异常, eqCode={eqCode}", ex);
-            }
+                EqCode = eqCode,
+                BusinessType = businessType,
+                ReceivedAt = DateTime.Now
+            });
         }
-
     }
 }

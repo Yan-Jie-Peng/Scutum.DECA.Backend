@@ -61,6 +61,7 @@ namespace Scutum.IIoT
             _dbContextFactory = dbContextFactory;
             _configuration = configuration;
             _tagQueryHelper = new TagQueryHelper(dbContextFactory);
+            MqttBusinessProcessor.Instance.Configure(dbContextFactory, configuration);
         }
 
         #endregion
@@ -204,7 +205,6 @@ namespace Scutum.IIoT
                         continue;
 
                     var sbi = SbiFactory.CreateMqttClient(
-                        _dbContextFactory,
                         server.DeviceTypeCode,
                         server.IPAddress,
                         server.Port,
@@ -221,7 +221,6 @@ namespace Scutum.IIoT
             if (DataPool.Instance.MqttServer != null)
             {
                 var sbi = SbiFactory.CreateBuiltinHmiMqttClient(
-                    _dbContextFactory,
                     _configuration.GetMqttPort(),
                     _configuration.GetMqttUserName() ?? "admin",
                     _configuration.GetMqttPassword() ?? "admin");
@@ -299,6 +298,7 @@ namespace Scutum.IIoT
 
                 // 先停数据处理，再刷盘并等待提交器排空待提交队列
                 DataProcessor.Instance.Shutdown();
+                MqttBusinessProcessor.Instance.Shutdown();
                 DataCommitter.Instance.Shutdown();
 
                 DataPool.Instance.DaqMonitor.DataAcqStatus = 0;
@@ -424,10 +424,12 @@ namespace Scutum.IIoT
         {
             // 先停止数据处理/提交，避免 Clear()/重建期间与后台线程并发
             DataProcessor.Instance.Shutdown();
+            MqttBusinessProcessor.Instance.Shutdown();
             DataCommitter.Instance.Shutdown();
 
             // 尽力把队列里已有的数据落库，避免清空时丢数
             DataCommitter.Instance.FlushPendingTagsBeforeClear();
+            MqttBusinessProcessor.Instance.FlushPendingMessagesBeforeClear();
 
             _sbiServers.Clear();
             _nbiServers.Clear();
@@ -508,6 +510,11 @@ namespace Scutum.IIoT
             if (!DataProcessor.Instance.IsRunning)
             {
                 DataProcessor.Instance.Startup();
+            }
+
+            if (!MqttBusinessProcessor.Instance.IsRunning)
+            {
+                MqttBusinessProcessor.Instance.Startup();
             }
         }
 

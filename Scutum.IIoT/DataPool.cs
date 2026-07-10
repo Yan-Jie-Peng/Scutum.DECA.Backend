@@ -37,9 +37,12 @@ namespace Scutum.IIoT
         /// </summary>
         public ConcurrentQueue<Data.Dtos.TagDto> PendingTagQueue { get; set; }
 
-        public Data.Dtos.DataAcqMonitorDto DaqMonitor { get; set; }
+        /// <summary>
+        /// MQTT 设备业务消息队列（订阅回调入队、MqttBusinessProcessor 出队）
+        /// </summary>
+        public ConcurrentQueue<MqttBusinessMessage> PendingMqttBusinessQueue { get; set; }
 
-        public ConcurrentDictionary<string, string> GetOrderSnapList { get; set; }
+        public Data.Dtos.DataAcqMonitorDto DaqMonitor { get; set; }
 
         public MqttServerNbi? MqttServer { get; set; }
 
@@ -49,7 +52,7 @@ namespace Scutum.IIoT
             NewestTagList = new List<Data.Dtos.TagDto>();
             BufferTagQueue = new ConcurrentQueue<Data.Dtos.TagDto>();
             PendingTagQueue = new ConcurrentQueue<Data.Dtos.TagDto>();
-            GetOrderSnapList = new ConcurrentDictionary<string, string>();
+            PendingMqttBusinessQueue = new ConcurrentQueue<MqttBusinessMessage>();
         }
 
         public void Clear()
@@ -58,7 +61,7 @@ namespace Scutum.IIoT
             NewestTagList.Clear();
             BufferTagQueue.Clear();
             PendingTagQueue.Clear();
-            GetOrderSnapList.Clear();
+            PendingMqttBusinessQueue.Clear();
             MqttServer = null;
         }
     }

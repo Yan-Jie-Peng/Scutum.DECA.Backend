@@ -177,7 +177,7 @@ namespace Scutum.Service
                 if (toolings.Count > 0)
                     SyncDefaultStepTooling(operationInfo.OperationId, result.ProcessName, toolings);
                 else
-                    ClearDefaultStepTooling(operationInfo.OperationId);
+                    RemoveDefaultStepWhenNoTooling(operationInfo.OperationId);
 
                 if (row.CavityCount.HasValue)
                 {
@@ -714,7 +714,7 @@ namespace Scutum.Service
             return step;
         }
 
-        private void ClearDefaultStepTooling(int operationId)
+        private void RemoveDefaultStepWhenNoTooling(int operationId)
         {
             var step = _DbContext.OperationStep
                 .FirstOrDefault(s => s.OperationId == operationId && s.StepSn == 1);
@@ -726,6 +726,14 @@ namespace Scutum.Service
                 .ToList();
             if (existingTools.Count > 0)
                 _DbContext.RoutingToolingAsgmt.RemoveRange(existingTools);
+
+            var existingUnits = _DbContext.RoutingUnitAsgmt
+                .Where(u => u.StepId == step.StepId)
+                .ToList();
+            if (existingUnits.Count > 0)
+                _DbContext.RoutingUnitAsgmt.RemoveRange(existingUnits);
+
+            _DbContext.OperationStep.Remove(step);
         }
 
         private void SyncDefaultStepTooling(int operationId, string processName, IReadOnlyList<Tooling> toolings)

@@ -174,7 +174,10 @@ namespace Scutum.Service
                 result.Action = operationInfo.IsCreated ? "Created" : "Updated";
 
                 SyncRoutingCenterAsgmt(operationInfo.OperationId, workCenterIds);
-                SyncDefaultStepTooling(operationInfo.OperationId, result.ProcessName, toolings);
+                if (toolings.Count > 0)
+                    SyncDefaultStepTooling(operationInfo.OperationId, result.ProcessName, toolings);
+                else
+                    ClearDefaultStepTooling(operationInfo.OperationId);
 
                 if (row.CavityCount.HasValue)
                 {
@@ -711,19 +714,26 @@ namespace Scutum.Service
             return step;
         }
 
-        private void SyncDefaultStepTooling(int operationId, string processName, IReadOnlyList<Tooling> toolings)
+        private void ClearDefaultStepTooling(int operationId)
         {
             var step = _DbContext.OperationStep
                 .FirstOrDefault(s => s.OperationId == operationId && s.StepSn == 1);
-
             if (step == null)
-            {
-                if (toolings.Count == 0)
-                    return;
+                return;
 
-                step = GetOrCreateDefaultStep(operationId, processName);
-            }
+            var existingTools = _DbContext.RoutingToolingAsgmt
+                .Where(t => t.StepId == step.StepId)
+                .ToList();
+            if (existingTools.Count > 0)
+                _DbContext.RoutingToolingAsgmt.RemoveRange(existingTools);
+        }
 
+        private void SyncDefaultStepTooling(int operationId, string processName, IReadOnlyList<Tooling> toolings)
+        {
+            if (toolings.Count == 0)
+                return;
+
+            var step = GetOrCreateDefaultStep(operationId, processName);
             var targetToolingIds = toolings
                 .Select(t => t.ToolingId)
                 .Distinct()

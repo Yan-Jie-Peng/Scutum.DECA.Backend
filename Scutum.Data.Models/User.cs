@@ -82,6 +82,8 @@ public partial class User
 
     public virtual ICollection<InspOrder> InspOrderCreatedByNavigation { get; set; } = new List<InspOrder>();
 
+    public virtual ICollection<InspOrder> InspOrderGeneratedByNavigation { get; set; } = new List<InspOrder>();
+
     public virtual ICollection<InspOrder> InspOrderReviewedByNavigation { get; set; } = new List<InspOrder>();
 
     public virtual ICollection<LineEndRecord> LineEndRecord { get; set; } = new List<LineEndRecord>();

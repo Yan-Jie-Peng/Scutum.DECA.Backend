@@ -1,11 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Scutum.Api.Extensions;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.IService;

@@ -2046,10 +2046,14 @@ public partial class ScutumContext : DbContext
                 .HasComment("产品批次");
             entity.Property(e => e.ControlPlanStage).HasComment("IQC, IPQC, FQC, OQC​");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.GeneratedAt)
+                .HasComment("生成时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.GeneratedBy).HasComment("生成人");
             entity.Property(e => e.InspOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.InspOrderStatus).HasComment("创建Create、审核Review");
+            entity.Property(e => e.InspOrderStatus).HasComment("生成Generate、制单Create、审核Review");
             entity.Property(e => e.InventoryId).HasComment("检测产品");
             entity.Property(e => e.Memo)
                 .IsRequired()
@@ -2069,6 +2073,11 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.CreatedBy)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_INSPORDER_REF_CUSER");
+
+            entity.HasOne(d => d.GeneratedByNavigation).WithMany(p => p.InspOrderGeneratedByNavigation)
+                .HasForeignKey(d => d.GeneratedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_INSPORDER_REF_GUSER");
 
             entity.HasOne(d => d.Inventory).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.InventoryId)

@@ -1027,31 +1027,6 @@ namespace Scutum.Service
             };
         }
 
-        private static ControlPlanDto ToControlPlanDto(ControlPlan plan, Inventory product)
-        {
-            var dto = new ControlPlanDto
-            {
-                ControlPlanId = plan.ControlPlanId,
-                ProductId = plan.ProductId,
-                ProductCode = product?.InventoryCode,
-                ProductName = product?.InventoryName,
-                ControlPlanType = plan.ControlPlanType,
-                ControlPlanName = plan.ControlPlanName,
-                ControlPlanStatus = plan.ControlPlanStatus,
-                ControlPlanVersion = plan.ControlPlanVersion,
-                Memo = plan.Memo,
-                DesignedBy = plan.DesignedBy,
-                DesignedAt = plan.DesignedAt,
-                ReviewedBy = plan.ReviewedBy,
-                ReviewedAt = plan.ReviewedAt,
-                ReleasedBy = plan.ReleasedBy,
-                ReleasedAt = plan.ReleasedAt,
-                ObsoletedBy = plan.ObsoletedBy,
-                ObsoletedAt = plan.ObsoletedAt
-            };
-            return dto;
-        }
-
         private void EnsureControlPlanItemRouting(ControlPlanItemDto item, int productId)
         {
             if (item == null) return;

@@ -1,5 +1,13 @@
-$project = "d:\Code\Scutum\Scutum.DECA\Scutum.DECA.Backend\Scutum.Data.Models"
-$conn = "Host=192.168.76.121;Port=5432;Database=Scutum2;Username=postgres;Password=FDWARE_DB 4006998382;sslmode=allow;"
+$repoRoot = "d:\Code\Scutum\Scutum.DECA\Scutum.DECA.Backend"
+$project = Join-Path $repoRoot "Scutum.Data.Models"
+$appsettingsPath = Join-Path $repoRoot "Scutum.Api\appsettings.Development.json"
+$appsettingsContent = Get-Content $appsettingsPath -Raw
+if ($appsettingsContent -notmatch '"RdbmsConnectionString"\s*:\s*"([^"]+)"') {
+    Write-Error "RdbmsConnectionString not found in $appsettingsPath"
+    exit 1
+}
+$conn = $Matches[1]
+Write-Host "Using RdbmsConnectionString from appsettings.Development.json"
 $csproj = Join-Path $project "Scutum.Data.Models.csproj"
 
 Write-Host "Cleaning ..."

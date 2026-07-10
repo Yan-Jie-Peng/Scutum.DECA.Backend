@@ -15,7 +15,7 @@ public partial class InspOrder
     public string InspOrderNo { get; set; }
 
     /// <summary>
-    /// 创建Create、审核Review
+    /// 生成Generate、制单Create、审核Review
     /// </summary>
     public int InspOrderStatus { get; set; }
 
@@ -50,9 +50,15 @@ public partial class InspOrder
     /// </summary>
     public decimal QualifiedQty { get; set; }
 
-    public DateTime CreatedAt { get; set; }
+    /// <summary>
+    /// 生成时间
+    /// </summary>
+    public DateTime GeneratedAt { get; set; }
 
-    public int CreatedBy { get; set; }
+    /// <summary>
+    /// 生成人
+    /// </summary>
+    public int GeneratedBy { get; set; }
 
     public DateTime? ReviewedAt { get; set; }
 
@@ -60,7 +66,13 @@ public partial class InspOrder
 
     public string Memo { get; set; }
 
+    public DateTime? CreatedAt { get; set; }
+
+    public int? CreatedBy { get; set; }
+
     public virtual User CreatedByNavigation { get; set; }
+
+    public virtual User GeneratedByNavigation { get; set; }
 
     public virtual ICollection<InspOrderDetail> InspOrderDetail { get; set; } = new List<InspOrderDetail>();
 

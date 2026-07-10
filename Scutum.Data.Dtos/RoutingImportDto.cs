@@ -81,22 +81,22 @@ public class RoutingImportRowDto
     /// <summary>
     /// 生产前准备时间（秒）
     /// </summary>
-    public int? BeforeDuration { get; set; }
+    public decimal? BeforeDuration { get; set; }
 
     /// <summary>
     /// 单件机器加工时间（秒）
     /// </summary>
-    public int? AutoDurationBy { get; set; }
+    public decimal? AutoDurationBy { get; set; }
 
     /// <summary>
     /// 单件人工参与时间（秒）
     /// </summary>
-    public int? ManualDurationBy { get; set; }
+    public decimal? ManualDurationBy { get; set; }
 
     /// <summary>
     /// 生产后处理时间（秒）
     /// </summary>
-    public int? AfterDuration { get; set; }
+    public decimal? AfterDuration { get; set; }
 }
 
 /// <summary>

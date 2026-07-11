@@ -2817,6 +2817,11 @@ public partial class ScutumContext : DbContext
                 .HasComment("Web,App,Hmi,TV");
             entity.Property(e => e.SystemEdition).HasComment("ESS\\STD\\PRO");
 
+            entity.HasOne(d => d.SystemFunction).WithMany(p => p.NavItem)
+                .HasForeignKey(d => d.SystemFunctionId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_navitem_ref_sysmof");
+
             entity.HasOne(d => d.SystemModule).WithMany(p => p.NavItem)
                 .HasForeignKey(d => d.SystemModuleId)
                 .OnDelete(DeleteBehavior.Restrict)

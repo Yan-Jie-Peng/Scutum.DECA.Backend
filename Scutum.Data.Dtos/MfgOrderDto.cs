@@ -134,6 +134,11 @@ public partial class MfgOrderDto
     public string RoutingDesignNo { get; set; }
 
     /// <summary>
+    /// 工艺路线版本
+    /// </summary>
+    public string RoutingVersion { get; set; }
+
+    /// <summary>
     /// 物料清单标识
     /// </summary>
     public int? BomId { get; set; }

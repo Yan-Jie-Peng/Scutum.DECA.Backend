@@ -473,6 +473,11 @@ namespace Scutum.Service
                                     .OrderByDescending(r => r.RoutingId)
                                     .Select(r => r.RoutingDesignNo)
                                     .FirstOrDefault(),
+                                RoutingVersion = _DbContext.Routing.AsNoTracking()
+                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
+                                    .OrderByDescending(r => r.RoutingId)
+                                    .Select(r => r.RoutingVersion)
+                                    .FirstOrDefault(),
                                 Qty = a.Qty,
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
@@ -488,7 +493,73 @@ namespace Scutum.Service
                                 ClosedAt = a.ClosedAt,
                             };
 
-                return query.ToQueryResultByCondition(queryCondition);
+                var pageResult = query.ToQueryResultByCondition(queryCondition);
+                if (pageResult.Collection == null || pageResult.Collection.Count == 0)
+                {
+                    return pageResult;
+                }
+
+                var orderIds = pageResult.Collection.Select(o => o.MfgOrderId).ToList();
+                var routingIds = pageResult.Collection
+                    .Where(o => o.RoutingId.HasValue)
+                    .Select(o => o.RoutingId.Value)
+                    .Distinct()
+                    .ToList();
+
+                if (routingIds.Count == 0)
+                {
+                    return pageResult;
+                }
+
+                var lastOpIdSetByRouting = _DbContext.RoutingOperation.AsNoTracking()
+                    .Where(op => routingIds.Contains(op.RoutingId))
+                    .Select(op => new { op.RoutingId, op.OperationId, op.OperationSn })
+                    .AsEnumerable()
+                    .GroupBy(op => op.RoutingId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g =>
+                        {
+                            var maxSn = g.Max(x => x.OperationSn);
+                            return g.Where(x => x.OperationSn == maxSn).Select(x => x.OperationId).ToHashSet();
+                        });
+
+                var lastOpIdsByOrder = pageResult.Collection
+                    .Where(o => o.RoutingId.HasValue && lastOpIdSetByRouting.ContainsKey(o.RoutingId.Value))
+                    .ToDictionary(
+                        o => o.MfgOrderId,
+                        o => lastOpIdSetByRouting[o.RoutingId.Value]);
+
+                var allLastOpIds = lastOpIdsByOrder.Values.SelectMany(x => x).Distinct().ToList();
+                if (allLastOpIds.Count == 0)
+                {
+                    return pageResult;
+                }
+
+                var reportedQtyByOrderAndOp = (
+                    from wco in _DbContext.WorkCpltOrder.AsNoTracking()
+                    join wo in _DbContext.WorkOrder.AsNoTracking() on wco.WorkOrderId equals wo.WorkOrderId
+                    where orderIds.Contains(wo.MfgOrderId)
+                        && wo.OperationId != null
+                        && allLastOpIds.Contains(wo.OperationId.Value)
+                    group wco by new { wo.MfgOrderId, wo.OperationId } into g
+                    select new { g.Key.MfgOrderId, OperationId = g.Key.OperationId.Value, Qty = g.Sum(x => x.Qty) }
+                ).ToList();
+
+                foreach (var item in pageResult.Collection)
+                {
+                    if (!lastOpIdsByOrder.TryGetValue(item.MfgOrderId, out var lastOpIds))
+                    {
+                        item.CpltQty = 0;
+                        continue;
+                    }
+
+                    item.CpltQty = reportedQtyByOrderAndOp
+                        .Where(x => x.MfgOrderId == item.MfgOrderId && lastOpIds.Contains(x.OperationId))
+                        .Sum(x => x.Qty);
+                }
+
+                return pageResult;
             }
             catch (Exception)
             {

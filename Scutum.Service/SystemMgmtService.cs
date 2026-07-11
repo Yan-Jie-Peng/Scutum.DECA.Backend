@@ -790,6 +790,7 @@ namespace Scutum.Service
                     NavItemId = 0,
                     SystemClient = entity.SystemClient,
                     SystemModuleId = entity.SystemModuleId,
+                    SystemFunctionId = entity.SystemFunctionId,
                     SystemEdition = entity.SystemEdition,
                     NavItemType = entity.NavItemType,
                     NavItemName = entity.NavItemName,
@@ -835,6 +836,7 @@ namespace Scutum.Service
                 //更新导航菜单
                 model.SystemClient = entity.SystemClient;
                 model.SystemModuleId = entity.SystemModuleId;
+                model.SystemFunctionId = entity.SystemFunctionId;
                 model.SystemEdition = entity.SystemEdition;
                 model.NavItemType = entity.NavItemType;
                 model.NavItemName = entity.NavItemName;
@@ -885,6 +887,7 @@ namespace Scutum.Service
                                 NavItemId = a.NavItemId,
                                 SystemClient = a.SystemClient,
                                 SystemModuleId = a.SystemModuleId,
+                                SystemFunctionId = a.SystemFunctionId,
                                 SystemEdition = a.SystemEdition,
                                 NavItemType = a.NavItemType,
                                 NavItemName = a.NavItemName,
@@ -925,6 +928,7 @@ namespace Scutum.Service
                                 NavItemId = a.NavItemId,
                                 SystemClient = a.SystemClient,
                                 SystemModuleId = a.SystemModuleId,
+                                SystemFunctionId = a.SystemFunctionId,
                                 SystemEdition = a.SystemEdition,
                                 NavItemType = a.NavItemType,
                                 NavItemName = a.NavItemName,
@@ -961,6 +965,7 @@ namespace Scutum.Service
                                 NavItemId = a.NavItemId,
                                 SystemClient = a.SystemClient,
                                 SystemModuleId = a.SystemModuleId,
+                                SystemFunctionId = a.SystemFunctionId,
                                 SystemEdition = a.SystemEdition,
                                 NavItemType = a.NavItemType,
                                 NavItemName = a.NavItemName,
@@ -990,16 +995,15 @@ namespace Scutum.Service
         {
             try
             {
-                List<NavItemDto> sysItems = new List<NavItemDto>();
-
-                //导航菜单
-                var navItems = (from a in _DbContext.NavItem.AsNoTracking().Include(n => n.SystemModule)
-                                where a.SystemClient == sysClient
+                var navItems = (from a in _DbContext.NavItem.AsNoTracking()
+                                where a.SystemClient == sysClient && a.IsVisible
+                                orderby a.NavItemSN
                                 select new NavItemDto
                                 {
                                     NavItemId = a.NavItemId,
                                     SystemClient = a.SystemClient,
                                     SystemModuleId = a.SystemModuleId,
+                                    SystemFunctionId = a.SystemFunctionId,
                                     SystemEdition = a.SystemEdition,
                                     NavItemType = a.NavItemType,
                                     NavItemName = a.NavItemName,
@@ -1011,84 +1015,109 @@ namespace Scutum.Service
                                     ParentId = a.ParentId
                                 }).ToList();
 
-                //权限
-                List<AclSystemFunctionDto> results = new List<AclSystemFunctionDto>();
-                //获取用户所属角色
-                var roleIds = _DbContext.UserRole.Where(ur => ur.UserId == id).Select(m => m.RoleId).Distinct().ToList();
-                //获取角色权限
-                results = (from a in _DbContext.Acl.Include(m => m.AccessRight)
-                           where a.VisitorType == "Role" && roleIds.Contains(a.VisitorId)
-                           select new AclSystemFunctionDto
-                           {
-                               AclId = a.AclId,
-                               VisitorType = a.VisitorType,
-                               VisitorId = a.VisitorId,
-                               AccessRightId = a.AccessRightId,
-                               SystemModuleCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).Include(m => m.SystemFunction.SystemModule).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemModule.SystemModuleCode : "",
-                               SystemFunctionCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemFunctionCode : "",
-                               SystemRightCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemRightCode : ""
-                           }).ToList();
+                var allowedFunctionIds = GetUserAllowedSystemFunctionIds(id);
+                var allowedModuleIds = allowedFunctionIds.Count == 0
+                    ? new HashSet<int>()
+                    : _DbContext.SystemFunction.AsNoTracking()
+                        .Where(f => allowedFunctionIds.Contains(f.SystemFunctionId))
+                        .Select(f => f.SystemModuleId)
+                        .Distinct()
+                        .ToHashSet();
 
-                //用户权限
-                var userRights = (from a in _DbContext.Acl.Include(m => m.AccessRight)
-                                  where a.VisitorType == "User" && a.VisitorId == id
-                                  select new AclSystemFunctionDto
-                                  {
-                                      AclId = a.AclId,
-                                      VisitorType = a.VisitorType,
-                                      VisitorId = a.VisitorId,
-                                      AccessRightId = a.AccessRightId,
-                                      SystemModuleCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).Include(m => m.SystemFunction.SystemModule).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemModule.SystemModuleCode : "",
-                                      SystemFunctionCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemFunctionCode : "",
-                                      SystemRightCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemRightCode : ""
-                                  }).ToList();
-
-                foreach (var item in userRights)
-                {
-                    if (results.Count(m => m.AccessRightId == item.AccessRightId) == 0)
-                    {
-                        results.Add(item);
-                    }
-                }
-
-                // 根据权限过滤导航菜单
-                var allowedModuleCodes = results.Select(r => r.SystemModuleCode).Distinct().ToList();
-
-                foreach (var item in navItems)
-                {
-                    if (item.SystemModuleId <= 0)
-                        sysItems.Add(item);
-                    else
-                    {
-                        var module = _DbContext.SystemModule.FirstOrDefault(m => m.SystemModuleId == item.SystemModuleId);
-                        if (module != null && allowedModuleCodes.Contains(module.SystemModuleCode))
-                        {
-                            sysItems.Add(item);
-                        }
-                    }
-                }
-
-                //sysItems = navItems.Where(nav =>
-                //{
-                //    // 如果没有系统模块ID，则显示
-                //    if (nav.SystemModuleId <= 0)
-                //        return true;
-
-                //    // 检查是否有对应的模块权限
-                //    var module = _DbContext.SystemModule.FirstOrDefault(m => m.SystemModuleId == nav.SystemModuleId);
-                //    if (module != null && allowedModuleCodes.Contains(module.SystemModuleCode))
-                //    {
-                //        return true;
-                //    }
-
-                //    return false;
-                //}).OrderBy(n => n.NavItemSN).ToList();
-
-                return sysItems;
+                return FilterNavItemsByUserPermission(navItems, allowedFunctionIds, allowedModuleIds);
             }
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// 获取用户通过角色与用户授权可访问的系统功能 ID 集合
+        /// </summary>
+        private HashSet<int> GetUserAllowedSystemFunctionIds(int userId)
+        {
+            var roleIds = _DbContext.UserRole.AsNoTracking()
+                .Where(ur => ur.UserId == userId)
+                .Select(m => m.RoleId)
+                .Distinct()
+                .ToList();
+
+            var accessRightIds = _DbContext.Acl.AsNoTracking()
+                .Where(a => (a.VisitorType == "Role" && roleIds.Contains(a.VisitorId))
+                         || (a.VisitorType == "User" && a.VisitorId == userId))
+                .Select(a => a.AccessRightId)
+                .Distinct()
+                .ToList();
+
+            if (accessRightIds.Count == 0)
+                return new HashSet<int>();
+
+            return _DbContext.SystemRight.AsNoTracking()
+                .Where(r => accessRightIds.Contains(r.SystemRightId))
+                .Select(r => r.SystemFunctionId)
+                .Distinct()
+                .ToHashSet();
+        }
+
+        /// <summary>
+        /// 按用户权限过滤导航菜单，并保留有可见子项的父级目录
+        /// </summary>
+        private static IList<NavItemDto> FilterNavItemsByUserPermission(
+            IList<NavItemDto> navItems,
+            HashSet<int> allowedFunctionIds,
+            HashSet<int> allowedModuleIds)
+        {
+            if (navItems.Count == 0)
+                return navItems;
+
+            var navItemById = navItems.ToDictionary(n => n.NavItemId);
+            var allowedNavItemIds = new HashSet<int>();
+
+            foreach (var item in navItems)
+            {
+                if (IsNavItemDirectlyAllowed(item, allowedFunctionIds, allowedModuleIds))
+                    AddNavItemWithAncestors(item.NavItemId, navItemById, allowedNavItemIds);
+            }
+
+            return navItems
+                .Where(n => allowedNavItemIds.Contains(n.NavItemId))
+                .OrderBy(n => n.NavItemSN)
+                .ToList();
+        }
+
+        /// <summary>
+        /// 判断导航项是否直接具备访问权限
+        /// </summary>
+        private static bool IsNavItemDirectlyAllowed(
+            NavItemDto item,
+            HashSet<int> allowedFunctionIds,
+            HashSet<int> allowedModuleIds)
+        {
+            if (item.SystemFunctionId.HasValue && item.SystemFunctionId.Value > 0)
+                return allowedFunctionIds.Contains(item.SystemFunctionId.Value);
+
+            if (item.SystemModuleId > 0)
+                return allowedModuleIds.Contains(item.SystemModuleId);
+
+            return false;
+        }
+
+        /// <summary>
+        /// 将导航项及其全部父级目录标记为可见
+        /// </summary>
+        private static void AddNavItemWithAncestors(
+            int navItemId,
+            Dictionary<int, NavItemDto> navItemById,
+            HashSet<int> allowedNavItemIds)
+        {
+            var currentId = navItemId;
+            while (currentId > 0 && allowedNavItemIds.Add(currentId))
+            {
+                if (!navItemById.TryGetValue(currentId, out var current))
+                    break;
+
+                currentId = current.ParentId;
             }
         }
 

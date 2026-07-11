@@ -17,5 +17,7 @@ public partial class SystemFunction
 
     public virtual SystemModule SystemModule { get; set; }
 
+    public virtual ICollection<NavItem> NavItem { get; set; } = new List<NavItem>();
+
     public virtual ICollection<SystemRight> SystemRight { get; set; } = new List<SystemRight>();
 }

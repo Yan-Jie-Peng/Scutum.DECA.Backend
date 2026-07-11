@@ -17,6 +17,8 @@ public partial class NavItem
 
     public int SystemModuleId { get; set; }
 
+    public int? SystemFunctionId { get; set; }
+
     /// <summary>
     /// ESS\STD\PRO
     /// </summary>
@@ -40,6 +42,8 @@ public partial class NavItem
     public bool IsVisible { get; set; }
 
     public int ParentId { get; set; }
+
+    public virtual SystemFunction SystemFunction { get; set; }
 
     public virtual SystemModule SystemModule { get; set; }
 }

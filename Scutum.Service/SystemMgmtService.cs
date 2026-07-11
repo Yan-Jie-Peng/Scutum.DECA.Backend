@@ -1016,15 +1016,8 @@ namespace Scutum.Service
                                 }).ToList();
 
                 var allowedFunctionIds = GetUserAllowedSystemFunctionIds(id);
-                var allowedModuleIds = allowedFunctionIds.Count == 0
-                    ? new HashSet<int>()
-                    : _DbContext.SystemFunction.AsNoTracking()
-                        .Where(f => allowedFunctionIds.Contains(f.SystemFunctionId))
-                        .Select(f => f.SystemModuleId)
-                        .Distinct()
-                        .ToHashSet();
 
-                return FilterNavItemsByUserPermission(navItems, allowedFunctionIds, allowedModuleIds);
+                return FilterNavItemsByUserPermission(navItems, allowedFunctionIds);
             }
             catch (Exception)
             {
@@ -1061,12 +1054,11 @@ namespace Scutum.Service
         }
 
         /// <summary>
-        /// 按用户权限过滤导航菜单，并保留有可见子项的父级目录
+        /// 按用户权限过滤导航菜单：功能菜单(200)按 SystemFunction 权限判定，目录菜单(100)随可访问子功能向上保留
         /// </summary>
         private static IList<NavItemDto> FilterNavItemsByUserPermission(
             IList<NavItemDto> navItems,
-            HashSet<int> allowedFunctionIds,
-            HashSet<int> allowedModuleIds)
+            HashSet<int> allowedFunctionIds)
         {
             if (navItems.Count == 0)
                 return navItems;
@@ -1076,7 +1068,7 @@ namespace Scutum.Service
 
             foreach (var item in navItems)
             {
-                if (IsNavItemDirectlyAllowed(item, allowedFunctionIds, allowedModuleIds))
+                if (IsNavItemDirectlyAllowed(item, allowedFunctionIds))
                     AddNavItemWithAncestors(item.NavItemId, navItemById, allowedNavItemIds);
             }
 
@@ -1087,20 +1079,16 @@ namespace Scutum.Service
         }
 
         /// <summary>
-        /// 判断导航项是否直接具备访问权限
+        /// 判断功能菜单(200)是否直接具备访问权限
         /// </summary>
         private static bool IsNavItemDirectlyAllowed(
             NavItemDto item,
-            HashSet<int> allowedFunctionIds,
-            HashSet<int> allowedModuleIds)
+            HashSet<int> allowedFunctionIds)
         {
-            if (item.SystemFunctionId.HasValue && item.SystemFunctionId.Value > 0)
-                return allowedFunctionIds.Contains(item.SystemFunctionId.Value);
-
-            if (item.SystemModuleId > 0)
-                return allowedModuleIds.Contains(item.SystemModuleId);
-
-            return false;
+            return item.NavItemType == 200
+                && item.SystemFunctionId.HasValue
+                && item.SystemFunctionId.Value > 0
+                && allowedFunctionIds.Contains(item.SystemFunctionId.Value);
         }
 
         /// <summary>

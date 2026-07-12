@@ -72,6 +72,16 @@ namespace Scutum.Service
                                         OpDateTime = a.CreatedAt,
                                     };
 
+                if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
+                {
+                    var value = _httpContext.HttpContext.Request.Headers["Site"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        int siteId = Convert.ToInt32(value);
+                        mfgOrderQuery = mfgOrderQuery.Where(m => m.SiteId == siteId);
+                    }
+                }
+
                 if (queryCondition != null && queryCondition.FilterConditions != null && queryCondition.FilterConditions.Count > 0)
                 {
                     mfgOrderQuery = mfgOrderQuery.AddFilterCondition(queryCondition.FilterConditions);
@@ -95,10 +105,11 @@ namespace Scutum.Service
                     {
                         foreach (var operation in routingOperations)
                         {
+                            WorkOrderUnscheduledDto workOrderUnscheduled = null;
                             if (bomOutput != null)
                             {
                                 var unscheduledQty = (item.Qty * (bomOutput.NQuantity / bomOutput.DQuantity)) - (_DbContext.WorkOrder.Where(m => m.MfgOrderId == item.MfgOrderId && m.OperationId == operation.OperationId).Sum(m => m.Qty));
-                                item.WorkOrderUnscheduledList.Add(new WorkOrderUnscheduledDto()
+                                workOrderUnscheduled = new WorkOrderUnscheduledDto()
                                 {
                                     OperationId = operation.OperationId,
                                     OperationName = operation.OperationName,
@@ -112,12 +123,12 @@ namespace Scutum.Service
                                     TeardownTime = operation.TeardownTime,
                                     LaborTime = operation.LaborTime,
                                     StandardTime = operation.StandardTime
-                                });
+                                };
                             }
                             else
                             {
                                 var unscheduledQty = item.Qty - (_DbContext.WorkOrder.Where(m => m.MfgOrderId == item.MfgOrderId && m.OperationId == operation.OperationId).Sum(m => m.Qty));
-                                item.WorkOrderUnscheduledList.Add(new WorkOrderUnscheduledDto()
+                                workOrderUnscheduled = new WorkOrderUnscheduledDto()
                                 {
                                     OperationId = operation.OperationId,
                                     OperationName = operation.OperationName,
@@ -131,7 +142,20 @@ namespace Scutum.Service
                                     TeardownTime = operation.TeardownTime,
                                     LaborTime = operation.LaborTime,
                                     StandardTime = operation.StandardTime
-                                });
+                                };
+                            }
+                            if (workOrderUnscheduled != null)
+                            {
+                                workOrderUnscheduled.RoutingCenterAsgmt = _DbContext.RoutingCenterAsgmt.Include(m => m.WorkCenter).Include(m => m.WorkCenter.Area).Where(m => m.OperationId == operation.OperationId).Select(m => new RoutingCenterAsgmtDto()
+                                {
+                                    Id = m.Id,
+                                    OperationId = m.OperationId,
+                                    AreaId = m.WorkCenter.AreaId,
+                                    AreaName = m.WorkCenter.Area.AreaName,
+                                    WorkCenterId = m.WorkCenterId,
+                                    WorkCenterName = m.WorkCenter.WorkCenterName
+                                }).ToList();
+                                item.WorkOrderUnscheduledList.Add(workOrderUnscheduled);
                             }
                         }
                         result.Add(item);
@@ -179,8 +203,8 @@ namespace Scutum.Service
                                 WorkOrderNo = a.WorkOrderNo,
                                 Qty = a.Qty,
                                 CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
-                                PlanStartAt = a.PlanStartAt,
-                                PlanEndAt = a.PlanEndAt,
+                                PlanStartAt = b.PlanStartAt,
+                                PlanEndAt = b.PlanEndAt,
                             };
 
                 if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
@@ -200,6 +224,16 @@ namespace Scutum.Service
                     if (asgmt == null || (asgmt != null && asgmt.RcdStatus == (int)RcdStatus.Inactive))
                     {
                         var operation = _DbContext.RoutingOperation.AsNoTracking().Where(m => m.OperationId == item.OperationId).FirstOrDefault();
+                        var routingCenterAsgmt = _DbContext.RoutingCenterAsgmt.Include(m => m.WorkCenter).Include(m => m.WorkCenter.Area).Where(m => m.OperationId == operation.OperationId).Select(m => new RoutingCenterAsgmtDto()
+                        {
+                            Id = m.Id,
+                            OperationId = m.OperationId,
+                            AreaId = m.WorkCenter.AreaId,
+                            AreaName = m.WorkCenter.Area.AreaName,
+                            WorkCenterId = m.WorkCenterId,
+                            WorkCenterName = m.WorkCenter.WorkCenterName
+                        }).ToList();
+
                         result.Add(new WorkOrderUnscheduledDto()
                         {
                             WorkOrderId = item.WorkOrderId,
@@ -229,7 +263,8 @@ namespace Scutum.Service
                             LaborTime = operation == null ? 0 : operation.LaborTime,
                             StandardTime = operation == null ? 0 : operation.StandardTime,
                             PlanStartAt = item.PlanStartAt,
-                            PlanEndAt = item.PlanEndAt
+                            PlanEndAt = item.PlanEndAt,
+                            RoutingCenterAsgmt = routingCenterAsgmt
                         });
                     }
                 }

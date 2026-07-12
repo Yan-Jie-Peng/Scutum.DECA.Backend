@@ -4,9 +4,9 @@ namespace Scutum.Core
 {
     public class QueryCondition
     {
-        public List<QueryFilter> FilterConditions { get; set; }
+        public List<QueryFilter> FilterConditions { get; set; } = new List<QueryFilter>();
 
-        public List<QuerySorter> SortConditions { get; set; }
+        public List<QuerySorter> SortConditions { get; set; } = new List<QuerySorter>();
 
         public QueryPager PageCondition { get; set; }
     }
@@ -14,8 +14,8 @@ namespace Scutum.Core
     public class QueryFilter
     {
         public string FieldName { get; set; }
- 
-        public List<string> FieldValues {  get; set; }
+
+        public List<string> FieldValues { get; set; }
 
         public QueryFilterOperator Operator { get; set; }
     }

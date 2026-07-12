@@ -294,4 +294,5 @@ public partial class WorkOrderUnscheduledDto
     /// 计划结束时间
     /// </summary>
     public DateTime PlanEndAt { get; set; }
+    public List<RoutingCenterAsgmtDto> RoutingCenterAsgmt { get; set; } = new List<RoutingCenterAsgmtDto>();
 }

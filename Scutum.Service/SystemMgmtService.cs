@@ -693,6 +693,30 @@ namespace Scutum.Service
             }
         }
 
+        public List<Core.EnumEntry<Core.DataScopeType, int>> GetDataScopeTypeList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.DataScopeType, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        public List<Core.EnumEntry<Core.DataEntityType, int>> GetDataEntityTypeList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.DataEntityType, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         #endregion
 
         #region SystemModule

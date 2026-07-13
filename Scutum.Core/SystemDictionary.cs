@@ -1119,4 +1119,21 @@ namespace Scutum.Core
 
     #endregion
 
+    public enum DataScopeType
+    {
+        [Display(Name = "工厂")]
+        Site = 0,
+        [Display(Name = "区域")]
+        Area = 1,
+        [Display(Name = "工作中心")]
+        WorkCenter = 2,
+    }
+
+    public enum DataEntityType
+    {
+        [Display(Name = "生产")]
+        OrderMgmt = 0,
+        [Display(Name = "质量")]
+        QualityMgmt = 1,
+    }
 }

@@ -98,6 +98,8 @@ namespace Scutum.IService
         List<Core.EnumEntry<Core.ValueType, int>> GetValueTypeList();
 
         List<Core.EnumEntry<Core.RwType, int>> GetRwTypeList();
+        List<Core.EnumEntry<Core.DataScopeType, int>> GetDataScopeTypeList();
+        List<Core.EnumEntry<Core.DataEntityType, int>> GetDataEntityTypeList();
 
         #endregion
 

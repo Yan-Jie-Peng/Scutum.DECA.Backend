@@ -1989,7 +1989,9 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("注塑模具"));
 
             entity.Property(e => e.InjectionMoldId).HasDefaultValueSql("\"nextval\"('\"InjectionMold_InjectionMoldId_seq\"'::\"regclass\")");
-            entity.Property(e => e.CavityQty).HasComment("穴数");
+            entity.Property(e => e.CavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("穴数");
             entity.Property(e => e.CurrentWorkTimes).HasComment("当前使用次数");
             entity.Property(e => e.Depth)
                 .HasPrecision(18, 6)
@@ -2000,7 +2002,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.InjectionMoldType).HasComment("单制品模具Simply Mold（单产品）；家族模Family Mold（A件+B件）；多色模具Multi-Shot Mold（先A色再B色）；包胶模Overmolding（分次执行）；");
             entity.Property(e => e.IsCavityMgtByProduct).HasComment("按产品管理穴数");
             entity.Property(e => e.StandardWorkTimes).HasComment("标准使用次数");
-            entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+            entity.Property(e => e.UsefulCavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("可用穴数");
             entity.Property(e => e.Weight)
                 .HasPrecision(18, 6)
                 .HasComment("重量（Kg）");
@@ -2019,8 +2023,12 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.Id).HasName("PK_INJECTIONMOLDCAVITY");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InjectionMoldCavity_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.CavityQty).HasComment("穴数");
-            entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+            entity.Property(e => e.CavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("穴数");
+            entity.Property(e => e.UsefulCavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("可用穴数");
 
             entity.HasOne(d => d.InjectionMold).WithMany(p => p.InjectionMoldCavity)
                 .HasForeignKey(d => d.InjectionMoldId)

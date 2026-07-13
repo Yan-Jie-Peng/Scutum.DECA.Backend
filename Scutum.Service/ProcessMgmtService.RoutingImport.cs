@@ -766,7 +766,7 @@ namespace Scutum.Service
             }
         }
 
-        private void UpdateMoldCavityFromImport(Tooling tooling, int inventoryId, int cavityCount)
+        private void UpdateMoldCavityFromImport(Tooling tooling, int inventoryId, decimal cavityCount)
         {
             var mold = _DbContext.InjectionMold.FirstOrDefault(m => m.ToolingId == tooling.ToolingId);
             if (mold == null)

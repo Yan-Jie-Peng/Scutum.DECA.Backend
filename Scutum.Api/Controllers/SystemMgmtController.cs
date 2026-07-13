@@ -319,6 +319,20 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        [HttpPost]
+        public ExecResult<List<Core.EnumEntry<Core.DataScopeType, int>>> GetDataScopeTypeList()
+        {
+            var result = _Service.GetDataScopeTypeList();
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult<List<Core.EnumEntry<Core.DataEntityType, int>>> GetDataEntityTypeList()
+        {
+            var result = _Service.GetDataEntityTypeList();
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region SystemSetting

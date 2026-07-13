@@ -76,7 +76,7 @@ public class RoutingImportRowDto
     /// <summary>
     /// 穴数（更新模具主数据）
     /// </summary>
-    public int? CavityCount { get; set; }
+    public decimal? CavityCount { get; set; }
 
     /// <summary>
     /// 生产前准备时间（秒）

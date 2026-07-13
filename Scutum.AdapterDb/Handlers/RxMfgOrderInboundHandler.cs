@@ -77,6 +77,15 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
             existing.Memo = row.Memo ?? string.Empty;
         }
 
+        if (!db.Inventory.Any(m => m.InventoryId == productId && m.IsSelf))
+        {
+            var inv = db.Inventory.Find(productId);
+            if (inv != null)
+            {
+                inv.IsSelf = true;
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         return "OK";
     }

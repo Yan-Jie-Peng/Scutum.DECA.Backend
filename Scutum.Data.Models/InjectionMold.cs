@@ -45,12 +45,12 @@ public partial class InjectionMold
     /// <summary>
     /// 穴数
     /// </summary>
-    public int CavityQty { get; set; }
+    public decimal CavityQty { get; set; }
 
     /// <summary>
     /// 可用穴数
     /// </summary>
-    public int UsefulCavityQty { get; set; }
+    public decimal UsefulCavityQty { get; set; }
 
     /// <summary>
     /// 标准使用次数

@@ -3380,7 +3380,7 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50);
             entity.Property(e => e.RoutingName)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(200);
             entity.Property(e => e.RoutingScope).HasComment("试生产Pilot Production/批量生产Mass Production​");
             entity.Property(e => e.RoutingStatus).HasComment("设计Design-审核Review-发布Release-废止Obsolete");
             entity.Property(e => e.RoutingType).HasComment("Standard Routing标准，详细Detailed Routing​");

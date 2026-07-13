@@ -39,7 +39,7 @@ namespace Scutum.Service
             try
             {
                 List<MfgOrderUnscheduledDto> result = new List<MfgOrderUnscheduledDto>();
-                var mfgOrderQuery = from a in _DbContext.MfgOrder.AsNoTracking()
+                var mfgOrderQuery = from a in _DbContext.MfgOrder.Include(m => m.Area).AsNoTracking()
                                     join creator in _DbContext.User.AsNoTracking() on a.CreatedBy equals creator.UserId into creatorTemp
                                     from creator in creatorTemp.DefaultIfEmpty()
                                     where a.MfgOrderStatus != (int)MfgOrderStatus.Created
@@ -70,6 +70,9 @@ namespace Scutum.Service
                                         OpUserId = a.CreatedBy,
                                         OpUserName = creator != null ? creator.UserName : "",
                                         OpDateTime = a.CreatedAt,
+                                        AreaId = a.AreaId,
+                                        AreaCode = a.Area.AreaCode,
+                                        AreaName = a.Area.AreaName
                                     };
 
                 if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
@@ -79,6 +82,16 @@ namespace Scutum.Service
                     {
                         int siteId = Convert.ToInt32(value);
                         mfgOrderQuery = mfgOrderQuery.Where(m => m.SiteId == siteId);
+                    }
+                }
+
+                if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _httpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        mfgOrderQuery = mfgOrderQuery.Where(m => areaIds.Contains(m.AreaId));
                     }
                 }
 
@@ -205,6 +218,9 @@ namespace Scutum.Service
                                 CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
                                 PlanStartAt = b.PlanStartAt,
                                 PlanEndAt = b.PlanEndAt,
+                                AreaId = b.Area.AreaId,
+                                AreaCode = b.Area.AreaCode,
+                                AreaName = b.Area.AreaName
                             };
 
                 if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
@@ -216,7 +232,15 @@ namespace Scutum.Service
                         query = query.Where(m => m.SiteId == siteId);
                     }
                 }
-
+                if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _httpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
                 var list = query.ToList();
                 foreach (var item in list)
                 {

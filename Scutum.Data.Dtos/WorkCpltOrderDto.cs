@@ -59,6 +59,21 @@ public partial class WorkCpltOrderDto
     public string WorkCenterName { get; set; }
 
     /// <summary>
+    /// 区域Id
+    /// </summary>
+    public int AreaId { get; set; }
+
+    /// <summary>
+    /// 区域编码
+    /// </summary>
+    public string AreaCode { get; set; }
+
+    /// <summary>
+    /// 区域名称
+    /// </summary>
+    public string AreaName { get; set; }
+
+    /// <summary>
     /// 完工日期
     /// </summary>
     public DateOnly WorkCpltOrderDate { get; set; }

@@ -44,6 +44,21 @@ public partial class MfgOrderUnscheduledDto
     public string SiteName { get; set; }
 
     /// <summary>
+    /// 区域标识
+    /// </summary>
+    public int AreaId { get; set; }
+
+    /// <summary>
+    /// 区域编码
+    /// </summary>
+    public string AreaCode { get; set; }
+
+    /// <summary>
+    /// 区域名称
+    /// </summary>
+    public string AreaName { get; set; }
+
+    /// <summary>
     /// 制造订单号
     /// </summary>
     public string MfgOrderNo { get; set; }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
+using System.Net.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
@@ -173,11 +174,11 @@ namespace Scutum.Service
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                if (_DbContext.MfgOrder.Any(m => m.MfgOrderNo == entity.MfgOrderNo))
-                    throw new BusinessException("生产订单编码不能重复！");
-                if (entity.CreatedBy <= 0)
-                    throw new BusinessException("创建人不能为空");
-                EnsureMfgOrderAreaValid(entity.AreaId);
+                    if (_DbContext.MfgOrder.Any(m => m.MfgOrderNo == entity.MfgOrderNo))
+                        throw new BusinessException("生产订单编码不能重复！");
+                    if (entity.CreatedBy <= 0)
+                        throw new BusinessException("创建人不能为空");
+                    EnsureMfgOrderAreaValid(entity.AreaId);
 
                     //生产订单
                     var model = new MfgOrder()
@@ -492,6 +493,16 @@ namespace Scutum.Service
                                 ClosedByName = clo != null ? clo.UserName : "",
                                 ClosedAt = a.ClosedAt,
                             };
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 var pageResult = query.ToQueryResultByCondition(queryCondition);
                 if (pageResult.Collection == null || pageResult.Collection.Count == 0)
@@ -1133,6 +1144,16 @@ namespace Scutum.Service
                     {
                         int siteId = Convert.ToInt32(value);
                         query = query.Where(m => m.SiteId == siteId);
+                    }
+                }
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
                     }
                 }
 
@@ -1864,7 +1885,7 @@ namespace Scutum.Service
                 var query = from a in _DbContext.WorkCpltOrder.AsNoTracking()
                             join b in _DbContext.WorkOrder.AsNoTracking() on a.WorkOrderId equals b.WorkOrderId
                             join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
-                            join d in _DbContext.WorkCenter.AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
+                            join d in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
                             join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -1882,6 +1903,9 @@ namespace Scutum.Service
                                 WorkCenterId = a.WorkCenterId,
                                 WorkCenterCode = d.WorkCenterCode,
                                 WorkCenterName = d.WorkCenterName,
+                                AreaId = d.Area.AreaId,
+                                AreaCode = d.Area.AreaCode,
+                                AreaName = d.Area.AreaName,
                                 Qty = a.Qty,
                                 BadQty = a.BadQty,
                                 CreatedBy = a.CreatedBy,
@@ -1895,6 +1919,16 @@ namespace Scutum.Service
                                 OpUserName = cu != null ? cu.UserName : "",
                                 OpDateTime = a.CreatedAt,
                             };
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
@@ -2100,6 +2134,16 @@ namespace Scutum.Service
                             Memo = a.Memo,
                         };
 
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                    query = query.Where(m => areaIds.Contains(m.AreaId));
+                }
+            }
+
             return query.ToQueryResultByCondition(queryCondition);
         }
 
@@ -2141,6 +2185,16 @@ namespace Scutum.Service
                                 PlanStartTime = a.PlanStartAt,
                                 PlanEndTime = a.PlanEndAt
                             };
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 var pageResult = query.ToQueryResultByCondition(queryCondition);
                 if (pageResult.Collection == null || pageResult.Collection.Count == 0)

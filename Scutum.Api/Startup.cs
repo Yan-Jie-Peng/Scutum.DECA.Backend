@@ -54,13 +54,13 @@ namespace Scutum.Api
             // 注册 DbContext
             cfgServiceBuilder.AddDbContext();
             // 注册 AdapterDb 中间库同步
-            //services.AddScutumAdapterDb(_Configuration);
+            services.AddScutumAdapterDb(_Configuration);
             // 注册 QuartzJob 定时任务
-            //cfgServiceBuilder.AddQuartzJob();
+            cfgServiceBuilder.AddQuartzJob();
             // 注入数采服务
-            //services.AddHostedService<HostedService.DaqHostedService>();
+            services.AddHostedService<HostedService.DaqHostedService>();
             // 注入告警服务（依赖 Daq 数据池）
-            //services.AddHostedService<HostedService.AlarmHostedService>();
+            services.AddHostedService<HostedService.AlarmHostedService>();
         }
 
         /// <summary>配置 HTTP 请求管道。</summary>

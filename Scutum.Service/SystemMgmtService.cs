@@ -517,6 +517,39 @@ namespace Scutum.Service
             }
         }
 
+        public void SetDataPermission(List<RoleDataRightDto> rights)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var roleIds = rights.Select(m => m.RoleId).Distinct().ToList();
+                    var dellst = _DbContext.RoleDataRight.Where(m => roleIds.Contains(m.RoleId));
+                    _DbContext.RoleDataRight.RemoveRange(dellst);
+
+                    foreach (var item in rights)
+                    {
+                        var model = new RoleDataRight()
+                        {
+                            Id = 0,
+                            RoleId = item.RoleId,
+                            DataEntityType = item.DataEntityType,
+                            DataScopeId = item.DataScopeId,
+                            DataScopeType = item.DataScopeType
+                        };
+                        _DbContext.RoleDataRight.Add(model);
+                    }
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
         public IList<AclSystemFunctionDto> GetSystemFunctionPermission(string visitorType, int visitorId)
         {
             try
@@ -584,7 +617,55 @@ namespace Scutum.Service
             }
         }
 
+        public IList<RoleDataRightDto> GetDataPermissionByRoleId(int roleId)
+        {
+            try
+            {
+                var query = from a in _DbContext.RoleDataRight
+                            where a.RoleId == roleId
+                            select new RoleDataRightDto()
+                            {
+                                Id = a.Id,
+                                RoleId = roleId,
+                                DataScopeType = a.DataScopeType,
+                                DataScopeId = a.DataScopeId,
+                                DataEntityType = a.DataEntityType
+                            };
+                return query.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
 
+        public IList<RoleDataRightDto> GetDataPermissionByUserId(int userId)
+        {
+            try
+            {
+                //查询这个用户当前的角色
+                var roleIds = _DbContext.UserRole.Where(m => m.UserId == userId).Select(m => m.RoleId).Distinct().ToList();
+                if (roleIds.Count == 0)
+                {
+                    return new List<RoleDataRightDto>();
+                }
+                var query = from a in _DbContext.RoleDataRight
+                            where roleIds.Contains(a.RoleId)
+                            select new RoleDataRightDto()
+                            {
+                                Id = a.Id,
+                                RoleId = a.RoleId,
+                                DataScopeType = a.DataScopeType,
+                                DataScopeId = a.DataScopeId,
+                                DataEntityType = a.DataEntityType
+                            };
+                return query.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
         #endregion
 
         #region SystemSetting

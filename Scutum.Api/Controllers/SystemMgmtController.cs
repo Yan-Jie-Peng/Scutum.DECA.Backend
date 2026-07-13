@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.Data.Models;
 using Scutum.IIoT;
 using Scutum.IService;
 
@@ -264,7 +265,6 @@ namespace Scutum.Api.Controllers
         {
             _Service.SetSystemFunctionPermission(visitorType, visitorId, rights);
             return ExecResult.Success();
-
         }
 
         /// <summary>
@@ -281,6 +281,26 @@ namespace Scutum.Api.Controllers
 
         }
 
+        [HttpPost]
+        public ExecResult SetDataPermission(List<RoleDataRightDto> rights)
+        {
+            _Service.SetDataPermission(rights);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult GetDataPermissionByRoleId(int roleId)
+        {
+            _Service.GetDataPermissionByRoleId(roleId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult GetDataPermissionByUserId(int userId)
+        {
+            _Service.GetDataPermissionByUserId(userId);
+            return ExecResult.Success();
+        }
         #endregion
 
         #region SystemDictionary

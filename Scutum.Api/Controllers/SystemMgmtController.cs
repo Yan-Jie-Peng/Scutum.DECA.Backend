@@ -283,9 +283,9 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult SetDataPermission(List<RoleDataRightDto> rights)
+        public ExecResult SetDataPermission(List<RoleDataRightDto> rights,int roleId)
         {
-            _Service.SetDataPermission(rights);
+            _Service.SetDataPermission(rights, roleId);
             return ExecResult.Success();
         }
 

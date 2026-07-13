@@ -79,7 +79,7 @@ namespace Scutum.IService
         /// <returns>权限列表</returns>
         IList<AclSystemFunctionDto> GetSystemFunctionPermission(string visitorType, int visitorID);
 
-        void SetDataPermission(List<RoleDataRightDto> rights);
+        void SetDataPermission(List<RoleDataRightDto> rights, int roleId);
 
         IList<RoleDataRightDto> GetDataPermissionByRoleId(int roleId);
 

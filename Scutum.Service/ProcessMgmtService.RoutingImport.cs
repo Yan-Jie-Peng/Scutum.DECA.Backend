@@ -15,6 +15,7 @@ namespace Scutum.Service
         {
             public Dictionary<string, int> ProductRoutingCache { get; } = new(StringComparer.OrdinalIgnoreCase);
             public Dictionary<string, (int RowIndex, int? SortNo, RoutingImportResultDto Result)> SeenOperationKeys { get; } = new(StringComparer.OrdinalIgnoreCase);
+            public Dictionary<int, List<(int RowIndex, int OperationId)>> RoutingImportOperations { get; } = new();
         }
 
         private sealed class RoutingImportLookup
@@ -172,6 +173,8 @@ namespace Scutum.Service
                 var operationInfo = UpsertRoutingOperationFromImport(row, routingInfo.RoutingId);
                 result.OperationId = operationInfo.OperationId;
                 result.Action = operationInfo.IsCreated ? "Created" : "Updated";
+
+                SyncRoutingOperationSequence(routingInfo.RoutingId, row.RowIndex, operationInfo.OperationId, batch);
 
                 SyncRoutingCenterAsgmt(operationInfo.OperationId, workCenterIds);
                 if (toolings.Count > 0)
@@ -636,7 +639,6 @@ namespace Scutum.Service
             var runTime = row.AutoDurationBy ?? 0;
             var laborTime = row.ManualDurationBy ?? 0;
             var teardownTime = row.AfterDuration ?? 0;
-            var operationSn = row.SortNo ?? 0;
 
             var operation = _DbContext.RoutingOperation
                 .FirstOrDefault(o => o.RoutingId == routingId && o.OperationName == processName);
@@ -655,7 +657,6 @@ namespace Scutum.Service
                 _DbContext.RoutingOperation.Add(operation);
             }
 
-            operation.OperationSn = operationSn;
             operation.SetupTime = setupTime;
             operation.RunTime = 0;
             operation.LaborTime = laborTime;
@@ -668,6 +669,62 @@ namespace Scutum.Service
                 OperationId = operation.OperationId,
                 IsCreated = isCreated
             };
+        }
+
+        private void SyncRoutingOperationSequence(
+            int routingId,
+            int rowIndex,
+            int operationId,
+            RoutingImportBatchContext batch)
+        {
+            if (!batch.RoutingImportOperations.TryGetValue(routingId, out var importedOperations))
+            {
+                importedOperations = new List<(int RowIndex, int OperationId)>();
+                batch.RoutingImportOperations[routingId] = importedOperations;
+            }
+
+            if (!importedOperations.Any(o => o.OperationId == operationId))
+                importedOperations.Add((rowIndex, operationId));
+
+            _DbContext.SaveChanges();
+
+            var batchOrdered = importedOperations.OrderBy(o => o.RowIndex).ToList();
+            var batchOpIds = batchOrdered.Select(o => o.OperationId).ToList();
+            var batchOpIdSet = batchOpIds.ToHashSet();
+
+            var otherOpIds = _DbContext.RoutingOperation
+                .Where(o => o.RoutingId == routingId && !batchOpIdSet.Contains(o.OperationId))
+                .OrderBy(o => o.OperationSn)
+                .Select(o => o.OperationId)
+                .ToList();
+
+            var finalOrder = otherOpIds.Concat(batchOpIds).ToList();
+
+            for (var i = 0; i < finalOrder.Count; i++)
+            {
+                var op = _DbContext.RoutingOperation.First(o => o.OperationId == finalOrder[i]);
+                op.OperationSn = i + 1;
+            }
+
+            for (var i = 1; i < finalOrder.Count; i++)
+            {
+                var currentOpId = finalOrder[i];
+                var parentOpId = finalOrder[i - 1];
+
+                var node = _DbContext.RoutingOpNode
+                    .FirstOrDefault(n => n.CurrentOpId == currentOpId);
+
+                if (node != null)
+                    node.ParentOpId = parentOpId;
+                else
+                {
+                    _DbContext.RoutingOpNode.Add(new RoutingOpNode
+                    {
+                        CurrentOpId = currentOpId,
+                        ParentOpId = parentOpId
+                    });
+                }
+            }
         }
 
         private void SyncRoutingCenterAsgmt(int operationId, IReadOnlyList<int> workCenterIds)

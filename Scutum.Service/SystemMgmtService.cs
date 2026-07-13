@@ -517,14 +517,13 @@ namespace Scutum.Service
             }
         }
 
-        public void SetDataPermission(List<RoleDataRightDto> rights)
+        public void SetDataPermission(List<RoleDataRightDto> rights, int roleId)
         {
             try
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var roleIds = rights.Select(m => m.RoleId).Distinct().ToList();
-                    var dellst = _DbContext.RoleDataRight.Where(m => roleIds.Contains(m.RoleId));
+                    var dellst = _DbContext.RoleDataRight.Where(m => m.RoleId == roleId);
                     _DbContext.RoleDataRight.RemoveRange(dellst);
 
                     foreach (var item in rights)

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -289,17 +290,17 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult GetDataPermissionByRoleId(int roleId)
+        public ExecResult<IList<RoleDataRightDto>> GetDataPermissionByRoleId(int roleId)
         {
-            _Service.GetDataPermissionByRoleId(roleId);
-            return ExecResult.Success();
+            var result = _Service.GetDataPermissionByRoleId(roleId);
+            return ExecResult.Success(result);
         }
 
         [HttpPost]
-        public ExecResult GetDataPermissionByUserId(int userId)
+        public ExecResult<IList<RoleDataRightDto>> GetDataPermissionByUserId(int userId)
         {
-            _Service.GetDataPermissionByUserId(userId);
-            return ExecResult.Success();
+            var result = _Service.GetDataPermissionByUserId(userId);
+            return ExecResult.Success(result);
         }
         #endregion
 

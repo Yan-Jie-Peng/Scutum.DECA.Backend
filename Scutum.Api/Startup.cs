@@ -107,6 +107,15 @@ namespace Scutum.Api
                 FileProvider = new PhysicalFileProvider(hmiUpdatePackPath),
                 RequestPath = "/Hmi"
             });
+            // 配置静态资源映射-平板更新地址
+            var padUpdatePackPath = Path.Combine(basePath, "Upload", "Pad");
+            if (!Directory.Exists(padUpdatePackPath))
+                Directory.CreateDirectory(padUpdatePackPath);
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(padUpdatePackPath),
+                RequestPath = "/Pad"
+            });
             // 配置静态资源映射-APP 图片
             var appCardPath = Path.Combine(basePath, "Upload", "AppCard");
             if (!Directory.Exists(appCardPath))

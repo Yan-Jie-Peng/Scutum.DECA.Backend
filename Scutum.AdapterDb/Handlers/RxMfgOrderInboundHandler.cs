@@ -58,7 +58,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 PlanEndAt = row.PlanEndTime,
                 Memo = row.Memo ?? string.Empty,
                 CreatedBy = systemUserId,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.Now,
             };
             db.MfgOrder.Add(model);
         }

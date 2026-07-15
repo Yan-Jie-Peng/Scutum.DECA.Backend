@@ -505,11 +505,135 @@ namespace Scutum.Service
                     }
                 }
 
-                return query.ToQueryResultByCondition(queryCondition);
+                var result = query.ToQueryResultByCondition(queryCondition);
+                FillUnscheduledWorkOrders(result.Collection);
+                return result;
             }
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// 为生产订单列表填充未排工序任务（仅 UnscheduledQty &gt; 0）
+        /// </summary>
+        private void FillUnscheduledWorkOrders(List<MfgOrderDto> orders)
+        {
+            if (orders == null || orders.Count == 0)
+                return;
+
+            var productIds = orders.Select(m => m.ProductId).Distinct().ToList();
+            var mfgOrderIds = orders.Select(m => m.MfgOrderId).ToList();
+            var routingIds = orders.Where(m => m.RoutingId.HasValue && m.RoutingId.Value > 0)
+                .Select(m => m.RoutingId.Value).Distinct().ToList();
+
+            var bomReleaseStatus = BomStatus.Release.ToInt32();
+            var bomList = _DbContext.Bom.AsNoTracking()
+                .Include(b => b.BomOutput).ThenInclude(o => o.Product)
+                .Where(m => productIds.Contains(m.ProductId) && m.BomStatus == bomReleaseStatus)
+                .ToList();
+            var bomByProduct = bomList
+                .GroupBy(m => m.ProductId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var routingOperations = _DbContext.RoutingOperation.AsNoTracking()
+                .Where(m => routingIds.Contains(m.RoutingId))
+                .OrderBy(m => m.OperationSn)
+                .ToList();
+            var opsByRouting = routingOperations
+                .GroupBy(m => m.RoutingId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var operationIds = routingOperations.Select(m => m.OperationId).Distinct().ToList();
+            var centerAsgmts = _DbContext.RoutingCenterAsgmt.AsNoTracking()
+                .Include(m => m.WorkCenter).ThenInclude(w => w.Area)
+                .Where(m => operationIds.Contains(m.OperationId))
+                .Select(m => new RoutingCenterAsgmtDto
+                {
+                    Id = m.Id,
+                    OperationId = m.OperationId,
+                    AreaId = m.WorkCenter.AreaId,
+                    AreaName = m.WorkCenter.Area.AreaName,
+                    WorkCenterId = m.WorkCenterId,
+                    WorkCenterName = m.WorkCenter.WorkCenterName
+                })
+                .ToList();
+            var centersByOperation = centerAsgmts
+                .GroupBy(m => m.OperationId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var scheduledQtys = _DbContext.WorkOrder.AsNoTracking()
+                .Where(m => mfgOrderIds.Contains(m.MfgOrderId))
+                .GroupBy(m => new { m.MfgOrderId, m.OperationId })
+                .Select(g => new { g.Key.MfgOrderId, g.Key.OperationId, Qty = g.Sum(x => x.Qty) })
+                .ToList()
+                .ToDictionary(m => (m.MfgOrderId, m.OperationId), m => m.Qty);
+
+            foreach (var item in orders)
+            {
+                if (!item.RoutingId.HasValue || item.RoutingId.Value <= 0)
+                    continue;
+                if (!opsByRouting.TryGetValue(item.RoutingId.Value, out var operations) || operations.Count == 0)
+                    continue;
+
+                bomByProduct.TryGetValue(item.ProductId, out var bom);
+                var bomOutput = bom?.BomOutput.FirstOrDefault(o => o.ProductId == item.ProductId)
+                    ?? bom?.BomOutput.FirstOrDefault();
+
+                foreach (var operation in operations)
+                {
+                    decimal expectedQty;
+                    int productId;
+                    string productCode;
+                    string productName;
+                    string productModelNo;
+
+                    if (bomOutput != null)
+                    {
+                        expectedQty = item.Qty * (bomOutput.NQuantity / bomOutput.DQuantity);
+                        productId = bomOutput.ProductId;
+                        productCode = bomOutput.Product.InventoryCode;
+                        productName = bomOutput.Product.InventoryName;
+                        productModelNo = bomOutput.Product.InventoryModelNo;
+                    }
+                    else
+                    {
+                        expectedQty = item.Qty;
+                        productId = item.ProductId;
+                        productCode = item.ProductCode;
+                        productName = item.ProductName;
+                        productModelNo = item.ProductModelNo;
+                    }
+
+                    scheduledQtys.TryGetValue((item.MfgOrderId, operation.OperationId), out var scheduledQty);
+                    var unscheduledQty = expectedQty - scheduledQty;
+                    if (unscheduledQty <= 0)
+                        continue;
+
+                    var workOrderUnscheduled = new WorkOrderUnscheduledDto
+                    {
+                        MfgOrderId = item.MfgOrderId,
+                        MfgOrderNo = item.MfgOrderNo,
+                        OperationId = operation.OperationId,
+                        OperationName = operation.OperationName,
+                        OperationSn = operation.OperationSn,
+                        ProductId = productId,
+                        ProductCode = productCode,
+                        ProductName = productName,
+                        ProductModelNo = productModelNo,
+                        UnscheduledQty = unscheduledQty,
+                        SetupTime = operation.SetupTime,
+                        TeardownTime = operation.TeardownTime,
+                        LaborTime = operation.LaborTime,
+                        StandardTime = operation.StandardTime
+                    };
+
+                    if (centersByOperation.TryGetValue(operation.OperationId, out var centers))
+                        workOrderUnscheduled.RoutingCenterAsgmt = centers;
+
+                    item.WorkOrderUnscheduledList.Add(workOrderUnscheduled);
+                }
             }
         }
 

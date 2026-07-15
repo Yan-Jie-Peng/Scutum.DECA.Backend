@@ -38,6 +38,7 @@ namespace Scutum.Service
             dsList.Add(nameof(InventoryDto), "Inventory");
             dsList.Add(nameof(EqDto), "Equipment");
             dsList.Add(nameof(WorkOrderDto), "WorkOrder");
+            dsList.Add(nameof(MfgOrderDto), "MfgOrder");
             return dsList;
         }
 

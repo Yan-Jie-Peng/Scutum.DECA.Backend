@@ -217,4 +217,9 @@ public partial class MfgOrderDto
     /// 关闭时间
     /// </summary>
     public DateTime? ClosedAt { get; set; }
+
+    /// <summary>
+    /// 未排工序任务列表（仅 UnscheduledQty &gt; 0）
+    /// </summary>
+    public List<WorkOrderUnscheduledDto> WorkOrderUnscheduledList { get; set; } = new List<WorkOrderUnscheduledDto>();
 }

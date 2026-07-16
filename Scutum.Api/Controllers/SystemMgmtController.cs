@@ -4,9 +4,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.Data.Models;
 using Scutum.IIoT;
 using Scutum.IService;
 
@@ -264,7 +266,6 @@ namespace Scutum.Api.Controllers
         {
             _Service.SetSystemFunctionPermission(visitorType, visitorId, rights);
             return ExecResult.Success();
-
         }
 
         /// <summary>
@@ -281,6 +282,26 @@ namespace Scutum.Api.Controllers
 
         }
 
+        [HttpPost]
+        public ExecResult SetDataPermission(List<RoleDataRightDto> rights,int roleId)
+        {
+            _Service.SetDataPermission(rights, roleId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult<IList<RoleDataRightDto>> GetDataPermissionByRoleId(int roleId)
+        {
+            var result = _Service.GetDataPermissionByRoleId(roleId);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult<IList<RoleDataRightDto>> GetDataPermissionByUserId(int userId)
+        {
+            var result = _Service.GetDataPermissionByUserId(userId);
+            return ExecResult.Success(result);
+        }
         #endregion
 
         #region SystemDictionary
@@ -316,6 +337,20 @@ namespace Scutum.Api.Controllers
         public ExecResult<List<Core.EnumEntry<Core.RwType, int>>> GetRwTypeList()
         {
             var result = _Service.GetRwTypeList();
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult<List<Core.EnumEntry<Core.DataScopeType, int>>> GetDataScopeTypeList()
+        {
+            var result = _Service.GetDataScopeTypeList();
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult<List<Core.EnumEntry<Core.DataEntityType, int>>> GetDataEntityTypeList()
+        {
+            var result = _Service.GetDataEntityTypeList();
             return ExecResult.Success(result);
         }
 

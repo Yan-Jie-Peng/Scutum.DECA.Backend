@@ -44,6 +44,21 @@ public partial class MfgOrderUnscheduledDto
     public string SiteName { get; set; }
 
     /// <summary>
+    /// 区域标识
+    /// </summary>
+    public int AreaId { get; set; }
+
+    /// <summary>
+    /// 区域编码
+    /// </summary>
+    public string AreaCode { get; set; }
+
+    /// <summary>
+    /// 区域名称
+    /// </summary>
+    public string AreaName { get; set; }
+
+    /// <summary>
     /// 制造订单号
     /// </summary>
     public string MfgOrderNo { get; set; }
@@ -268,22 +283,22 @@ public partial class WorkOrderUnscheduledDto
     /// <summary>
     /// 安装时间（秒）
     /// </summary>
-    public int SetupTime { get; set; }
+    public decimal SetupTime { get; set; }
 
     /// <summary>
     /// 卸装时间（秒）
     /// </summary>
-    public int TeardownTime { get; set; }
+    public decimal TeardownTime { get; set; }
 
     /// <summary>
     /// 人工时间（秒）
     /// </summary>
-    public int LaborTime { get; set; }
+    public decimal LaborTime { get; set; }
 
     /// <summary>
     /// 加工时间（秒）
     /// </summary>
-    public int StandardTime { get; set; }
+    public decimal StandardTime { get; set; }
 
     /// <summary>
     /// 计划开始时间
@@ -294,4 +309,5 @@ public partial class WorkOrderUnscheduledDto
     /// 计划结束时间
     /// </summary>
     public DateTime PlanEndAt { get; set; }
+    public List<RoutingCenterAsgmtDto> RoutingCenterAsgmt { get; set; } = new List<RoutingCenterAsgmtDto>();
 }

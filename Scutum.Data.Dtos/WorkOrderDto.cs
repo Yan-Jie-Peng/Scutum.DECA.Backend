@@ -131,7 +131,7 @@ public partial class WorkOrderDto
     /// <summary>
     /// 模穴数
     /// </summary>
-    public int CavityQty { get; set; }
+    public decimal CavityQty { get; set; }
 
     /// <summary>
     /// 单位名称

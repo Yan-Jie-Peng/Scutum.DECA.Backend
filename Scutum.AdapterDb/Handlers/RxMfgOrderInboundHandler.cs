@@ -58,7 +58,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 PlanEndAt = row.PlanEndTime,
                 Memo = row.Memo ?? string.Empty,
                 CreatedBy = systemUserId,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.Now,
             };
             db.MfgOrder.Add(model);
         }
@@ -75,6 +75,15 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
             existing.PlanStartAt = row.PlanStartTime;
             existing.PlanEndAt = row.PlanEndTime;
             existing.Memo = row.Memo ?? string.Empty;
+        }
+
+        if (!db.Inventory.Any(m => m.InventoryId == productId && m.IsSelf))
+        {
+            var inv = db.Inventory.Find(productId);
+            if (inv != null)
+            {
+                inv.IsSelf = true;
+            }
         }
 
         await db.SaveChangesAsync(cancellationToken);

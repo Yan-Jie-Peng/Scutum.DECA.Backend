@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
@@ -352,6 +353,16 @@ namespace Scutum.Service
                                 AreaName = a.AreaName,
                                 Memo = a.Memo,
                             };
+
+                if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _httpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 return query.ToQueryResultByCondition(queryCondition);
             }

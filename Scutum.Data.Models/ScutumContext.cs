@@ -1989,7 +1989,9 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("注塑模具"));
 
             entity.Property(e => e.InjectionMoldId).HasDefaultValueSql("\"nextval\"('\"InjectionMold_InjectionMoldId_seq\"'::\"regclass\")");
-            entity.Property(e => e.CavityQty).HasComment("穴数");
+            entity.Property(e => e.CavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("穴数");
             entity.Property(e => e.CurrentWorkTimes).HasComment("当前使用次数");
             entity.Property(e => e.Depth)
                 .HasPrecision(18, 6)
@@ -2000,7 +2002,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.InjectionMoldType).HasComment("单制品模具Simply Mold（单产品）；家族模Family Mold（A件+B件）；多色模具Multi-Shot Mold（先A色再B色）；包胶模Overmolding（分次执行）；");
             entity.Property(e => e.IsCavityMgtByProduct).HasComment("按产品管理穴数");
             entity.Property(e => e.StandardWorkTimes).HasComment("标准使用次数");
-            entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+            entity.Property(e => e.UsefulCavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("可用穴数");
             entity.Property(e => e.Weight)
                 .HasPrecision(18, 6)
                 .HasComment("重量（Kg）");
@@ -2019,8 +2023,12 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.Id).HasName("PK_INJECTIONMOLDCAVITY");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"InjectionMoldCavity_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.CavityQty).HasComment("穴数");
-            entity.Property(e => e.UsefulCavityQty).HasComment("可用穴数");
+            entity.Property(e => e.CavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("穴数");
+            entity.Property(e => e.UsefulCavityQty)
+                .HasPrecision(18, 4)
+                .HasComment("可用穴数");
 
             entity.HasOne(d => d.InjectionMold).WithMany(p => p.InjectionMoldCavity)
                 .HasForeignKey(d => d.InjectionMoldId)
@@ -2817,6 +2825,11 @@ public partial class ScutumContext : DbContext
                 .HasComment("Web,App,Hmi,TV");
             entity.Property(e => e.SystemEdition).HasComment("ESS\\STD\\PRO");
 
+            entity.HasOne(d => d.SystemFunction).WithMany(p => p.NavItem)
+                .HasForeignKey(d => d.SystemFunctionId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_navitem_ref_sysmof");
+
             entity.HasOne(d => d.SystemModule).WithMany(p => p.NavItem)
                 .HasForeignKey(d => d.SystemModuleId)
                 .OnDelete(DeleteBehavior.Restrict)
@@ -3206,7 +3219,7 @@ public partial class ScutumContext : DbContext
         modelBuilder.Entity<ProdCpltOrder>(entity =>
         {
             entity.HasKey(e => e.ProdCpltOrderId).HasName("PK_PRODCPLTORDER");
-
+            entity.Property(e => e.ProdCpltOrderId).HasDefaultValueSql("\"nextval\"('\"ProdCpltOrder_ProdCpltOrderId_seq\"'::\"regclass\")");
             entity.ToTable(tb => tb.HasComment("成品完工单"));
 
             entity.Property(e => e.ProdCpltOrderId).ValueGeneratedNever();
@@ -3367,7 +3380,7 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(50);
             entity.Property(e => e.RoutingName)
                 .IsRequired()
-                .HasMaxLength(50);
+                .HasMaxLength(200);
             entity.Property(e => e.RoutingScope).HasComment("试生产Pilot Production/批量生产Mass Production​");
             entity.Property(e => e.RoutingStatus).HasComment("设计Design-审核Review-发布Release-废止Obsolete");
             entity.Property(e => e.RoutingType).HasComment("Standard Routing标准，详细Detailed Routing​");
@@ -3444,7 +3457,7 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("工序"));
 
             entity.Property(e => e.OperationId).HasDefaultValueSql("\"nextval\"('\"RoutingOperation_OperationId_seq\"'::\"regclass\")");
-            entity.Property(e => e.LaborTime).HasComment("单件人工工时（秒）");
+            entity.Property(e => e.LaborTime).HasPrecision(18, 6).HasComment("单件人工工时（秒）");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -3452,10 +3465,10 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.OperationName)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.RunTime).HasComment("实际单件加工时间（秒）");
-            entity.Property(e => e.SetupTime).HasComment("安装时间（秒）");
-            entity.Property(e => e.StandardTime).HasComment("理论单件标准工时（秒）");
-            entity.Property(e => e.TeardownTime).HasComment("卸装时间（秒）");
+            entity.Property(e => e.RunTime).HasPrecision(18, 6).HasComment("实际单件加工时间（秒）");
+            entity.Property(e => e.SetupTime).HasPrecision(18, 6).HasComment("安装时间（秒）");
+            entity.Property(e => e.StandardTime).HasPrecision(18, 6).HasComment("理论单件标准工时（秒）");
+            entity.Property(e => e.TeardownTime).HasPrecision(18, 6).HasComment("卸装时间（秒）");
 
             entity.HasOne(d => d.Routing).WithMany(p => p.RoutingOperation)
                 .HasForeignKey(d => d.RoutingId)

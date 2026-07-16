@@ -79,6 +79,12 @@ namespace Scutum.IService
         /// <returns>权限列表</returns>
         IList<AclSystemFunctionDto> GetSystemFunctionPermission(string visitorType, int visitorID);
 
+        void SetDataPermission(List<RoleDataRightDto> rights, int roleId);
+
+        IList<RoleDataRightDto> GetDataPermissionByRoleId(int roleId);
+
+        IList<RoleDataRightDto> GetDataPermissionByUserId(int userId);
+
         #endregion
 
         #region SystemSetting
@@ -98,6 +104,8 @@ namespace Scutum.IService
         List<Core.EnumEntry<Core.ValueType, int>> GetValueTypeList();
 
         List<Core.EnumEntry<Core.RwType, int>> GetRwTypeList();
+        List<Core.EnumEntry<Core.DataScopeType, int>> GetDataScopeTypeList();
+        List<Core.EnumEntry<Core.DataEntityType, int>> GetDataEntityTypeList();
 
         #endregion
 

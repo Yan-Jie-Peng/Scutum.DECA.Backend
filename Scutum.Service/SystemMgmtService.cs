@@ -517,6 +517,38 @@ namespace Scutum.Service
             }
         }
 
+        public void SetDataPermission(List<RoleDataRightDto> rights, int roleId)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var dellst = _DbContext.RoleDataRight.Where(m => m.RoleId == roleId);
+                    _DbContext.RoleDataRight.RemoveRange(dellst);
+
+                    foreach (var item in rights)
+                    {
+                        var model = new RoleDataRight()
+                        {
+                            Id = 0,
+                            RoleId = item.RoleId,
+                            DataEntityType = item.DataEntityType,
+                            DataScopeId = item.DataScopeId,
+                            DataScopeType = item.DataScopeType
+                        };
+                        _DbContext.RoleDataRight.Add(model);
+                    }
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
         public IList<AclSystemFunctionDto> GetSystemFunctionPermission(string visitorType, int visitorId)
         {
             try
@@ -584,7 +616,55 @@ namespace Scutum.Service
             }
         }
 
+        public IList<RoleDataRightDto> GetDataPermissionByRoleId(int roleId)
+        {
+            try
+            {
+                var query = from a in _DbContext.RoleDataRight
+                            where a.RoleId == roleId
+                            select new RoleDataRightDto()
+                            {
+                                Id = a.Id,
+                                RoleId = roleId,
+                                DataScopeType = a.DataScopeType,
+                                DataScopeId = a.DataScopeId,
+                                DataEntityType = a.DataEntityType
+                            };
+                return query.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
 
+        public IList<RoleDataRightDto> GetDataPermissionByUserId(int userId)
+        {
+            try
+            {
+                //查询这个用户当前的角色
+                var roleIds = _DbContext.UserRole.Where(m => m.UserId == userId).Select(m => m.RoleId).Distinct().ToList();
+                if (roleIds.Count == 0)
+                {
+                    return new List<RoleDataRightDto>();
+                }
+                var query = from a in _DbContext.RoleDataRight
+                            where roleIds.Contains(a.RoleId)
+                            select new RoleDataRightDto()
+                            {
+                                Id = a.Id,
+                                RoleId = a.RoleId,
+                                DataScopeType = a.DataScopeType,
+                                DataScopeId = a.DataScopeId,
+                                DataEntityType = a.DataEntityType
+                            };
+                return query.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw;
+            }
+        }
         #endregion
 
         #region SystemSetting
@@ -693,6 +773,30 @@ namespace Scutum.Service
             }
         }
 
+        public List<Core.EnumEntry<Core.DataScopeType, int>> GetDataScopeTypeList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.DataScopeType, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
+        public List<Core.EnumEntry<Core.DataEntityType, int>> GetDataEntityTypeList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.DataEntityType, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         #endregion
 
         #region SystemModule
@@ -790,6 +894,7 @@ namespace Scutum.Service
                     NavItemId = 0,
                     SystemClient = entity.SystemClient,
                     SystemModuleId = entity.SystemModuleId,
+                    SystemFunctionId = entity.SystemFunctionId,
                     SystemEdition = entity.SystemEdition,
                     NavItemType = entity.NavItemType,
                     NavItemName = entity.NavItemName,
@@ -835,6 +940,7 @@ namespace Scutum.Service
                 //更新导航菜单
                 model.SystemClient = entity.SystemClient;
                 model.SystemModuleId = entity.SystemModuleId;
+                model.SystemFunctionId = entity.SystemFunctionId;
                 model.SystemEdition = entity.SystemEdition;
                 model.NavItemType = entity.NavItemType;
                 model.NavItemName = entity.NavItemName;
@@ -885,6 +991,7 @@ namespace Scutum.Service
                                 NavItemId = a.NavItemId,
                                 SystemClient = a.SystemClient,
                                 SystemModuleId = a.SystemModuleId,
+                                SystemFunctionId = a.SystemFunctionId,
                                 SystemEdition = a.SystemEdition,
                                 NavItemType = a.NavItemType,
                                 NavItemName = a.NavItemName,
@@ -925,6 +1032,7 @@ namespace Scutum.Service
                                 NavItemId = a.NavItemId,
                                 SystemClient = a.SystemClient,
                                 SystemModuleId = a.SystemModuleId,
+                                SystemFunctionId = a.SystemFunctionId,
                                 SystemEdition = a.SystemEdition,
                                 NavItemType = a.NavItemType,
                                 NavItemName = a.NavItemName,
@@ -961,6 +1069,7 @@ namespace Scutum.Service
                                 NavItemId = a.NavItemId,
                                 SystemClient = a.SystemClient,
                                 SystemModuleId = a.SystemModuleId,
+                                SystemFunctionId = a.SystemFunctionId,
                                 SystemEdition = a.SystemEdition,
                                 NavItemType = a.NavItemType,
                                 NavItemName = a.NavItemName,
@@ -990,16 +1099,15 @@ namespace Scutum.Service
         {
             try
             {
-                List<NavItemDto> sysItems = new List<NavItemDto>();
-
-                //导航菜单
-                var navItems = (from a in _DbContext.NavItem.AsNoTracking().Include(n => n.SystemModule)
-                                where a.SystemClient == sysClient
+                var navItems = (from a in _DbContext.NavItem.AsNoTracking()
+                                where a.SystemClient == sysClient && a.IsVisible
+                                orderby a.NavItemSN
                                 select new NavItemDto
                                 {
                                     NavItemId = a.NavItemId,
                                     SystemClient = a.SystemClient,
                                     SystemModuleId = a.SystemModuleId,
+                                    SystemFunctionId = a.SystemFunctionId,
                                     SystemEdition = a.SystemEdition,
                                     NavItemType = a.NavItemType,
                                     NavItemName = a.NavItemName,
@@ -1011,84 +1119,97 @@ namespace Scutum.Service
                                     ParentId = a.ParentId
                                 }).ToList();
 
-                //权限
-                List<AclSystemFunctionDto> results = new List<AclSystemFunctionDto>();
-                //获取用户所属角色
-                var roleIds = _DbContext.UserRole.Where(ur => ur.UserId == id).Select(m => m.RoleId).Distinct().ToList();
-                //获取角色权限
-                results = (from a in _DbContext.Acl.Include(m => m.AccessRight)
-                           where a.VisitorType == "Role" && roleIds.Contains(a.VisitorId)
-                           select new AclSystemFunctionDto
-                           {
-                               AclId = a.AclId,
-                               VisitorType = a.VisitorType,
-                               VisitorId = a.VisitorId,
-                               AccessRightId = a.AccessRightId,
-                               SystemModuleCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).Include(m => m.SystemFunction.SystemModule).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemModule.SystemModuleCode : "",
-                               SystemFunctionCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemFunctionCode : "",
-                               SystemRightCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemRightCode : ""
-                           }).ToList();
+                var allowedFunctionIds = GetUserAllowedSystemFunctionIds(id);
 
-                //用户权限
-                var userRights = (from a in _DbContext.Acl.Include(m => m.AccessRight)
-                                  where a.VisitorType == "User" && a.VisitorId == id
-                                  select new AclSystemFunctionDto
-                                  {
-                                      AclId = a.AclId,
-                                      VisitorType = a.VisitorType,
-                                      VisitorId = a.VisitorId,
-                                      AccessRightId = a.AccessRightId,
-                                      SystemModuleCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).Include(m => m.SystemFunction.SystemModule).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemModule.SystemModuleCode : "",
-                                      SystemFunctionCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.Include(m => m.SystemFunction).FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemFunction.SystemFunctionCode : "",
-                                      SystemRightCode = _DbContext.SystemRight.Any(m => m.SystemRightId == a.AccessRightId) ? _DbContext.SystemRight.FirstOrDefault(m => m.SystemRightId == a.AccessRightId).SystemRightCode : ""
-                                  }).ToList();
-
-                foreach (var item in userRights)
-                {
-                    if (results.Count(m => m.AccessRightId == item.AccessRightId) == 0)
-                    {
-                        results.Add(item);
-                    }
-                }
-
-                // 根据权限过滤导航菜单
-                var allowedModuleCodes = results.Select(r => r.SystemModuleCode).Distinct().ToList();
-
-                foreach (var item in navItems)
-                {
-                    if (item.SystemModuleId <= 0)
-                        sysItems.Add(item);
-                    else
-                    {
-                        var module = _DbContext.SystemModule.FirstOrDefault(m => m.SystemModuleId == item.SystemModuleId);
-                        if (module != null && allowedModuleCodes.Contains(module.SystemModuleCode))
-                        {
-                            sysItems.Add(item);
-                        }
-                    }
-                }
-
-                //sysItems = navItems.Where(nav =>
-                //{
-                //    // 如果没有系统模块ID，则显示
-                //    if (nav.SystemModuleId <= 0)
-                //        return true;
-
-                //    // 检查是否有对应的模块权限
-                //    var module = _DbContext.SystemModule.FirstOrDefault(m => m.SystemModuleId == nav.SystemModuleId);
-                //    if (module != null && allowedModuleCodes.Contains(module.SystemModuleCode))
-                //    {
-                //        return true;
-                //    }
-
-                //    return false;
-                //}).OrderBy(n => n.NavItemSN).ToList();
-
-                return sysItems;
+                return FilterNavItemsByUserPermission(navItems, allowedFunctionIds);
             }
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// 获取用户通过角色与用户授权可访问的系统功能 ID 集合
+        /// </summary>
+        private HashSet<int> GetUserAllowedSystemFunctionIds(int userId)
+        {
+            var roleIds = _DbContext.UserRole.AsNoTracking()
+                .Where(ur => ur.UserId == userId)
+                .Select(m => m.RoleId)
+                .Distinct()
+                .ToList();
+
+            var accessRightIds = _DbContext.Acl.AsNoTracking()
+                .Where(a => (a.VisitorType == "Role" && roleIds.Contains(a.VisitorId))
+                         || (a.VisitorType == "User" && a.VisitorId == userId))
+                .Select(a => a.AccessRightId)
+                .Distinct()
+                .ToList();
+
+            if (accessRightIds.Count == 0)
+                return new HashSet<int>();
+
+            return _DbContext.SystemRight.AsNoTracking()
+                .Where(r => accessRightIds.Contains(r.SystemRightId))
+                .Select(r => r.SystemFunctionId)
+                .Distinct()
+                .ToHashSet();
+        }
+
+        /// <summary>
+        /// 按用户权限过滤导航菜单：功能菜单(200)按 SystemFunction 权限判定，目录菜单(100)随可访问子功能向上保留
+        /// </summary>
+        private static IList<NavItemDto> FilterNavItemsByUserPermission(
+            IList<NavItemDto> navItems,
+            HashSet<int> allowedFunctionIds)
+        {
+            if (navItems.Count == 0)
+                return navItems;
+
+            var navItemById = navItems.ToDictionary(n => n.NavItemId);
+            var allowedNavItemIds = new HashSet<int>();
+
+            foreach (var item in navItems)
+            {
+                if (IsNavItemDirectlyAllowed(item, allowedFunctionIds))
+                    AddNavItemWithAncestors(item.NavItemId, navItemById, allowedNavItemIds);
+            }
+
+            return navItems
+                .Where(n => allowedNavItemIds.Contains(n.NavItemId))
+                .OrderBy(n => n.NavItemSN)
+                .ToList();
+        }
+
+        /// <summary>
+        /// 判断功能菜单(200)是否直接具备访问权限
+        /// </summary>
+        private static bool IsNavItemDirectlyAllowed(
+            NavItemDto item,
+            HashSet<int> allowedFunctionIds)
+        {
+            return item.NavItemType == 200
+                && item.SystemFunctionId.HasValue
+                && item.SystemFunctionId.Value > 0
+                && allowedFunctionIds.Contains(item.SystemFunctionId.Value);
+        }
+
+        /// <summary>
+        /// 将导航项及其全部父级目录标记为可见
+        /// </summary>
+        private static void AddNavItemWithAncestors(
+            int navItemId,
+            Dictionary<int, NavItemDto> navItemById,
+            HashSet<int> allowedNavItemIds)
+        {
+            var currentId = navItemId;
+            while (currentId > 0 && allowedNavItemIds.Add(currentId))
+            {
+                if (!navItemById.TryGetValue(currentId, out var current))
+                    break;
+
+                currentId = current.ParentId;
             }
         }
 

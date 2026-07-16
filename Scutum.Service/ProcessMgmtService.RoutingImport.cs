@@ -15,6 +15,7 @@ namespace Scutum.Service
         {
             public Dictionary<string, int> ProductRoutingCache { get; } = new(StringComparer.OrdinalIgnoreCase);
             public Dictionary<string, (int RowIndex, int? SortNo, RoutingImportResultDto Result)> SeenOperationKeys { get; } = new(StringComparer.OrdinalIgnoreCase);
+            public Dictionary<int, List<(int RowIndex, int OperationId)>> RoutingImportOperations { get; } = new();
         }
 
         private sealed class RoutingImportLookup
@@ -131,20 +132,27 @@ namespace Scutum.Service
                 workCenterIds.Add(workCenter.WorkCenterId);
             }
 
-            Tooling tooling = null;
-            if (!string.IsNullOrWhiteSpace(row.Molds))
+            var moldCodes = SplitImportCodes(row.Molds);
+            var toolings = new List<Tooling>();
+            foreach (var moldCode in moldCodes)
             {
-                var moldCode = row.Molds.Trim();
-                if (!lookup.Toolings.TryGetValue(moldCode, out tooling))
+                if (!lookup.Toolings.TryGetValue(moldCode, out var tooling))
                 {
                     result.Errors.Add($"适用模具不存在: {moldCode}");
                     return result;
                 }
+                toolings.Add(tooling);
             }
 
-            if (row.CavityCount.HasValue && tooling == null)
+            if (row.CavityCount.HasValue && toolings.Count == 0)
             {
                 result.Errors.Add("填写穴数时必须指定模具");
+                return result;
+            }
+
+            if (row.CavityCount.HasValue && toolings.Count > 1)
+            {
+                result.Errors.Add("填写穴数时模具只能指定一个");
                 return result;
             }
 
@@ -166,14 +174,17 @@ namespace Scutum.Service
                 result.OperationId = operationInfo.OperationId;
                 result.Action = operationInfo.IsCreated ? "Created" : "Updated";
 
-                ReplaceRoutingCenterAsgmt(operationInfo.OperationId, workCenterIds);
+                SyncRoutingOperationSequence(routingInfo.RoutingId, row.RowIndex, operationInfo.OperationId, batch);
 
-                if (tooling != null)
-                    ReplaceDefaultStepTooling(operationInfo.OperationId, result.ProcessName, tooling);
+                SyncRoutingCenterAsgmt(operationInfo.OperationId, workCenterIds);
+                if (toolings.Count > 0)
+                    SyncDefaultStepTooling(operationInfo.OperationId, result.ProcessName, toolings);
+                else
+                    RemoveDefaultStepWhenNoTooling(operationInfo.OperationId);
 
                 if (row.CavityCount.HasValue)
                 {
-                    UpdateMoldCavityFromImport(tooling, inventory.InventoryId, row.CavityCount.Value);
+                    UpdateMoldCavityFromImport(toolings[0], inventory.InventoryId, row.CavityCount.Value);
                     result.MoldCavityUpdated = true;
                 }
 
@@ -220,8 +231,7 @@ namespace Scutum.Service
                 .ToList();
 
             var moldCodes = rows
-                .Select(r => r.Molds?.Trim())
-                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .SelectMany(r => SplitImportCodes(r.Molds))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
@@ -629,8 +639,6 @@ namespace Scutum.Service
             var runTime = row.AutoDurationBy ?? 0;
             var laborTime = row.ManualDurationBy ?? 0;
             var teardownTime = row.AfterDuration ?? 0;
-            var standardTime = setupTime + runTime + laborTime + teardownTime;
-            var operationSn = row.SortNo ?? 0;
 
             var operation = _DbContext.RoutingOperation
                 .FirstOrDefault(o => o.RoutingId == routingId && o.OperationName == processName);
@@ -642,17 +650,18 @@ namespace Scutum.Service
                 {
                     RoutingId = routingId,
                     OperationName = processName,
-                    OperationExecMode = 0
+                    OperationExecMode = 0,
+                    OperationSn = 1,
+                    Memo = ""
                 };
                 _DbContext.RoutingOperation.Add(operation);
             }
 
-            operation.OperationSn = operationSn;
             operation.SetupTime = setupTime;
-            operation.RunTime = runTime;
+            operation.RunTime = 0;
             operation.LaborTime = laborTime;
             operation.TeardownTime = teardownTime;
-            operation.StandardTime = standardTime;
+            operation.StandardTime = runTime;
 
             _DbContext.SaveChanges();
             return new OperationUpsertInfo
@@ -662,15 +671,77 @@ namespace Scutum.Service
             };
         }
 
-        private void ReplaceRoutingCenterAsgmt(int operationId, IReadOnlyList<int> workCenterIds)
+        private void SyncRoutingOperationSequence(
+            int routingId,
+            int rowIndex,
+            int operationId,
+            RoutingImportBatchContext batch)
         {
+            if (!batch.RoutingImportOperations.TryGetValue(routingId, out var importedOperations))
+            {
+                importedOperations = new List<(int RowIndex, int OperationId)>();
+                batch.RoutingImportOperations[routingId] = importedOperations;
+            }
+
+            if (!importedOperations.Any(o => o.OperationId == operationId))
+                importedOperations.Add((rowIndex, operationId));
+
+            _DbContext.SaveChanges();
+
+            var batchOrdered = importedOperations.OrderBy(o => o.RowIndex).ToList();
+            var batchOpIds = batchOrdered.Select(o => o.OperationId).ToList();
+            var batchOpIdSet = batchOpIds.ToHashSet();
+
+            var otherOpIds = _DbContext.RoutingOperation
+                .Where(o => o.RoutingId == routingId && !batchOpIdSet.Contains(o.OperationId))
+                .OrderBy(o => o.OperationSn)
+                .Select(o => o.OperationId)
+                .ToList();
+
+            var finalOrder = otherOpIds.Concat(batchOpIds).ToList();
+
+            for (var i = 0; i < finalOrder.Count; i++)
+            {
+                var op = _DbContext.RoutingOperation.First(o => o.OperationId == finalOrder[i]);
+                op.OperationSn = i + 1;
+            }
+
+            for (var i = 1; i < finalOrder.Count; i++)
+            {
+                var currentOpId = finalOrder[i];
+                var parentOpId = finalOrder[i - 1];
+
+                var node = _DbContext.RoutingOpNode
+                    .FirstOrDefault(n => n.CurrentOpId == currentOpId);
+
+                if (node != null)
+                    node.ParentOpId = parentOpId;
+                else
+                {
+                    _DbContext.RoutingOpNode.Add(new RoutingOpNode
+                    {
+                        CurrentOpId = currentOpId,
+                        ParentOpId = parentOpId
+                    });
+                }
+            }
+        }
+
+        private void SyncRoutingCenterAsgmt(int operationId, IReadOnlyList<int> workCenterIds)
+        {
+            var targetIds = workCenterIds
+                .Distinct()
+                .ToHashSet();
+
             var existing = _DbContext.RoutingCenterAsgmt
                 .Where(c => c.OperationId == operationId)
                 .ToList();
-            if (existing.Count > 0)
-                _DbContext.RoutingCenterAsgmt.RemoveRange(existing);
 
-            foreach (var workCenterId in workCenterIds)
+            foreach (var item in existing.Where(c => !targetIds.Contains(c.WorkCenterId)))
+                _DbContext.RoutingCenterAsgmt.Remove(item);
+
+            var existingIds = existing.Select(c => c.WorkCenterId).ToHashSet();
+            foreach (var workCenterId in targetIds.Where(id => !existingIds.Contains(id)))
             {
                 _DbContext.RoutingCenterAsgmt.Add(new RoutingCenterAsgmt
                 {
@@ -680,23 +751,32 @@ namespace Scutum.Service
             }
         }
 
-        private void ReplaceDefaultStepTooling(int operationId, string processName, Tooling tooling)
+        private OperationStep GetOrCreateDefaultStep(int operationId, string processName)
         {
             var step = _DbContext.OperationStep
                 .FirstOrDefault(s => s.OperationId == operationId && s.StepSn == 1);
 
-            if (step == null)
+            if (step != null)
+                return step;
+
+            step = new OperationStep
             {
-                step = new OperationStep
-                {
-                    OperationId = operationId,
-                    StepSn = 1,
-                    StepName = string.IsNullOrWhiteSpace(processName) ? "默认工步" : processName.Trim(),
-                    Memo = ""
-                };
-                _DbContext.OperationStep.Add(step);
-                _DbContext.SaveChanges();
-            }
+                OperationId = operationId,
+                StepSn = 1,
+                StepName = string.IsNullOrWhiteSpace(processName) ? "默认工步" : processName.Trim(),
+                Memo = string.Empty
+            };
+            _DbContext.OperationStep.Add(step);
+            _DbContext.SaveChanges();
+            return step;
+        }
+
+        private void RemoveDefaultStepWhenNoTooling(int operationId)
+        {
+            var step = _DbContext.OperationStep
+                .FirstOrDefault(s => s.OperationId == operationId && s.StepSn == 1);
+            if (step == null)
+                return;
 
             var existingTools = _DbContext.RoutingToolingAsgmt
                 .Where(t => t.StepId == step.StepId)
@@ -704,15 +784,46 @@ namespace Scutum.Service
             if (existingTools.Count > 0)
                 _DbContext.RoutingToolingAsgmt.RemoveRange(existingTools);
 
-            _DbContext.RoutingToolingAsgmt.Add(new RoutingToolingAsgmt
-            {
-                StepId = step.StepId,
-                ToolingId = tooling.ToolingId,
-                ToolingTypeId = tooling.ToolingTypeId
-            });
+            var existingUnits = _DbContext.RoutingUnitAsgmt
+                .Where(u => u.StepId == step.StepId)
+                .ToList();
+            if (existingUnits.Count > 0)
+                _DbContext.RoutingUnitAsgmt.RemoveRange(existingUnits);
+
+            _DbContext.OperationStep.Remove(step);
         }
 
-        private void UpdateMoldCavityFromImport(Tooling tooling, int inventoryId, int cavityCount)
+        private void SyncDefaultStepTooling(int operationId, string processName, IReadOnlyList<Tooling> toolings)
+        {
+            if (toolings.Count == 0)
+                return;
+
+            var step = GetOrCreateDefaultStep(operationId, processName);
+            var targetToolingIds = toolings
+                .Select(t => t.ToolingId)
+                .Distinct()
+                .ToHashSet();
+
+            var existingTools = _DbContext.RoutingToolingAsgmt
+                .Where(t => t.StepId == step.StepId)
+                .ToList();
+
+            foreach (var existing in existingTools.Where(t => !targetToolingIds.Contains(t.ToolingId)))
+                _DbContext.RoutingToolingAsgmt.Remove(existing);
+
+            var existingIds = existingTools.Select(t => t.ToolingId).ToHashSet();
+            foreach (var tooling in toolings.Where(t => !existingIds.Contains(t.ToolingId)))
+            {
+                _DbContext.RoutingToolingAsgmt.Add(new RoutingToolingAsgmt
+                {
+                    StepId = step.StepId,
+                    ToolingId = tooling.ToolingId,
+                    ToolingTypeId = tooling.ToolingTypeId
+                });
+            }
+        }
+
+        private void UpdateMoldCavityFromImport(Tooling tooling, int inventoryId, decimal cavityCount)
         {
             var mold = _DbContext.InjectionMold.FirstOrDefault(m => m.ToolingId == tooling.ToolingId);
             if (mold == null)

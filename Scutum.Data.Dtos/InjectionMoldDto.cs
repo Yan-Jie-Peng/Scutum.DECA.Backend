@@ -50,12 +50,12 @@ public class InjectionMoldDto
     /// <summary>
     /// 穴数；<see cref="IsCavityMgtByProduct"/> 为 true 时固定为 -1，实际穴数见 <see cref="CavityDetails"/>
     /// </summary>
-    public int CavityQty { get; set; }
+    public decimal CavityQty { get; set; }
 
     /// <summary>
     /// 可用穴数；<see cref="IsCavityMgtByProduct"/> 为 true 时固定为 -1，实际穴数见 <see cref="CavityDetails"/>
     /// </summary>
-    public int UsefulCavityQty { get; set; }
+    public decimal UsefulCavityQty { get; set; }
 
     /// <summary>
     /// 标准使用次数

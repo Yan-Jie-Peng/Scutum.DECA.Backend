@@ -24,6 +24,11 @@ public partial class NavItemDto
     public int SystemModuleId { get; set; }
 
     /// <summary>
+    /// 系统功能 ID
+    /// </summary>
+    public int? SystemFunctionId { get; set; }
+
+    /// <summary>
     /// 系统版本/版次
     /// </summary>
     public int SystemEdition { get; set; }

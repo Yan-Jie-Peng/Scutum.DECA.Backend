@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -98,6 +99,9 @@ namespace Scutum.Api
                 FileProvider = new PhysicalFileProvider(energyImagePath),
                 RequestPath = "/EnergyImages"
             });
+            // 更新包常见扩展名（如 .wgt）默认无 MIME，需显式注册才能被静态文件中间件提供
+            var updatePackContentTypes = new FileExtensionContentTypeProvider();
+            updatePackContentTypes.Mappings[".wgt"] = "application/octet-stream";
             // 配置静态资源映射-HMI更新地址
             var hmiUpdatePackPath = Path.Combine(basePath, "Upload", "Hmi");
             if (!Directory.Exists(hmiUpdatePackPath))
@@ -105,7 +109,18 @@ namespace Scutum.Api
             app.UseStaticFiles(new StaticFileOptions
             {
                 FileProvider = new PhysicalFileProvider(hmiUpdatePackPath),
-                RequestPath = "/Hmi"
+                RequestPath = "/Hmi",
+                ContentTypeProvider = updatePackContentTypes
+            });
+            // 配置静态资源映射-平板更新地址
+            var padUpdatePackPath = Path.Combine(basePath, "Upload", "Pad");
+            if (!Directory.Exists(padUpdatePackPath))
+                Directory.CreateDirectory(padUpdatePackPath);
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(padUpdatePackPath),
+                RequestPath = "/Pad",
+                ContentTypeProvider = updatePackContentTypes
             });
             // 配置静态资源映射-APP 图片
             var appCardPath = Path.Combine(basePath, "Upload", "AppCard");

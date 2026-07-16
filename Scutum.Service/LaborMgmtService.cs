@@ -227,13 +227,13 @@ namespace Scutum.Service
             if (!entity.IsStaffConfirmed || !entity.IsEquipmentOk || !entity.IsMaterialReady)
                 throw new BusinessException("人员到岗、设备状态、物料齐套须全部确认后方可开班。");
 
-            if (_DbContext.LineStartRecord.Any(m =>
-                    m.AreaId == entity.AreaId &&
-                    m.WorkShiftId == entity.WorkShiftId &&
-                    m.Id != entity.Id &&
-                    !_DbContext.LineEndRecord.Any(end => end.StartRecordId == m.Id)))
+            var unEndRecord = _DbContext.LineStartRecord.FirstOrDefault(m =>
+                     m.AreaId == entity.AreaId &&
+                     m.WorkShiftId == entity.WorkShiftId &&
+                     m.Id != entity.Id && !_DbContext.LineEndRecord.Any(end => end.StartRecordId == m.Id));
+            if (unEndRecord != null)
             {
-                throw new BusinessException("当前区域班次存在未结班记录，无法重复开班。");
+                throw new BusinessException($"{unEndRecord.Schedule.ScheduleDate}-{unEndRecord.Schedule.WorkShift.WorkShiftName} 未结班");
             }
 
             model.AreaId = entity.AreaId;
@@ -309,12 +309,13 @@ namespace Scutum.Service
             if (!entity.IsStaffConfirmed || !entity.IsEquipmentOk || !entity.IsMaterialReady)
                 throw new BusinessException("人员到岗、设备状态、物料齐套须全部确认后方可开班。");
 
-            if (_DbContext.LineStartRecord.Any(m =>
-                    m.AreaId == entity.AreaId &&
-                    m.WorkShiftId == entity.WorkShiftId &&
-                    !_DbContext.LineEndRecord.Any(end => end.StartRecordId == m.Id)))
+            var unEndRecord = _DbContext.LineStartRecord.FirstOrDefault(m =>
+                     m.AreaId == entity.AreaId &&
+                     m.WorkShiftId == entity.WorkShiftId &&
+                     m.Id != entity.Id && !_DbContext.LineEndRecord.Any(end => end.StartRecordId == m.Id));
+            if (unEndRecord != null)
             {
-                throw new BusinessException("当前区域班次存在未结班记录，无法重复开班。");
+                throw new BusinessException($"{unEndRecord.Schedule.ScheduleDate}-{unEndRecord.Schedule.WorkShift.WorkShiftName} 未结班");
             }
 
             var model = new LineStartRecord

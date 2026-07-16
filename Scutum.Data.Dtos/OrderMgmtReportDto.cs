@@ -45,7 +45,7 @@ public class MfgOrderRateReportDto
     /// <summary>
     /// 区域 ID
     /// </summary>
-    public int? AreaId { get; set; }
+    public int AreaId { get; set; }
 
     /// <summary>
     /// 区域编码

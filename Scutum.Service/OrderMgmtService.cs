@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
+using System.Net.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
@@ -173,11 +174,11 @@ namespace Scutum.Service
             {
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                if (_DbContext.MfgOrder.Any(m => m.MfgOrderNo == entity.MfgOrderNo))
-                    throw new BusinessException("生产订单编码不能重复！");
-                if (entity.CreatedBy <= 0)
-                    throw new BusinessException("创建人不能为空");
-                EnsureMfgOrderAreaValid(entity.AreaId);
+                    if (_DbContext.MfgOrder.Any(m => m.MfgOrderNo == entity.MfgOrderNo))
+                        throw new BusinessException("生产订单编码不能重复！");
+                    if (entity.CreatedBy <= 0)
+                        throw new BusinessException("创建人不能为空");
+                    EnsureMfgOrderAreaValid(entity.AreaId);
 
                     //生产订单
                     var model = new MfgOrder()
@@ -473,6 +474,11 @@ namespace Scutum.Service
                                     .OrderByDescending(r => r.RoutingId)
                                     .Select(r => r.RoutingDesignNo)
                                     .FirstOrDefault(),
+                                RoutingVersion = _DbContext.Routing.AsNoTracking()
+                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
+                                    .OrderByDescending(r => r.RoutingId)
+                                    .Select(r => r.RoutingVersion)
+                                    .FirstOrDefault(),
                                 Qty = a.Qty,
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
@@ -486,13 +492,148 @@ namespace Scutum.Service
                                 ClosedBy = a.ClosedBy,
                                 ClosedByName = clo != null ? clo.UserName : "",
                                 ClosedAt = a.ClosedAt,
+                                CpltQty = _DbContext.ProdCpltOrder.Where(m => m.MfgOrderId == a.MfgOrderId && m.ProductId == a.ProductId).Sum(m => m.Qty)
                             };
 
-                return query.ToQueryResultByCondition(queryCondition);
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
+
+                var result = query.ToQueryResultByCondition(queryCondition);
+                FillUnscheduledWorkOrders(result.Collection);
+                return result;
             }
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// 为生产订单列表填充未排工序任务（仅 UnscheduledQty &gt; 0）
+        /// </summary>
+        private void FillUnscheduledWorkOrders(List<MfgOrderDto> orders)
+        {
+            if (orders == null || orders.Count == 0)
+                return;
+
+            var productIds = orders.Select(m => m.ProductId).Distinct().ToList();
+            var mfgOrderIds = orders.Select(m => m.MfgOrderId).ToList();
+            var routingIds = orders.Where(m => m.RoutingId.HasValue && m.RoutingId.Value > 0)
+                .Select(m => m.RoutingId.Value).Distinct().ToList();
+
+            var bomReleaseStatus = BomStatus.Release.ToInt32();
+            var bomList = _DbContext.Bom.AsNoTracking()
+                .Include(b => b.BomOutput).ThenInclude(o => o.Product)
+                .Where(m => productIds.Contains(m.ProductId) && m.BomStatus == bomReleaseStatus)
+                .ToList();
+            var bomByProduct = bomList
+                .GroupBy(m => m.ProductId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var routingOperations = _DbContext.RoutingOperation.AsNoTracking()
+                .Where(m => routingIds.Contains(m.RoutingId))
+                .OrderBy(m => m.OperationSn)
+                .ToList();
+            var opsByRouting = routingOperations
+                .GroupBy(m => m.RoutingId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var operationIds = routingOperations.Select(m => m.OperationId).Distinct().ToList();
+            var centerAsgmts = _DbContext.RoutingCenterAsgmt.AsNoTracking()
+                .Include(m => m.WorkCenter).ThenInclude(w => w.Area)
+                .Where(m => operationIds.Contains(m.OperationId))
+                .Select(m => new RoutingCenterAsgmtDto
+                {
+                    Id = m.Id,
+                    OperationId = m.OperationId,
+                    AreaId = m.WorkCenter.AreaId,
+                    AreaName = m.WorkCenter.Area.AreaName,
+                    WorkCenterId = m.WorkCenterId,
+                    WorkCenterName = m.WorkCenter.WorkCenterName
+                })
+                .ToList();
+            var centersByOperation = centerAsgmts
+                .GroupBy(m => m.OperationId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var scheduledQtys = _DbContext.WorkOrder.AsNoTracking()
+                .Where(m => mfgOrderIds.Contains(m.MfgOrderId))
+                .GroupBy(m => new { m.MfgOrderId, m.OperationId })
+                .Select(g => new { g.Key.MfgOrderId, g.Key.OperationId, Qty = g.Sum(x => x.Qty) })
+                .ToList()
+                .ToDictionary(m => (m.MfgOrderId, m.OperationId), m => m.Qty);
+
+            foreach (var item in orders)
+            {
+                if (!item.RoutingId.HasValue || item.RoutingId.Value <= 0)
+                    continue;
+                if (!opsByRouting.TryGetValue(item.RoutingId.Value, out var operations) || operations.Count == 0)
+                    continue;
+
+                bomByProduct.TryGetValue(item.ProductId, out var bom);
+                var bomOutput = bom?.BomOutput.FirstOrDefault(o => o.ProductId == item.ProductId)
+                    ?? bom?.BomOutput.FirstOrDefault();
+
+                foreach (var operation in operations)
+                {
+                    decimal expectedQty;
+                    int productId;
+                    string productCode;
+                    string productName;
+                    string productModelNo;
+
+                    if (bomOutput != null)
+                    {
+                        expectedQty = item.Qty * (bomOutput.NQuantity / bomOutput.DQuantity);
+                        productId = bomOutput.ProductId;
+                        productCode = bomOutput.Product.InventoryCode;
+                        productName = bomOutput.Product.InventoryName;
+                        productModelNo = bomOutput.Product.InventoryModelNo;
+                    }
+                    else
+                    {
+                        expectedQty = item.Qty;
+                        productId = item.ProductId;
+                        productCode = item.ProductCode;
+                        productName = item.ProductName;
+                        productModelNo = item.ProductModelNo;
+                    }
+
+                    scheduledQtys.TryGetValue((item.MfgOrderId, operation.OperationId), out var scheduledQty);
+                    var unscheduledQty = expectedQty - scheduledQty;
+                    if (unscheduledQty <= 0)
+                        continue;
+
+                    var workOrderUnscheduled = new WorkOrderUnscheduledDto
+                    {
+                        MfgOrderId = item.MfgOrderId,
+                        MfgOrderNo = item.MfgOrderNo,
+                        OperationId = operation.OperationId,
+                        OperationName = operation.OperationName,
+                        OperationSn = operation.OperationSn,
+                        ProductId = productId,
+                        ProductCode = productCode,
+                        ProductName = productName,
+                        ProductModelNo = productModelNo,
+                        UnscheduledQty = unscheduledQty,
+                        SetupTime = operation.SetupTime,
+                        TeardownTime = operation.TeardownTime,
+                        LaborTime = operation.LaborTime,
+                        StandardTime = operation.StandardTime
+                    };
+
+                    if (centersByOperation.TryGetValue(operation.OperationId, out var centers))
+                        workOrderUnscheduled.RoutingCenterAsgmt = centers;
+
+                    item.WorkOrderUnscheduledList.Add(workOrderUnscheduled);
+                }
             }
         }
 
@@ -1034,12 +1175,12 @@ namespace Scutum.Service
                                 WorkOrderNo = a.WorkOrderNo,
                                 Qty = a.Qty,
 
-                                CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
-                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.Qty),
-                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.Qty),
-                                CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId).Sum(m => m.BadQty),
-                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.BadQty),
-                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.BadQty),
+                                CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId).Sum(m => m.Qty),
+                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt != null).Sum(m => m.Qty),
+                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt == null).Sum(m => m.Qty),
+                                CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId && m.ProductId == a.ProductId).Sum(m => m.BadQty),
+                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt != null).Sum(m => m.BadQty),
+                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt == null).Sum(m => m.BadQty),
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
@@ -1062,6 +1203,16 @@ namespace Scutum.Service
                     {
                         int siteId = Convert.ToInt32(value);
                         query = query.Where(m => m.SiteId == siteId);
+                    }
+                }
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
                     }
                 }
 
@@ -1793,7 +1944,7 @@ namespace Scutum.Service
                 var query = from a in _DbContext.WorkCpltOrder.AsNoTracking()
                             join b in _DbContext.WorkOrder.AsNoTracking() on a.WorkOrderId equals b.WorkOrderId
                             join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
-                            join d in _DbContext.WorkCenter.AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
+                            join d in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
                             join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -1811,6 +1962,9 @@ namespace Scutum.Service
                                 WorkCenterId = a.WorkCenterId,
                                 WorkCenterCode = d.WorkCenterCode,
                                 WorkCenterName = d.WorkCenterName,
+                                AreaId = d.Area.AreaId,
+                                AreaCode = d.Area.AreaCode,
+                                AreaName = d.Area.AreaName,
                                 Qty = a.Qty,
                                 BadQty = a.BadQty,
                                 CreatedBy = a.CreatedBy,
@@ -1824,6 +1978,16 @@ namespace Scutum.Service
                                 OpUserName = cu != null ? cu.UserName : "",
                                 OpDateTime = a.CreatedAt,
                             };
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
@@ -2029,6 +2193,16 @@ namespace Scutum.Service
                             Memo = a.Memo,
                         };
 
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                    query = query.Where(m => areaIds.Contains(m.AreaId));
+                }
+            }
+
             return query.ToQueryResultByCondition(queryCondition);
         }
 
@@ -2070,6 +2244,16 @@ namespace Scutum.Service
                                 PlanStartTime = a.PlanStartAt,
                                 PlanEndTime = a.PlanEndAt
                             };
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 var pageResult = query.ToQueryResultByCondition(queryCondition);
                 if (pageResult.Collection == null || pageResult.Collection.Count == 0)

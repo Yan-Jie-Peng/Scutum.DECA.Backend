@@ -1,0 +1,65 @@
+# 默认：仅启动 API，连接外部 PostgreSQL（通过 .env 配置）
+# 本地顺带起库：docker compose --profile with-db up -d --build
+#
+# 构建并启动：
+#   cp .env.example .env
+#   docker compose up -d --build
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Scutum.Api/Dockerfile
+    image: scutum-api:latest
+    container_name: scutum-api
+    restart: unless-stopped
+    ports:
+      - "10086:10086"
+      - "12089:12089"
+    environment:
+      TZ: Asia/Shanghai
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: "http://*:10086"
+      Jwt__SecurityKey: ${JWT_SECURITY_KEY}
+      Jwt__Issuer: ${JWT_ISSUER:-http://localhost:10086}
+      Jwt__Audience: ${JWT_AUDIENCE:-http://localhost:10086}
+      Reporting__AbsoluteUrl: ${REPORTING_URL:-http://127.0.0.1:12087/}
+      AppSettings__RdbmsType: PostgreSQL
+      AppSettings__RdbmsConnectionString: "Host=${DB_HOST};Port=${DB_PORT};Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD};sslmode=prefer;"
+      AppSettings__AdapterDbType: PostgreSQL
+      AppSettings__AdapterDbConnectionString: "Host=${DB_HOST};Port=${DB_PORT};Database=${DB_ADAPTER_NAME};Username=${DB_USER};Password=${DB_PASSWORD};sslmode=prefer;"
+      AppSettings__AdapterSyncEnabled: ${ADAPTER_SYNC_ENABLED:-true}
+      AppSettings__MqttPort: ${MQTT_PORT:-12089}
+      AppSettings__MqttUserName: ${MQTT_USERNAME:-root}
+      AppSettings__MqttPassword: ${MQTT_PASSWORD}
+    volumes:
+      - scutum-upload:/app/Upload
+      - scutum-logs:/app/Log
+    # 若启用 with-db，取消下一行注释并使用 profile
+    # depends_on:
+    #   - postgres
+
+  # 可选本地 PostgreSQL：docker compose --profile with-db up -d
+  postgres:
+    profiles: ["with-db"]
+    image: postgres:16
+    container_name: scutum-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${DB_PASSWORD}}
+      POSTGRES_DB: ${DB_NAME:-Scutum2}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - scutum-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  scutum-upload:
+  scutum-logs:
+  scutum-pgdata:

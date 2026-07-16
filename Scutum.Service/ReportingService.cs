@@ -216,17 +216,27 @@ namespace Scutum.Service
                 var model = query.FirstOrDefault();
                 if (model == null)
                     throw new BusinessException("打印模板不存在，请检查");
+                if (string.IsNullOrEmpty(model.ServerPath))
+                {
+                    model.TemplateFile = Array.Empty<byte>();
+                    return model;
+                }
+
                 var serverFullPath = _HostingEnvironment.ContentRootPath + model.ServerPath;
-                byte[] templateFile = null;
+                byte[] templateFile;
                 if (System.IO.File.Exists(serverFullPath))
+                {
                     using (var fs = new FileStream(serverFullPath, FileMode.Open, FileAccess.Read))
                     {
                         templateFile = new byte[fs.Length];
                         fs.Read(templateFile, 0, Convert.ToInt32(fs.Length));
-                        fs.Close();
                     }
+                }
                 else
-                    templateFile = new byte[0];
+                {
+                    templateFile = Array.Empty<byte>();
+                }
+
                 model.TemplateFile = templateFile;
                 return model;
             }

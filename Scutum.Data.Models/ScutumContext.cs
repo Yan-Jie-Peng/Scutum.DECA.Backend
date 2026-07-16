@@ -3219,7 +3219,7 @@ public partial class ScutumContext : DbContext
         modelBuilder.Entity<ProdCpltOrder>(entity =>
         {
             entity.HasKey(e => e.ProdCpltOrderId).HasName("PK_PRODCPLTORDER");
-
+            entity.Property(e => e.ProdCpltOrderId).HasDefaultValueSql("\"nextval\"('\"ProdCpltOrder_ProdCpltOrderId_seq\"'::\"regclass\")");
             entity.ToTable(tb => tb.HasComment("成品完工单"));
 
             entity.Property(e => e.ProdCpltOrderId).ValueGeneratedNever();

@@ -27,7 +27,7 @@ namespace Scutum.Api.HostedService
             if (_schedulerFactory == null) { _schedulerFactory = new StdSchedulerFactory(); }
             if (_scheduler == null) { _scheduler = await _schedulerFactory.GetScheduler(cancellationToken); }
 
-            string sBackupDatabaseTaskExp = _configuration["ScheduledTask:BackupDatabaseTask"] ?? "0 0 2 * * ?";
+            string sBackupDatabaseTaskExp = _configuration["ScheduledTask:BackupDatabaseTask"];
             if (!string.IsNullOrEmpty(sBackupDatabaseTaskExp))
             {
                 //Create Job

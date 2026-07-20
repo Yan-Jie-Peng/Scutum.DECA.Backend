@@ -8,7 +8,7 @@ namespace Scutum.Core
     public class SysStgKeys
     {
         [SysStgAttibute(KeyType = "WOM", DefaultKeyValue = "True", Description = "自动审核完工报产单")]
-        public bool AutoCheckPCO;
+        public bool AutoCheckProdCpltOrder;
     }
 
     public class SysStgAttibute : Attribute

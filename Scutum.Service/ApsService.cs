@@ -5,13 +5,11 @@ using System.Net.Http;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
 using Scutum.Exceptions;
 using Scutum.IService;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Scutum.Service
 {

@@ -39,6 +39,11 @@ namespace Scutum.IIoT
         // 守护启动/停止并发限流（最多 4 个并发）
         private readonly SemaphoreSlim _guardGate = new(4, 4);
 
+        // 内置 MQTT Server 凭证（来自 MqttServer 表）
+        private int _builtinMqttPort;
+        private string? _builtinMqttUserName;
+        private string? _builtinMqttPassword;
+
         #endregion
 
         #region 公共属性
@@ -98,10 +103,26 @@ namespace Scutum.IIoT
         /// </summary>
         private void InitializeNorthboundServices()
         {
-            var mqttServer = new MqttServerNbi(
-                _configuration.GetMqttPort(),
-                _configuration.GetMqttUserName(),
-                _configuration.GetMqttPassword());
+            _builtinMqttPort = 0;
+            _builtinMqttUserName = null;
+            _builtinMqttPassword = null;
+
+            using var db = _dbContextFactory.CreateDbContext();
+            var cfg = db.MqttServer
+                .Where(x => x.IsEnable)
+                .OrderBy(x => x.MqttServerId)
+                .FirstOrDefault();
+            if (cfg == null)
+            {
+                DataAcqLogger.Logger.Warn("【DaqSupervisor】未找到启用的 MqttServer 配置，跳过内置 MQTT Server 启动");
+                return;
+            }
+
+            _builtinMqttPort = cfg.Port;
+            _builtinMqttUserName = cfg.UserName;
+            _builtinMqttPassword = cfg.Password;
+
+            var mqttServer = new MqttServerNbi(cfg.Port, cfg.UserName, cfg.Password);
             DataPool.Instance.MqttServer = mqttServer;
             _nbiServers.Add(mqttServer);
         }
@@ -221,9 +242,9 @@ namespace Scutum.IIoT
             if (DataPool.Instance.MqttServer != null)
             {
                 var sbi = SbiFactory.CreateBuiltinHmiMqttClient(
-                    _configuration.GetMqttPort(),
-                    _configuration.GetMqttUserName() ?? "admin",
-                    _configuration.GetMqttPassword() ?? "admin");
+                    _builtinMqttPort,
+                    _builtinMqttUserName ?? "admin",
+                    _builtinMqttPassword ?? "admin");
                 _sbiServers.Add(sbi);
             }
         }

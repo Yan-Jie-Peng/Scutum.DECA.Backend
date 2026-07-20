@@ -29,9 +29,6 @@ services:
       AppSettings__AdapterDbType: PostgreSQL
       AppSettings__AdapterDbConnectionString: "Host=${DB_HOST};Port=${DB_PORT};Database=${DB_ADAPTER_NAME};Username=${DB_USER};Password=${DB_PASSWORD};sslmode=prefer;"
       AppSettings__AdapterSyncEnabled: ${ADAPTER_SYNC_ENABLED:-true}
-      AppSettings__MqttPort: ${MQTT_PORT:-12089}
-      AppSettings__MqttUserName: ${MQTT_USERNAME:-root}
-      AppSettings__MqttPassword: ${MQTT_PASSWORD}
     volumes:
       - scutum-upload:/app/Upload
       - scutum-logs:/app/Log

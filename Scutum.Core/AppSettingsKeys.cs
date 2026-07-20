@@ -27,13 +27,6 @@ public static class AppSettingsKeys
     /// <summary>数据库连接池大小。</summary>
     public const string PoolSize = "AppSettings:PoolSize";
 
-    /// <summary>MQTT 端口。</summary>
-    public const string MqttPort = "AppSettings:MqttPort";
-    /// <summary>MQTT 用户名。</summary>
-    public const string MqttUserName = "AppSettings:MqttUserName";
-    /// <summary>MQTT 密码。</summary>
-    public const string MqttPassword = "AppSettings:MqttPassword";
-
     /// <summary>SSH 服务器地址。</summary>
     public const string SshServer = "AppSettings:SshServer";
     /// <summary>SSH 端口。</summary>

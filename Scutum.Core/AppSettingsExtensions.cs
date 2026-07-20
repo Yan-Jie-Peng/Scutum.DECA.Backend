@@ -33,24 +33,6 @@ public static class AppSettingsExtensions
         return poolSize <= 0 ? 300 : poolSize;
     }
 
-    /// <summary>读取 MQTT 端口。</summary>
-    /// <param name="configuration">应用配置。</param>
-    /// <returns>MQTT 端口。</returns>
-    public static int GetMqttPort(this IConfiguration configuration) =>
-        configuration.GetValue(AppSettingsKeys.MqttPort, 0);
-
-    /// <summary>读取 MQTT 用户名。</summary>
-    /// <param name="configuration">应用配置。</param>
-    /// <returns>MQTT 用户名；未配置时返回 <c>null</c>。</returns>
-    public static string? GetMqttUserName(this IConfiguration configuration) =>
-        configuration[AppSettingsKeys.MqttUserName];
-
-    /// <summary>读取 MQTT 密码。</summary>
-    /// <param name="configuration">应用配置。</param>
-    /// <returns>MQTT 密码；未配置时返回 <c>null</c>。</returns>
-    public static string? GetMqttPassword(this IConfiguration configuration) =>
-        configuration[AppSettingsKeys.MqttPassword];
-
     /// <summary>读取是否启用 Adapter 数据同步，默认 <c>true</c>。</summary>
     /// <param name="configuration">应用配置。</param>
     /// <returns>是否启用同步。</returns>
@@ -139,30 +121,6 @@ public static class AppSettingsExtensions
     /// <summary>写入数据库连接池大小（异步）。</summary>
     public static Task SetPoolSizeAsync(this IConfiguration configuration, int value, CancellationToken cancellationToken = default) =>
         WriteAppSettingAsync(configuration, AppSettingsKeys.PoolSize, value, cancellationToken);
-
-    /// <summary>写入 MQTT 端口。</summary>
-    public static void SetMqttPort(this IConfiguration configuration, int value) =>
-        WriteAppSetting(configuration, AppSettingsKeys.MqttPort, value);
-
-    /// <summary>写入 MQTT 端口（异步）。</summary>
-    public static Task SetMqttPortAsync(this IConfiguration configuration, int value, CancellationToken cancellationToken = default) =>
-        WriteAppSettingAsync(configuration, AppSettingsKeys.MqttPort, value, cancellationToken);
-
-    /// <summary>写入 MQTT 用户名。</summary>
-    public static void SetMqttUserName(this IConfiguration configuration, string? value) =>
-        WriteAppSetting(configuration, AppSettingsKeys.MqttUserName, value);
-
-    /// <summary>写入 MQTT 用户名（异步）。</summary>
-    public static Task SetMqttUserNameAsync(this IConfiguration configuration, string? value, CancellationToken cancellationToken = default) =>
-        WriteAppSettingAsync(configuration, AppSettingsKeys.MqttUserName, value, cancellationToken);
-
-    /// <summary>写入 MQTT 密码。</summary>
-    public static void SetMqttPassword(this IConfiguration configuration, string? value) =>
-        WriteAppSetting(configuration, AppSettingsKeys.MqttPassword, value);
-
-    /// <summary>写入 MQTT 密码（异步）。</summary>
-    public static Task SetMqttPasswordAsync(this IConfiguration configuration, string? value, CancellationToken cancellationToken = default) =>
-        WriteAppSettingAsync(configuration, AppSettingsKeys.MqttPassword, value, cancellationToken);
 
     /// <summary>写入是否启用 Adapter 数据同步。</summary>
     public static void SetAdapterSyncEnabled(this IConfiguration configuration, bool value) =>

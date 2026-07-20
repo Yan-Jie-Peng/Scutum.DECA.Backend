@@ -274,13 +274,16 @@ namespace Scutum.Core
         Created = 1,
 
         [Display(Name = "下达")]
-        Scheduled = 2,
+        Released = 2,
 
         [Display(Name = "备料")]
         Prepared = 3,
 
         [Display(Name = "发料")]
         Issued = 4,
+
+        [Display(Name = "生产下达")]
+        Scheduled = 410,
 
         [Display(Name = "进行")]
         InProcess = 5,

@@ -14,4 +14,6 @@ public partial class PrintTemplate
     public string Memo { get; set; }
 
     public virtual ICollection<PrintHistory> PrintHistory { get; set; } = new List<PrintHistory>();
+
+    public virtual ICollection<TemplateCustomField> TemplateCustomField { get; set; } = new List<TemplateCustomField>();
 }

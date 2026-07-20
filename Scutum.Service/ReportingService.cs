@@ -64,6 +64,21 @@ namespace Scutum.Service
                         DataSourceName = entity.DataSourceName,
                         Memo = entity.Memo ?? "",
                     };
+
+                    if (entity.TemplateCustomField != null && entity.TemplateCustomField.Count > 0)
+                    {
+                        foreach (var item in entity.TemplateCustomField)
+                        {
+                            if (item == null) continue;
+                            model.TemplateCustomField.Add(new TemplateCustomField
+                            {
+                                Id = 0,
+                                FieldName = item.FieldName ?? "",
+                                DefaultValue = item.DefaultValue ?? "",
+                            });
+                        }
+                    }
+
                     _DbContext.PrintTemplate.Add(model);
                     _DbContext.SaveChanges();
 
@@ -102,7 +117,9 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     // 判断打印模板是否存在
-                    var model = _DbContext.PrintTemplate.FirstOrDefault(a => a.PrintTemplateId == entity.PrintTemplateId);
+                    var model = _DbContext.PrintTemplate
+                        .Include(a => a.TemplateCustomField)
+                        .FirstOrDefault(a => a.PrintTemplateId == entity.PrintTemplateId);
                     if (model == null)
                         throw new BusinessException("打印模板不存在，请检查");
 
@@ -115,6 +132,43 @@ namespace Scutum.Service
                     model.DataSourceName = entity.DataSourceName;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
+
+                    // 同步模板自定义字段：删除请求中不存在的旧项
+                    foreach (var itemOld in model.TemplateCustomField.ToList())
+                    {
+                        if (entity.TemplateCustomField == null || !entity.TemplateCustomField.Any(m => m.Id == itemOld.Id && itemOld.Id > 0))
+                            _DbContext.TemplateCustomField.Remove(itemOld);
+                    }
+                    _DbContext.SaveChanges();
+
+                    if (entity.TemplateCustomField != null && entity.TemplateCustomField.Count > 0)
+                    {
+                        foreach (var item in entity.TemplateCustomField)
+                        {
+                            if (item == null) continue;
+
+                            var existing = item.Id > 0
+                                ? model.TemplateCustomField.FirstOrDefault(m => m.Id == item.Id)
+                                : null;
+
+                            if (existing == null)
+                            {
+                                model.TemplateCustomField.Add(new TemplateCustomField
+                                {
+                                    Id = 0,
+                                    PrintTemplateId = model.PrintTemplateId,
+                                    FieldName = item.FieldName ?? "",
+                                    DefaultValue = item.DefaultValue ?? "",
+                                });
+                            }
+                            else
+                            {
+                                existing.FieldName = item.FieldName ?? "";
+                                existing.DefaultValue = item.DefaultValue ?? "";
+                            }
+                        }
+                        _DbContext.SaveChanges();
+                    }
 
                     // 查询附件
                     var attachment = _DbContext.Attachment.FirstOrDefault(p => p.SourceType == "PrintTemplate" && p.SourceId == entity.PrintTemplateId);
@@ -175,6 +229,10 @@ namespace Scutum.Service
                     if (_DbContext.PrintHistory.Any(h => h.PrintTemplateId == id))
                         throw new BusinessException("该模板已有打印历史，无法删除");
 
+                    // 删除模板自定义字段
+                    _DbContext.TemplateCustomField.RemoveRange(_DbContext.TemplateCustomField.Where(a => a.PrintTemplateId == id));
+                    _DbContext.SaveChanges();
+
                     // 删除 PrintTemplate 对应的附件
                     _DbContext.Attachment.RemoveRange(_DbContext.Attachment.Where(a => a.SourceType == "PrintTemplate" && a.SourceId == id));
                     _DbContext.SaveChanges();
@@ -211,6 +269,15 @@ namespace Scutum.Service
                                 ServerFileName = bs == null ? "" : bs.ServerFileName,
                                 UploadDateTime = bs == null ? null : bs.UploadDateTime,
                                 Memo = a.Memo,
+                                TemplateCustomField = (from cf in _DbContext.TemplateCustomField.AsNoTracking()
+                                                       where cf.PrintTemplateId == a.PrintTemplateId
+                                                       select new TemplateCustomFieldDto
+                                                       {
+                                                           Id = cf.Id,
+                                                           PrintTemplateId = cf.PrintTemplateId,
+                                                           FieldName = cf.FieldName,
+                                                           DefaultValue = cf.DefaultValue,
+                                                       }).ToList(),
                             };
 
                 var model = query.FirstOrDefault();
@@ -264,6 +331,15 @@ namespace Scutum.Service
                                 ServerFileName = bs == null ? "" : bs.ServerFileName,
                                 UploadDateTime = bs == null ? null : bs.UploadDateTime,
                                 Memo = a.Memo,
+                                TemplateCustomField = (from cf in _DbContext.TemplateCustomField.AsNoTracking()
+                                                       where cf.PrintTemplateId == a.PrintTemplateId
+                                                       select new TemplateCustomFieldDto
+                                                       {
+                                                           Id = cf.Id,
+                                                           PrintTemplateId = cf.PrintTemplateId,
+                                                           FieldName = cf.FieldName,
+                                                           DefaultValue = cf.DefaultValue,
+                                                       }).ToList(),
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);

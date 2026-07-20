@@ -62,4 +62,10 @@ public partial class PrintTemplateDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    /// <summary>
+    /// 模板自定义字段
+    /// </summary>
+    public List<TemplateCustomFieldDto> TemplateCustomField { get; set; } = new List<TemplateCustomFieldDto>();
 }
+

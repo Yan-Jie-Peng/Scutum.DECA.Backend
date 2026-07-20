@@ -294,6 +294,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Tag> Tag { get; set; }
 
+    public virtual DbSet<TemplateCustomField> TemplateCustomField { get; set; }
+
     public virtual DbSet<TcpipChannel> TcpipChannel { get; set; }
 
     public virtual DbSet<Tooling> Tooling { get; set; }
@@ -4051,6 +4053,29 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.DeviceId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_tag_ref_device");
+        });
+
+        modelBuilder.Entity<TemplateCustomField>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_templatecustomfield");
+
+            entity.ToTable(tb => tb.HasComment("模板自定义字段"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"TemplateCustomField_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.DefaultValue)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("默认值");
+            entity.Property(e => e.FieldName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("字段名");
+            entity.Property(e => e.PrintTemplateId).HasComment("打印模板");
+
+            entity.HasOne(d => d.PrintTemplate).WithMany(p => p.TemplateCustomField)
+                .HasForeignKey(d => d.PrintTemplateId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_prtcf_ref_prttmpl");
         });
 
         modelBuilder.Entity<TcpipChannel>(entity =>

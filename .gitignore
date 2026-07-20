@@ -404,3 +404,5 @@ Scutum.Api/appsettings.json
 Scutum.Api/appsettings.Development.json
 Scutum.Api/appsettings.Production.json
 **/appsettings.Production.json
+/Scutum.Data.Models/TemplateCustomField.cs
+/Scutum.Data.Dtos/TemplateCustomFieldDto.cs

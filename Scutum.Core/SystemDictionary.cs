@@ -268,24 +268,6 @@ namespace Scutum.Core
         Outsourced = 4,
     }
 
-    public enum ApsFactor
-    {
-        [Display(Name = "交期达成", Description = "优先满足交期要求")]
-        OrderDelivery = 100,
-
-        [Display(Name = "订单优先级", Description = "高优先级订单先生产")]
-        OrderPriority = 200,
-
-        [Display(Name = "工时均衡", Description = "每日工时接近于平均值")]
-        WorkloadBalance = 300,
-
-        [Display(Name = "设备利用率", Description = "尽量提高设备负荷，可提前交期完工")]
-        EqipmentUtilization = 400,
-
-        [Display(Name = "在制品", Description = "降低在制品数量，减少工序件的等待时间")]
-        Wip = 500
-    }
-
     public enum MfgOrderStatus
     {
         [Display(Name = "创建")]
@@ -296,6 +278,9 @@ namespace Scutum.Core
 
         [Display(Name = "备料")]
         Prepared = 3,
+
+        [Display(Name = "发料")]
+        Issued = 4,
 
         [Display(Name = "进行")]
         InProcess = 5,

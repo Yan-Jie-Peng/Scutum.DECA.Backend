@@ -11,7 +11,7 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
     where T : AdapterRecordBase
 {
     /// <summary>单次处理条数上限</summary>
-    protected const int BatchSize = 50;
+    protected const int BatchSize = 500;
 
     private readonly IDbContextFactory<AdapterDbContext> _adapterFactory;
     private readonly ILogger _logger;

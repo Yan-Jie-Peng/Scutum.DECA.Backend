@@ -30,39 +30,32 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
     {
         await using var adapterDb = await _adapterFactory.CreateDbContextAsync(cancellationToken);
 
-        while (true)
+        var pending = await adapterDb.Set<T>()
+            .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
+            .OrderBy(x => x.Id)
+            .Take(BatchSize)
+            .ToListAsync(cancellationToken);
+
+        if (pending.Count == 0)
+            return;
+
+        foreach (var row in pending)
         {
-            _logger.LogTrace("ERP生产订单同步");
-            var pending = await adapterDb.Set<T>()
-                .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
-                .OrderBy(x => x.Id)
-                .Take(BatchSize)
-                .ToListAsync(cancellationToken);
-
-            if (pending.Count == 0)
-                break;
-            _logger.LogTrace("ERP生产订单同步：" + pending.Count);
-            foreach (var row in pending)
+            try
             {
-                try
-                {
-                    var message = await ProcessRowAsync(row, cancellationToken);
-                    row.RcdStatus = (int)AdapterRcdStatus.Accept;
-                    row.RcdInfo = string.IsNullOrWhiteSpace(message) ? "OK" : message;
-                }
-                catch (Exception ex)
-                {
-                    row.RcdStatus = (int)AdapterRcdStatus.Reject;
-                    row.RcdInfo = Truncate(ex.Message, 500);
-                    _logger.LogWarning(ex, "入站处理失败 {Table} Id={Id}", TableName, row.Id);
-                }
-
-                row.RcdTimestamp = DateTime.UtcNow;
-                await adapterDb.SaveChangesAsync(cancellationToken);
+                var message = await ProcessRowAsync(row, cancellationToken);
+                row.RcdStatus = (int)AdapterRcdStatus.Accept;
+                row.RcdInfo = string.IsNullOrWhiteSpace(message) ? "OK" : message;
+            }
+            catch (Exception ex)
+            {
+                row.RcdStatus = (int)AdapterRcdStatus.Reject;
+                row.RcdInfo = Truncate(ex.Message, 500);
+                _logger.LogWarning(ex, "入站处理失败 {Table} Id={Id}", TableName, row.Id);
             }
 
-            if (pending.Count < BatchSize)
-                break;
+            row.RcdTimestamp = DateTime.UtcNow;
+            await adapterDb.SaveChangesAsync(cancellationToken);
         }
     }
 

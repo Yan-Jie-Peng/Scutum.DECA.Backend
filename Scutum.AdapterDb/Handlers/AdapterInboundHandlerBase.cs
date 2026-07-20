@@ -11,7 +11,7 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
     where T : AdapterRecordBase
 {
     /// <summary>单次处理条数上限</summary>
-    protected const int BatchSize = 50;
+    protected const int BatchSize = 500;
 
     private readonly IDbContextFactory<AdapterDbContext> _adapterFactory;
     private readonly ILogger _logger;
@@ -30,32 +30,38 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
     {
         await using var adapterDb = await _adapterFactory.CreateDbContextAsync(cancellationToken);
 
-        var pending = await adapterDb.Set<T>()
-            .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
-            .OrderBy(x => x.Id)
-            .Take(BatchSize)
-            .ToListAsync(cancellationToken);
-
-        if (pending.Count == 0)
-            return;
-
-        foreach (var row in pending)
+        while (true)
         {
-            try
+            var pending = await adapterDb.Set<T>()
+                .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
+                .OrderBy(x => x.Id)
+                .Take(BatchSize)
+                .ToListAsync(cancellationToken);
+
+            if (pending.Count == 0)
+                break;
+
+            foreach (var row in pending)
             {
-                var message = await ProcessRowAsync(row, cancellationToken);
-                row.RcdStatus = (int)AdapterRcdStatus.Accept;
-                row.RcdInfo = string.IsNullOrWhiteSpace(message) ? "OK" : message;
-            }
-            catch (Exception ex)
-            {
-                row.RcdStatus = (int)AdapterRcdStatus.Reject;
-                row.RcdInfo = Truncate(ex.Message, 500);
-                _logger.LogWarning(ex, "入站处理失败 {Table} Id={Id}", TableName, row.Id);
+                try
+                {
+                    var message = await ProcessRowAsync(row, cancellationToken);
+                    row.RcdStatus = (int)AdapterRcdStatus.Accept;
+                    row.RcdInfo = string.IsNullOrWhiteSpace(message) ? "OK" : message;
+                }
+                catch (Exception ex)
+                {
+                    row.RcdStatus = (int)AdapterRcdStatus.Reject;
+                    row.RcdInfo = Truncate(ex.Message, 500);
+                    _logger.LogWarning(ex, "入站处理失败 {Table} Id={Id}", TableName, row.Id);
+                }
+
+                row.RcdTimestamp = DateTime.UtcNow;
+                await adapterDb.SaveChangesAsync(cancellationToken);
             }
 
-            row.RcdTimestamp = DateTime.UtcNow;
-            await adapterDb.SaveChangesAsync(cancellationToken);
+            if (pending.Count < BatchSize)
+                break;
         }
     }
 

@@ -32,6 +32,7 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
 
         while (true)
         {
+            _logger.LogTrace("ERP生产订单同步");
             var pending = await adapterDb.Set<T>()
                 .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
                 .OrderBy(x => x.Id)
@@ -40,7 +41,7 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
 
             if (pending.Count == 0)
                 break;
-
+            _logger.LogTrace("ERP生产订单同步：" + pending.Count);
             foreach (var row in pending)
             {
                 try

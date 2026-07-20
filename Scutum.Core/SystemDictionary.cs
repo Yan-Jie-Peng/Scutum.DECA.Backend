@@ -156,7 +156,6 @@ namespace Scutum.Core
         User = 1120,
         [Display(Name = "计算")]
         Calculation = 1130
-
         //[Display(Name = "统计点")]
         //Aggregation = 1140,
     }
@@ -273,7 +272,7 @@ namespace Scutum.Core
         [Display(Name = "创建")]
         Created = 1,
 
-        [Display(Name = "下达")]
+        [Display(Name = "发行")]
         Released = 2,
 
         [Display(Name = "备料")]
@@ -282,7 +281,7 @@ namespace Scutum.Core
         [Display(Name = "发料")]
         Issued = 4,
 
-        [Display(Name = "生产下达")]
+        [Display(Name = "下达")]
         Scheduled = 410,
 
         [Display(Name = "进行")]
@@ -978,38 +977,6 @@ namespace Scutum.Core
         /// </summary>
         [Display(Name = "系统日志")]
         System = 4
-    }
-
-    public enum SystemFunctionPermission
-    {
-        None = 0x0000,
-        View = 0x0001,
-        Edit = 0x0010,
-        Audit = 0x0100
-    }
-
-    public enum CompareMethod
-    {
-        [Display(Name = "等于")]
-        Equals = 1010,
-        [Display(Name = "不等于")]
-        DoesNotEqual = 1020,
-        [Display(Name = "大于")]
-        IsGreaterThan = 1030,
-        [Display(Name = "大于等于")]
-        IsGreaterThanOrEqaulTo = 1040,
-        [Display(Name = "小于")]
-        IsLessThan = 1050,
-        [Display(Name = "小于等于")]
-        IsLessThanOrEqaulTo = 1060,
-    }
-
-    public enum TriggerType
-    {
-        [Display(Name = "时间限制")]
-        TimeLimit = 1010,
-        [Display(Name = "次数限制")]
-        CountLimit = 1020
     }
 
     public enum AlarmType

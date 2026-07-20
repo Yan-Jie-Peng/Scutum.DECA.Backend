@@ -154,9 +154,19 @@ public partial class MfgOrderDto
     public decimal Qty { get; set; }
 
     /// <summary>
-    /// 完工数量
+    /// 完工合格总量
     /// </summary>
     public decimal CpltQty { get; set; }
+
+    /// <summary>
+    /// 完工待审核合格数量
+    /// </summary>
+    public decimal UnReviewedCpltQty { get; set; }
+
+    /// <summary>
+    /// 完工已审核合格数量
+    /// </summary>
+    public decimal ReviewedCpltQty { get; set; }
 
     /// <summary>
     /// 计划开始时间

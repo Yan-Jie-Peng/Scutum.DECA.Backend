@@ -14,6 +14,21 @@ public partial class WorkOrderDto
     public int WorkOrderId { get; set; }
 
     /// <summary>
+    /// 部门Id
+    /// </summary>
+    public int DeptId { get; set; }
+
+    /// <summary>
+    /// 部门编码
+    /// </summary>
+    public string DeptCode { get; set; }
+
+    /// <summary>
+    /// 部门名称
+    /// </summary>
+    public string DeptName { get; set; }
+
+    /// <summary>
     /// 制造订单Id
     /// </summary>
     public int MfgOrderId { get; set; }

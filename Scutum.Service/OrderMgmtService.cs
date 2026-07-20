@@ -492,7 +492,9 @@ namespace Scutum.Service
                                 ClosedBy = a.ClosedBy,
                                 ClosedByName = clo != null ? clo.UserName : "",
                                 ClosedAt = a.ClosedAt,
-                                CpltQty = _DbContext.ProdCpltOrder.Where(m => m.MfgOrderId == a.MfgOrderId && m.ProductId == a.ProductId).Sum(m => m.Qty)
+                                CpltQty = _DbContext.ProdCpltOrder.Where(m => m.MfgOrderId == a.MfgOrderId && m.ProductId == a.ProductId).Sum(m => m.Qty),
+                                ReviewedCpltQty = _DbContext.ProdCpltOrder.Where(m => m.MfgOrderId == a.MfgOrderId && m.ProductId == a.ProductId && m.ReviewedAt != null).Sum(m => m.Qty),
+                                UnReviewedCpltQty = _DbContext.ProdCpltOrder.Where(m => m.MfgOrderId == a.MfgOrderId && m.ProductId == a.ProductId && m.ReviewedAt == null).Sum(m => m.Qty)
                             };
 
                 if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
@@ -1038,7 +1040,7 @@ namespace Scutum.Service
             try
             {
                 var query = from a in _DbContext.WorkOrder.AsNoTracking()
-                            join b in _DbContext.MfgOrder.Include(b => b.Site).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                            join b in _DbContext.MfgOrder.Include(b => b.Site).Include(b => b.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                             join c in _DbContext.Area.AsNoTracking() on b.AreaId equals c.AreaId into cTemp
                             from cs in cTemp.DefaultIfEmpty()
                             join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dTemp
@@ -1065,6 +1067,10 @@ namespace Scutum.Service
                                 ProductName = a.Product.InventoryName,
                                 UnitName = a.Product.MainUnit.UnitName,
                                 ProductModelNo = a.Product.InventoryModelNo,
+
+                                DeptId = b.Dept.DeptId,
+                                DeptCode = b.Dept.DeptCode,
+                                DeptName = b.Dept.DeptName,
 
                                 SiteId = b.Site.SiteId,
                                 SiteCode = b.Site.SiteCode,
@@ -1128,7 +1134,7 @@ namespace Scutum.Service
             try
             {
                 var query = from a in _DbContext.WorkOrder.AsNoTracking()
-                            join b in _DbContext.MfgOrder.Include(b => b.Site).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                            join b in _DbContext.MfgOrder.Include(b => b.Site).Include(b => b.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                             join c in _DbContext.Area.AsNoTracking() on b.AreaId equals c.AreaId into cTemp
                             from cs in cTemp.DefaultIfEmpty()
                             join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dTemp
@@ -1158,6 +1164,10 @@ namespace Scutum.Service
                                 ProductName = a.Product.InventoryName,
                                 UnitName = a.Product.MainUnit.UnitName,
                                 ProductModelNo = a.Product.InventoryModelNo,
+
+                                DeptId = b.Dept.DeptId,
+                                DeptCode = b.Dept.DeptCode,
+                                DeptName = b.Dept.DeptName,
 
                                 SiteId = b.Site.SiteId,
                                 SiteCode = b.Site.SiteCode,

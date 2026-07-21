@@ -2247,6 +2247,7 @@ namespace Scutum.Service
                                 MfgOrderNo = a.MfgOrderNo,
                                 ProdOrderNo = a.ProdOrderNo,
                                 MfgOrderStatus = a.MfgOrderStatus,
+                                ErpStatus = a.ErpStatus,
                                 ProductId = a.ProductId,
                                 ProductCode = b.InventoryCode,
                                 ProductName = b.InventoryName,

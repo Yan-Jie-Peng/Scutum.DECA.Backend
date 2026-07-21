@@ -16,10 +16,6 @@ public static class MfgOrderStatusMapper
         ["Released"] = (int)ErpOrderStatus.Released,
         ["发行"] = (int)ErpOrderStatus.Released,
         ["2"] = (int)ErpOrderStatus.Released,
-        // ERP 无 410；下达/Scheduled/410 记为发行
-        ["Scheduled"] = (int)ErpOrderStatus.Released,
-        ["下达"] = (int)ErpOrderStatus.Released,
-        ["410"] = (int)ErpOrderStatus.Released,
         ["Prepared"] = (int)ErpOrderStatus.Prepared,
         ["备料"] = (int)ErpOrderStatus.Prepared,
         ["3"] = (int)ErpOrderStatus.Prepared,

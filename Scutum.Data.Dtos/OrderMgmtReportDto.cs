@@ -28,6 +28,11 @@ public class MfgOrderRateReportDto
     public int MfgOrderStatus { get; set; }
 
     /// <summary>
+    /// ERP 订单状态：1=创建、2=发行、3=备料、4=发料、5=进行、6=完工、7=入库、8=关闭
+    /// </summary>
+    public int ErpStatus { get; set; }
+
+    /// <summary>
     /// 产品 ID
     /// </summary>
     public int ProductId { get; set; }

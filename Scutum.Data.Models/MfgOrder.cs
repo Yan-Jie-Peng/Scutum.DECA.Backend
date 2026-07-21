@@ -19,9 +19,14 @@ public partial class MfgOrder
     public string MfgOrderNo { get; set; }
 
     /// <summary>
-    /// 订单状态：1=创建Created、2=下达Scheduled、3=备料Prepared、5=进行InProcess、6=完工Completed、7=入库Stocked、8=关闭Closed
+    /// MES 内部订单状态：100=创建、200=下达、210=进行、300=完工、310=入库、400=关闭
     /// </summary>
     public int MfgOrderStatus { get; set; }
+
+    /// <summary>
+    /// ERP 订单状态：1=创建、2=发行、3=备料、4=发料、5=进行、6=完工、7=入库、8=关闭（由 ERP 入站维护）
+    /// </summary>
+    public int ErpStatus { get; set; }
 
     public DateOnly MfgOrderDate { get; set; }
 

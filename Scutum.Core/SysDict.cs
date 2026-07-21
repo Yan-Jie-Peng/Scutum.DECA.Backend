@@ -267,7 +267,34 @@ namespace Scutum.Core
         Outsourced = 4,
     }
 
+    /// <summary>
+    /// MES 制造订单内部状态：100=创建、200=下达、210=进行、300=完工、310=入库、400=关闭
+    /// </summary>
     public enum MfgOrderStatus
+    {
+        [Display(Name = "创建")]
+        Created = 100,
+
+        [Display(Name = "下达")]
+        Scheduled = 200,
+
+        [Display(Name = "进行")]
+        InProcess = 210,
+
+        [Display(Name = "完工")]
+        Completed = 300,
+
+        [Display(Name = "入库")]
+        Stocked = 310,
+
+        [Display(Name = "关闭")]
+        Closed = 400
+    }
+
+    /// <summary>
+    /// ERP 制造订单状态：1=创建、2=发行、3=备料、4=发料、5=进行、6=完工、7=入库、8=关闭
+    /// </summary>
+    public enum ErpOrderStatus
     {
         [Display(Name = "创建")]
         Created = 1,
@@ -280,9 +307,6 @@ namespace Scutum.Core
 
         [Display(Name = "发料")]
         Issued = 4,
-
-        [Display(Name = "下达")]
-        Scheduled = 410,
 
         [Display(Name = "进行")]
         InProcess = 5,

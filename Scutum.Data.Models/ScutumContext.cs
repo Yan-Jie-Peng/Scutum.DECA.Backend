@@ -2533,7 +2533,8 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.MfgOrderNo)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.MfgOrderStatus).HasComment("订单状态：1=创建Created、2=下达Scheduled、3=备料Prepared、5=进行InProcess、6=完工Completed、7=入库Stocked、8=关闭Closed");
+            entity.Property(e => e.MfgOrderStatus).HasComment("MES内部订单状态：100=创建、200=下达、210=进行、300=完工、310=入库、400=关闭");
+            entity.Property(e => e.ErpStatus).HasComment("ERP订单状态：1=创建、2=发行、3=备料、4=发料、5=进行、6=完工、7=入库、8=关闭");
             entity.Property(e => e.PlanEndAt)
                 .HasComment("计划结束")
                 .HasColumnType("timestamp without time zone");

@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Scutum.AdapterDb.Mappings;
 using Scutum.AdapterDb.Models;
 using Scutum.AdapterDb.Sync;
-using Scutum.Core;
 using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
@@ -36,7 +35,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
         var typeId = await _lookup.ResolveMfgOrderTypeIdAsync(db, row.MfgOrderType, cancellationToken);
         var productId = await _lookup.ResolveInventoryIdAsync(db, row.ProductCode, cancellationToken);
         var (deptId, resolvedAreaId) = await _lookup.ResolveDeptAndDefaultAreaAsync(db, row.DeptCode, cancellationToken);
-        var status = MfgOrderStatusMapper.ToMesStatus(row.MfgOrderStatus);
+        var erpStatus = MfgOrderStatusMapper.ToErpStatus(row.MfgOrderStatus);
         var systemUserId = _lookup.ResolveSystemUserId();
 
         var existing = await db.MfgOrder.FirstOrDefaultAsync(m => m.MfgOrderNo == row.MfgOrderNo, cancellationToken);
@@ -50,7 +49,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 AreaId = resolvedAreaId,
                 ProdOrderNo = row.ProdOrderNo,
                 MfgOrderNo = row.MfgOrderNo,
-                MfgOrderStatus = status,
+                ErpStatus = erpStatus,
                 MfgOrderDate = row.MfgOrderDate,
                 ProductId = productId,
                 Qty = row.Qty,
@@ -60,6 +59,7 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
                 CreatedBy = systemUserId,
                 CreatedAt = DateTime.Now,
             };
+            MfgOrderStatusMapper.ApplyInboundMesStatus(model, erpStatus);
             db.MfgOrder.Add(model);
         }
         else
@@ -68,13 +68,14 @@ public class RxMfgOrderInboundHandler : AdapterInboundHandlerBase<RxMfgOrder>
             existing.DeptId = deptId;
             existing.AreaId = resolvedAreaId;
             existing.ProdOrderNo = row.ProdOrderNo;
-            existing.MfgOrderStatus = status;
+            existing.ErpStatus = erpStatus;
             existing.MfgOrderDate = row.MfgOrderDate;
             existing.ProductId = productId;
             existing.Qty = row.Qty;
             existing.PlanStartAt = row.PlanStartTime;
             existing.PlanEndAt = row.PlanEndTime;
             existing.Memo = row.Memo ?? string.Empty;
+            MfgOrderStatusMapper.ApplyInboundMesStatus(existing, erpStatus);
         }
 
         if (!db.Inventory.Any(m => m.InventoryId == productId && m.IsSelf))

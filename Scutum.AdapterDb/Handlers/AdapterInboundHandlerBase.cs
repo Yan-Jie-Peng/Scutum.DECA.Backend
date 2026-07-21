@@ -32,13 +32,15 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
 
         while (true)
         {
-            var pending = await adapterDb.Set<T>()
-                .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
-                .OrderBy(x => x.Id)
-                .Take(BatchSize)
-                .ToListAsync(cancellationToken);
+            List<T>? pending = null;
 
-            if (pending.Count == 0)
+            pending = await adapterDb.Set<T>()
+               .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
+               .OrderBy(x => x.Id)
+               .Take(BatchSize)
+               .ToListAsync(cancellationToken);
+
+            if (pending == null || pending.Count == 0)
                 break;
 
             foreach (var row in pending)

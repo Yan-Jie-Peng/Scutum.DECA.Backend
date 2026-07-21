@@ -48,6 +48,8 @@ public partial class WorkOrderDto
     /// </summary>
     public int? LinkedWorkOrderId { get; set; }
 
+    public int? RoutingId { get; set; }
+
     /// <summary>
     /// 工序Id
     /// </summary>

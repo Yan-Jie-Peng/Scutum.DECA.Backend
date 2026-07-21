@@ -1058,7 +1058,7 @@ namespace Scutum.Service
                             join b in _DbContext.MfgOrder.Include(b => b.Site).Include(b => b.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                             join c in _DbContext.Area.AsNoTracking() on b.AreaId equals c.AreaId into cTemp
                             from cs in cTemp.DefaultIfEmpty()
-                            join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dTemp
+                            join d in _DbContext.RoutingOperation.Include(m => m.Routing).AsNoTracking() on a.OperationId equals d.OperationId into dTemp
                             from ds in dTemp.DefaultIfEmpty()
                             join e in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on new { a.WorkOrderId, RcdStatus = RcdStatus.Active.ToInt32() } equals new { e.WorkOrderId, e.RcdStatus } into eTemp
                             from es in eTemp.DefaultIfEmpty()
@@ -1078,6 +1078,7 @@ namespace Scutum.Service
                                 MfgOrderNo = b.MfgOrderNo,
                                 WorkOrderType = a.WorkOrderType,
                                 LinkedWorkOrderId = a.LinkedWorkOrderId,
+                                RoutingId = ds == null ? 0 : ds.RoutingId,
                                 OperationId = a.OperationId,
                                 OperationName = ds == null ? "" : ds.OperationName,
                                 OperationSn = ds == null ? 0 : ds.OperationSn,
@@ -1154,7 +1155,7 @@ namespace Scutum.Service
                             join b in _DbContext.MfgOrder.Include(b => b.Site).Include(b => b.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                             join c in _DbContext.Area.AsNoTracking() on b.AreaId equals c.AreaId into cTemp
                             from cs in cTemp.DefaultIfEmpty()
-                            join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dTemp
+                            join d in _DbContext.RoutingOperation.Include(m => m.Routing).AsNoTracking() on a.OperationId equals d.OperationId into dTemp
                             from ds in dTemp.DefaultIfEmpty()
                             join e in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on new { a.WorkOrderId, RcdStatus = RcdStatus.Active.ToInt32() } equals new { e.WorkOrderId, e.RcdStatus } into eTemp
                             from es in eTemp.DefaultIfEmpty()
@@ -1173,6 +1174,7 @@ namespace Scutum.Service
                                 MfgOrderNo = b.MfgOrderNo,
                                 WorkOrderType = a.WorkOrderType,
                                 LinkedWorkOrderId = a.LinkedWorkOrderId,
+                                RoutingId = ds == null ? 0 : ds.RoutingId,
                                 OperationId = a.OperationId,
                                 OperationName = ds == null ? "" : ds.OperationName,
                                 OperationSn = ds == null ? 0 : ds.OperationSn,

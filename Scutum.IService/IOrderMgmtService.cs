@@ -14,6 +14,7 @@ namespace Scutum.IService
     {
         #region 枚举
         List<Core.EnumEntry<Core.WorkOrderType, int>> GetWorkOrderTypeList();
+        List<Core.EnumEntry<Core.ErpOrderStatus, int>> GetErpOrderStatusList();
 
         #endregion
 

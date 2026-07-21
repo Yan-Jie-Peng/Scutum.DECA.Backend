@@ -40,10 +40,9 @@ namespace Scutum.Service
                 var mfgOrderQuery = from a in _DbContext.MfgOrder.Include(m => m.Area).AsNoTracking()
                                     join creator in _DbContext.User.AsNoTracking() on a.CreatedBy equals creator.UserId into creatorTemp
                                     from creator in creatorTemp.DefaultIfEmpty()
-                                    where a.MfgOrderStatus != (int)MfgOrderStatus.Created
-                                        && a.MfgOrderStatus != (int)MfgOrderStatus.Closed
-                                        && a.MfgOrderStatus != (int)MfgOrderStatus.Completed
-                                        && a.MfgOrderStatus != (int)MfgOrderStatus.Stocked
+                                    where a.MfgOrderStatus == (int)MfgOrderStatus.Created
+                                        || a.MfgOrderStatus == (int)MfgOrderStatus.Scheduled
+                                        || a.MfgOrderStatus == (int)MfgOrderStatus.InProcess
                                     select new MfgOrderUnscheduledDto()
                                     {
                                         MfgOrderId = a.MfgOrderId,

@@ -36,6 +36,18 @@ namespace Scutum.Service
             }
         }
 
+        public List<Core.EnumEntry<Core.ErpOrderStatus, int>> GetErpOrderStatusList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.ErpOrderStatus, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         #region MfgOrderType
 
         public void CreateMfgOrderType(MfgOrderTypeDto entity)

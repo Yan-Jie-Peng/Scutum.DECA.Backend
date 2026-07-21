@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -30,6 +30,13 @@ namespace Scutum.Api.Controllers
         public ExecResult<List<EnumEntry<WorkOrderType, int>>> GetWorkOrderTypeList()
         {
             var result = _Service.GetWorkOrderTypeList();
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult<List<EnumEntry<ErpOrderStatus, int>>> GetErpOrderStatusList()
+        {
+            var result = _Service.GetErpOrderStatusList();
             return ExecResult.Success(result);
         }
 

@@ -36,7 +36,7 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<List<EnumEntry<ErpOrderStatus, int>>> GetErpOrderStatusList()
         {
-            var result = _Service.GetErpOrderStatusList();
+            var result = _Service.GetErpOrderStatusList(); 
             return ExecResult.Success(result);
         }
 

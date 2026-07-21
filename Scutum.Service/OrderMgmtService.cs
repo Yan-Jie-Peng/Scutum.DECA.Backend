@@ -1060,6 +1060,10 @@ namespace Scutum.Service
                             from cs in cTemp.DefaultIfEmpty()
                             join d in _DbContext.RoutingOperation.AsNoTracking() on a.OperationId equals d.OperationId into dTemp
                             from ds in dTemp.DefaultIfEmpty()
+                            join e in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on new { a.WorkOrderId, RcdStatus = RcdStatus.Active.ToInt32() } equals new { e.WorkOrderId, e.RcdStatus } into eTemp
+                            from es in eTemp.DefaultIfEmpty()
+                            join f in _DbContext.WorkCenter.AsNoTracking() on es.WorkCenterId equals f.WorkCenterId into fTemp
+                            from fs in fTemp.DefaultIfEmpty()
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                             from cu in cuGrp.DefaultIfEmpty()
                             join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -1090,28 +1094,26 @@ namespace Scutum.Service
                                 SiteId = b.Site.SiteId,
                                 SiteCode = b.Site.SiteCode,
                                 SiteName = b.Site.SiteName,
-                                AreaId = cs == null ? 0 : cs.AreaId,
-                                AreaCode = cs == null ? "" : cs.AreaCode,
-                                AreaName = cs == null ? "" : cs.AreaName,
 
-                                WorkCenterId = _DbContext.WorkOrderCenterAsgmt.Any(m => m.WorkOrderId == a.WorkOrderId && m.RcdStatus == 1) ?
-                                _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == a.WorkOrderId && m.RcdStatus == 1).First().WorkCenterId : 0,
-                                WorkCenterCode = _DbContext.WorkOrderCenterAsgmt.Any(m => m.WorkOrderId == a.WorkOrderId && m.RcdStatus == 1) ?
-                                _DbContext.WorkCenter.First(m => m.WorkCenterId == _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == a.WorkOrderId && m.RcdStatus == 1).First().WorkCenterId).WorkCenterCode : "",
-                                WorkCenterName = _DbContext.WorkOrderCenterAsgmt.Any(m => m.WorkOrderId == a.WorkOrderId && m.RcdStatus == 1) ?
-                                _DbContext.WorkCenter.First(m => m.WorkCenterId == _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == a.WorkOrderId && m.RcdStatus == 1).First().WorkCenterId).WorkCenterName : "",
+                                AreaId = fs == null ? 0 : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaId,
+                                AreaCode = fs == null ? "" : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaCode,
+                                AreaName = fs == null ? "" : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaName,
+
+                                WorkCenterId = es == null ? 0 : es.WorkCenterId,
+                                WorkCenterCode = fs == null ? "" : fs.WorkCenterCode,
+                                WorkCenterName = fs == null ? "" : fs.WorkCenterName,
 
                                 WorkOrderDate = a.WorkOrderDate,
                                 WorkOrderStatus = a.WorkOrderStatus,
                                 WorkOrderNo = a.WorkOrderNo,
                                 Qty = a.Qty,
 
-                                CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId).Sum(m => m.Qty),
-                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.Qty),
-                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.Qty),
-                                CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId).Sum(m => m.BadQty),
-                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt != null).Sum(m => m.BadQty),
-                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ReviewedAt == null).Sum(m => m.BadQty),
+                                CpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId).Sum(m => m.Qty),
+                                ReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt != null).Sum(m => m.Qty),
+                                UnReviewedCpltQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt == null).Sum(m => m.Qty),
+                                CpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == m.WorkOrderId && m.ProductId == a.ProductId).Sum(m => m.BadQty),
+                                ReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt != null).Sum(m => m.BadQty),
+                                UnReviewedCpltBadQty = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == a.WorkOrderId && m.ProductId == a.ProductId && m.ReviewedAt == null).Sum(m => m.BadQty),
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
                                 Memo = a.Memo,
@@ -1187,9 +1189,10 @@ namespace Scutum.Service
                                 SiteId = b.Site.SiteId,
                                 SiteCode = b.Site.SiteCode,
                                 SiteName = b.Site.SiteName,
-                                AreaId = cs == null ? (fs == null ? 0 : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaId) : cs.AreaId,
-                                AreaCode = cs == null ? (fs == null ? "" : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaCode) : cs.AreaCode,
-                                AreaName = cs == null ? (fs == null ? "" : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaName) : cs.AreaName,
+
+                                AreaId = fs == null ? 0 : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaId,
+                                AreaCode = fs == null ? "" : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaCode,
+                                AreaName = fs == null ? "" : _DbContext.Area.AsNoTracking().FirstOrDefault(z => z.AreaId == fs.AreaId).AreaName,
 
                                 WorkCenterId = es == null ? 0 : es.WorkCenterId,
                                 WorkCenterCode = fs == null ? "" : fs.WorkCenterCode,

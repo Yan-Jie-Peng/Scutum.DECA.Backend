@@ -33,8 +33,6 @@ public partial class Eq
 
     public virtual EqClass EqClass { get; set; }
 
-    public virtual ICollection<EqHhrAgg> EqHhrAgg { get; set; } = new List<EqHhrAgg>();
-
     public virtual ICollection<EqInspOrder> EqInspOrder { get; set; } = new List<EqInspOrder>();
 
     public virtual ICollection<EqMaintOrder> EqMaintOrder { get; set; } = new List<EqMaintOrder>();

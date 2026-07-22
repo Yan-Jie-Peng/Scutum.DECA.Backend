@@ -112,8 +112,6 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<EqFailure> EqFailure { get; set; }
 
-    public virtual DbSet<EqHhrAgg> EqHhrAgg { get; set; }
-
     public virtual DbSet<EqInspDetail> EqInspDetail { get; set; }
 
     public virtual DbSet<EqInspItem> EqInspItem { get; set; }
@@ -137,6 +135,18 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<EqStatusConcat> EqStatusConcat { get; set; }
 
     public virtual DbSet<EqUnitAsgmt> EqUnitAsgmt { get; set; }
+
+    public virtual DbSet<FactEq> FactEq { get; set; }
+
+    public virtual DbSet<FactLabor> FactLabor { get; set; }
+
+    public virtual DbSet<FactProd> FactProd { get; set; }
+
+    public virtual DbSet<Indicator> Indicator { get; set; }
+
+    public virtual DbSet<IndicatorCube> IndicatorCube { get; set; }
+
+    public virtual DbSet<IndicatorDef> IndicatorDef { get; set; }
 
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
@@ -294,9 +304,9 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Tag> Tag { get; set; }
 
-    public virtual DbSet<TemplateCustomField> TemplateCustomField { get; set; }
-
     public virtual DbSet<TcpipChannel> TcpipChannel { get; set; }
+
+    public virtual DbSet<TemplateCustomField> TemplateCustomField { get; set; }
 
     public virtual DbSet<Tooling> Tooling { get; set; }
 
@@ -375,7 +385,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Acl>(entity =>
         {
-            entity.HasKey(e => e.AclId).HasName("pk_acl");
+            entity.HasKey(e => e.AclId).HasName("Acl_pkey");
 
             entity.ToTable(tb => tb.HasComment("权限管理"));
 
@@ -392,7 +402,7 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.AccessRight).WithMany(p => p.Acl)
                 .HasForeignKey(d => d.AccessRightId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_acl_ref_sysfunc");
+                .HasConstraintName("FK_ACL_REF_SYSFUNC");
         });
 
         modelBuilder.Entity<AdapterSyncOutbox>(entity =>
@@ -442,12 +452,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Alarm).WithMany(p => p.AlarmIoHandler)
                 .HasForeignKey(d => d.AlarmId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_almioh_ref_alm");
+                .HasConstraintName("FK_ALMIOH_REF_ALM");
 
             entity.HasOne(d => d.Tag).WithMany(p => p.AlarmIoHandler)
                 .HasForeignKey(d => d.TagId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_almioh_ref_tag");
+                .HasConstraintName("FK_ALMIOH_REF_TAG");
         });
 
         modelBuilder.Entity<AlarmMsgHandler>(entity =>
@@ -469,12 +479,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Alarm).WithMany(p => p.AlarmMsgHandler)
                 .HasForeignKey(d => d.AlarmId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_almmsgh_ref_alm");
+                .HasConstraintName("FK_ALMMSGH_REF_ALM");
 
             entity.HasOne(d => d.MsgBizType).WithMany(p => p.AlarmMsgHandler)
                 .HasForeignKey(d => d.MsgBizTypeId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_almmsghdl_ref_msgbt");
+                .HasConstraintName("FK_ALMMSGHDL_REF_MSGBT");
         });
 
         modelBuilder.Entity<AlarmMsgToUser>(entity =>
@@ -486,12 +496,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.AlarmMsgHandler).WithMany(p => p.AlarmMsgToUser)
                 .HasForeignKey(d => d.AlarmMsgHandlerId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_almmtu_ref_almmsgh");
+                .HasConstraintName("FK_ALMMTU_REF_ALMMSGH");
 
             entity.HasOne(d => d.User).WithMany(p => p.AlarmMsgToUser)
                 .HasForeignKey(d => d.UserId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_almmtu_ref_usr");
+                .HasConstraintName("FK_ALMMTU_REF_USR");
         });
 
         modelBuilder.Entity<AlarmSource>(entity =>
@@ -558,7 +568,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Area>(entity =>
         {
-            entity.HasKey(e => e.AreaId).HasName("pk_area");
+            entity.HasKey(e => e.AreaId).HasName("Area_pkey");
 
             entity.ToTable(tb => tb.HasComment("区域"));
 
@@ -576,12 +586,12 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Site).WithMany(p => p.Area)
                 .HasForeignKey(d => d.SiteId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("fk_area_ref_site");
+                .HasConstraintName("FK_AREA_REF_SITE");
         });
 
         modelBuilder.Entity<AreaDayAgg>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_areadayagg");
+            entity.HasKey(e => e.Id).HasName("AreaDayAgg_pkey");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"AreaDayAgg_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.AttainmentRate)
@@ -644,7 +654,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Attachment>(entity =>
         {
-            entity.HasKey(e => e.AttachmentId).HasName("pk_attachment");
+            entity.HasKey(e => e.AttachmentId).HasName("Attachment_pkey");
 
             entity.ToTable(tb => tb.HasComment("附件档案"));
 
@@ -678,7 +688,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Bom>(entity =>
         {
-            entity.HasKey(e => e.BomId).HasName("PK_BOM");
+            entity.HasKey(e => e.BomId).HasName("Bom_pkey");
 
             entity.Property(e => e.BomId).HasDefaultValueSql("\"nextval\"('\"Bom_BomId_seq\"'::\"regclass\")");
             entity.Property(e => e.BomDesignNo)
@@ -755,7 +765,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<BomComponent>(entity =>
         {
-            entity.HasKey(e => e.BomComponentId).HasName("PK_BOMCOMPONENT");
+            entity.HasKey(e => e.BomComponentId).HasName("BomComponent_pkey");
 
             entity.Property(e => e.BomComponentId).HasDefaultValueSql("\"nextval\"('\"BomComponent_BomComponentId_seq\"'::\"regclass\")");
             entity.Property(e => e.DQuantity).HasPrecision(18, 6);
@@ -781,7 +791,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<BomOutput>(entity =>
         {
-            entity.HasKey(e => e.BomOutputId).HasName("PK_BOMOUTPUT");
+            entity.HasKey(e => e.BomOutputId).HasName("BomOutput_pkey");
 
             entity.Property(e => e.BomOutputId).HasDefaultValueSql("\"nextval\"('\"BomOutput_BomOutputId_seq\"'::\"regclass\")");
             entity.Property(e => e.DQuantity).HasPrecision(18, 6);
@@ -804,7 +814,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Channel>(entity =>
         {
-            entity.HasKey(e => e.ChannelId).HasName("pk_channel");
+            entity.HasKey(e => e.ChannelId).HasName("Channel_pkey");
 
             entity.Property(e => e.ChannelId)
                 .HasDefaultValueSql("\"nextval\"('\"Channel_ChannelId_seq\"'::\"regclass\")")
@@ -827,7 +837,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<ControlPlan>(entity =>
         {
-            entity.HasKey(e => e.ControlPlanId).HasName("PK_CONTROLPLAN");
+            entity.HasKey(e => e.ControlPlanId).HasName("ControlPlan_pkey");
 
             entity.Property(e => e.ControlPlanId).HasDefaultValueSql("\"nextval\"('\"ControlPlan_ControlPlanId_seq\"'::\"regclass\")");
             entity.Property(e => e.ControlPlanName)
@@ -894,7 +904,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<ControlPlanItem>(entity =>
         {
-            entity.HasKey(e => e.ControlPlanItemId).HasName("PK_CONTROLPLANITEM");
+            entity.HasKey(e => e.ControlPlanItemId).HasName("ControlPlanItem_pkey");
 
             entity.Property(e => e.ControlPlanItemId).HasDefaultValueSql("\"nextval\"('\"ControlPlanItem_ControlPlanItemId_seq\"'::\"regclass\")");
             entity.Property(e => e.AqlValue)
@@ -950,7 +960,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Customer>(entity =>
         {
-            entity.HasIndex(e => e.CustomerCode, "IX_Cus_CustomerCode").IsUnique();
+            entity.HasKey(e => e.CustomerId).HasName("Customer_pkey");
 
             entity.Property(e => e.CustomerId).HasDefaultValueSql("\"nextval\"('\"Customer_CustomerId_seq\"'::\"regclass\")");
             entity.Property(e => e.CustomerCode)
@@ -1029,7 +1039,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Defect>(entity =>
         {
-            entity.HasKey(e => e.DefectId).HasName("PK_DEFECT");
+            entity.HasKey(e => e.DefectId).HasName("Defect_pkey");
 
             entity.ToTable(tb => tb.HasComment("检验缺陷"));
 
@@ -1049,7 +1059,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Department>(entity =>
         {
-            entity.HasKey(e => e.DeptId).HasName("PK_DEPARTMENT");
+            entity.HasKey(e => e.DeptId).HasName("Department_pkey");
 
             entity.Property(e => e.DeptId).HasDefaultValueSql("\"nextval\"('\"Department_DeptId_seq\"'::\"regclass\")");
             entity.Property(e => e.DeptCode)
@@ -1065,7 +1075,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DeptArea>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK_DEPTAREA");
+            entity.HasKey(e => e.Id).HasName("DeptArea_pkey");
 
             entity.ToTable(tb => tb.HasComment("部门车间对应关系表"));
 
@@ -1085,7 +1095,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DeptEmp>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("PK_DEPTEMP");
+            entity.HasKey(e => e.Id).HasName("DeptEmp_pkey");
 
             entity.ToTable(tb => tb.HasComment("部门员工表"));
 
@@ -1105,7 +1115,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Device>(entity =>
         {
-            entity.HasKey(e => e.DeviceId).HasName("pk_device");
+            entity.HasKey(e => e.DeviceId).HasName("Device_pkey");
 
             entity.Property(e => e.DeviceId).HasDefaultValueSql("\"nextval\"('\"Device_DeviceId_seq\"'::\"regclass\")");
             entity.Property(e => e.DeviceModel)
@@ -1136,7 +1146,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DeviceTagTmpl>(entity =>
         {
-            entity.HasKey(e => e.DeviceTagTmplId).HasName("pk_devicetagtmpl");
+            entity.HasKey(e => e.DeviceTagTmplId).HasName("DeviceTagTmpl_pkey");
 
             entity.Property(e => e.DeviceTagTmplId).HasDefaultValueSql("\"nextval\"('\"DeviceTagTmpl_DeviceTagTmplId_seq\"'::\"regclass\")");
             entity.Property(e => e.CalcExpression)
@@ -1175,7 +1185,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DeviceType>(entity =>
         {
-            entity.HasKey(e => e.DeviceTypeId).HasName("pk_devicetype");
+            entity.HasKey(e => e.DeviceTypeId).HasName("DeviceType_pkey");
 
             entity.Property(e => e.DeviceTypeId).ValueGeneratedNever();
             entity.Property(e => e.ChannelType).HasComment("通道类型（Serial,TCP/IP）");
@@ -1196,7 +1206,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntity>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityId).HasName("pk_digitalentity");
+            entity.HasKey(e => e.DigitalEntityId).HasName("DigitalEntity_pkey");
 
             entity.ToTable(tb => tb.HasComment("数字孪生体\r\n"));
 
@@ -1210,7 +1220,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityParamAttr>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityParamAttrId).HasName("pk_digitalentityparamattr");
+            entity.HasKey(e => e.DigitalEntityParamAttrId).HasName("DigitalEntityParamAttr_pkey");
 
             entity.ToTable(tb => tb.HasComment("参数性质：温度、压力、级别"));
 
@@ -1233,7 +1243,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityParamClass>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityParamClassId).HasName("pk_digitalentityparamclass");
+            entity.HasKey(e => e.DigitalEntityParamClassId).HasName("DigitalEntityParamClass_pkey");
 
             entity.ToTable(tb => tb.HasComment("参数类别、报警类别"));
 
@@ -1256,7 +1266,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityParamGroup>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityParamGroupId).HasName("pk_digitalentityparamgroup");
+            entity.HasKey(e => e.DigitalEntityParamGroupId).HasName("DigitalEntityParamGroup_pkey");
 
             entity.ToTable(tb => tb.HasComment("参数分组"));
 
@@ -1279,7 +1289,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityParamItem>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityParamItemId).HasName("pk_digitalentityparamitem");
+            entity.HasKey(e => e.DigitalEntityParamItemId).HasName("DigitalEntityParamItem_pkey");
 
             entity.HasIndex(e => e.DigitalEntityId, "ix_digitalentityparamitem_digitalentityid");
 
@@ -1303,7 +1313,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityParamTmpl>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityParamTmplId).HasName("pk_digitalentityparamtmpl");
+            entity.HasKey(e => e.DigitalEntityParamTmplId).HasName("DigitalEntityParamTmpl_pkey");
 
             entity.Property(e => e.DigitalEntityParamTmplId).ValueGeneratedNever();
 
@@ -1340,7 +1350,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityParamType>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityParamTypeId).HasName("pk_digitalentityparamtype");
+            entity.HasKey(e => e.DigitalEntityParamTypeId).HasName("DigitalEntityParamType_pkey");
 
             entity.ToTable(tb => tb.HasComment("设定、运行、报警等"));
 
@@ -1395,7 +1405,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<DigitalEntityType>(entity =>
         {
-            entity.HasKey(e => e.DigitalEntityTypeId).HasName("pk_digitalentitytype");
+            entity.HasKey(e => e.DigitalEntityTypeId).HasName("DigitalEntityType_pkey");
 
             entity.ToTable(tb => tb.HasComment("注塑机，CNC，模温机，EnergyMeter等"));
 
@@ -1417,7 +1427,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Employee>(entity =>
         {
-            entity.HasKey(e => e.EmplId).HasName("PK_EMPLOYEE");
+            entity.HasKey(e => e.EmplId).HasName("Employee_pkey");
 
             entity.Property(e => e.EmplId).HasDefaultValueSql("\"nextval\"('\"Employee_EmplId_seq\"'::\"regclass\")");
             entity.Property(e => e.EmpContractType).HasComment("正式​Regular​；劳务派遣​Dispatched；实习生​Intern；外包​Outsourced​；");
@@ -1441,7 +1451,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Enterprise>(entity =>
         {
-            entity.HasKey(e => e.EnterpriseId).HasName("pk_enterprise");
+            entity.HasKey(e => e.EnterpriseId).HasName("Enterprise_pkey");
 
             entity.ToTable(tb => tb.HasComment("企业，EnterpriseID为CID"));
 
@@ -1468,13 +1478,11 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<Eq>(entity =>
         {
-            entity.HasKey(e => e.EqId).HasName("pk_eq");
+            entity.HasKey(e => e.EqId).HasName("Eq_pkey");
 
             entity.ToTable(tb => tb.HasComment("设备基础表\r\n\r\n\r\n"));
 
             entity.HasIndex(e => e.EqClassId, "IX_EQP_ClsID");
-
-            entity.HasIndex(e => e.EqCode, "IX_EQP_Code").IsUnique();
 
             entity.HasIndex(e => e.IsEnable, "ix_eq_isenable").HasFilter("(\"IsEnable\" = true)");
 
@@ -1508,9 +1516,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<EqClass>(entity =>
         {
-            entity.HasKey(e => e.EqClassId).HasName("pk_eqclass");
-
-            entity.HasIndex(e => e.EqClassCode, "IX_EQPC_ClsCode").IsUnique();
+            entity.HasKey(e => e.EqClassId).HasName("EqClass_pkey");
 
             entity.HasIndex(e => e.ParentId, "IX_EQPC_ParentID");
 
@@ -1548,33 +1554,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.EqClassId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_EQFAIL_REF_EQCLS");
-        });
-
-        modelBuilder.Entity<EqHhrAgg>(entity =>
-        {
-            entity.HasKey(e => e.Id).HasName("pk_eqhhragg");
-
-            entity.ToTable(tb => tb.HasComment("设备实时数据30分钟聚合"));
-
-            entity.HasIndex(e => new { e.EqId, e.StatsDateTime }, "ix_eqhhragg_eqid_statsdatetime");
-
-            entity.HasIndex(e => e.StatsDateTime, "ix_eqhhragg_statsdatetime");
-
-            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"EqHhrAgg_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.CycleTime).HasPrecision(18, 6);
-            entity.Property(e => e.LastUpdateDateTime).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.OutputValue)
-                .HasPrecision(18, 6)
-                .HasComment("产量");
-            entity.Property(e => e.StatsDate).HasComment("统计日期");
-            entity.Property(e => e.StatsDateTime)
-                .HasComment("统计时间（截止00:29:59）")
-                .HasColumnType("timestamp without time zone");
-
-            entity.HasOne(d => d.Eq).WithMany(p => p.EqHhrAgg)
-                .HasForeignKey(d => d.EqId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_ehagg_ref_eq");
         });
 
         modelBuilder.Entity<EqInspDetail>(entity =>
@@ -1950,7 +1929,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<EqStatusConcat>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_eqstatusconcat");
+            entity.HasKey(e => e.Id).HasName("EqStatusConcat_pkey");
 
             entity.ToTable(tb => tb.HasComment("设备状态聚合，自然日在零点截断"));
 
@@ -1969,7 +1948,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<EqUnitAsgmt>(entity =>
         {
-            entity.HasKey(e => e.Id).HasName("pk_equnitasgmt");
+            entity.HasKey(e => e.Id).HasName("EqUnitAsgmt_pkey");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"EqUnitAsgmt_Id_seq\"'::\"regclass\")");
 
@@ -1984,9 +1963,250 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_equa_ref_workunit");
         });
 
+        modelBuilder.Entity<FactEq>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_FACTEQ");
+
+            entity.ToTable(tb => tb.HasComment("设备事实表"));
+
+            entity.HasIndex(e => e.EqId, "IX_FactEq_Eq");
+
+            entity.HasIndex(e => new { e.SiteId, e.AreaId, e.WorkCenterId, e.WorkUnitId }, "IX_FactEq_SpaceGran");
+
+            entity.HasIndex(e => new { e.StatsDate, e.WorkShiftId }, "IX_FactEq_TimeGran");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactEq_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.AreaId).HasComment("车间");
+            entity.Property(e => e.EqId).HasComment("设备");
+            entity.Property(e => e.FailureHours)
+                .HasPrecision(18, 6)
+                .HasComment("故障时长");
+            entity.Property(e => e.IdleHours)
+                .HasPrecision(18, 6)
+                .HasComment("空闲时长");
+            entity.Property(e => e.OtherDowntimeHours)
+                .HasPrecision(18, 6)
+                .HasComment("其它停机时长");
+            entity.Property(e => e.PlanDowntimeHours)
+                .HasPrecision(18, 6)
+                .HasComment("计划停机时长");
+            entity.Property(e => e.RunHours)
+                .HasPrecision(18, 6)
+                .HasComment("运行时长");
+            entity.Property(e => e.SetupHours)
+                .HasPrecision(18, 6)
+                .HasComment("安装换型时长");
+            entity.Property(e => e.SiteId).HasComment("工厂");
+            entity.Property(e => e.StatsDate).HasComment("统计日期");
+            entity.Property(e => e.TotalHours)
+                .HasPrecision(18, 6)
+                .HasComment("统计总时长");
+            entity.Property(e => e.WorkCenterId).HasComment("工作中心");
+            entity.Property(e => e.WorkShiftId).HasComment("班次");
+            entity.Property(e => e.WorkUnitId).HasComment("工作单元");
+        });
+
+        modelBuilder.Entity<FactLabor>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_FACTLABOR");
+
+            entity.ToTable(tb => tb.HasComment("劳动力事实表"));
+
+            entity.HasIndex(e => e.LaborId, "IX_FactLabor_Labor");
+
+            entity.HasIndex(e => new { e.SiteId, e.AreaId, e.WorkCenterId, e.WorkUnitId }, "IX_FactLabor_SpaceGran");
+
+            entity.HasIndex(e => new { e.StatsDate, e.WorkShiftId }, "IX_FactLabor_TimeGran");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactLabor_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.ActualHeadCount).HasComment("实际人员数");
+            entity.Property(e => e.ActualManHours)
+                .HasPrecision(18, 6)
+                .HasComment("时机工时");
+            entity.Property(e => e.AreaId).HasComment("车间");
+            entity.Property(e => e.LaborId).HasComment("员工");
+            entity.Property(e => e.OvertimeHours)
+                .HasPrecision(18, 6)
+                .HasComment("加班工时");
+            entity.Property(e => e.PlanHeadCount).HasComment("计划人员数");
+            entity.Property(e => e.PlanManHours)
+                .HasPrecision(18, 6)
+                .HasComment("计划工时");
+            entity.Property(e => e.SiteId).HasComment("工厂");
+            entity.Property(e => e.StatsDate).HasComment("统计日期");
+            entity.Property(e => e.WorkCenterId).HasComment("工作中心");
+            entity.Property(e => e.WorkGroupId).HasComment("班组");
+            entity.Property(e => e.WorkShiftId).HasComment("班次");
+            entity.Property(e => e.WorkUnitId).HasComment("工作单元");
+        });
+
+        modelBuilder.Entity<FactProd>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_FACTPROD");
+
+            entity.ToTable(tb => tb.HasComment("生产事实表"));
+
+            entity.HasIndex(e => new { e.SiteId, e.AreaId, e.WorkCenterId, e.WorkUnitId }, "IX_FactProd_SpaceGran");
+
+            entity.HasIndex(e => new { e.StatsDate, e.WorkShiftId }, "IX_FactProd_TimeGran");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactProd_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.AreaId).HasComment("车间");
+            entity.Property(e => e.EqId).HasComment("设备");
+            entity.Property(e => e.OutputQty)
+                .HasPrecision(18, 6)
+                .HasComment("人员报工数量/机台采集数量");
+            entity.Property(e => e.PlanHours)
+                .HasPrecision(18, 6)
+                .HasComment("计划工作小时");
+            entity.Property(e => e.PlanQty)
+                .HasPrecision(18, 6)
+                .HasComment("计划数量");
+            entity.Property(e => e.ProductId).HasComment("产品");
+            entity.Property(e => e.QualifiedQty)
+                .HasPrecision(18, 6)
+                .HasComment("合格数量");
+            entity.Property(e => e.ReworkQty)
+                .HasPrecision(18, 6)
+                .HasComment("返工数量");
+            entity.Property(e => e.RunHours)
+                .HasPrecision(18, 6)
+                .HasComment("实际工作小时");
+            entity.Property(e => e.ScrapQty)
+                .HasPrecision(18, 6)
+                .HasComment("报废数量");
+            entity.Property(e => e.SiteId).HasComment("工厂");
+            entity.Property(e => e.StatsDate).HasComment("统计日期");
+            entity.Property(e => e.StdQty)
+                .HasPrecision(18, 6)
+                .HasComment("理论数量");
+            entity.Property(e => e.UnqualifiedQty)
+                .HasPrecision(18, 6)
+                .HasComment("不合格数量");
+            entity.Property(e => e.WorkCenterId).HasComment("工作中心");
+            entity.Property(e => e.WorkShiftId).HasComment("班次");
+            entity.Property(e => e.WorkUnitId).HasComment("工作单元");
+        });
+
+        modelBuilder.Entity<Indicator>(entity =>
+        {
+            entity.HasKey(e => e.IndicatorId).HasName("PK_INDICATOR");
+
+            entity.ToTable(tb => tb.HasComment("指标定义"));
+
+            entity.Property(e => e.IndicatorId).HasDefaultValueSql("\"nextval\"('\"Indicator_IndicatorId_seq\"'::\"regclass\")");
+            entity.Property(e => e.IndicatorCode)
+                .IsRequired()
+                .HasMaxLength(25)
+                .HasComment("指标编码");
+            entity.Property(e => e.IndicatorName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("指标名称");
+            entity.Property(e => e.IndicatorType).HasComment("指标类别：LABOR/MACHINE/INVENTORY/ENERGY");
+            entity.Property(e => e.IsKpi).HasComment("是否关键绩效指标");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<IndicatorCube>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_INDICATORCUBE");
+
+            entity.ToTable(tb => tb.HasComment("指标矩阵"));
+
+            entity.HasIndex(e => e.IndicatorId, "IX_INDCUBE_IND");
+
+            entity.HasIndex(e => e.DimInventory, "IX_INDCUBE_INV");
+
+            entity.HasIndex(e => e.DimLabor, "IX_INDCUBE_LABOR");
+
+            entity.HasIndex(e => e.DimMachine, "IX_INDCUBE_MACHINE");
+
+            entity.HasIndex(e => new { e.SpaceGranularity, e.DimSite, e.DimArea, e.DimWorkCenter, e.DimWorkUnit }, "IX_INDCUBE_SPACE");
+
+            entity.HasIndex(e => new { e.TimeGranularity, e.DimYear, e.DimMonth, e.DimWeek, e.DimDay, e.DimWorkShift }, "IX_INDCUBE_TIME");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"IndicatorCube_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CalcAt)
+                .HasComment("计算时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.DimArea).HasComment("区域");
+            entity.Property(e => e.DimDay).HasComment("日");
+            entity.Property(e => e.DimInventory).HasComment("物料");
+            entity.Property(e => e.DimLabor).HasComment("人员");
+            entity.Property(e => e.DimMachine).HasComment("机器");
+            entity.Property(e => e.DimMonth).HasComment("月");
+            entity.Property(e => e.DimSite).HasComment("工厂");
+            entity.Property(e => e.DimWeek).HasComment("周");
+            entity.Property(e => e.DimWorkCenter).HasComment("中心");
+            entity.Property(e => e.DimWorkShift).HasComment("班");
+            entity.Property(e => e.DimWorkUnit).HasComment("单元");
+            entity.Property(e => e.DimYear).HasComment("年");
+            entity.Property(e => e.IndicatorId).HasComment("指标ID");
+            entity.Property(e => e.IndicatorValue)
+                .HasPrecision(18, 6)
+                .HasComment("指标值");
+            entity.Property(e => e.IndicatorVersion)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("版本");
+            entity.Property(e => e.SpaceGranularity).HasComment("空间粒度：SITE/AREA/WORKCENTER/WORKUNIT");
+            entity.Property(e => e.TimeGranularity).HasComment("时间粒度：YEAR / MONTH / WEEK / DAY / WORKSHIFT ");
+
+            entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorCube)
+                .HasForeignKey(d => d.IndicatorId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_INDCUBE_REF_IND");
+        });
+
+        modelBuilder.Entity<IndicatorDef>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_INDICATORDEF");
+
+            entity.ToTable(tb => tb.HasComment("指标定义"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"IndicatorDef_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.CriticalValue)
+                .HasPrecision(18, 6)
+                .HasComment("严重值");
+            entity.Property(e => e.EffectiveFrom)
+                .HasComment("生效开始时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EffectiveTo)
+                .HasComment("生效结束时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IndicatorCaliber)
+                .IsRequired()
+                .HasComment("统计口径");
+            entity.Property(e => e.IndicatorExpr)
+                .IsRequired()
+                .HasComment("表达式");
+            entity.Property(e => e.IndicatorVersion)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("版本");
+            entity.Property(e => e.NormalizeRule)
+                .IsRequired()
+                .HasComment("归一化规则");
+            entity.Property(e => e.TargetValue)
+                .HasPrecision(18, 6)
+                .HasComment("目标值");
+            entity.Property(e => e.WarringValue)
+                .HasPrecision(18, 6)
+                .HasComment("报警值");
+
+            entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorDef)
+                .HasForeignKey(d => d.IndicatorId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_INDDEF_REF_IND");
+        });
+
         modelBuilder.Entity<InjectionMold>(entity =>
         {
-            entity.HasKey(e => e.InjectionMoldId).HasName("PK_INJECTIONMOLD");
+            entity.HasKey(e => e.InjectionMoldId).HasName("InjectionMold_pkey");
 
             entity.ToTable(tb => tb.HasComment("注塑模具"));
 
@@ -2045,7 +2265,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<InspOrder>(entity =>
         {
-            entity.HasKey(e => e.InspOrderId).HasName("PK_INSPORDER");
+            entity.HasKey(e => e.InspOrderId).HasName("InspOrder_pkey");
 
             entity.ToTable(tb => tb.HasComment("检验单"));
 
@@ -2107,7 +2327,7 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<InspOrderDetail>(entity =>
         {
-            entity.HasKey(e => e.InspOrderDetailId).HasName("PK_INSPORDERDETAIL");
+            entity.HasKey(e => e.InspOrderDetailId).HasName("InspOrderDetail_pkey");
 
             entity.Property(e => e.InspOrderDetailId).HasDefaultValueSql("\"nextval\"('\"InspOrderDetail_InspOrderDetailId_seq\"'::\"regclass\")");
             entity.Property(e => e.InspItemValue)
@@ -2527,6 +2747,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.MfgOrderId).HasDefaultValueSql("\"nextval\"('\"MfgOrder_MfgOrderId_seq\"'::\"regclass\")");
             entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.ErpStatus)
+                .HasDefaultValue(0)
+                .HasComment("ERP订单状态：1创建、2发行、3备料、4发料、5进行、6完工、7入库、8关闭");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -2534,7 +2757,6 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50);
             entity.Property(e => e.MfgOrderStatus).HasComment("MES内部订单状态：100=创建、200=下达、210=进行、300=完工、310=入库、400=关闭");
-            entity.Property(e => e.ErpStatus).HasComment("ERP订单状态：1=创建、2=发行、3=备料、4=发料、5=进行、6=完工、7=入库、8=关闭");
             entity.Property(e => e.PlanEndAt)
                 .HasComment("计划结束")
                 .HasColumnType("timestamp without time zone");
@@ -3221,11 +3443,11 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<ProdCpltOrder>(entity =>
         {
-            entity.HasKey(e => e.ProdCpltOrderId).HasName("PK_PRODCPLTORDER");
-            entity.Property(e => e.ProdCpltOrderId).HasDefaultValueSql("\"nextval\"('\"ProdCpltOrder_ProdCpltOrderId_seq\"'::\"regclass\")");
+            entity.HasKey(e => e.ProdCpltOrderId).HasName("pk_prodcpltorder");
+
             entity.ToTable(tb => tb.HasComment("成品完工单"));
 
-            entity.Property(e => e.ProdCpltOrderId).ValueGeneratedNever();
+            entity.Property(e => e.ProdCpltOrderId).HasDefaultValueSql("\"nextval\"('\"ProdCpltOrder_ProdCpltOrderId_seq\"'::\"regclass\")");
             entity.Property(e => e.CreatedAt)
                 .HasComment("创建时间")
                 .HasColumnType("timestamp without time zone");
@@ -3243,22 +3465,22 @@ public partial class ScutumContext : DbContext
             entity.HasOne(d => d.Area).WithMany(p => p.ProdCpltOrder)
                 .HasForeignKey(d => d.AreaId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_PCO_REF_AREA");
+                .HasConstraintName("fk_pco_ref_area");
 
             entity.HasOne(d => d.MfgOrder).WithMany(p => p.ProdCpltOrder)
                 .HasForeignKey(d => d.MfgOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_PCO_REF_MO");
+                .HasConstraintName("fk_pco_ref_mo");
 
             entity.HasOne(d => d.Product).WithMany(p => p.ProdCpltOrder)
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_PCO_REF_INV");
+                .HasConstraintName("fk_pco_ref_inv");
 
             entity.HasOne(d => d.StorageZone).WithMany(p => p.ProdCpltOrder)
                 .HasForeignKey(d => d.StorageZoneId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_PCO_REF_WHS");
+                .HasConstraintName("fk_pco_ref_whs");
         });
 
         modelBuilder.Entity<Prop>(entity =>
@@ -3355,7 +3577,7 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("数据权限规则表"));
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"RoleDataRight_Id_seq\"'::\"regclass\")");
-            entity.Property(e => e.DataEntityType).HasComment("WorkOrder工单");
+            entity.Property(e => e.DataEntityType).HasComment("WorkOrder、IPQCOrder");
             entity.Property(e => e.DataScopeType).HasComment("Area车间,Self仅自己");
 
             entity.HasOne(d => d.Role).WithMany(p => p.RoleDataRight)
@@ -3460,7 +3682,9 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("工序"));
 
             entity.Property(e => e.OperationId).HasDefaultValueSql("\"nextval\"('\"RoutingOperation_OperationId_seq\"'::\"regclass\")");
-            entity.Property(e => e.LaborTime).HasPrecision(18, 6).HasComment("单件人工工时（秒）");
+            entity.Property(e => e.LaborTime)
+                .HasPrecision(18, 6)
+                .HasComment("单件人工工时（秒）");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
@@ -3468,10 +3692,18 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.OperationName)
                 .IsRequired()
                 .HasMaxLength(50);
-            entity.Property(e => e.RunTime).HasPrecision(18, 6).HasComment("实际单件加工时间（秒）");
-            entity.Property(e => e.SetupTime).HasPrecision(18, 6).HasComment("安装时间（秒）");
-            entity.Property(e => e.StandardTime).HasPrecision(18, 6).HasComment("理论单件标准工时（秒）");
-            entity.Property(e => e.TeardownTime).HasPrecision(18, 6).HasComment("卸装时间（秒）");
+            entity.Property(e => e.RunTime)
+                .HasPrecision(18, 6)
+                .HasComment("实际单件加工时间（秒）");
+            entity.Property(e => e.SetupTime)
+                .HasPrecision(18, 6)
+                .HasComment("安装时间（秒）");
+            entity.Property(e => e.StandardTime)
+                .HasPrecision(18, 6)
+                .HasComment("理论单件标准工时（秒）");
+            entity.Property(e => e.TeardownTime)
+                .HasPrecision(18, 6)
+                .HasComment("卸装时间（秒）");
 
             entity.HasOne(d => d.Routing).WithMany(p => p.RoutingOperation)
                 .HasForeignKey(d => d.RoutingId)
@@ -4056,6 +4288,24 @@ public partial class ScutumContext : DbContext
                 .HasConstraintName("fk_tag_ref_device");
         });
 
+        modelBuilder.Entity<TcpipChannel>(entity =>
+        {
+            entity.HasKey(e => e.TcpipChannelId).HasName("pk_tcpipchannel");
+
+            entity.Property(e => e.TcpipChannelId).HasDefaultValueSql("\"nextval\"('\"TcpipChannel_TcpipChannelId_seq\"'::\"regclass\")");
+            entity.Property(e => e.ChannelId).HasComment("通道Id");
+            entity.Property(e => e.IPAddress)
+                .IsRequired()
+                .HasMaxLength(25)
+                .HasComment("IP地址");
+            entity.Property(e => e.Port).HasComment("端口号");
+
+            entity.HasOne(d => d.Channel).WithMany(p => p.TcpipChannel)
+                .HasForeignKey(d => d.ChannelId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_tcpipch_ref_ch");
+        });
+
         modelBuilder.Entity<TemplateCustomField>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("pk_templatecustomfield");
@@ -4077,24 +4327,6 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.PrintTemplateId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_prtcf_ref_prttmpl");
-        });
-
-        modelBuilder.Entity<TcpipChannel>(entity =>
-        {
-            entity.HasKey(e => e.TcpipChannelId).HasName("pk_tcpipchannel");
-
-            entity.Property(e => e.TcpipChannelId).HasDefaultValueSql("\"nextval\"('\"TcpipChannel_TcpipChannelId_seq\"'::\"regclass\")");
-            entity.Property(e => e.ChannelId).HasComment("通道Id");
-            entity.Property(e => e.IPAddress)
-                .IsRequired()
-                .HasMaxLength(25)
-                .HasComment("IP地址");
-            entity.Property(e => e.Port).HasComment("端口号");
-
-            entity.HasOne(d => d.Channel).WithMany(p => p.TcpipChannel)
-                .HasForeignKey(d => d.ChannelId)
-                .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("fk_tcpipch_ref_ch");
         });
 
         modelBuilder.Entity<Tooling>(entity =>
@@ -4849,6 +5081,7 @@ public partial class ScutumContext : DbContext
         modelBuilder.HasSequence("EqMaintSpecItem_EqMaintSpecItemId_seq");
         modelBuilder.HasSequence("EqRepairOrder_EqRepairOrderId_seq");
         modelBuilder.HasSequence("EqRepairReq_EqRepairReqId_seq");
+        modelBuilder.HasSequence("TemplateCustomField_Id_seq");
 
         OnModelCreatingPartial(modelBuilder);
     }

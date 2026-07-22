@@ -15,9 +15,9 @@ public partial class SystemFunction
 
     public string Description { get; set; }
 
-    public virtual SystemModule SystemModule { get; set; }
-
     public virtual ICollection<NavItem> NavItem { get; set; } = new List<NavItem>();
+
+    public virtual SystemModule SystemModule { get; set; }
 
     public virtual ICollection<SystemRight> SystemRight { get; set; } = new List<SystemRight>();
 }

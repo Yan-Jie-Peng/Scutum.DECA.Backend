@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -20,7 +20,7 @@ public partial class RoleDataRight
     public int DataScopeId { get; set; }
 
     /// <summary>
-    /// WorkOrder工单
+    /// WorkOrder、IPQCOrder
     /// </summary>
     public int DataEntityType { get; set; }
 

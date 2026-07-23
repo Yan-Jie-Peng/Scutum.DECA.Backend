@@ -81,21 +81,33 @@ namespace Scutum.Api.HostedService
                 await _scheduler.ScheduleJob(job, trigger, cancellationToken);
             }
 
-            string sAggEqOutputTaskExp = _configuration["ScheduledTask:AggEqOutputTask"];
-            if (!string.IsNullOrEmpty(sAggEqOutputTaskExp))
+            string sAggFactTaskExp = _configuration["ScheduledTask:AggFactTask"];
+            if (!string.IsNullOrEmpty(sAggFactTaskExp))
             {
-                //Create Job
                 var job = JobBuilder
-                    .Create(typeof(AggEqOutputTask))
-                    .WithIdentity("AggEqOutputTask")
+                    .Create(typeof(AggFactTask))
+                    .WithIdentity("AggFactTask")
                     .Build();
-                //Create Trigger
                 var trigger = TriggerBuilder
-                .Create()
-                .WithIdentity("AggEqOutputTask.Trigger")
-                .WithCronSchedule(sAggEqOutputTaskExp)
-                .Build();
-                //计划执行
+                    .Create()
+                    .WithIdentity("AggFactTask.Trigger")
+                    .WithCronSchedule(sAggFactTaskExp)
+                    .Build();
+                await _scheduler.ScheduleJob(job, trigger, cancellationToken);
+            }
+
+            string sAggIndicatorCubeTaskExp = _configuration["ScheduledTask:AggIndicatorCubeTask"];
+            if (!string.IsNullOrEmpty(sAggIndicatorCubeTaskExp))
+            {
+                var job = JobBuilder
+                    .Create(typeof(AggIndicatorCubeTask))
+                    .WithIdentity("AggIndicatorCubeTask")
+                    .Build();
+                var trigger = TriggerBuilder
+                    .Create()
+                    .WithIdentity("AggIndicatorCubeTask.Trigger")
+                    .WithCronSchedule(sAggIndicatorCubeTaskExp)
+                    .Build();
                 await _scheduler.ScheduleJob(job, trigger, cancellationToken);
             }
 

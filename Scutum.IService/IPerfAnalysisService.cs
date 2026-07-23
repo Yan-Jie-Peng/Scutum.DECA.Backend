@@ -6,41 +6,68 @@ using Scutum.Data.Dtos;
 namespace Scutum.IService
 {
     /// <summary>
-    /// 绩效服务：系统涉及关键性能指标，Ind Dto与Rpt的Dto的区别在Rpt呈现具体内容，有丰富的扩展信息及查询条件，指标聚焦于数值
+    /// 绩效服务：Fact 聚合、Indicator/Def 维护、IndicatorCube 上卷与查询
     /// </summary>
     public interface IPerfAnalysisService
     {
-        #region 设备相关
+        #region Indicator
 
-        List<DailyOeeDto> GetWorkCenterOeeRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime);
+        void CreateIndicator(IndicatorDto entity);
 
-        List<DailyOeeDto> GetEqOeeRate(int eqId, DateTime beginDateTime, DateTime endDateTime);
+        void UpdateIndicator(IndicatorDto entity);
 
-        List<OutputAndCtDto> GetWorkCenterOutputAndCtRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime);
+        void DeleteIndicatorByID(int id);
 
-        List<OutputAndCtDto> GetEqOutputAndCtRate(int eqId, DateTime beginDateTime, DateTime endDateTime);
+        IndicatorDto GetIndicatorByID(int id);
 
-        List<EqCrossSectionalDataDto> GetEqCrossSectionalDataList(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime);
+        QueryResult<IndicatorDto> GetIndicatorList(QueryCondition queryCondition);
 
-        List<DailyOutputDto> GetEqOutputStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime);
+        List<EnumEntry<IndicatorType, int>> GetIndicatorTypeList();
 
-        OeeDto GetEqOeeStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime);
+        List<EnumEntry<TimeGranularity, int>> GetTimeGranularityList();
 
-        #endregion
-
-        #region 工单相关
-
-        WorkOrderOutputResultDto GetWoOutputById(int workOrderId);
+        List<EnumEntry<SpaceGranularity, int>> GetSpaceGranularityList();
 
         #endregion
 
-        #region 生产相关
+        #region IndicatorDef
 
-        AreaDayAggDto GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime);
+        void CreateIndicatorDef(IndicatorDefDto entity);
 
-        IList<AreaDayAggDto> GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime);
+        void UpdateIndicatorDef(IndicatorDefDto entity);
+
+        void DeleteIndicatorDefByID(int id);
+
+        IndicatorDefDto GetIndicatorDefByID(int id);
+
+        QueryResult<IndicatorDefDto> GetIndicatorDefList(QueryCondition queryCondition);
 
         #endregion
 
+        #region IndicatorCube
+
+        QueryResult<IndicatorCubeDto> GetIndicatorCubeList(QueryCondition queryCondition);
+
+        List<IndicatorCubeDto> QueryIndicatorCube(IndicatorCubeQueryDto query);
+
+        #endregion
+
+        #region Aggregate / Rebuild
+
+        /// <summary>
+        /// 聚合指定日期范围内的 Fact*（含起止日）
+        /// </summary>
+        void AggregateFacts(DateOnly fromDate, DateOnly toDate);
+
+        /// <summary>
+        /// 按生效 IndicatorDef 从 Fact* 上卷 IndicatorCube
+        /// </summary>
+        void AggregateIndicatorCube(DateOnly fromDate, DateOnly toDate);
+
+        void RebuildFact(DateOnly fromDate, DateOnly toDate);
+
+        void RebuildCube(DateOnly fromDate, DateOnly toDate);
+
+        #endregion
     }
 }

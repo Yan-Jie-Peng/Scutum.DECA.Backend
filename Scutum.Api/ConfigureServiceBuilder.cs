@@ -391,7 +391,8 @@ namespace Scutum.Api
             _Services.AddTransient<Tasks.BackupDatabaseTask>();
             _Services.AddTransient<Tasks.CleanLogTask>();
             _Services.AddTransient<Tasks.AggEqStatusTask>();
-            _Services.AddTransient<Tasks.AggEqOutputTask>();
+            _Services.AddTransient<Tasks.AggFactTask>();
+            _Services.AddTransient<Tasks.AggIndicatorCubeTask>();
 
             _Services.AddHostedService<TaskHostedService>();
         }

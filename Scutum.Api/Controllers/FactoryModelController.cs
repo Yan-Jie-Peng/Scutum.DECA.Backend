@@ -267,37 +267,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        [HttpGet]
-        public ExecResult<WorkCenterSummaryDto> GetWorkCenterSummaryById(int id)
-        {
-            var result = _Service.GetWorkCenterSummaryById(id);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 查询生产中心列表
-        /// </summary>
-        /// <param name="areaId"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult<List<WorkCenterSummaryDto>> GetWorkCenterSummaryByAreaId(int areaId)
-        {
-            var result = _Service.GetWorkCenterSummaryByAreaId(areaId);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 查询生产中心列表
-        /// </summary>
-        /// <param name="areaId"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult<List<WorkCenterSummaryDto>> GetWCSummaryByAreaId(int areaId)
-        {
-            var result = _Service.GetWCSummaryByAreaId(areaId);
-            return ExecResult.Success(result);
-        }
-
         #endregion
 
         #region WorkUnit
@@ -492,18 +461,6 @@ namespace Scutum.Api.Controllers
         public ExecResult<QueryResult<EqDto>> GetEqList(QueryCondition queryCondition)
         {
             var result = _Service.GetEqList(queryCondition);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 查询Eq列表
-        /// </summary>
-        /// <param name="queryCondition"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public ExecResult<QueryResult<EqDto>> GetEqSummary(QueryCondition queryCondition)
-        {
-            var result = _Service.GetEqSummary(queryCondition);
             return ExecResult.Success(result);
         }
 

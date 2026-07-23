@@ -1115,4 +1115,55 @@ namespace Scutum.Core
         [Display(Name = "质量")]
         QualityMgmt = 1,
     }
+
+    #region 绩效分析
+
+    /// <summary>
+    /// 指标类别：LABOR/MACHINE/INVENTORY/ENERGY
+    /// </summary>
+    public enum IndicatorType
+    {
+        [Display(Name = "Labor")]
+        Labor = 1000,
+        [Display(Name = "Machine")]
+        Machine = 2000,
+        [Display(Name = "Inventory")]
+        Inventory = 3000,
+        [Display(Name = "Energy")]
+        Energy = 4000
+    }
+
+    /// <summary>
+    /// 时间粒度：YEAR / MONTH / WEEK / DAY / WORKSHIFT
+    /// </summary>
+    public enum TimeGranularity
+    {
+        [Display(Name = "Year")]
+        Year = 10,
+        [Display(Name = "Month")]
+        Month = 20,
+        [Display(Name = "Week")]
+        Week = 30,
+        [Display(Name = "Day")]
+        Day = 40,
+        [Display(Name = "WorkShift")]
+        WorkShift = 50
+    }
+
+    /// <summary>
+    /// 空间粒度：SITE/AREA/WORKCENTER/WORKUNIT
+    /// </summary>
+    public enum SpaceGranularity
+    {
+        [Display(Name = "Site")]
+        Site = 10,
+        [Display(Name = "Area")]
+        Area = 20,
+        [Display(Name = "WorkCenter")]
+        WorkCenter = 30,
+        [Display(Name = "WorkUnit")]
+        WorkUnit = 40
+    }
+
+    #endregion
 }

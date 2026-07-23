@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -8,103 +7,143 @@ using Scutum.IService;
 
 namespace Scutum.Api.Controllers
 {
+    /// <summary>
+    /// 绩效分析：指标定义、立方查询、Fact/Cube 补算
+    /// </summary>
     [ApiController]
     [Route("api/[controller]/[action]")]
     [ApiExplorerSettings(GroupName = "PerfAnalysis")]
     public class PerfAnalysisController : ControllerBase
     {
-        private IPerfAnalysisService _Service;
+        private readonly IPerfAnalysisService _Service;
 
-        /// <summary>
-        /// 构造函数
-        /// </summary>
-        /// <param name="service"></param>
         public PerfAnalysisController(IPerfAnalysisService service)
         {
             _Service = service;
         }
 
-        #region 设备相关
+        #region Indicator
 
         [HttpPost]
-        public ExecResult<List<DailyOeeDto>> GetWorkCenterOeeRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult CreateIndicator(IndicatorDto entity)
         {
-            var result = _Service.GetWorkCenterOeeRate(workCenterId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
+            _Service.CreateIndicator(entity);
+            return ExecResult.Success();
         }
 
         [HttpPost]
-        public ExecResult<List<DailyOeeDto>> GetEqOeeRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult UpdateIndicator(IndicatorDto entity)
         {
-            var result = _Service.GetEqOeeRate(eqId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
+            _Service.UpdateIndicator(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteIndicatorById(int id)
+        {
+            _Service.DeleteIndicatorByID(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult<IndicatorDto> GetIndicatorById(int id)
+        {
+            return ExecResult.Success(_Service.GetIndicatorByID(id));
         }
 
         [HttpPost]
-        public ExecResult<List<OutputAndCtDto>> GetWorkCenterOutputAndCtRate(int workCenterId, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult<QueryResult<IndicatorDto>> GetIndicatorList(QueryCondition queryCondition)
         {
-            var result = _Service.GetWorkCenterOutputAndCtRate(workCenterId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
+            return ExecResult.Success(_Service.GetIndicatorList(queryCondition));
         }
 
-        [HttpPost]
-        public ExecResult<List<OutputAndCtDto>> GetEqOutputAndCtRate(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        [HttpGet]
+        public ExecResult<List<EnumEntry<IndicatorType, int>>> GetIndicatorTypeList()
         {
-            var result = _Service.GetEqOutputAndCtRate(eqId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
+            return ExecResult.Success(_Service.GetIndicatorTypeList());
         }
 
-        [HttpPost]
-        public ExecResult<List<EqCrossSectionalDataDto>> GetEqCrossSectionalDataList(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime)
+        [HttpGet]
+        public ExecResult<List<EnumEntry<TimeGranularity, int>>> GetTimeGranularityList()
         {
-            var result = _Service.GetEqCrossSectionalDataList(eqId, eqParamTypeId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
+            return ExecResult.Success(_Service.GetTimeGranularityList());
         }
 
-        [HttpPost]
-        public ExecResult<List<DailyOutputDto>> GetEqOutputStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        [HttpGet]
+        public ExecResult<List<EnumEntry<SpaceGranularity, int>>> GetSpaceGranularityList()
         {
-            var result = _Service.GetEqOutputStatistic(eqId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
-        }
-
-        [HttpPost]
-        public ExecResult<OeeDto> GetEqOeeStatistic(int eqId, DateTime beginDateTime, DateTime endDateTime)
-        {
-            var result = _Service.GetEqOeeStatistic(eqId, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region 订单相关
-
-        [HttpPost]
-        [AllowAnonymous]
-        public ExecResult<WorkOrderOutputResultDto> GetWoOutputById(int workOrderId)
-        {
-            var result = _Service.GetWoOutputById(workOrderId);
-            return ExecResult.Success(result);
+            return ExecResult.Success(_Service.GetSpaceGranularityList());
         }
 
         #endregion
 
-        #region 生产相关
+        #region IndicatorDef
 
         [HttpPost]
-        [AllowAnonymous]
-        public ExecResult<AreaDayAggDto> GetAreaDailyKpi(List<int> areaIds, DateTime statsDateTime)
+        public ExecResult CreateIndicatorDef(IndicatorDefDto entity)
         {
-            var result = _Service.GetAreaDailyKpi(areaIds, statsDateTime);
-            return ExecResult.Success(result);
+            _Service.CreateIndicatorDef(entity);
+            return ExecResult.Success();
         }
 
         [HttpPost]
-        [AllowAnonymous]
-        public ExecResult<IList<AreaDayAggDto>> GetAreaPeriodKpi(List<int> areaIds, DateTime beginDateTime, DateTime endDateTime)
+        public ExecResult UpdateIndicatorDef(IndicatorDefDto entity)
         {
-            var result = _Service.GetAreaPeriodKpi(areaIds, beginDateTime, endDateTime);
-            return ExecResult.Success(result);
+            _Service.UpdateIndicatorDef(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteIndicatorDefById(int id)
+        {
+            _Service.DeleteIndicatorDefByID(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult<IndicatorDefDto> GetIndicatorDefById(int id)
+        {
+            return ExecResult.Success(_Service.GetIndicatorDefByID(id));
+        }
+
+        [HttpPost]
+        public ExecResult<QueryResult<IndicatorDefDto>> GetIndicatorDefList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetIndicatorDefList(queryCondition));
+        }
+
+        #endregion
+
+        #region IndicatorCube
+
+        [HttpPost]
+        public ExecResult<QueryResult<IndicatorCubeDto>> GetIndicatorCubeList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetIndicatorCubeList(queryCondition));
+        }
+
+        [HttpPost]
+        public ExecResult<List<IndicatorCubeDto>> QueryIndicatorCube(IndicatorCubeQueryDto query)
+        {
+            return ExecResult.Success(_Service.QueryIndicatorCube(query));
+        }
+
+        #endregion
+
+        #region Rebuild
+
+        [HttpPost]
+        public ExecResult RebuildFact(DateTime fromDate, DateTime toDate)
+        {
+            _Service.RebuildFact(DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult RebuildCube(DateTime fromDate, DateTime toDate)
+        {
+            _Service.RebuildCube(DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
+            return ExecResult.Success();
         }
 
         #endregion

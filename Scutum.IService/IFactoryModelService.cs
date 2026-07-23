@@ -65,12 +65,6 @@ namespace Scutum.IService
 
         QueryResult<WorkCenterDto> GetWorkCenterList(QueryCondition queryCondition);
 
-        WorkCenterSummaryDto GetWorkCenterSummaryById(int id);
-
-        List<WorkCenterSummaryDto> GetWorkCenterSummaryByAreaId(int areaId);
-
-        List<WorkCenterSummaryDto> GetWCSummaryByAreaId(int areaId);
-
         #endregion
 
         #region WorkUnit
@@ -117,8 +111,6 @@ namespace Scutum.IService
         /// <param name="queryCondition"></param>
         /// <returns></returns>
         QueryResult<EqDto> GetEqList(QueryCondition queryCondition);
-
-        QueryResult<EqDto> GetEqSummary(QueryCondition queryCondition);
 
         #region EqParam
 

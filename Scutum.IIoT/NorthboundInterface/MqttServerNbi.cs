@@ -39,7 +39,7 @@ namespace Scutum.IIoT.NorthboundInterface
         public DateTime StartDateTime { get => _StartTime; set => _StartTime = value; }
 
         // 事件：当标签值变化时触发（用于向上层业务推送数据）
-        public event Events.TagValueChangedEventHandler? OnTagChanged;
+        public event TagValueChangedEventHandler? OnTagChanged;
 
         /// <summary>
         /// 全参数构造函数

@@ -54,7 +54,7 @@ namespace Scutum.IIoT.SouthboundInterface
                 _Tags = value;
             }
         }
-        public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
+        public event TagValueChangedEventHandler? OnTagChanged;
 
         public ModbusTcpSbi(string ip, int port, List<Data.Dtos.TagDto> tags, string userId, string password, int interval)
         {

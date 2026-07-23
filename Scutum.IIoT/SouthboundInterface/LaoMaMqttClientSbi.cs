@@ -39,7 +39,7 @@ namespace Scutum.IIoT.SouthboundInterface
         }
 
         // 事件：当标签值变化时触发
-        public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
+        public event TagValueChangedEventHandler? OnTagChanged;
 
         /// <summary>
         /// 构造函数

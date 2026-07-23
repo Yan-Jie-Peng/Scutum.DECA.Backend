@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using NCalc.Handlers;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.IIoT.Events;
 
 namespace Scutum.IIoT
 {
@@ -14,6 +15,7 @@ namespace Scutum.IIoT
         private Task _Task = null;
         private int _Interval = 1000;
         private static DataProcessor _Instance = null;
+        private ITagChangePublisher _tagChangePublisher;
 
         private volatile bool _isRunning;
         public bool IsRunning { get => _isRunning; set => _isRunning = value; }
@@ -34,6 +36,14 @@ namespace Scutum.IIoT
 
         private DataProcessor()
         {
+        }
+
+        /// <summary>
+        /// 由宿主注入 Tag 变更发布器；未配置时不发布。
+        /// </summary>
+        public void Configure(ITagChangePublisher publisher)
+        {
+            _tagChangePublisher = publisher;
         }
 
         public void Startup()
@@ -76,8 +86,10 @@ namespace Scutum.IIoT
                 Thread.Sleep(Interval);
                 try
                 {
+                    List<TagChangedEvent> changedEvents = null;
                     lock (DataPool.LockObject)
                     {
+                        changedEvents = new List<TagChangedEvent>();
                         //处理完Buffer，将变化更新到Newest
                         while (DataPool.Instance.BufferTagQueue.TryDequeue(out var tagBuffer))
                         {
@@ -91,6 +103,7 @@ namespace Scutum.IIoT
                             {
                                 if (tagNewest.RealtimeValue == null || tagNewest.RealtimeValue != tagBuffer.RealtimeValue)
                                 {
+                                    var oldValue = tagNewest.RealtimeValue;
                                     //更新Newest
                                     tagNewest.RealtimeValue = tagBuffer.RealtimeValue;
                                     tagNewest.LastUpdateTime = tagBuffer.LastUpdateTime;
@@ -99,6 +112,7 @@ namespace Scutum.IIoT
                                     TagDto tagObject_0 = tagBuffer.Clone() as TagDto;
                                     if (tagObject_0 != null)
                                         DataPool.Instance.PendingTagQueue.Enqueue(tagObject_0);
+                                    changedEvents.Add(CreateChangedEvent(tagNewest, oldValue));
                                 }
                             }
                             //不管是否变化，都需要上传
@@ -106,6 +120,8 @@ namespace Scutum.IIoT
                             {
                                 if (tagNewest.RealtimeValue != null)
                                 {
+                                    var oldValue = tagNewest.RealtimeValue;
+                                    var valueChanged = oldValue != tagBuffer.RealtimeValue;
                                     //更新Newest
                                     tagNewest.RealtimeValue = tagBuffer.RealtimeValue;
                                     tagNewest.LastUpdateTime = tagBuffer.LastUpdateTime;
@@ -114,12 +130,17 @@ namespace Scutum.IIoT
                                     TagDto tagObject_1 = tagBuffer.Clone() as TagDto;
                                     if (tagObject_1 != null)
                                         DataPool.Instance.PendingTagQueue.Enqueue(tagObject_1);
+                                    if (valueChanged)
+                                        changedEvents.Add(CreateChangedEvent(tagNewest, oldValue));
                                 }
                             }
                         }
                         //处理Newest的计算点
-                        HandleCalcTag();
+                        HandleCalcTag(changedEvents);
                     }
+
+                    if (changedEvents != null && changedEvents.Count > 0)
+                        _tagChangePublisher?.Publish(changedEvents);
                 }
                 catch (Exception ex)
                 {
@@ -128,7 +149,7 @@ namespace Scutum.IIoT
             }
         }
 
-        private void HandleCalcTag()
+        private void HandleCalcTag(List<TagChangedEvent> changedEvents)
         {
             foreach (var tagNewest in DataPool.Instance.NewestTagList)
             {
@@ -136,14 +157,16 @@ namespace Scutum.IIoT
                 var tagOldValue = tagNewest.RealtimeValue;
                 //计算Tag
                 CalculateTag(tagNewest);
+                var valueChanged = tagOldValue == null || tagOldValue != tagNewest.RealtimeValue;
                 //变化上传处理
                 if (tagNewest.UploadMethod == (int)Core.UploadMethod.OnChange)
                 {
-                    if (tagOldValue == null || tagOldValue != tagNewest.RealtimeValue)
+                    if (valueChanged)
                     {
                         TagDto tagObject_0 = tagNewest.Clone() as TagDto;
                         if (tagObject_0 != null)
                             DataPool.Instance.PendingTagQueue.Enqueue(tagObject_0);
+                        changedEvents.Add(CreateChangedEvent(tagNewest, tagOldValue));
                     }
                 }
                 else
@@ -151,8 +174,24 @@ namespace Scutum.IIoT
                     TagDto tagObject_1 = tagNewest.Clone() as TagDto;
                     if (tagObject_1 != null)
                         DataPool.Instance.PendingTagQueue.Enqueue(tagObject_1);
+                    if (valueChanged)
+                        changedEvents.Add(CreateChangedEvent(tagNewest, tagOldValue));
                 }
             }
+        }
+
+        private static TagChangedEvent CreateChangedEvent(TagDto tag, string oldValue)
+        {
+            return new TagChangedEvent
+            {
+                TagId = tag.TagId,
+                DeviceId = tag.DeviceId,
+                TagFullName = tag.TagFullName ?? string.Empty,
+                OldValue = oldValue,
+                NewValue = tag.RealtimeValue,
+                Status = tag.Status ?? string.Empty,
+                Timestamp = tag.LastUpdateTime == default ? DateTime.Now : tag.LastUpdateTime
+            };
         }
 
         private void CalculateTag(TagDto tagItem)

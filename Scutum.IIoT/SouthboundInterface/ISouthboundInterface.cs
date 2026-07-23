@@ -35,6 +35,6 @@ namespace Scutum.IIoT.SouthboundInterface
         /// <summary>
         /// Tag Value Changed事件
         /// </summary>
-        event Events.TagValueChangedEventHandler? OnTagChanged;
+        event TagValueChangedEventHandler? OnTagChanged;
     }
 }

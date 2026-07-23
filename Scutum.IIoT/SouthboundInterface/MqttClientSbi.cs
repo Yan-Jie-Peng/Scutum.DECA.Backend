@@ -38,7 +38,7 @@ namespace Scutum.IIoT.SouthboundInterface
             Converters = { new FlexibleDateTimeJsonConverter() }
         };
 
-        public event IIoT.Events.TagValueChangedEventHandler? OnTagChanged;
+        public event TagValueChangedEventHandler? OnTagChanged;
 
         public MqttClientSbi(
             string host,

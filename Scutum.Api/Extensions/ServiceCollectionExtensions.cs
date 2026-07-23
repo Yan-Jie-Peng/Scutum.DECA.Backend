@@ -1,4 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Scutum.Api.HostedService;
+using Scutum.Api.TagChange;
+using Scutum.IIoT.Events;
+using Scutum.Service.TagChange;
 
 namespace Scutum.Api.Extensions
 {
@@ -33,6 +37,12 @@ namespace Scutum.Api.Extensions
 
             // 单独注册单例服务（不适合自动扫描的特殊服务）
             services.AddSingleton<Scutum.IIoT.DataSupervisor>();
+
+            // Tag 变更进程内发布/消费（方案 A）
+            services.AddSingleton<TagChangePublisher>();
+            services.AddSingleton<ITagChangePublisher>(sp => sp.GetRequiredService<TagChangePublisher>());
+            services.AddScoped<ITagChangeHandler, TagChangeSyncHandler>();
+            services.AddHostedService<TagChangeHostedService>();
 
             return services;
         }

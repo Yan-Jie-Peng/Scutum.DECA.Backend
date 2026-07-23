@@ -25,7 +25,7 @@ public partial class EqStatusConcatDto
     /// <summary>
     /// 设备运行状态
     /// </summary>
-    public int EqRunningStatus { get; set; }
+    public int EqStatus { get; set; }
 
     /// <summary>
     /// 时段开始时间

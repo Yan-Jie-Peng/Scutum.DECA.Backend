@@ -1434,6 +1434,7 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.EqSpec)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.EqStatus).HasDefaultValue(0);
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);

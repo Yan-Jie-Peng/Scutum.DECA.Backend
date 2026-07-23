@@ -29,6 +29,8 @@ public partial class Eq
 
     public string Memo { get; set; }
 
+    public int EqStatus { get; set; }
+
     public virtual DigitalEntity DigitalEntity { get; set; }
 
     public virtual EqClass EqClass { get; set; }

@@ -524,37 +524,37 @@ namespace Scutum.Core
         /// <summary>
         /// 待机/就绪：设备可用但未在加工
         /// </summary>
-        [Display(Name = "Standby")]
+        [Display(ShortName = "Standby", Name = "空闲")]
         Standby = 3010,
 
         /// <summary>
         /// 正在加工物料
         /// </summary>
-        [Display(Name = "Productive")]
+        [Display(ShortName = "Productive", Name = "生产")]
         Productive = 3020,
 
         /// <summary>
         /// 非计划停机：故障维修等
         /// </summary>
-        [Display(Name = "Unscheduled Downtime")]
+        [Display(ShortName = "Unscheduled Downtime", Name = "故障")]
         UnscheduledDowntime = 3030,
 
         /// <summary>
         /// 外部事件导致不可用：全厂停电、设施停水等
         /// </summary>
-        [Display(Name = "Non-Scheduled Time")]
+        [Display(ShortName = "Non-Scheduled Time", Name = "计划外")]
         NonScheduledTime = 3040,
 
         /// <summary>
         /// 工程控制中：测试、实验、非生产性活动
         /// </summary>
-        [Display(Name = "Engineering")]
+        [Display(ShortName = "Engineering", Name = "调试")]
         Engineering = 3050,
 
         /// <summary>
         /// 计划停机：预防性维护 PM、校准等
         /// </summary>
-        [Display(Name = "Scheduled Downtime")]
+        [Display(ShortName = "Scheduled Downtime", Name = "计划内")]
         ScheduledDowntime = 3060
     }
 

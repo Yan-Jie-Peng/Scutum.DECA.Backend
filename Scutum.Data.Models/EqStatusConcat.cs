@@ -17,7 +17,7 @@ public partial class EqStatusConcat
     /// </summary>
     public DateOnly StatsDate { get; set; }
 
-    public int EqRunningStatus { get; set; }
+    public int EqStatus { get; set; }
 
     public DateTime PeriodBeginDt { get; set; }
 

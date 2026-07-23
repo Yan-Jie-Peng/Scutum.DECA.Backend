@@ -126,7 +126,7 @@ namespace Scutum.Service
                 var segs = _DbContext.EqStatusConcat.AsNoTracking()
                     .Where(a => missingEqIds.Contains(a.EqId)
                                 && a.StatsDate == day
-                                && a.EqRunningStatus == runningStatus)
+                                && a.EqStatus == runningStatus)
                     .Select(a => new { a.EqId, a.PeriodBeginDt, a.PeriodEndDt })
                     .ToList();
 

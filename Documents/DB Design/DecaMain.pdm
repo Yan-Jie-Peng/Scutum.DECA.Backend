@@ -29092,11 +29092,11 @@ LABL 0 新宋体,8,N</a:FontList>
 </o:Column>
 <o:Column Id="o1084">
 <a:ObjectID>3B1C9ADC-C63F-4E5B-BCD3-C97F1B590BAA</a:ObjectID>
-<a:Name>EqRunningStatus</a:Name>
-<a:Code>EqRunningStatus</a:Code>
+<a:Name>EqStatus</a:Name>
+<a:Code>EqStatus</a:Code>
 <a:CreationDate>1768886020</a:CreationDate>
 <a:Creator>phile</a:Creator>
-<a:ModificationDate>1768886182</a:ModificationDate>
+<a:ModificationDate>1784775776</a:ModificationDate>
 <a:Modifier>phile</a:Modifier>
 <a:DataType>INT4</a:DataType>
 <a:Length>4</a:Length>

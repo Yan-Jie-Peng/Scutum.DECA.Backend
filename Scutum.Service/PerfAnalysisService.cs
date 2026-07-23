@@ -600,7 +600,7 @@ namespace Scutum.Service
                             if (end <= begin)
                                 continue;
                             var hours = (decimal)(end - begin).TotalHours;
-                            switch ((EqStatus)seg.EqRunningStatus)
+                            switch ((EqStatus)seg.EqStatus)
                             {
                                 case EqStatus.Productive:
                                     run += hours;

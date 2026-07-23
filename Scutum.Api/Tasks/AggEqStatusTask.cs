@@ -114,7 +114,7 @@ namespace Scutum.Api.Tasks
                                     Id = 0,
                                     EqId = eq.EqId,
                                     StatsDate = currentDate,
-                                    EqRunningStatus = Convert.ToInt32(record.tagvalue),
+                                    EqStatus = Convert.ToInt32(record.tagvalue),
                                     PeriodBeginDt = currentDateTime,
                                     PeriodEndDt = currentDateTime,
                                 };
@@ -139,7 +139,7 @@ namespace Scutum.Api.Tasks
                                         Id = 0,
                                         EqId = eq.EqId,
                                         StatsDate = last.StatsDate.AddDays(1),
-                                        EqRunningStatus = last.EqRunningStatus,
+                                        EqStatus = last.EqStatus,
                                         PeriodBeginDt = last.StatsDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).AddDays(1),
                                         PeriodEndDt = currentDateTime,
                                     };
@@ -156,7 +156,7 @@ namespace Scutum.Api.Tasks
                             {
                                 foreach (var record in records)
                                 {
-                                    if (last.EqRunningStatus == Convert.ToInt32(record.tagvalue))
+                                    if (last.EqStatus == Convert.ToInt32(record.tagvalue))
                                     {
                                         // 判断时间有没有跨天，如果时间跨天了，则先修改当前最新一条记录的结束时间，再创建新日期的一条记录
                                         if (DateOnly.FromDateTime(record.timestamp.ToLocalTime()) > last.StatsDate)
@@ -170,7 +170,7 @@ namespace Scutum.Api.Tasks
                                                 Id = 0,
                                                 EqId = eq.EqId,
                                                 StatsDate = last.StatsDate.AddDays(1),
-                                                EqRunningStatus = Convert.ToInt32(record.tagvalue),
+                                                EqStatus = Convert.ToInt32(record.tagvalue),
                                                 PeriodBeginDt = last.StatsDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).AddDays(1),
                                                 PeriodEndDt = record.timestamp.ToLocalTime(),
                                             };
@@ -200,7 +200,7 @@ namespace Scutum.Api.Tasks
                                                 Id = 0,
                                                 EqId = eq.EqId,
                                                 StatsDate = last.StatsDate.AddDays(1),
-                                                EqRunningStatus = last.EqRunningStatus,
+                                                EqStatus = last.EqStatus,
                                                 PeriodBeginDt = last.StatsDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).AddDays(1),
                                                 PeriodEndDt = record.timestamp.ToLocalTime(),
                                             };
@@ -212,7 +212,7 @@ namespace Scutum.Api.Tasks
                                                 Id = 0,
                                                 EqId = eq.EqId,
                                                 StatsDate = last.StatsDate.AddDays(1),
-                                                EqRunningStatus = Convert.ToInt32(record.tagvalue),
+                                                EqStatus = Convert.ToInt32(record.tagvalue),
                                                 PeriodBeginDt = record.timestamp.ToLocalTime(),
                                                 PeriodEndDt = record.timestamp.ToLocalTime(),
                                             };
@@ -232,7 +232,7 @@ namespace Scutum.Api.Tasks
                                                 Id = 0,
                                                 EqId = eq.EqId,
                                                 StatsDate = last.StatsDate,
-                                                EqRunningStatus = Convert.ToInt32(record.tagvalue),
+                                                EqStatus = Convert.ToInt32(record.tagvalue),
                                                 PeriodBeginDt = record.timestamp.ToLocalTime(),
                                                 PeriodEndDt = record.timestamp.ToLocalTime(),
                                             };

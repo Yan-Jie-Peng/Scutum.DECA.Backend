@@ -1860,7 +1860,7 @@ namespace Scutum.Service
                                 Id = a.Id,
                                 EqId = a.EqId,
                                 StatsDate = a.StatsDate,
-                                EqRunningStatus = a.EqRunningStatus,
+                                EqStatus = a.EqStatus,
                                 PeriodBeginDt = a.PeriodBeginDt,
                                 PeriodEndDt = a.PeriodEndDt
                             };

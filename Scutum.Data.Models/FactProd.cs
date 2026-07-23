@@ -41,14 +41,14 @@ public partial class FactProd
     public int WorkUnitId { get; set; }
 
     /// <summary>
+    /// 工单
+    /// </summary>
+    public int WorkOrderId { get; set; }
+
+    /// <summary>
     /// 设备
     /// </summary>
     public int EqId { get; set; }
-
-    /// <summary>
-    /// 产品
-    /// </summary>
-    public int ProductId { get; set; }
 
     /// <summary>
     /// 计划数量
@@ -61,7 +61,12 @@ public partial class FactProd
     public decimal StdQty { get; set; }
 
     /// <summary>
-    /// 人员报工数量/机台采集数量
+    /// 实际数量（设备采集数量）
+    /// </summary>
+    public decimal RealQty { get; set; }
+
+    /// <summary>
+    /// 报工数量
     /// </summary>
     public decimal OutputQty { get; set; }
 

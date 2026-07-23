@@ -17,8 +17,9 @@ namespace Scutum.Core
             "FactProd.PlanQty", "FactProd.StdQty", "FactProd.OutputQty", "FactProd.ReworkQty",
             "FactProd.ScrapQty", "FactProd.QualifiedQty", "FactProd.UnqualifiedQty",
             "FactProd.PlanHours", "FactProd.RunHours",
-            "FactEq.RunHours", "FactEq.FailureHours", "FactEq.IdleHours", "FactEq.SetupHours",
-            "FactEq.PlanDowntimeHours", "FactEq.OtherDowntimeHours", "FactEq.TotalHours",
+            "FactEq.ProductiveHours", "FactEq.StandbyHours", "FactEq.UnscheduledDowntimeHours",
+            "FactEq.EngineeringHours", "FactEq.ScheduledDowntimeHours", "FactEq.NonScheduledTimeHours",
+            "FactEq.TotalHours",
             "FactLabor.PlanHeadCount", "FactLabor.ActualHeadCount",
             "FactLabor.PlanManHours", "FactLabor.ActualManHours", "FactLabor.OvertimeHours"
         };

@@ -39,7 +39,7 @@ public partial class IndicatorDefDto
     public string IndicatorName { get; set; }
 
     /// <summary>
-    /// 表达式，如 FactEq.RunHours / FactEq.TotalHours
+    /// 表达式，如 FactEq.ProductiveHours / FactEq.TotalHours
     /// </summary>
     public string IndicatorExpr { get; set; }
 
@@ -110,11 +110,9 @@ public partial class IndicatorCubeDto
 
     public int? DimWorkUnit { get; set; }
 
-    public int? DimLabor { get; set; }
+    public int? DimWorkGroup { get; set; }
 
     public int? DimMachine { get; set; }
-
-    public int? DimInventory { get; set; }
 
     public decimal IndicatorValue { get; set; }
 
@@ -150,9 +148,7 @@ public partial class IndicatorCubeQueryDto
 
     public int? DimMachine { get; set; }
 
-    public int? DimLabor { get; set; }
-
-    public int? DimInventory { get; set; }
+    public int? DimWorkGroup { get; set; }
 
     /// <summary>
     /// 开始统计日（含），yyyyMMdd 或与 DimDay 对齐的日历日起点

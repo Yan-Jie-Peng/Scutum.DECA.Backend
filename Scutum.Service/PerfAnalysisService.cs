@@ -295,10 +295,8 @@ namespace Scutum.Service
                 q = q.Where(a => a.DimWorkUnit == query.DimWorkUnit.Value);
             if (query.DimMachine.HasValue)
                 q = q.Where(a => a.DimMachine == query.DimMachine.Value);
-            if (query.DimLabor.HasValue)
-                q = q.Where(a => a.DimLabor == query.DimLabor.Value);
-            if (query.DimInventory.HasValue)
-                q = q.Where(a => a.DimInventory == query.DimInventory.Value);
+            if (query.DimWorkGroup.HasValue)
+                q = q.Where(a => a.DimWorkGroup == query.DimWorkGroup.Value);
 
             if (query.BeginDate.HasValue || query.EndDate.HasValue)
             {
@@ -344,9 +342,8 @@ namespace Scutum.Service
                        DimArea = a.DimArea,
                        DimWorkCenter = a.DimWorkCenter,
                        DimWorkUnit = a.DimWorkUnit,
-                       DimLabor = a.DimLabor,
+                       DimWorkGroup = a.DimWorkGroup,
                        DimMachine = a.DimMachine,
-                       DimInventory = a.DimInventory,
                        IndicatorValue = a.IndicatorValue,
                        CalcAt = a.CalcAt
                    };
@@ -518,9 +515,8 @@ namespace Scutum.Service
                                 DimArea = g.DimArea,
                                 DimWorkCenter = g.DimWorkCenter,
                                 DimWorkUnit = g.DimWorkUnit,
-                                DimLabor = g.DimLabor,
+                                DimWorkGroup = g.DimWorkGroup,
                                 DimMachine = g.DimMachine,
-                                DimInventory = g.DimInventory,
                                 IndicatorValue = value,
                                 CalcAt = calcAt
                             });
@@ -633,12 +629,12 @@ namespace Scutum.Service
                             WorkCenterId = space.WorkCenterId,
                             WorkUnitId = space.WorkUnitId,
                             EqId = space.EqId,
-                            RunHours = Round6(run),
-                            FailureHours = Round6(fail),
-                            IdleHours = Round6(idle),
-                            SetupHours = Round6(setup),
-                            PlanDowntimeHours = Round6(planDt),
-                            OtherDowntimeHours = Round6(other),
+                            ProductiveHours = Round6(run),
+                            UnscheduledDowntimeHours = Round6(fail),
+                            StandbyHours = Round6(idle),
+                            EngineeringHours = Round6(setup),
+                            ScheduledDowntimeHours = Round6(planDt),
+                            NonScheduledTimeHours = Round6(other),
                             TotalHours = Round6(planHours)
                         });
                     }
@@ -674,7 +670,6 @@ namespace Scutum.Service
                             select new
                             {
                                 asgmt.EqId,
-                                eq.DigitalEntityId,
                                 wu.WorkUnitId,
                                 wu.WorkCenterId,
                                 area.AreaId,
@@ -683,20 +678,10 @@ namespace Scutum.Service
             if (eqSpaces.Count == 0)
                 return;
 
-            var digitalIds = eqSpaces.Select(a => a.DigitalEntityId).Distinct().ToList();
-            var cycleTags = _DbContext.DigitalEntityParamItem.AsNoTracking()
-                .Include(a => a.Param)
-                .Where(a => digitalIds.Contains(a.DigitalEntityId) && a.Param.ParamCode == "CycleCount")
-                .ToList();
-
-            var tagByDigital = cycleTags
-                .GroupBy(a => a.DigitalEntityId)
-                .ToDictionary(g => g.Key, g => g.First().TagId);
-
-            var outputs = LoadCycleCountDeltas(
-                tagByDigital.Values.Distinct().ToList(),
-                fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1),
-                toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1));
+            // 同一 WorkCenter 多主设备时，报工只挂到 EqId 最小的一台，避免上卷重复
+            var primaryHostByWc = eqSpaces
+                .GroupBy(a => a.WorkCenterId)
+                .ToDictionary(g => g.Key, g => g.OrderBy(x => x.EqId).First().EqId);
 
             var activeStatus = (int)RcdStatus.Active;
             var inProcess = (int)WorkOrderStatus.InProcess;
@@ -708,19 +693,30 @@ namespace Scutum.Service
                               select new
                               {
                                   asgmt.WorkCenterId,
-                                  wo.ProductId,
+                                  wo.WorkOrderId,
                                   wo.Qty,
                                   wo.WorkOrderDate,
                                   wo.WorkOrderStatus,
                                   asgmt.RcdTimestamp
                               }).ToList();
 
+            var cpltOrders = _DbContext.WorkCpltOrder.AsNoTracking()
+                .Where(a => a.WorkCpltOrderDate >= fromDate && a.WorkCpltOrderDate <= toDate)
+                .Select(a => new
+                {
+                    a.WorkCenterId,
+                    a.Qty,
+                    a.BadQty,
+                    a.CreatedAt
+                })
+                .ToList();
+
             var factEqLookup = _DbContext.FactEq.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
                 .ToList()
                 .ToDictionary(
                     a => (a.StatsDate, a.WorkShiftId, a.EqId),
-                    a => a.RunHours);
+                    a => a.ProductiveHours);
 
             var rows = new List<FactProd>();
             for (var day = fromDate; day <= toDate; day = day.AddDays(1))
@@ -734,13 +730,18 @@ namespace Scutum.Service
                     foreach (var space in eqSpaces)
                     {
                         decimal outputQty = 0;
-                        if (tagByDigital.TryGetValue(space.DigitalEntityId, out var tagId)
-                            && outputs.TryGetValue(tagId, out var deltas))
+                        decimal badQty = 0;
+                        if (primaryHostByWc.TryGetValue(space.WorkCenterId, out var primaryEqId)
+                            && primaryEqId == space.EqId)
                         {
-                            foreach (var d in deltas)
+                            foreach (var c in cpltOrders)
                             {
-                                if (d.LocalTime >= ws && d.LocalTime < we)
-                                    outputQty += d.Delta;
+                                if (c.WorkCenterId != space.WorkCenterId)
+                                    continue;
+                                if (c.CreatedAt < ws || c.CreatedAt >= we)
+                                    continue;
+                                outputQty += c.Qty;
+                                badQty += c.BadQty;
                             }
                         }
 
@@ -760,15 +761,15 @@ namespace Scutum.Service
                             AreaId = space.AreaId,
                             WorkCenterId = space.WorkCenterId,
                             WorkUnitId = space.WorkUnitId,
+                            WorkOrderId = wo?.WorkOrderId ?? 0,
                             EqId = space.EqId,
-                            ProductId = wo?.ProductId ?? 0,
                             PlanQty = wo?.Qty ?? 0,
                             StdQty = 0,
                             OutputQty = Round6(outputQty),
                             ReworkQty = 0,
                             ScrapQty = 0,
                             QualifiedQty = Round6(outputQty),
-                            UnqualifiedQty = 0,
+                            UnqualifiedQty = Round6(badQty),
                             PlanHours = Round6(planHours),
                             RunHours = Round6(runHours)
                         });
@@ -855,7 +856,6 @@ namespace Scutum.Service
                     WorkCenterId = 0,
                     WorkUnitId = 0,
                     WorkGroupId = sch.WorkGroupId,
-                    LaborId = 0,
                     PlanHeadCount = sch.LaborCount,
                     ActualHeadCount = sch.LaborCount,
                     PlanManHours = Round6(planHours * sch.LaborCount),
@@ -875,12 +875,6 @@ namespace Scutum.Service
 
         #region Helpers
 
-        private sealed class TagDelta
-        {
-            public DateTime LocalTime { get; set; }
-            public decimal Delta { get; set; }
-        }
-
         private sealed class CubeGroup
         {
             public int DimYear { get; set; }
@@ -892,9 +886,8 @@ namespace Scutum.Service
             public int? DimArea { get; set; }
             public int? DimWorkCenter { get; set; }
             public int? DimWorkUnit { get; set; }
-            public int? DimLabor { get; set; }
+            public int? DimWorkGroup { get; set; }
             public int? DimMachine { get; set; }
-            public int? DimInventory { get; set; }
             public Dictionary<string, decimal> Measures { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         }
 
@@ -913,7 +906,7 @@ namespace Scutum.Service
             var rows = new List<(
                 int StatsDate, int WorkShiftId,
                 int SiteId, int AreaId, int WorkCenterId, int WorkUnitId,
-                int EqId, int ProductId, int LaborId,
+                int EqId, int WorkGroupId,
                 Dictionary<string, decimal> Measures)>();
 
             if (needProd)
@@ -921,7 +914,7 @@ namespace Scutum.Service
                 foreach (var a in factProds)
                 {
                     rows.Add((a.StatsDate, a.WorkShiftId, a.SiteId, a.AreaId, a.WorkCenterId, a.WorkUnitId,
-                        a.EqId, a.ProductId, 0, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+                        a.EqId, 0, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
                         {
                             ["FactProd.PlanQty"] = a.PlanQty,
                             ["FactProd.StdQty"] = a.StdQty,
@@ -941,14 +934,14 @@ namespace Scutum.Service
                 foreach (var a in factEqs)
                 {
                     rows.Add((a.StatsDate, a.WorkShiftId, a.SiteId, a.AreaId, a.WorkCenterId, a.WorkUnitId,
-                        a.EqId, 0, 0, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+                        a.EqId, 0, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
                         {
-                            ["FactEq.RunHours"] = a.RunHours,
-                            ["FactEq.FailureHours"] = a.FailureHours,
-                            ["FactEq.IdleHours"] = a.IdleHours,
-                            ["FactEq.SetupHours"] = a.SetupHours,
-                            ["FactEq.PlanDowntimeHours"] = a.PlanDowntimeHours,
-                            ["FactEq.OtherDowntimeHours"] = a.OtherDowntimeHours,
+                            ["FactEq.ProductiveHours"] = a.ProductiveHours,
+                            ["FactEq.StandbyHours"] = a.StandbyHours,
+                            ["FactEq.UnscheduledDowntimeHours"] = a.UnscheduledDowntimeHours,
+                            ["FactEq.EngineeringHours"] = a.EngineeringHours,
+                            ["FactEq.ScheduledDowntimeHours"] = a.ScheduledDowntimeHours,
+                            ["FactEq.NonScheduledTimeHours"] = a.NonScheduledTimeHours,
                             ["FactEq.TotalHours"] = a.TotalHours
                         }));
                 }
@@ -959,7 +952,7 @@ namespace Scutum.Service
                 foreach (var a in factLabors)
                 {
                     rows.Add((a.StatsDate, a.WorkShiftId, a.SiteId, a.AreaId, a.WorkCenterId, a.WorkUnitId,
-                        0, 0, a.LaborId, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+                        0, a.WorkGroupId, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
                         {
                             ["FactLabor.PlanHeadCount"] = a.PlanHeadCount,
                             ["FactLabor.ActualHeadCount"] = a.ActualHeadCount,
@@ -974,8 +967,7 @@ namespace Scutum.Service
                 return new List<CubeGroup>();
 
             var keepMachine = indicatorType == (int)IndicatorType.Machine && spaceGran == SpaceGranularity.WorkUnit;
-            var keepInventory = indicatorType == (int)IndicatorType.Inventory && spaceGran == SpaceGranularity.WorkUnit;
-            var keepLabor = indicatorType == (int)IndicatorType.Labor && spaceGran == SpaceGranularity.Area;
+            var keepWorkGroup = indicatorType == (int)IndicatorType.Labor && spaceGran == SpaceGranularity.Area;
 
             return rows
                 .GroupBy(r =>
@@ -1030,12 +1022,11 @@ namespace Scutum.Service
                     }
 
                     int? dimMachine = keepMachine ? r.EqId : null;
-                    int? dimInventory = keepInventory ? r.ProductId : null;
-                    int? dimLaborDim = keepLabor && r.LaborId != 0 ? r.LaborId : null;
+                    int? dimWorkGroup = keepWorkGroup && r.WorkGroupId != 0 ? r.WorkGroupId : null;
 
                     return (dimYear, dimMonth, dimWeek, dimDay, dimWorkShift,
                         dimSite, dimArea, dimWorkCenter, dimWorkUnit,
-                        dimMachine, dimInventory, dimLaborDim);
+                        dimMachine, dimWorkGroup);
                 })
                 .Select(g =>
                 {
@@ -1061,68 +1052,11 @@ namespace Scutum.Service
                         DimWorkCenter = g.Key.dimWorkCenter,
                         DimWorkUnit = g.Key.dimWorkUnit,
                         DimMachine = g.Key.dimMachine,
-                        DimInventory = g.Key.dimInventory,
-                        DimLabor = g.Key.dimLaborDim,
+                        DimWorkGroup = g.Key.dimWorkGroup,
                         Measures = measures
                     };
                 })
                 .ToList();
-        }
-
-        private Dictionary<int, List<TagDelta>> LoadCycleCountDeltas(List<int> tagIds, DateTime localFrom, DateTime localTo)
-        {
-            var result = new Dictionary<int, List<TagDelta>>();
-            if (tagIds == null || tagIds.Count == 0)
-                return result;
-
-            var start = localFrom.ToUniversalTime();
-            var end = localTo.ToUniversalTime();
-            var condition = "(" + string.Join(", ", tagIds) + ")";
-            var sql = @"select
-                            ""timestamp"",
-                            tagid,
-                            tagvalue,
-                            lag(tagvalue) over (partition by tagid order by ""timestamp"") as pretagvalue
-                        from ts_tag_orig
-                        where tagid in " + condition + @"
-                        and tagvalue <> '0'
-                        and ""timestamp"" > {0}
-                        and ""timestamp"" < {1}
-                        order by ""timestamp""";
-
-            List<TagValueDto> dataResults;
-            try
-            {
-                dataResults = _DbContext.Database.SqlQueryRaw<TagValueDto>(sql, start, end).ToList();
-            }
-            catch
-            {
-                return result;
-            }
-
-            foreach (var row in dataResults)
-            {
-                if (row.pretagvalue == null)
-                    continue;
-                if (!int.TryParse(row.tagvalue, out var cur) || !int.TryParse(row.pretagvalue, out var prev))
-                    continue;
-                if (cur - prev <= 0)
-                    continue;
-
-                if (!result.TryGetValue(row.tagid, out var list))
-                {
-                    list = new List<TagDelta>();
-                    result[row.tagid] = list;
-                }
-
-                list.Add(new TagDelta
-                {
-                    LocalTime = row.timestamp.ToLocalTime(),
-                    Delta = cur - prev
-                });
-            }
-
-            return result;
         }
 
         private static (DateTime Start, DateTime End) GetShiftWindowLocal(DateOnly day, WorkShift workShift)
@@ -1150,14 +1084,6 @@ namespace Scutum.Service
         }
 
         private static decimal Round6(decimal v) => Math.Round(v, 6, MidpointRounding.AwayFromZero);
-
-        private class TagValueDto
-        {
-            public DateTime timestamp { get; set; }
-            public int tagid { get; set; }
-            public string tagvalue { get; set; }
-            public string pretagvalue { get; set; }
-        }
 
         #endregion
     }

@@ -1913,30 +1913,30 @@ public partial class ScutumContext : DbContext
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactEq_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.AreaId).HasComment("车间");
+            entity.Property(e => e.EngineeringHours)
+                .HasPrecision(18, 6)
+                .HasComment("工程/调试时长（EqStatus.Engineering）");
             entity.Property(e => e.EqId).HasComment("设备");
-            entity.Property(e => e.FailureHours)
-                .HasPrecision(18, 6)
-                .HasComment("故障时长");
-            entity.Property(e => e.IdleHours)
-                .HasPrecision(18, 6)
-                .HasComment("空闲时长");
-            entity.Property(e => e.OtherDowntimeHours)
+            entity.Property(e => e.NonScheduledTimeHours)
                 .HasPrecision(18, 6)
                 .HasComment("其它停机时长");
-            entity.Property(e => e.PlanDowntimeHours)
-                .HasPrecision(18, 6)
-                .HasComment("计划停机时长");
-            entity.Property(e => e.RunHours)
+            entity.Property(e => e.ProductiveHours)
                 .HasPrecision(18, 6)
                 .HasComment("运行时长");
-            entity.Property(e => e.SetupHours)
+            entity.Property(e => e.ScheduledDowntimeHours)
                 .HasPrecision(18, 6)
-                .HasComment("安装换型时长");
+                .HasComment("计划停机时长");
             entity.Property(e => e.SiteId).HasComment("工厂");
+            entity.Property(e => e.StandbyHours)
+                .HasPrecision(18, 6)
+                .HasComment("空闲时长");
             entity.Property(e => e.StatsDate).HasComment("统计日期");
             entity.Property(e => e.TotalHours)
                 .HasPrecision(18, 6)
                 .HasComment("统计总时长");
+            entity.Property(e => e.UnscheduledDowntimeHours)
+                .HasPrecision(18, 6)
+                .HasComment("非计划停机时长（故障）");
             entity.Property(e => e.WorkCenterId).HasComment("工作中心");
             entity.Property(e => e.WorkShiftId).HasComment("班次");
             entity.Property(e => e.WorkUnitId).HasComment("工作单元");
@@ -1948,11 +1948,11 @@ public partial class ScutumContext : DbContext
 
             entity.ToTable(tb => tb.HasComment("劳动力事实表"));
 
-            entity.HasIndex(e => e.LaborId, "IX_FactLabor_Labor");
-
             entity.HasIndex(e => new { e.SiteId, e.AreaId, e.WorkCenterId, e.WorkUnitId }, "IX_FactLabor_SpaceGran");
 
             entity.HasIndex(e => new { e.StatsDate, e.WorkShiftId }, "IX_FactLabor_TimeGran");
+
+            entity.HasIndex(e => e.WorkGroupId, "IX_FactLabor_WorkGroup");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactLabor_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.ActualHeadCount).HasComment("实际人员数");
@@ -1960,7 +1960,6 @@ public partial class ScutumContext : DbContext
                 .HasPrecision(18, 6)
                 .HasComment("时机工时");
             entity.Property(e => e.AreaId).HasComment("车间");
-            entity.Property(e => e.LaborId).HasComment("员工");
             entity.Property(e => e.OvertimeHours)
                 .HasPrecision(18, 6)
                 .HasComment("加班工时");
@@ -1986,22 +1985,26 @@ public partial class ScutumContext : DbContext
 
             entity.HasIndex(e => new { e.StatsDate, e.WorkShiftId }, "IX_FactProd_TimeGran");
 
+            entity.HasIndex(e => e.WorkOrderId, "IX_FactProd_Wo");
+
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactProd_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.AreaId).HasComment("车间");
             entity.Property(e => e.EqId).HasComment("设备");
             entity.Property(e => e.OutputQty)
                 .HasPrecision(18, 6)
-                .HasComment("人员报工数量/机台采集数量");
+                .HasComment("报工数量");
             entity.Property(e => e.PlanHours)
                 .HasPrecision(18, 6)
                 .HasComment("计划工作小时");
             entity.Property(e => e.PlanQty)
                 .HasPrecision(18, 6)
                 .HasComment("计划数量");
-            entity.Property(e => e.ProductId).HasComment("产品");
             entity.Property(e => e.QualifiedQty)
                 .HasPrecision(18, 6)
                 .HasComment("合格数量");
+            entity.Property(e => e.RealQty)
+                .HasPrecision(18, 6)
+                .HasComment("实际数量（设备采集数量）");
             entity.Property(e => e.ReworkQty)
                 .HasPrecision(18, 6)
                 .HasComment("返工数量");
@@ -2020,6 +2023,7 @@ public partial class ScutumContext : DbContext
                 .HasPrecision(18, 6)
                 .HasComment("不合格数量");
             entity.Property(e => e.WorkCenterId).HasComment("工作中心");
+            entity.Property(e => e.WorkOrderId).HasComment("工单");
             entity.Property(e => e.WorkShiftId).HasComment("班次");
             entity.Property(e => e.WorkUnitId).HasComment("工作单元");
         });
@@ -2054,15 +2058,13 @@ public partial class ScutumContext : DbContext
 
             entity.HasIndex(e => e.IndicatorId, "IX_INDCUBE_IND");
 
-            entity.HasIndex(e => e.DimInventory, "IX_INDCUBE_INV");
-
-            entity.HasIndex(e => e.DimLabor, "IX_INDCUBE_LABOR");
-
             entity.HasIndex(e => e.DimMachine, "IX_INDCUBE_MACHINE");
 
             entity.HasIndex(e => new { e.SpaceGranularity, e.DimSite, e.DimArea, e.DimWorkCenter, e.DimWorkUnit }, "IX_INDCUBE_SPACE");
 
             entity.HasIndex(e => new { e.TimeGranularity, e.DimYear, e.DimMonth, e.DimWeek, e.DimDay, e.DimWorkShift }, "IX_INDCUBE_TIME");
+
+            entity.HasIndex(e => e.DimWorkGroup, "IX_INDCUBE_WORKGROUP");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"IndicatorCube_Id_seq\"'::\"regclass\")");
             entity.Property(e => e.CalcAt)
@@ -2070,13 +2072,12 @@ public partial class ScutumContext : DbContext
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.DimArea).HasComment("区域");
             entity.Property(e => e.DimDay).HasComment("日");
-            entity.Property(e => e.DimInventory).HasComment("物料");
-            entity.Property(e => e.DimLabor).HasComment("人员");
             entity.Property(e => e.DimMachine).HasComment("机器");
             entity.Property(e => e.DimMonth).HasComment("月");
             entity.Property(e => e.DimSite).HasComment("工厂");
             entity.Property(e => e.DimWeek).HasComment("周");
             entity.Property(e => e.DimWorkCenter).HasComment("中心");
+            entity.Property(e => e.DimWorkGroup).HasComment("班组");
             entity.Property(e => e.DimWorkShift).HasComment("班");
             entity.Property(e => e.DimWorkUnit).HasComment("单元");
             entity.Property(e => e.DimYear).HasComment("年");

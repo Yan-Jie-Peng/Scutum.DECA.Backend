@@ -76,19 +76,14 @@ public partial class IndicatorCube
     public int? DimWorkUnit { get; set; }
 
     /// <summary>
-    /// 人员
+    /// 班组
     /// </summary>
-    public int? DimLabor { get; set; }
+    public int? DimWorkGroup { get; set; }
 
     /// <summary>
     /// 机器
     /// </summary>
     public int? DimMachine { get; set; }
-
-    /// <summary>
-    /// 物料
-    /// </summary>
-    public int? DimInventory { get; set; }
 
     /// <summary>
     /// 指标值

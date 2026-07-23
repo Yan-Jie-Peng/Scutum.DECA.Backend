@@ -46,11 +46,6 @@ public partial class FactLabor
     public int WorkGroupId { get; set; }
 
     /// <summary>
-    /// 员工
-    /// </summary>
-    public int LaborId { get; set; }
-
-    /// <summary>
     /// 计划人员数
     /// </summary>
     public int PlanHeadCount { get; set; }

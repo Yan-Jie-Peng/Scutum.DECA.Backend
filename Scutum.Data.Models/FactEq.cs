@@ -46,34 +46,34 @@ public partial class FactEq
     public int EqId { get; set; }
 
     /// <summary>
-    /// 运行时长
-    /// </summary>
-    public decimal RunHours { get; set; }
-
-    /// <summary>
-    /// 故障时长
-    /// </summary>
-    public decimal FailureHours { get; set; }
-
-    /// <summary>
     /// 空闲时长
     /// </summary>
-    public decimal IdleHours { get; set; }
+    public decimal StandbyHours { get; set; }
 
     /// <summary>
-    /// 安装换型时长
+    /// 运行时长
     /// </summary>
-    public decimal SetupHours { get; set; }
+    public decimal ProductiveHours { get; set; }
+
+    /// <summary>
+    /// 非计划停机时长（故障）
+    /// </summary>
+    public decimal UnscheduledDowntimeHours { get; set; }
+
+    /// <summary>
+    /// 工程/调试时长（EqStatus.Engineering）
+    /// </summary>
+    public decimal EngineeringHours { get; set; }
 
     /// <summary>
     /// 计划停机时长
     /// </summary>
-    public decimal PlanDowntimeHours { get; set; }
+    public decimal ScheduledDowntimeHours { get; set; }
 
     /// <summary>
     /// 其它停机时长
     /// </summary>
-    public decimal OtherDowntimeHours { get; set; }
+    public decimal NonScheduledTimeHours { get; set; }
 
     /// <summary>
     /// 统计总时长

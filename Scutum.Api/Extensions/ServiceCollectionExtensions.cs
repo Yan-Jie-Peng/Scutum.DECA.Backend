@@ -33,7 +33,6 @@ namespace Scutum.Api.Extensions
 
             // 单独注册单例服务（不适合自动扫描的特殊服务）
             services.AddSingleton<Scutum.IIoT.DataSupervisor>();
-            services.AddSingleton<Scutum.Alarming.AlarmSupervisor>();
 
             return services;
         }

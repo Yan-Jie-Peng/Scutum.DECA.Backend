@@ -60,8 +60,6 @@ namespace Scutum.Api
             cfgServiceBuilder.AddQuartzJob();
             // 注入数采服务
             services.AddHostedService<HostedService.DaqHostedService>();
-            // 注入告警服务（依赖 Daq 数据池）
-            services.AddHostedService<HostedService.AlarmHostedService>();
         }
 
         /// <summary>配置 HTTP 请求管道。</summary>

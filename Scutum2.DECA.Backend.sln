@@ -21,8 +21,6 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Events", "Scutum.Eve
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Exceptions", "Scutum.Exceptions\Scutum.Exceptions.csproj", "{C2E54792-5F35-49C4-8C86-BA9D87257B39}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Scutum.Alarming", "Scutum.Alarming\Scutum.Alarming.csproj", "{139EAE7B-1776-4642-9129-A65C39C3BF81}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scutum.AdapterDb", "Scutum.AdapterDb\Scutum.AdapterDb.csproj", "{9499E017-DE4F-4BB3-AD43-4E5ED7B10CC6}"
 EndProject
 Global
@@ -143,18 +141,6 @@ Global
 		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|x64.Build.0 = Release|Any CPU
 		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|x86.ActiveCfg = Release|Any CPU
 		{C2E54792-5F35-49C4-8C86-BA9D87257B39}.Release|x86.Build.0 = Release|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|x64.Build.0 = Debug|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Debug|x86.Build.0 = Debug|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|Any CPU.Build.0 = Release|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|x64.ActiveCfg = Release|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|x64.Build.0 = Release|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|x86.ActiveCfg = Release|Any CPU
-		{139EAE7B-1776-4642-9129-A65C39C3BF81}.Release|x86.Build.0 = Release|Any CPU
 		{9499E017-DE4F-4BB3-AD43-4E5ED7B10CC6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{9499E017-DE4F-4BB3-AD43-4E5ED7B10CC6}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9499E017-DE4F-4BB3-AD43-4E5ED7B10CC6}.Debug|x64.ActiveCfg = Debug|Any CPU

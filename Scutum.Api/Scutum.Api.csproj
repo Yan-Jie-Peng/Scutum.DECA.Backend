@@ -60,7 +60,6 @@
     <PackageReference Include="System.Management" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Scutum.Alarming\Scutum.Alarming.csproj" />
     <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />
     <ProjectReference Include="..\Scutum.Exceptions\Scutum.Exceptions.csproj" />
     <ProjectReference Include="..\Scutum.IIoT\Scutum.IIoT.csproj" />

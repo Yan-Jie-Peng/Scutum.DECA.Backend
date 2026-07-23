@@ -205,6 +205,8 @@ namespace Scutum.IService
 
         #endregion
 
+        #region Log
+
         Task<List<LogNameKeyValueDto>> GetLogLevel();
 
         Task<List<LogCategoryDto>> GetLogCategoryTree(string logType);
@@ -212,6 +214,8 @@ namespace Scutum.IService
         Task<QueryResult<LogDto>> GetSystemLogList(QueryCondition condition);
 
         Task<QueryResult<LogDto>> GetDataAcqLogList(QueryCondition condition);
+
+        #endregion
 
     }
 }

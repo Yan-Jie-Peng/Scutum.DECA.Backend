@@ -32,12 +32,10 @@ namespace Scutum.Service
                 throw new BusinessException("区域不存在，请检查。");
 
             var day = DateOnly.FromDateTime(DateTime.Today);
-            var statsDateInt = ToStatsDate(day);
             var dayBegin = day.ToDateTime(TimeOnly.MinValue);
             var dayEnd = day.ToDateTime(TimeOnly.MaxValue);
             var activeStatus = (int)RcdStatus.Active;
             var inProcess = (int)WorkOrderStatus.InProcess;
-            var runningStatus = (int)EqStatus.Productive;
 
             var workCenters = (from wc in _DbContext.WorkCenter.AsNoTracking()
                                where wc.AreaId == areaId
@@ -68,18 +66,15 @@ namespace Scutum.Service
                                     {
                                         asgmt.WorkCenterId,
                                         asgmt.RcdTimestamp,
-                                        Item = new ActiveWorkOrderItemDto
-                                        {
-                                            WorkOrderId = wo.WorkOrderId,
-                                            WorkOrderNo = wo.WorkOrderNo,
-                                            WorkOrderStatus = wo.WorkOrderStatus,
-                                            ProductId = wo.ProductId,
-                                            ProductCode = inv != null ? inv.InventoryCode : "",
-                                            ProductName = inv != null ? inv.InventoryName : "",
-                                            Qty = wo.Qty,
-                                            PlanStartAt = wo.PlanStartAt,
-                                            PlanEndAt = wo.PlanEndAt
-                                        }
+                                        wo.WorkOrderId,
+                                        wo.WorkOrderNo,
+                                        wo.WorkOrderStatus,
+                                        wo.ProductId,
+                                        ProductCode = inv != null ? inv.InventoryCode : "",
+                                        ProductName = inv != null ? inv.InventoryName : "",
+                                        wo.Qty,
+                                        wo.PlanStartAt,
+                                        wo.PlanEndAt
                                     }).ToList();
 
             // 每个 WorkCenter 仅取最新指派的在制工单
@@ -87,7 +82,16 @@ namespace Scutum.Service
                 .GroupBy(a => a.WorkCenterId)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.OrderByDescending(x => x.RcdTimestamp).Select(x => x.Item).First());
+                    g => g.OrderByDescending(x => x.RcdTimestamp).First());
+
+            var activeWoIds = activeByWc.Values.Select(a => a.WorkOrderId).Distinct().ToList();
+            var cpltByWo = activeWoIds.Count == 0
+                ? new Dictionary<(int WorkOrderId, int ProductId), decimal>()
+                : _DbContext.WorkCpltOrder.AsNoTracking()
+                    .Where(a => activeWoIds.Contains(a.WorkOrderId))
+                    .GroupBy(a => new { a.WorkOrderId, a.ProductId })
+                    .Select(g => new { g.Key.WorkOrderId, g.Key.ProductId, CpltQty = g.Sum(x => x.Qty) })
+                    .ToDictionary(a => (a.WorkOrderId, a.ProductId), a => a.CpltQty);
 
             var hostEqs = (from asgmt in _DbContext.EqUnitAsgmt.AsNoTracking()
                            where asgmt.IsHost
@@ -100,7 +104,8 @@ namespace Scutum.Service
                                wu.WorkCenterId,
                                eq.EqId,
                                eq.EqCode,
-                               eq.EqName
+                               eq.EqName,
+                               eq.EqStatus
                            }).ToList();
 
             // 每个 WorkCenter 仅取一台主设备
@@ -110,93 +115,68 @@ namespace Scutum.Service
                     g => g.Key,
                     g => g.OrderBy(x => x.EqCode).First());
 
-            var hostEqIds = hostEqByWc.Values.Select(a => a.EqId).Distinct().ToList();
-            var factRunHours = hostEqIds.Count == 0
-                ? new Dictionary<int, decimal>()
-                : _DbContext.FactEq.AsNoTracking()
-                    .Where(a => a.StatsDate == statsDateInt && hostEqIds.Contains(a.EqId))
-                    .GroupBy(a => a.EqId)
-                    .Select(g => new { EqId = g.Key, RunHours = g.Sum(x => x.RunHours) })
-                    .ToDictionary(a => a.EqId, a => a.RunHours);
-
-            var missingEqIds = hostEqIds.Where(id => !factRunHours.ContainsKey(id)).ToList();
-            var concatRunHours = new Dictionary<int, decimal>();
-            if (missingEqIds.Count > 0)
+            var kpiCodes = new HashSet<string>(StringComparer.Ordinal)
             {
-                var segs = _DbContext.EqStatusConcat.AsNoTracking()
-                    .Where(a => missingEqIds.Contains(a.EqId)
-                                && a.StatsDate == day
-                                && a.EqStatus == runningStatus)
-                    .Select(a => new { a.EqId, a.PeriodBeginDt, a.PeriodEndDt })
-                    .ToList();
+                "CycleTime",
+                "AvailabilityRate",
+                "PerformanceRate",
+                "Oee"
+            };
 
-                foreach (var g in segs.GroupBy(a => a.EqId))
-                {
-                    decimal hours = 0;
-                    foreach (var seg in g)
-                    {
-                        var begin = seg.PeriodBeginDt < dayBegin ? dayBegin : seg.PeriodBeginDt;
-                        var end = seg.PeriodEndDt > dayEnd ? dayEnd : seg.PeriodEndDt;
-                        if (end > begin)
-                            hours += (decimal)(end - begin).TotalHours;
-                    }
-                    concatRunHours[g.Key] = hours;
-                }
-            }
-
-            var hostByWc = hostEqByWc.ToDictionary(
-                kv => kv.Key,
-                kv => new HostEqItemDto
-                {
-                    EqId = kv.Value.EqId,
-                    EqCode = kv.Value.EqCode,
-                    EqName = kv.Value.EqName,
-                    RunHours = factRunHours.TryGetValue(kv.Value.EqId, out var fh)
-                        ? fh
-                        : (concatRunHours.TryGetValue(kv.Value.EqId, out var ch) ? ch : 0m)
-                });
-
-            var kpiIndicatorIds = _DbContext.Indicator.AsNoTracking()
-                .Where(a => a.IsKpi)
-                .Select(a => a.IndicatorId)
-                .ToHashSet();
-
-            var cubes = kpiIndicatorIds.Count == 0
-                ? new List<IndicatorCubeDto>()
-                : _PerfAnalysisService.QueryIndicatorCube(new IndicatorCubeQueryDto
-                {
-                    TimeGranularity = (int)TimeGranularity.Day,
-                    SpaceGranularity = (int)SpaceGranularity.WorkCenter,
-                    DimArea = areaId,
-                    BeginDate = dayBegin,
-                    EndDate = dayEnd
-                }).Where(a => kpiIndicatorIds.Contains(a.IndicatorId)
-                              && a.DimWorkCenter.HasValue
-                              && wcIds.Contains(a.DimWorkCenter.Value))
-                .ToList();
+            var cubes = _PerfAnalysisService.QueryIndicatorCube(new IndicatorCubeQueryDto
+            {
+                TimeGranularity = (int)TimeGranularity.Day,
+                SpaceGranularity = (int)SpaceGranularity.WorkCenter,
+                DimArea = areaId,
+                BeginDate = dayBegin,
+                EndDate = dayEnd
+            }).Where(a => kpiCodes.Contains(a.IndicatorCode)
+                          && a.DimWorkCenter.HasValue
+                          && wcIds.Contains(a.DimWorkCenter.Value))
+            .ToList();
 
             var kpiByWc = cubes
                 .GroupBy(a => a.DimWorkCenter!.Value)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.Select(c => new WorkCenterKpiItemDto
-                    {
-                        IndicatorId = c.IndicatorId,
-                        IndicatorCode = c.IndicatorCode,
-                        IndicatorName = c.IndicatorName,
-                        IndicatorValue = c.IndicatorValue,
-                        TargetValue = c.TargetValue,
-                        WarringValue = c.WarringValue,
-                        CriticalValue = c.CriticalValue
-                    }).ToList());
+                    g => g.GroupBy(c => c.IndicatorCode)
+                        .ToDictionary(x => x.Key, x => x.First().IndicatorValue));
 
             foreach (var wc in workCenters)
             {
-                wc.ActiveWorkOrder = activeByWc.TryGetValue(wc.WorkCenterId, out var wo) ? wo : null;
-                wc.HostEq = hostByWc.TryGetValue(wc.WorkCenterId, out var eq) ? eq : null;
-                wc.Kpis = kpiByWc.TryGetValue(wc.WorkCenterId, out var kpis)
-                    ? kpis
-                    : new List<WorkCenterKpiItemDto>();
+                if (activeByWc.TryGetValue(wc.WorkCenterId, out var wo))
+                {
+                    wc.WorkOrderId = wo.WorkOrderId;
+                    wc.WorkOrderNo = wo.WorkOrderNo;
+                    wc.WorkOrderStatus = wo.WorkOrderStatus;
+                    wc.ProductId = wo.ProductId;
+                    wc.ProductCode = wo.ProductCode;
+                    wc.ProductName = wo.ProductName;
+                    wc.Qty = wo.Qty;
+                    wc.CpltQty = cpltByWo.TryGetValue((wo.WorkOrderId, wo.ProductId), out var cplt) ? cplt : 0m;
+                    wc.PlanStartAt = wo.PlanStartAt;
+                    wc.PlanEndAt = wo.PlanEndAt;
+                }
+
+                if (hostEqByWc.TryGetValue(wc.WorkCenterId, out var eq))
+                {
+                    wc.EqId = eq.EqId;
+                    wc.EqCode = eq.EqCode;
+                    wc.EqName = eq.EqName;
+                    wc.EqStatus = eq.EqStatus;
+                }
+
+                if (kpiByWc.TryGetValue(wc.WorkCenterId, out var kpis))
+                {
+                    if (kpis.TryGetValue("CycleTime", out var cycleTime))
+                        wc.CycleTime = cycleTime;
+                    if (kpis.TryGetValue("AvailabilityRate", out var availabilityRate))
+                        wc.AvailabilityRate = availabilityRate;
+                    if (kpis.TryGetValue("PerformanceRate", out var performanceRate))
+                        wc.PerformanceRate = performanceRate;
+                    if (kpis.TryGetValue("Oee", out var oee))
+                        wc.Oee = oee;
+                }
             }
 
             return workCenters;
@@ -334,6 +314,5 @@ namespace Scutum.Service
             }
         }
 
-        private static int ToStatsDate(DateOnly day) => day.Year * 10000 + day.Month * 100 + day.Day;
     }
 }

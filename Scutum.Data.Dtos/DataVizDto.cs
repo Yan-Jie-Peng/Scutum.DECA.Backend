@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
@@ -23,26 +22,8 @@ public class WorkCenterOverviewDto
     public string AreaName { get; set; }
 
     /// <summary>
-    /// 当前正在执行的工单（有且仅有一个，无则为 null）
+    /// 当前在制工单（有且仅有一个；无则为默认值）
     /// </summary>
-    public ActiveWorkOrderItemDto ActiveWorkOrder { get; set; }
-
-    /// <summary>
-    /// 主设备及当日运行时长（IsHost，有且仅有一个，无则为 null）
-    /// </summary>
-    public HostEqItemDto HostEq { get; set; }
-
-    /// <summary>
-    /// 工作中心 KPI（来自 IndicatorCube，IsKpi）
-    /// </summary>
-    public List<WorkCenterKpiItemDto> Kpis { get; set; } = new();
-}
-
-/// <summary>
-/// 工作中心在制工单摘要
-/// </summary>
-public class ActiveWorkOrderItemDto
-{
     public int WorkOrderId { get; set; }
 
     public string WorkOrderNo { get; set; }
@@ -57,16 +38,18 @@ public class ActiveWorkOrderItemDto
 
     public decimal Qty { get; set; }
 
+    /// <summary>
+    /// 报工数量（WorkCpltOrder.Qty 合计）
+    /// </summary>
+    public decimal CpltQty { get; set; }
+
     public DateTime PlanStartAt { get; set; }
 
     public DateTime PlanEndAt { get; set; }
-}
 
-/// <summary>
-/// 工作中心主设备运行概要
-/// </summary>
-public class HostEqItemDto
-{
+    /// <summary>
+    /// 主设备（IsHost，有且仅有一个；无则为默认值）
+    /// </summary>
     public int EqId { get; set; }
 
     public string EqCode { get; set; }
@@ -74,29 +57,29 @@ public class HostEqItemDto
     public string EqName { get; set; }
 
     /// <summary>
-    /// 统计日运行小时
+    /// 主设备当前状态
     /// </summary>
-    public decimal RunHours { get; set; }
-}
+    public int EqStatus { get; set; }
 
-/// <summary>
-/// 工作中心 KPI 项
-/// </summary>
-public class WorkCenterKpiItemDto
-{
-    public int IndicatorId { get; set; }
+    /// <summary>
+    /// 节拍时间（IndicatorCode = CycleTime）
+    /// </summary>
+    public decimal CycleTime { get; set; }
 
-    public string IndicatorCode { get; set; }
+    /// <summary>
+    /// 可用率（IndicatorCode = AvailabilityRate）
+    /// </summary>
+    public decimal AvailabilityRate { get; set; }
 
-    public string IndicatorName { get; set; }
+    /// <summary>
+    /// 性能率（IndicatorCode = PerformanceRate）
+    /// </summary>
+    public decimal PerformanceRate { get; set; }
 
-    public decimal IndicatorValue { get; set; }
-
-    public decimal? TargetValue { get; set; }
-
-    public decimal? WarringValue { get; set; }
-
-    public decimal? CriticalValue { get; set; }
+    /// <summary>
+    /// 设备综合效率（IndicatorCode = Oee）
+    /// </summary>
+    public decimal Oee { get; set; }
 }
 
 /// <summary>

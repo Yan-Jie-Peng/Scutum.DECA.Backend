@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
@@ -10,18 +9,18 @@ using Scutum.Core;
 
 namespace Scutum.Api.Tasks
 {
-
     /// <summary>清理过期日志文件的定时任务。</summary>
     [DisallowConcurrentExecution]
     public class CleanLogTask : IJob
     {
         private readonly ILogger<CleanLogTask> _logger;
+        private readonly IConfiguration _configuration;
 
         /// <summary>初始化日志清理任务。</summary>
-        /// <param name="logger">日志记录器。</param>
-        public CleanLogTask(ILogger<CleanLogTask> logger)
+        public CleanLogTask(ILogger<CleanLogTask> logger, IConfiguration configuration)
         {
             _logger = logger;
+            _configuration = configuration;
         }
 
         /// <inheritdoc />
@@ -29,44 +28,53 @@ namespace Scutum.Api.Tasks
         {
             try
             {
-                //await LogDelete(context.CancellationToken);
+                await LogDelete(context.CancellationToken);
             }
             catch (Exception ex)
             {
-                _logger.LogError("LogDeleteTask ִ���쳣��Message(" + ex.Message + "),InnerMessage(" + ex.InnerException == null ? "" : ex.InnerException.Message + ")");
+                _logger.LogError(ex, "CleanLogTask 执行异常：{Message}", ex.Message);
             }
         }
 
         private async Task LogDelete(CancellationToken cancellationToken)
         {
-            if (cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested)
+                return;
 
+            int retainDays = _configuration.GetLogRetainDays();
+            DateTime cutoffDate = DateTime.Today.AddDays(-retainDays);
             string[] logTypeNames = Enum.GetNames<LogType>();
-            await Parallel.ForEachAsync(logTypeNames, (name, cancellationToken) =>
+
+            await Parallel.ForEachAsync(logTypeNames, cancellationToken, (name, ct) =>
             {
-                var configuration = new ConfigurationBuilder()
-                               .SetBasePath(Directory.GetCurrentDirectory())
-                               .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-                               .Build();
+                string path = Path.Combine(AppContext.BaseDirectory, "Log", name);
+                if (!Directory.Exists(path))
+                    return ValueTask.CompletedTask;
 
-                int days = configuration.GetLogRetainDays();
-
-                string path = $"{AppContext.BaseDirectory}Log/{name.Substring(3)}";
-                string[] deleteFilePaths = Directory.GetFiles(path).Where(path => DateTime.Parse(Path.GetFileNameWithoutExtension(path)) < DateTime.Now.Date.AddDays(days)).ToArray();
-
-                if (cancellationToken.IsCancellationRequested)
-                    return ValueTask.FromCanceled(cancellationToken);
-
-                foreach (string deleteFilePath in deleteFilePaths)
+                foreach (string filePath in Directory.GetFiles(path))
                 {
-                    if (cancellationToken.IsCancellationRequested)
-                        return ValueTask.FromCanceled(cancellationToken);
+                    if (ct.IsCancellationRequested)
+                        return ValueTask.FromCanceled(ct);
 
-                    File.Delete(deleteFilePath);
+                    string fileName = Path.GetFileNameWithoutExtension(filePath);
+                    if (!DateTime.TryParse(fileName, out DateTime fileDate))
+                        continue;
+
+                    if (fileDate.Date >= cutoffDate)
+                        continue;
+
+                    try
+                    {
+                        File.Delete(filePath);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "CleanLogTask 删除文件失败：{FilePath}", filePath);
+                    }
                 }
+
                 return ValueTask.CompletedTask;
             });
         }
-
     }
 }

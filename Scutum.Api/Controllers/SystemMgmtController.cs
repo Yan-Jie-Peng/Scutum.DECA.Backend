@@ -668,75 +668,8 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        /// <summary>
-        /// 设置日志保存周期
-        /// </summary>
-        /// <returns></returns>
-        [HttpPost]
-        [AllowAnonymous]
-        public async Task<ExecResult> SetLogDeleteCycle([FromBody] int cycle)
-        {
-            await _Service.SetLogDeleteCycle(cycle);
-            return ExecResult.Success();
-        }
-
         #endregion
 
-        #region Version
-
-        /// <summary>
-        /// 备份当前版本
-        /// </summary>
-        /// <param name="version"></param>
-        /// <returns></returns>
-        [HttpGet]
-        public async Task<ExecResult> FallbackVersion(string version)
-        {
-            await _Service.FallbackVersion(version);
-            return ExecResult.Success();
-        }
-
-        /// <summary>
-        /// 备份当前版本为压缩包
-        /// </summary>
-        /// <param name="updateFile"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public async Task<ExecResult<string>> FallbackVersionByZip(IFormFile updateFile)
-        {
-            var result = await _Service.FallbackVersionByZip(updateFile);
-            return ExecResult.Success(result);
-        }
-
-        /// <summary>
-        /// 更新版本
-        /// </summary>
-        /// <param name="updateFile"></param>
-        /// <returns></returns>
-        [HttpPost]
-        public async Task<ExecResult<string>> UpdateVersion(IFormFile updateFile)
-        {
-            var result = await _Service.UpdateVersion(updateFile);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
-
-        #region Weather
-
-        /// <summary>
-        /// 根据经度、纬度获取当前天气
-        /// </summary>
-        /// <param name="longitude">经度</param>
-        /// <param name="latitude">纬度</param>
-        [HttpGet]
-        public async Task<ExecResult<WeatherDto>> GetWeather(double longitude, double latitude)
-        {
-            var result = await _Service.GetWeather(longitude, latitude);
-            return ExecResult.Success(result);
-        }
-
-        #endregion
 
         #region DataDaqMonitor
 

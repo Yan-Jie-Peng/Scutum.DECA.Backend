@@ -161,6 +161,12 @@ namespace Scutum.Api
                     Version = "2.0",
                     Description = "看板管理相关接口"
                 });
+                option.SwaggerDoc("DataViz", new OpenApiInfo
+                {
+                    Title = "数据可视化",
+                    Version = "2.0",
+                    Description = "Area 下 WorkCenter / WorkOrder 可视化概要接口"
+                });
                 option.SwaggerDoc("DigitalEntity", new OpenApiInfo
                 {
                     Title = "数字化模型",

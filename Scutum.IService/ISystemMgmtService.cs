@@ -213,21 +213,5 @@ namespace Scutum.IService
 
         Task<QueryResult<LogDto>> GetDataAcqLogList(QueryCondition condition);
 
-        Task SetLogDeleteCycle(int cycle);
-
-        Task FallbackVersion(string version);
-
-        Task<string> UpdateVersion(IFormFile updateFile);
-
-        Task<string> FallbackVersionByZip(IFormFile updateFile);
-
-        #region Weather
-
-        /// <summary>
-        /// 根据经度、纬度获取当前天气
-        /// </summary>
-        Task<WeatherDto> GetWeather(double longitude, double latitude);
-
-        #endregion
     }
 }

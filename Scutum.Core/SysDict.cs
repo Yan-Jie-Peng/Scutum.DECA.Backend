@@ -1016,11 +1016,6 @@ namespace Scutum.Core
         [Display(Name = "主日志")]
         Main = 2,
         /// <summary>
-        /// 设备日志
-        /// </summary>
-        [Display(Name = "设备日志")]
-        Device = 3,
-        /// <summary>
         /// 系统日志
         /// </summary>
         [Display(Name = "系统日志")]

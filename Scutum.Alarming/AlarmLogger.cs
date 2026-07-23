@@ -9,7 +9,7 @@ public static class AlarmLogger
         get
         {
             if (_logger == null)
-                _logger = NLog.LogManager.GetLogger("DataAlarmLogger");
+                _logger = NLog.LogManager.GetLogger("SystemLogger");
             return _logger;
         }
     }

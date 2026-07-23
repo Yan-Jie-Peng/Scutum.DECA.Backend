@@ -311,6 +311,25 @@ namespace Scutum.Service
                     : 0m;
                 item.QualityRate = item.OutputQty > 0 ? item.GoodQty / item.OutputQty : 0m;
                 item.Uph = item.ActualHours > 0 ? item.OutputQty / item.ActualHours : 0m;
+                item.StdUph = item.StdHours > 0 ? item.StdQty / item.StdHours : 0m;
+
+                if (item.WorkOrderStatus == (int)WorkOrderStatus.InProcess)
+                {
+                    if (item.Uph > 0)
+                    {
+                        var remainQty = item.Qty - item.OutputQty;
+                        item.EstCompleteAt = remainQty > 0
+                            ? now.AddHours((double)(remainQty / item.Uph))
+                            : now;
+                    }
+                    else if (item.Qty > 0 && item.StdHours > 0)
+                    {
+                        var remainRatio = 1m - item.OutputQty / item.Qty;
+                        item.EstCompleteAt = remainRatio > 0
+                            ? now.AddHours((double)(item.StdHours * remainRatio))
+                            : now;
+                    }
+                }
             }
         }
 

@@ -178,4 +178,14 @@ public class WorkOrderOverviewDto
     /// 单位时产能 OutputQty / ActualHours
     /// </summary>
     public decimal Uph { get; set; }
+
+    /// <summary>
+    /// 理论单位时产能 StdQty / StdHours
+    /// </summary>
+    public decimal StdUph { get; set; }
+
+    /// <summary>
+    /// 预计完成时间（进行中：优先按剩余量/Uph，否则按标准工时剩余比例）
+    /// </summary>
+    public DateTime? EstCompleteAt { get; set; }
 }

@@ -592,7 +592,7 @@ namespace Scutum.Service
                             a.PeriodBeginDt < we &&
                             a.PeriodEndDt > ws).ToList();
 
-                        decimal run = 0, fail = 0, idle = 0, other = 0;
+                        decimal run = 0, fail = 0, idle = 0, setup = 0, planDt = 0, other = 0;
                         foreach (var seg in segments)
                         {
                             var begin = seg.PeriodBeginDt < ws ? ws : seg.PeriodBeginDt;
@@ -600,17 +600,24 @@ namespace Scutum.Service
                             if (end <= begin)
                                 continue;
                             var hours = (decimal)(end - begin).TotalHours;
-                            switch ((EquipmentStatus)seg.EqRunningStatus)
+                            switch ((EqStatus)seg.EqRunningStatus)
                             {
-                                case EquipmentStatus.Running:
+                                case EqStatus.Productive:
                                     run += hours;
                                     break;
-                                case EquipmentStatus.Failed:
-                                    fail += hours;
-                                    break;
-                                case EquipmentStatus.Idling:
+                                case EqStatus.Standby:
                                     idle += hours;
                                     break;
+                                case EqStatus.Engineering:
+                                    setup += hours;
+                                    break;
+                                case EqStatus.ScheduledDowntime:
+                                    planDt += hours;
+                                    break;
+                                case EqStatus.UnscheduledDowntime:
+                                    fail += hours;
+                                    break;
+                                case EqStatus.NonScheduledTime:
                                 default:
                                     other += hours;
                                     break;
@@ -629,8 +636,8 @@ namespace Scutum.Service
                             RunHours = Round6(run),
                             FailureHours = Round6(fail),
                             IdleHours = Round6(idle),
-                            SetupHours = 0,
-                            PlanDowntimeHours = 0,
+                            SetupHours = Round6(setup),
+                            PlanDowntimeHours = Round6(planDt),
                             OtherDowntimeHours = Round6(other),
                             TotalHours = Round6(planHours)
                         });

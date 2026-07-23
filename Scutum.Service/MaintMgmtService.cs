@@ -207,11 +207,11 @@ namespace Scutum.Service
 
         #region Eq
 
-        public List<Core.EnumEntry<Core.EquipmentStatus, int>> GetEqStatusList()
+        public List<Core.EnumEntry<Core.EqStatus, int>> GetEqStatusList()
         {
             try
             {
-                return Core.EnumHelper.ConvertEnumToEntryList<Core.EquipmentStatus, int>();
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.EqStatus, int>();
             }
             catch
             {

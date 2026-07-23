@@ -510,28 +510,52 @@ namespace Scutum.Core
         Other = 3000
     }
 
-    public enum EquipmentStatus
+    /// <summary>
+    /// SEMI E10 六态模型（事实权威标准）
+    /// Productive 正在加工物料；
+    /// Standby 设备可用但未在加工（待机/就绪）；
+    /// Engineering 工程控制中（测试、实验、非生产性活动）；
+    /// Scheduled Downtime 计划停机（预防性维护 PM、校准等）；
+    /// Unscheduled Downtime 非计划停机（故障维修等）；
+    /// Non-Scheduled Time 外部事件导致不可用（全厂停电、设施停水等）
+    /// </summary>
+    public enum EqStatus
     {
         /// <summary>
-        /// 空闲
+        /// 待机/就绪：设备可用但未在加工
         /// </summary>
-        [Display(Name = "Idling")]
-        Idling = 3010,
+        [Display(Name = "Standby")]
+        Standby = 3010,
+
         /// <summary>
-        /// 运行
+        /// 正在加工物料
         /// </summary>
-        [Display(Name = "Running")]
-        Running = 3020,
+        [Display(Name = "Productive")]
+        Productive = 3020,
+
         /// <summary>
-        /// 故障
+        /// 非计划停机：故障维修等
         /// </summary>
-        [Display(Name = "Failed")]
-        Failed = 3030,
+        [Display(Name = "Unscheduled Downtime")]
+        UnscheduledDowntime = 3030,
+
         /// <summary>
-        /// 脱机
+        /// 外部事件导致不可用：全厂停电、设施停水等
         /// </summary>
-        [Display(Name = "Offline")]
-        Offline = 3040
+        [Display(Name = "Non-Scheduled Time")]
+        NonScheduledTime = 3040,
+
+        /// <summary>
+        /// 工程控制中：测试、实验、非生产性活动
+        /// </summary>
+        [Display(Name = "Engineering")]
+        Engineering = 3050,
+
+        /// <summary>
+        /// 计划停机：预防性维护 PM、校准等
+        /// </summary>
+        [Display(Name = "Scheduled Downtime")]
+        ScheduledDowntime = 3060
     }
 
     /// <summary>

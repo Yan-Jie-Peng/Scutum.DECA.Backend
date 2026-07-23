@@ -11,7 +11,7 @@ namespace Scutum.IService
     {
         #region 枚举
 
-        List<EnumEntry<EquipmentStatus, int>> GetEqStatusList();
+        List<EnumEntry<EqStatus, int>> GetEqStatusList();
 
         List<EnumEntry<EqSpecStatus, int>> GetEqSpecStatusList();
 

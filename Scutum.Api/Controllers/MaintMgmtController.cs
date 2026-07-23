@@ -27,7 +27,7 @@ namespace Scutum.Api.Controllers
         #region 枚举
 
         [HttpPost]
-        public ExecResult<List<EnumEntry<EquipmentStatus, int>>> GetEqStatusList() => ExecResult.Success(_Service.GetEqStatusList());
+        public ExecResult<List<EnumEntry<EqStatus, int>>> GetEqStatusList() => ExecResult.Success(_Service.GetEqStatusList());
 
         [HttpPost]
         public ExecResult<List<EnumEntry<EqSpecStatus, int>>> GetEqSpecStatusList() => ExecResult.Success(_Service.GetEqSpecStatusList());

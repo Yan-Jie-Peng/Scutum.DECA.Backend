@@ -202,7 +202,6 @@ namespace Scutum.Service
 
             var query = from wo in _DbContext.WorkOrder.AsNoTracking()
                         join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
-                        where areaIdList.Contains(mo.AreaId)
                         join area in _DbContext.Area.AsNoTracking() on mo.AreaId equals area.AreaId
                         join inv in _DbContext.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
                         from inv in invGrp.DefaultIfEmpty()
@@ -216,6 +215,7 @@ namespace Scutum.Service
                         from asgmt in asgmtGrp.DefaultIfEmpty()
                         join wc in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId into wcGrp
                         from wc in wcGrp.DefaultIfEmpty()
+                        where wc != null && areaIdList.Contains(wc.AreaId)
                         select new WorkOrderOverviewDto
                         {
                             WorkOrderId = wo.WorkOrderId,

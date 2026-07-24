@@ -15,11 +15,11 @@ namespace Scutum.IService
         /// 查看 Area 下 WorkCenter 当下概要（基本信息、在制工单、主设备当日运行时长、当日 KPI）
         /// </summary>
         /// <param name="areaId">区域 Id</param>
-        List<WorkCenterOverviewDto> GetAreaWorkCenterOverview(int areaId);
+        List<WorkCenterOverviewDto> GetAreaWorkCenterOverview(string areaIds);
 
         /// <summary>
         /// 查看 Area 下 WorkOrder 概要（基本信息、关联 MfgOrder、工时/产量/产能）
         /// </summary>
-        QueryResult<WorkOrderOverviewDto> GetAreaWorkOrderOverview(int areaId, QueryCondition queryCondition);
+        QueryResult<WorkOrderOverviewDto> GetAreaWorkOrderOverview(string areaIds, QueryCondition queryCondition);
     }
 }

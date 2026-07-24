@@ -24,11 +24,12 @@ namespace Scutum.Service
             _PerfAnalysisService = perfAnalysisService;
         }
 
-        public List<WorkCenterOverviewDto> GetAreaWorkCenterOverview(int areaId)
+        public List<WorkCenterOverviewDto> GetAreaWorkCenterOverview(string areaIds)
         {
-            var area = _DbContext.Area.AsNoTracking()
-                .FirstOrDefault(a => a.AreaId == areaId);
-            if (area == null)
+            var areaIdList = areaIds.Split(',').Select(int.Parse).ToList();
+            var areas = _DbContext.Area.AsNoTracking()
+                .Where(a => areaIdList.Contains(a.AreaId)).ToList();
+            if (areas == null || areaIdList.Count == 0)
                 throw new BusinessException("区域不存在，请检查。");
 
             var day = DateOnly.FromDateTime(DateTime.Today);
@@ -37,8 +38,8 @@ namespace Scutum.Service
             var activeStatus = (int)RcdStatus.Active;
             var inProcess = (int)WorkOrderStatus.InProcess;
 
-            var workCenters = (from wc in _DbContext.WorkCenter.AsNoTracking()
-                               where wc.AreaId == areaId
+            var workCenters = (from wc in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking()
+                               where areaIdList.Contains(wc.AreaId)
                                orderby wc.WorkCenterCode
                                select new WorkCenterOverviewDto
                                {
@@ -46,9 +47,9 @@ namespace Scutum.Service
                                    WorkCenterCode = wc.WorkCenterCode,
                                    WorkCenterName = wc.WorkCenterName,
                                    WorkCenterType = wc.WorkCenterType,
-                                   AreaId = area.AreaId,
-                                   AreaCode = area.AreaCode,
-                                   AreaName = area.AreaName
+                                   AreaId = wc.Area.AreaId,
+                                   AreaCode = wc.Area.AreaCode,
+                                   AreaName = wc.Area.AreaName
                                }).ToList();
 
             if (workCenters.Count == 0)
@@ -58,7 +59,7 @@ namespace Scutum.Service
 
             var activeWorkOrders = (from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                                     where asgmt.RcdStatus == activeStatus && wcIds.Contains(asgmt.WorkCenterId)
-                                    join wo in _DbContext.WorkOrder.AsNoTracking() on asgmt.WorkOrderId equals wo.WorkOrderId
+                                    join wo in _DbContext.WorkOrder.Include(m => m.Operation).AsNoTracking() on asgmt.WorkOrderId equals wo.WorkOrderId
                                     where wo.WorkOrderStatus == inProcess
                                     join inv in _DbContext.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
                                     from inv in invGrp.DefaultIfEmpty()
@@ -74,7 +75,8 @@ namespace Scutum.Service
                                         ProductName = inv != null ? inv.InventoryName : "",
                                         wo.Qty,
                                         wo.PlanStartAt,
-                                        wo.PlanEndAt
+                                        wo.PlanEndAt,
+                                        wo.Operation.StandardTime
                                     }).ToList();
 
             // 每个 WorkCenter 仅取最新指派的在制工单
@@ -122,18 +124,24 @@ namespace Scutum.Service
                 "PerformanceRate",
                 "Oee"
             };
-
-            var cubes = _PerfAnalysisService.QueryIndicatorCube(new IndicatorCubeQueryDto
+            var cubes = new List<IndicatorCubeDto>();
+            foreach (var areaId in areaIdList)
             {
-                TimeGranularity = (int)TimeGranularity.Day,
-                SpaceGranularity = (int)SpaceGranularity.WorkCenter,
-                DimArea = areaId,
-                BeginDate = dayBegin,
-                EndDate = dayEnd
-            }).Where(a => kpiCodes.Contains(a.IndicatorCode)
-                          && a.DimWorkCenter.HasValue
-                          && wcIds.Contains(a.DimWorkCenter.Value))
-            .ToList();
+                var cubes_tmp = _PerfAnalysisService.QueryIndicatorCube(new IndicatorCubeQueryDto
+                {
+                    TimeGranularity = (int)TimeGranularity.Day,
+                    SpaceGranularity = (int)SpaceGranularity.WorkCenter,
+                    DimArea = areaId,
+                    BeginDate = dayBegin,
+                    EndDate = dayEnd
+                }).Where(a => kpiCodes.Contains(a.IndicatorCode)
+                              && a.DimWorkCenter.HasValue
+                              && wcIds.Contains(a.DimWorkCenter.Value)).ToList();
+                if (cubes_tmp != null && cubes_tmp.Count > 0)
+                {
+                    cubes.AddRange(cubes_tmp);
+                }
+            }
 
             var kpiByWc = cubes
                 .GroupBy(a => a.DimWorkCenter!.Value)
@@ -156,6 +164,7 @@ namespace Scutum.Service
                     wc.CpltQty = cpltByWo.TryGetValue((wo.WorkOrderId, wo.ProductId), out var cplt) ? cplt : 0m;
                     wc.PlanStartAt = wo.PlanStartAt;
                     wc.PlanEndAt = wo.PlanEndAt;
+                    wc.StandardTime = wo.StandardTime;
                 }
 
                 if (hostEqByWc.TryGetValue(wc.WorkCenterId, out var eq))
@@ -182,16 +191,18 @@ namespace Scutum.Service
             return workCenters;
         }
 
-        public QueryResult<WorkOrderOverviewDto> GetAreaWorkOrderOverview(int areaId, QueryCondition queryCondition)
+        public QueryResult<WorkOrderOverviewDto> GetAreaWorkOrderOverview(string areaIds, QueryCondition queryCondition)
         {
-            if (!_DbContext.Area.AsNoTracking().Any(a => a.AreaId == areaId))
+            var areaIdList = areaIds.Split(',').Select(int.Parse).ToList();
+
+            if (!_DbContext.Area.AsNoTracking().Any(a => areaIdList.Contains(a.AreaId)))
                 throw new BusinessException("区域不存在，请检查。");
 
             var activeStatus = (int)RcdStatus.Active;
 
             var query = from wo in _DbContext.WorkOrder.AsNoTracking()
                         join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
-                        where mo.AreaId == areaId
+                        where areaIdList.Contains(mo.AreaId)
                         join area in _DbContext.Area.AsNoTracking() on mo.AreaId equals area.AreaId
                         join inv in _DbContext.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
                         from inv in invGrp.DefaultIfEmpty()

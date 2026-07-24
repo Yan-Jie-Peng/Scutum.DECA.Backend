@@ -67,6 +67,11 @@ public class WorkCenterOverviewDto
     public decimal CycleTime { get; set; }
 
     /// <summary>
+    /// 标准节拍时间
+    /// </summary>
+    public decimal StandardTime { get; set; }
+
+    /// <summary>
     /// 可用率（IndicatorCode = AvailabilityRate）
     /// </summary>
     public decimal AvailabilityRate { get; set; }

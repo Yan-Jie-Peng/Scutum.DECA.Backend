@@ -24,19 +24,19 @@ namespace Scutum.Api.Controllers
         /// <summary>
         /// Area 下 WorkCenter 当下概要（基本信息、在制工单、主设备当日运行时长、当日 KPI）
         /// </summary>
-        [HttpGet]
-        public ExecResult<List<WorkCenterOverviewDto>> GetAreaWorkCenterOverview(int areaId)
+        [HttpPost]
+        public ExecResult<List<WorkCenterOverviewDto>> GetAreaWorkCenterOverview(string areaIds)
         {
-            return ExecResult.Success(_Service.GetAreaWorkCenterOverview(areaId));
+            return ExecResult.Success(_Service.GetAreaWorkCenterOverview(areaIds));
         }
 
         /// <summary>
         /// Area 下 WorkOrder 概要（基本信息、关联 MfgOrder、工时/产量/产能）
         /// </summary>
         [HttpPost]
-        public ExecResult<QueryResult<WorkOrderOverviewDto>> GetAreaWorkOrderOverview(int areaId, [FromBody] QueryCondition queryCondition)
+        public ExecResult<QueryResult<WorkOrderOverviewDto>> GetAreaWorkOrderOverview(string areaIds, [FromBody] QueryCondition queryCondition)
         {
-            return ExecResult.Success(_Service.GetAreaWorkOrderOverview(areaId, queryCondition));
+            return ExecResult.Success(_Service.GetAreaWorkOrderOverview(areaIds, queryCondition));
         }
     }
 }

@@ -203,7 +203,7 @@ namespace Scutum.Service
                             on new { wo.WorkOrderId, RcdStatus = activeStatus }
                             equals new { asgmt.WorkOrderId, asgmt.RcdStatus } into asgmtGrp
                         from asgmt in asgmtGrp.DefaultIfEmpty()
-                        join wc in _DbContext.WorkCenter.AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId into wcGrp
+                        join wc in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId into wcGrp
                         from wc in wcGrp.DefaultIfEmpty()
                         select new WorkOrderOverviewDto
                         {
@@ -225,9 +225,9 @@ namespace Scutum.Service
                             WorkCenterId = asgmt != null ? asgmt.WorkCenterId : 0,
                             WorkCenterCode = wc != null ? wc.WorkCenterCode : "",
                             WorkCenterName = wc != null ? wc.WorkCenterName : "",
-                            AreaId = area.AreaId,
-                            AreaCode = area.AreaCode,
-                            AreaName = area.AreaName,
+                            AreaId = wc != null ? wc.AreaId : 0,
+                            AreaCode = wc != null ? wc.Area.AreaCode : "",
+                            AreaName = wc != null ? wc.Area.AreaName : "",
                             MfgOrderId = mo.MfgOrderId,
                             MfgOrderNo = mo.MfgOrderNo,
                             MfgOrderStatus = mo.MfgOrderStatus,

@@ -14,7 +14,7 @@ namespace Scutum.Api.Controllers
     [ApiExplorerSettings(GroupName = "DataViz")]
     public class DataVizController : ControllerBase
     {
-        private readonly IDataVizService _Service;
+        private readonly IDataVizService _Service; 
 
         public DataVizController(IDataVizService service)
         {

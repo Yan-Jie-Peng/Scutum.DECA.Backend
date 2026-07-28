@@ -96,7 +96,7 @@ namespace Scutum.Service
                 if (!string.IsNullOrEmpty(queryString) && !string.IsNullOrEmpty(queryString.Trim()))
                 {
                     var queryString_tmp = queryString.Trim();
-                    mfgOrderQuery = mfgOrderQuery.Where(m => m.MfgOrderNo.Contains(queryString_tmp) || m.ProductCode.Contains(queryString_tmp));
+                    mfgOrderQuery = mfgOrderQuery.Where(m => m.MfgOrderNo.Contains(queryString_tmp) || m.ProductCode.Contains(queryString_tmp) || m.ProductName.Contains(queryString_tmp) || m.ProductModelNo.Contains(queryString_tmp));
                 }
 
                 var mfgOrderList = mfgOrderQuery.OrderBy(m => m.MfgOrderDate).ToList();
@@ -245,7 +245,7 @@ namespace Scutum.Service
                 if (!string.IsNullOrEmpty(queryString) && !string.IsNullOrEmpty(queryString.Trim()))
                 {
                     var queryString_tmp = queryString.Trim();
-                    query = query.Where(m => m.MfgOrderNo.Contains(queryString_tmp) || m.ProductCode.Contains(queryString_tmp));
+                    query = query.Where(m => m.MfgOrderNo.Contains(queryString_tmp) || m.ProductCode.Contains(queryString_tmp) || m.ProductName.Contains(queryString_tmp) || m.ProductModelNo.Contains(queryString_tmp));
                 }
                 var list = query.ToList();
                 foreach (var item in list)

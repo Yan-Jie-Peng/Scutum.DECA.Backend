@@ -32,7 +32,7 @@ namespace Scutum.Service
         #region ProdPlan
 
 
-        public List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(QueryCondition queryCondition)
+        public List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(string queryString)
         {
             try
             {
@@ -93,10 +93,12 @@ namespace Scutum.Service
                     }
                 }
 
-                if (queryCondition != null && queryCondition.FilterConditions != null && queryCondition.FilterConditions.Count > 0)
+                if (!string.IsNullOrEmpty(queryString) && !string.IsNullOrEmpty(queryString.Trim()))
                 {
-                    mfgOrderQuery = mfgOrderQuery.AddFilterCondition(queryCondition.FilterConditions);
+                    var queryString_tmp = queryString.Trim();
+                    mfgOrderQuery = mfgOrderQuery.Where(m => m.MfgOrderNo.Contains(queryString_tmp) || m.ProductCode.Contains(queryString_tmp));
                 }
+
                 var mfgOrderList = mfgOrderQuery.OrderBy(m => m.MfgOrderDate).ToList();
                 foreach (var item in mfgOrderList)
                 {
@@ -180,7 +182,7 @@ namespace Scutum.Service
             }
         }
 
-        public List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder()
+        public List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder(string queryString)
         {
             try
             {
@@ -239,6 +241,11 @@ namespace Scutum.Service
                         List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
                         query = query.Where(m => areaIds.Contains(m.AreaId));
                     }
+                }
+                if (!string.IsNullOrEmpty(queryString) && !string.IsNullOrEmpty(queryString.Trim()))
+                {
+                    var queryString_tmp = queryString.Trim();
+                    query = query.Where(m => m.MfgOrderNo.Contains(queryString_tmp) || m.ProductCode.Contains(queryString_tmp));
                 }
                 var list = query.ToList();
                 foreach (var item in list)

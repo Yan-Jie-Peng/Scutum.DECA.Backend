@@ -14,6 +14,11 @@ public partial class WorkCpltOrderDto
     public int WorkCpltOrderId { get; set; }
 
     /// <summary>
+    /// 订单号
+    /// </summary>
+    public string MfgOrderNo { get; set; }
+
+    /// <summary>
     /// 工单Id
     /// </summary>
     public int WorkOrderId { get; set; }

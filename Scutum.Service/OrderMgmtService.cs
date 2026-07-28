@@ -1972,7 +1972,7 @@ namespace Scutum.Service
             try
             {
                 var query = from a in _DbContext.WorkCpltOrder.AsNoTracking()
-                            join b in _DbContext.WorkOrder.AsNoTracking() on a.WorkOrderId equals b.WorkOrderId
+                            join b in _DbContext.WorkOrder.AsNoTracking().Include(m => m.MfgOrder) on a.WorkOrderId equals b.WorkOrderId
                             join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                             join d in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
@@ -1983,6 +1983,7 @@ namespace Scutum.Service
                             {
                                 WorkCpltOrderId = a.WorkCpltOrderId,
                                 WorkOrderId = a.WorkOrderId,
+                                MfgOrderNo = b.MfgOrder.MfgOrderNo,
                                 WorkOrderNo = b.WorkOrderNo,
                                 WorkCpltOrderDate = a.WorkCpltOrderDate,
                                 ProductId = a.ProductId,

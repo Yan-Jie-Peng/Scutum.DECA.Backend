@@ -29,16 +29,18 @@ namespace Scutum.Api.Controllers
 
         #region ProdPlan
 
+
         /// <summary>
         /// 获取未排产的生产订单
         /// </summary>
-        /// <param name="queryCondition"></param>
+        /// <param name="mfgOrderNo"></param>
+        /// <param name="productCode"></param>
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult<List<MfgOrderUnscheduledDto>> GetUnscheduledMfgOrder(QueryCondition queryCondition)
+        public ExecResult<List<MfgOrderUnscheduledDto>> GetUnscheduledMfgOrder(string queryString)
         {
-            var result = _Service.GetUnscheduledMfgOrder(queryCondition);
+            var result = _Service.GetUnscheduledMfgOrder(queryString);
             return ExecResult.Success(result);
         }
 
@@ -48,9 +50,9 @@ namespace Scutum.Api.Controllers
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult<List<WorkOrderUnscheduledDto>> GetUnscheduledWorkOrder()
+        public ExecResult<List<WorkOrderUnscheduledDto>> GetUnscheduledWorkOrder(string queryString)
         {
-            var result = _Service.GetUnscheduledWorkOrder();
+            var result = _Service.GetUnscheduledWorkOrder(queryString);
             return ExecResult.Success(result);
         }
 

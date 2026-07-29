@@ -350,11 +350,14 @@ namespace Scutum.Service
                 if (model.MfgOrderStatus != MfgOrderStatus.Created.ToInt32())
                     throw new BusinessException($"当前生产订单不是新建状态，不可删除");
 
+                if (_DbContext.WorkOrder.Any(m => m.MfgOrderId == id))
+                    throw new BusinessException($"当前生产订单已有排产工单，不可删除");
+
                 //尽量晚启动事务
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
+                    _DbContext.MfgOrder.Remove(model);
                     _DbContext.SaveChanges();
-
                     ts.Commit();
                 }
             }

@@ -1752,6 +1752,33 @@ namespace Scutum.Service
             }
         }
 
+        public void CpltWorkOrder(int id, int userId, string memo = "")
+        {
+            try
+            {
+                var model = _DbContext.WorkOrder.Find(id);
+                if (model == null)
+                    throw new BusinessException($"当前工单不存在");
+
+                if (model.WorkOrderStatus == WorkOrderStatus.Created.ToInt32())
+                    throw new BusinessException($"当前工单为创建状态，无需完工");
+
+                if (model.WorkOrderStatus == WorkOrderStatus.Scheduled.ToInt32())
+                    throw new BusinessException($"当前工单为待生产状态，无需完工");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Complete, userId, memo);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
         public void SuspendWorkOrder(int id, int userId, string memo = "")
         {
             try
@@ -2381,6 +2408,7 @@ namespace Scutum.Service
                 WorkOrderOpType.Resume => WorkOrderStatus.InProcess.ToInt32(),
                 WorkOrderOpType.Suspend => WorkOrderStatus.Suspended.ToInt32(),
                 WorkOrderOpType.Close => WorkOrderStatus.Closed.ToInt32(),
+                WorkOrderOpType.Complete => WorkOrderStatus.Completed.ToInt32(),
                 _ => throw new InvalidOperationException($"不支持的工单操作类型：{opType}")
             };
 

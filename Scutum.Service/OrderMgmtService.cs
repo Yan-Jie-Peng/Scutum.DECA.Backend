@@ -1487,25 +1487,28 @@ namespace Scutum.Service
                             }
                             else
                             {
-                                if (workOrderCenterAsgmt.WorkCenterId != entity.WorkCenterId)
+                                if (entity.WorkCenterId > 0)
                                 {
-                                    workOrderCenterAsgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
-                                    _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt()
+                                    if (workOrderCenterAsgmt.WorkCenterId != entity.WorkCenterId)
                                     {
-                                        Id = 0,
-                                        WorkCenterId = entity.WorkCenterId,
-                                        WorkOrderId = model.WorkOrderId,
-                                        RcdStatus = RcdStatus.Active.ToInt32(),
-                                        RcdTimestamp = DateTime.Now
-                                    });
-                                    _DbContext.SaveChanges();
-                                }
-                                else
-                                {
-                                    if (workOrderCenterAsgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
-                                    {
-                                        workOrderCenterAsgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                                        workOrderCenterAsgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+                                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt()
+                                        {
+                                            Id = 0,
+                                            WorkCenterId = entity.WorkCenterId,
+                                            WorkOrderId = model.WorkOrderId,
+                                            RcdStatus = RcdStatus.Active.ToInt32(),
+                                            RcdTimestamp = DateTime.Now
+                                        });
                                         _DbContext.SaveChanges();
+                                    }
+                                    else
+                                    {
+                                        if (workOrderCenterAsgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
+                                        {
+                                            workOrderCenterAsgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                                            _DbContext.SaveChanges();
+                                        }
                                     }
                                 }
                             }

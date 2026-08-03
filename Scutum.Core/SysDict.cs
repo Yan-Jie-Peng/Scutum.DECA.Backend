@@ -547,7 +547,7 @@ namespace Scutum.Core
         /// <summary>
         /// 外部事件导致不可用：全厂停电、设施停水等
         /// </summary>
-        [Display(ShortName = "Non-Scheduled Time", Name = "计划外")]
+        [Display(ShortName = "Non-Scheduled Time", Name = "计划外停机")]
         NonScheduledTime = 3040,
 
         /// <summary>
@@ -559,7 +559,7 @@ namespace Scutum.Core
         /// <summary>
         /// 计划停机：预防性维护 PM、校准等
         /// </summary>
-        [Display(ShortName = "Scheduled Downtime", Name = "计划内")]
+        [Display(ShortName = "Scheduled Downtime", Name = "计划内停机")]
         ScheduledDowntime = 3060
     }
 

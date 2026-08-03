@@ -284,9 +284,9 @@ namespace Scutum.IIoT
             }
 
             using var tx = db.Database.BeginTransaction();
-            workOrder.ClosedBy = SystemUserId;
-            workOrder.ClosedAt = DateTime.Now;
-            ApplyWorkOrderOp(db, workOrder, WorkOrderOpType.Close, SystemUserId, "MQTT设备关闭");
+            //workOrder.ClosedBy = SystemUserId;
+            //workOrder.ClosedAt = DateTime.Now;
+            ApplyWorkOrderOp(db, workOrder, WorkOrderOpType.Complete, SystemUserId, "MQTT设备关闭");
             db.SaveChanges();
             tx.Commit();
             DataAcqLogger.Logger.Info($"{LogPrefix} CloseOrder 工单已关闭, eqCode={eqCode}, workOrderNo={workOrder.WorkOrderNo}");
@@ -357,6 +357,7 @@ namespace Scutum.IIoT
                 WorkOrderOpType.Resume => WorkOrderStatus.InProcess.ToInt32(),
                 WorkOrderOpType.Suspend => WorkOrderStatus.Suspended.ToInt32(),
                 WorkOrderOpType.Close => WorkOrderStatus.Closed.ToInt32(),
+                WorkOrderOpType.Complete => WorkOrderStatus.Completed.ToInt32(),
                 _ => throw new InvalidOperationException($"不支持的工单操作类型：{opType}")
             };
 

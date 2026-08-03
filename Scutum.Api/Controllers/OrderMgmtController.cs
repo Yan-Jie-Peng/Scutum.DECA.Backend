@@ -386,6 +386,16 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
+        /// 工单完工
+        /// </summary>
+        [HttpGet]
+        public ExecResult CpltWorkOrder(int id, int userId, string memo = "")
+        {
+            _Service.CpltWorkOrder(id, userId, memo);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
         /// 根据ID查询工单
         /// </summary>
         /// <param name="id"></param>

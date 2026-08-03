@@ -36,9 +36,9 @@ namespace Scutum.IService
 
         #region ProdPlan
 
-        List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(QueryCondition queryCondition);
+        List<MfgOrderUnscheduledDto> GetUnscheduledMfgOrder(string queryString);
 
-        List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder();
+        List<WorkOrderUnscheduledDto> GetUnscheduledWorkOrder(string mqueryString);
 
         /// <summary>
         /// 将指定工单取消排产：Suspended 时失效工作中心分配，Scheduled 时删除分配记录，状态回退为 Created。

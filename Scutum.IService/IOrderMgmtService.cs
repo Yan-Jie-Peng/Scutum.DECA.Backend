@@ -87,6 +87,8 @@ namespace Scutum.IService
 
         void CloseWorkOrder(int id, int userId, string memo = "");
 
+        void CpltWorkOrder(int id, int userId, string memo = "");
+
         void SuspendWorkOrder(int id, int userId, string memo = "");
 
         WorkOrderDto GetWorkOrderByID(int id);

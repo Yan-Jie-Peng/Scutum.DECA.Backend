@@ -302,7 +302,7 @@ namespace Scutum.Service
                         {
                             openStart ??= op.OpDateTime;
                         }
-                        else if (op.OpType == (int)WorkOrderOpType.Suspend || op.OpType == (int)WorkOrderOpType.Close)
+                        else if (op.OpType == (int)WorkOrderOpType.Suspend || op.OpType == (int)WorkOrderOpType.Complete || op.OpType == (int)WorkOrderOpType.Close)
                         {
                             if (openStart.HasValue && op.OpDateTime > openStart.Value)
                             {

@@ -336,8 +336,11 @@ namespace Scutum.Core
         [Display(Name = "恢复")]
         Resume = 3,
 
+        [Display(Name = "完工")]
+        Complete = 4,
+
         [Display(Name = "关闭")]
-        Close = 4
+        Close = 5
     }
 
     public enum LineShiftRunStatus
@@ -380,6 +383,8 @@ namespace Scutum.Core
         InProcess = 210,
         [Display(Name = "挂起")]
         Suspended = 220,
+        [Display(Name = "关闭")]
+        Completed = 300,
         [Display(Name = "关闭")]
         Closed = 400
     }

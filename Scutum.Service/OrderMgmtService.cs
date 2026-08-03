@@ -350,11 +350,14 @@ namespace Scutum.Service
                 if (model.MfgOrderStatus != MfgOrderStatus.Created.ToInt32())
                     throw new BusinessException($"当前生产订单不是新建状态，不可删除");
 
+                if (_DbContext.WorkOrder.Any(m => m.MfgOrderId == id))
+                    throw new BusinessException($"当前生产订单已有排产工单，不可删除");
+
                 //尽量晚启动事务
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
+                    _DbContext.MfgOrder.Remove(model);
                     _DbContext.SaveChanges();
-
                     ts.Commit();
                 }
             }
@@ -1484,25 +1487,28 @@ namespace Scutum.Service
                             }
                             else
                             {
-                                if (workOrderCenterAsgmt.WorkCenterId != entity.WorkCenterId)
+                                if (entity.WorkCenterId > 0)
                                 {
-                                    workOrderCenterAsgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
-                                    _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt()
+                                    if (workOrderCenterAsgmt.WorkCenterId != entity.WorkCenterId)
                                     {
-                                        Id = 0,
-                                        WorkCenterId = entity.WorkCenterId,
-                                        WorkOrderId = model.WorkOrderId,
-                                        RcdStatus = RcdStatus.Active.ToInt32(),
-                                        RcdTimestamp = DateTime.Now
-                                    });
-                                    _DbContext.SaveChanges();
-                                }
-                                else
-                                {
-                                    if (workOrderCenterAsgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
-                                    {
-                                        workOrderCenterAsgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                                        workOrderCenterAsgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+                                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt()
+                                        {
+                                            Id = 0,
+                                            WorkCenterId = entity.WorkCenterId,
+                                            WorkOrderId = model.WorkOrderId,
+                                            RcdStatus = RcdStatus.Active.ToInt32(),
+                                            RcdTimestamp = DateTime.Now
+                                        });
                                         _DbContext.SaveChanges();
+                                    }
+                                    else
+                                    {
+                                        if (workOrderCenterAsgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
+                                        {
+                                            workOrderCenterAsgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                                            _DbContext.SaveChanges();
+                                        }
                                     }
                                 }
                             }
@@ -1749,6 +1755,33 @@ namespace Scutum.Service
             }
         }
 
+        public void CpltWorkOrder(int id, int userId, string memo = "")
+        {
+            try
+            {
+                var model = _DbContext.WorkOrder.Find(id);
+                if (model == null)
+                    throw new BusinessException($"当前工单不存在");
+
+                if (model.WorkOrderStatus == WorkOrderStatus.Created.ToInt32())
+                    throw new BusinessException($"当前工单为创建状态，无需完工");
+
+                if (model.WorkOrderStatus == WorkOrderStatus.Scheduled.ToInt32())
+                    throw new BusinessException($"当前工单为待生产状态，无需完工");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Complete, userId, memo);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
         public void SuspendWorkOrder(int id, int userId, string memo = "")
         {
             try
@@ -1972,7 +2005,7 @@ namespace Scutum.Service
             try
             {
                 var query = from a in _DbContext.WorkCpltOrder.AsNoTracking()
-                            join b in _DbContext.WorkOrder.AsNoTracking() on a.WorkOrderId equals b.WorkOrderId
+                            join b in _DbContext.WorkOrder.AsNoTracking().Include(m => m.MfgOrder) on a.WorkOrderId equals b.WorkOrderId
                             join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                             join d in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on a.WorkCenterId equals d.WorkCenterId
                             join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
@@ -1983,6 +2016,7 @@ namespace Scutum.Service
                             {
                                 WorkCpltOrderId = a.WorkCpltOrderId,
                                 WorkOrderId = a.WorkOrderId,
+                                MfgOrderNo = b.MfgOrder.MfgOrderNo,
                                 WorkOrderNo = b.WorkOrderNo,
                                 WorkCpltOrderDate = a.WorkCpltOrderDate,
                                 ProductId = a.ProductId,
@@ -2377,6 +2411,7 @@ namespace Scutum.Service
                 WorkOrderOpType.Resume => WorkOrderStatus.InProcess.ToInt32(),
                 WorkOrderOpType.Suspend => WorkOrderStatus.Suspended.ToInt32(),
                 WorkOrderOpType.Close => WorkOrderStatus.Closed.ToInt32(),
+                WorkOrderOpType.Complete => WorkOrderStatus.Completed.ToInt32(),
                 _ => throw new InvalidOperationException($"不支持的工单操作类型：{opType}")
             };
 

@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -22,7 +22,7 @@ namespace Scutum.Api.Controllers
         /// <param name="service"></param>
         public AlarmingController(IAlarmingService service)
         {
-            _Service = service;
+            _Service = service; 
         }
 
         /// <summary>

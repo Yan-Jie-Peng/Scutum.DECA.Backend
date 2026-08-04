@@ -6,6 +6,10 @@ namespace Scutum.Data.Dtos;
 public partial class WorkCenterDowntimeRcdDto
 {
     public int Id { get; set; }
+    public int SiteId { get; set; }
+    public int AreaId { get; set; }
+    public string AreaCode { get; set; }
+    public string AreaName { get; set; }
 
     public int WorkCenterId { get; set; }
     public string WorkCenterCode { get; set; }

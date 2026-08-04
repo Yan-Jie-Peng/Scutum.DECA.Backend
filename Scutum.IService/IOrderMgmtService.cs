@@ -139,6 +139,7 @@ namespace Scutum.IService
         void DeleteDowntimeRcdById(int id);
         WorkCenterDowntimeRcdDto GetDowntimeRcdById(int id);
         QueryResult<WorkCenterDowntimeRcdDto> GetDowntimeRcdList(QueryCondition queryCondition);
+        List<WorkCenterDowntimeRcdDto> GetWorkCenterLastestDownTimeRcd(List<QueryFilter> filterCondition);
         #endregion
 
         #region 生产报表

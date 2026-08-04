@@ -623,6 +623,14 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+
+        [HttpPost]
+        public ExecResult<List<WorkCenterDowntimeRcdDto>> GetWorkCenterLastestDownTimeRcd(List<QueryFilter> filterCondition)
+        {
+            var result = _Service.GetWorkCenterLastestDownTimeRcd(filterCondition);
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region 生产报表

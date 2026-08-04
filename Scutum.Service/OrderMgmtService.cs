@@ -2521,7 +2521,11 @@ namespace Scutum.Service
         }
         public QueryResult<WorkCenterDowntimeRcdDto> GetDowntimeRcdList(QueryCondition queryCondition)
         {
-            var query = from a in _DbContext.WorkCenterDowntimeRcd.Include(m => m.WorkCenter).Include(m => m.ClosedByNavigation).Include(m => m.CreatedByNavigation)
+            var query = from a in _DbContext.WorkCenterDowntimeRcd
+                        .Include(m => m.WorkCenter)
+                        .Include(m => m.WorkCenter.Area)
+                        .Include(m => m.ClosedByNavigation)
+                        .Include(m => m.CreatedByNavigation)
                         select new WorkCenterDowntimeRcdDto()
                         {
                             Id = a.Id,
@@ -2533,12 +2537,116 @@ namespace Scutum.Service
                             DowntimeReason = a.DowntimeReason,
                             EndAt = a.EndAt,
                             IsScheduled = a.IsScheduled,
+                            SiteId = a.WorkCenter.Area.SiteId,
+                            AreaId = a.WorkCenter.AreaId,
+                            AreaCode = a.WorkCenter.Area.AreaCode,
+                            AreaName = a.WorkCenter.Area.AreaName,
                             WorkCenterId = a.WorkCenterId,
                             WorkCenterCode = a.WorkCenter.WorkCenterCode,
                             WorkCenterName = a.WorkCenter.WorkCenterName,
                             Memo = a.Memo
                         };
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Site"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    int siteId = Convert.ToInt32(value);
+                    query = query.Where(m => m.SiteId == siteId);
+                }
+            }
+
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                    query = query.Where(m => areaIds.Contains(m.AreaId));
+                }
+            }
             return query.ToQueryResultByCondition(queryCondition);
+        }
+        public List<WorkCenterDowntimeRcdDto> GetWorkCenterLastestDownTimeRcd(List<QueryFilter> filterCondition)
+        {
+            List<WorkCenterDowntimeRcdDto> list = new List<WorkCenterDowntimeRcdDto>();
+            var query = from a in _DbContext.WorkCenterDowntimeRcd
+                        .Include(m => m.WorkCenter)
+                        .Include(m => m.WorkCenter.Area)
+                        .Include(m => m.ClosedByNavigation)
+                        .Include(m => m.CreatedByNavigation)
+                        select new WorkCenterDowntimeRcdDto()
+                        {
+                            Id = a.Id,
+                            BeginAt = a.BeginAt,
+                            ClosedBy = a.ClosedBy,
+                            CloseUserName = a.ClosedByNavigation.UserName,
+                            CreatedBy = a.CreatedBy,
+                            CreateUserName = a.CreatedByNavigation.UserName,
+                            DowntimeReason = a.DowntimeReason,
+                            EndAt = a.EndAt,
+                            IsScheduled = a.IsScheduled,
+                            SiteId = a.WorkCenter.Area.SiteId,
+                            AreaId = a.WorkCenter.AreaId,
+                            AreaCode = a.WorkCenter.Area.AreaCode,
+                            AreaName = a.WorkCenter.Area.AreaName,
+                            WorkCenterId = a.WorkCenterId,
+                            WorkCenterCode = a.WorkCenter.WorkCenterCode,
+                            WorkCenterName = a.WorkCenter.WorkCenterName,
+                            Memo = a.Memo
+                        };
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Site"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    int siteId = Convert.ToInt32(value);
+                    query = query.Where(m => m.SiteId == siteId);
+                }
+            }
+
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                    query = query.Where(m => areaIds.Contains(m.AreaId));
+                }
+            }
+
+            if (filterCondition != null && filterCondition != null)
+            {
+                query = query.AddFilterCondition(filterCondition);
+            }
+            var groups = query.GroupBy(m => new { m.SiteId, m.AreaId, m.AreaCode, m.AreaName, m.WorkCenterId, m.WorkCenterCode, m.WorkCenterName }).ToList();
+            foreach (var item in groups)
+            {
+                var data = item.OrderByDescending(m => m.BeginAt).FirstOrDefault();
+                if (data != null)
+                {
+                    list.Add(new WorkCenterDowntimeRcdDto()
+                    {
+                        SiteId = item.Key.SiteId,
+                        AreaId = item.Key.AreaId,
+                        AreaCode = item.Key.AreaCode,
+                        AreaName = item.Key.AreaName,
+                        WorkCenterId = item.Key.WorkCenterId,
+                        WorkCenterCode = item.Key.WorkCenterCode,
+                        WorkCenterName = item.Key.WorkCenterName,
+                        Id = data.Id,
+                        BeginAt = data.BeginAt,
+                        ClosedBy = data.ClosedBy,
+                        CloseUserName = data.CloseUserName,
+                        CreatedBy = data.CreatedBy,
+                        CreateUserName = data.CreateUserName,
+                        DowntimeReason = data.DowntimeReason,
+                        EndAt = data.EndAt,
+                        IsScheduled = data.IsScheduled
+                    });
+                }
+            }
+            return list;
         }
         #endregion
     }

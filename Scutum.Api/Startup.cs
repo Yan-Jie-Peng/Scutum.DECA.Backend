@@ -168,6 +168,7 @@ namespace Scutum.Api
             // 配置中间件，令 swagger-ui 指向 Swagger JSON 端点
             app.UseSwaggerUI(c =>
             {
+                c.SwaggerEndpoint("/swagger/UiSetting/swagger.json", "UiSetting");
                 c.SwaggerEndpoint("/swagger/Alarming/swagger.json", "Alarming");
                 c.SwaggerEndpoint("/swagger/Aps/swagger.json", "Aps");
                 c.SwaggerEndpoint("/swagger/Dashboard/swagger.json", "Dashboard");

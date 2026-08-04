@@ -2424,5 +2424,122 @@ namespace Scutum.Service
                 Memo = memo ?? "",
             });
         }
+
+        #region DownTime
+        public void CreateDowntimeRcd(WorkCenterDowntimeRcdDto entity)
+        {
+            try
+            {
+                if (_DbContext.WorkCenterDowntimeRcd.Any(m => m.WorkCenterId == entity.WorkCenterId && m.ClosedBy == null))
+                {
+                    var IsScheduled = _DbContext.WorkCenterDowntimeRcd.First(m => m.WorkCenterId == entity.WorkCenterId && m.ClosedBy == null).IsScheduled;
+                    throw new Exception("生产中心【" + _DbContext.WorkCenter.Find(entity.WorkCenterId).WorkCenterName + "】已处于【"
+                        + (IsScheduled ? "计划内" : "计划外") + "】停线中");
+                }
+                var model = new WorkCenterDowntimeRcd()
+                {
+                    Id = 0,
+                    CreatedBy = entity.CreatedBy,
+                    DowntimeReason = entity.DowntimeReason ?? "",
+                    BeginAt = DateTime.Now,
+                    IsScheduled = entity.IsScheduled,
+                    Memo = entity.Memo ?? "",
+                    WorkCenterId = entity.WorkCenterId,
+                    ClosedBy = null,
+                    EndAt = null
+                };
+                _DbContext.WorkCenterDowntimeRcd.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+        public void CloseDowntimeRcd(WorkCenterDowntimeRcdDto entity)
+        {
+            try
+            {
+                var model = _DbContext.WorkCenterDowntimeRcd.Find(entity.WorkCenterId);
+                if (model.ClosedBy != null)
+                {
+                    throw new Exception("生产中心【" + _DbContext.WorkCenter.Find(entity.WorkCenterId).WorkCenterName + "】已处于非停线状态");
+                }
+                model.ClosedBy = entity.ClosedBy;
+                model.EndAt = DateTime.Now;
+                model.DowntimeReason = entity.DowntimeReason ?? "";
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+        public void DeleteDowntimeRcdById(int id)
+        {
+            try
+            {
+                var model = _DbContext.WorkCenterDowntimeRcd.Find(id);
+                if (model == null)
+                    throw new Exception("记录不存在");
+                _DbContext.WorkCenterDowntimeRcd.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+        public WorkCenterDowntimeRcdDto GetDowntimeRcdById(int id)
+        {
+            try
+            {
+                var query = from a in _DbContext.WorkCenterDowntimeRcd.Include(m => m.WorkCenter).Include(m => m.ClosedByNavigation).Include(m => m.CreatedByNavigation)
+                            where a.Id == id
+                            select new WorkCenterDowntimeRcdDto()
+                            {
+                                Id = a.Id,
+                                BeginAt = a.BeginAt,
+                                ClosedBy = a.ClosedBy,
+                                CloseUserName = a.ClosedByNavigation.UserName,
+                                CreatedBy = a.CreatedBy,
+                                CreateUserName = a.CreatedByNavigation.UserName,
+                                DowntimeReason = a.DowntimeReason,
+                                EndAt = a.EndAt,
+                                IsScheduled = a.IsScheduled,
+                                WorkCenterId = a.WorkCenterId,
+                                WorkCenterCode = a.WorkCenter.WorkCenterCode,
+                                WorkCenterName = a.WorkCenter.WorkCenterName,
+                                Memo = a.Memo
+                            };
+                return query.FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+        public QueryResult<WorkCenterDowntimeRcdDto> GetDowntimeRcdList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.WorkCenterDowntimeRcd.Include(m => m.WorkCenter).Include(m => m.ClosedByNavigation).Include(m => m.CreatedByNavigation)
+                        select new WorkCenterDowntimeRcdDto()
+                        {
+                            Id = a.Id,
+                            BeginAt = a.BeginAt,
+                            ClosedBy = a.ClosedBy,
+                            CloseUserName = a.ClosedByNavigation.UserName,
+                            CreatedBy = a.CreatedBy,
+                            CreateUserName = a.CreatedByNavigation.UserName,
+                            DowntimeReason = a.DowntimeReason,
+                            EndAt = a.EndAt,
+                            IsScheduled = a.IsScheduled,
+                            WorkCenterId = a.WorkCenterId,
+                            WorkCenterCode = a.WorkCenter.WorkCenterCode,
+                            WorkCenterName = a.WorkCenter.WorkCenterName,
+                            Memo = a.Memo
+                        };
+            return query.ToQueryResultByCondition(queryCondition);
+        }
+        #endregion
     }
 }

@@ -36,7 +36,7 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<List<EnumEntry<ErpOrderStatus, int>>> GetErpOrderStatusList()
         {
-            var result = _Service.GetErpOrderStatusList(); 
+            var result = _Service.GetErpOrderStatusList();
             return ExecResult.Success(result);
         }
 
@@ -558,6 +558,69 @@ namespace Scutum.Api.Controllers
         public ExecResult<QueryResult<ProdCpltOrderDto>> GetProdCpltOrderList(QueryCondition queryCondition)
         {
             return ExecResult.Success(_Service.GetProdCpltOrderList(queryCondition));
+        }
+
+        #endregion
+
+        #region DownTime
+        /// <summary>
+        /// DownTime开始
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CreateDowntimeRcd(WorkCenterDowntimeRcdDto entity)
+        {
+            _Service.CreateDowntimeRcd(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// DownTime结束
+        /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult CloseDowntimeRcd(WorkCenterDowntimeRcdDto entity)
+        {
+            _Service.CloseDowntimeRcd(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除DownTime记录
+        /// </summary>
+        /// <param name="id">id</param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult DeleteDowntimeRcdById(int id)
+        {
+            _Service.DeleteDowntimeRcdById(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 查询DownTime记录
+        /// </summary>
+        /// <param name="id"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult<WorkCenterDowntimeRcdDto> GetDowntimeRcdById(int id)
+        {
+            var result = _Service.GetDowntimeRcdById(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询DownTime列表
+        /// </summary>
+        /// <param name="queryCondition"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult<QueryResult<WorkCenterDowntimeRcdDto>> GetDowntimeRcdList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetDowntimeRcdList(queryCondition);
+            return ExecResult.Success(result);
         }
 
         #endregion

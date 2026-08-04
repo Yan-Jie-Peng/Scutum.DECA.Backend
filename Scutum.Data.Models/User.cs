@@ -148,6 +148,10 @@ public partial class User
 
     public virtual ICollection<UserRole> UserRole { get; set; } = new List<UserRole>();
 
+    public virtual ICollection<WorkCenterDowntimeRcd> WorkCenterDowntimeRcdClosedByNavigation { get; set; } = new List<WorkCenterDowntimeRcd>();
+
+    public virtual ICollection<WorkCenterDowntimeRcd> WorkCenterDowntimeRcdCreatedByNavigation { get; set; } = new List<WorkCenterDowntimeRcd>();
+
     public virtual ICollection<WorkOrder> WorkOrderClosedByNavigation { get; set; } = new List<WorkOrder>();
 
     public virtual ICollection<WorkOrder> WorkOrderCreatedByNavigation { get; set; } = new List<WorkOrder>();

@@ -339,6 +339,7 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkCenter> WorkCenter { get; set; }
 
     public virtual DbSet<WorkCenterAgg> WorkCenterAgg { get; set; }
+    public virtual DbSet<WorkCenterDowntimeRcd> WorkCenterDowntimeRcd { get; set; }
 
     public virtual DbSet<WorkCpltOrder> WorkCpltOrder { get; set; }
 
@@ -4711,7 +4712,35 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_WCAGG_REF_WC");
         });
+        modelBuilder.Entity<WorkCenterDowntimeRcd>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_workcenterdowntimercd");
 
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkCenterDowntimeRcd_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.BeginAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.DowntimeReason)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.EndAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.HasOne(d => d.ClosedByNavigation).WithMany(p => p.WorkCenterDowntimeRcdClosedByNavigation)
+                .HasForeignKey(d => d.ClosedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_wcdtrcd_ref_clsusr");
+
+            entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.WorkCenterDowntimeRcdCreatedByNavigation)
+                .HasForeignKey(d => d.CreatedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_wcdtrcd_ref_crtusr");
+
+            entity.HasOne(d => d.WorkCenter).WithMany(p => p.WorkCenterDowntimeRcd)
+                .HasForeignKey(d => d.WorkCenterId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_wcdtrcd_ref_wc");
+        });
         modelBuilder.Entity<WorkCpltOrder>(entity =>
         {
             entity.HasKey(e => e.WorkCpltOrderId).HasName("PK_WORKCPLTORDER");

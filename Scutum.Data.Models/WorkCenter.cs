@@ -30,6 +30,8 @@ public partial class WorkCenter
 
     public virtual ICollection<WorkCenterAgg> WorkCenterAgg { get; set; } = new List<WorkCenterAgg>();
 
+    public virtual ICollection<WorkCenterDowntimeRcd> WorkCenterDowntimeRcd { get; set; } = new List<WorkCenterDowntimeRcd>();
+
     public virtual ICollection<WorkCpltOrder> WorkCpltOrder { get; set; } = new List<WorkCpltOrder>();
 
     public virtual ICollection<WorkOrderCenterAsgmt> WorkOrderCenterAsgmt { get; set; } = new List<WorkOrderCenterAsgmt>();

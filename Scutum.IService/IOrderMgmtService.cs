@@ -133,6 +133,14 @@ namespace Scutum.IService
 
         #endregion
 
+        #region DownTime
+        void CreateDowntimeRcd(WorkCenterDowntimeRcdDto entity);
+        void CloseDowntimeRcd(WorkCenterDowntimeRcdDto entity);
+        void DeleteDowntimeRcdById(int id);
+        WorkCenterDowntimeRcdDto GetDowntimeRcdById(int id);
+        QueryResult<WorkCenterDowntimeRcdDto> GetDowntimeRcdList(QueryCondition queryCondition);
+        #endregion
+
         #region 生产报表
 
         /// <summary>

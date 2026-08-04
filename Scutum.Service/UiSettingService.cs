@@ -155,7 +155,7 @@ namespace Scutum.Service
                         {
                             UiSettingId = UiSetting.UiSettingId,
                             UiTableId = 0,
-                            UiTableCode = UiTable.UiTableCode
+                            UiTableCode = uiTable.UiTableCode
                         };
                         _DbContext.UiTable.Add(UiTableModel);
                         _DbContext.SaveChanges();

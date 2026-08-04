@@ -7,7 +7,7 @@ namespace Scutum.IService
     public interface IUiSettingService
     {
         void SaveUiSetting(UiSettingDto entity);
-        UiTableDto GetUiSetting(string tableCode, int userId, string sysClient);
+        UiSettingDto GetUiSetting(string tableCode, int userId, string sysClient);
         void DeleteUiSetting(string tableCode, int userId, string sysClient);
     }
 }

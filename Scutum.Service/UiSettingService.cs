@@ -59,56 +59,74 @@ namespace Scutum.Service
             }
         }
 
-        public UiTableDto GetUiSetting(string tableCode, int userId, string sysClient)
+        public UiSettingDto GetUiSetting(string tableCode, int userId, string sysClient)
         {
             try
             {
-                var userTable = (from a in _DbContext.UiTable.Include(m => m.UiSetting)
-                                 where a.UiTableCode == tableCode && a.UiSetting.UserId == userId && a.UiSetting.SystemClient == sysClient
-                                 select new UiTableDto()
+                var uiSetting = (from x in _DbContext.UiSetting
+                                 where x.UserId == userId && x.SystemClient == sysClient
+                                 select new UiSettingDto()
                                  {
-                                     UiTableId = a.UiTableId,
-                                     UiTableCode = a.UiTableCode,
-                                     UiColumns = (from b in _DbContext.UiColumn
-                                                  where b.UiTableId == a.UiTableId
-                                                  select new UiColumnDto()
-                                                  {
-                                                      AlignMode = b.AlignMode,
-                                                      ColumnCode = b.ColumnCode,
-                                                      ColumnDisplayName = b.ColumnDisplayName,
-                                                      ColumnSn = b.ColumnSn,
-                                                      ColumnWidth = b.ColumnWidth,
-                                                      FormatString = b.FormatString,
-                                                      FreezeMode = b.FreezeMode,
-                                                      IsVisible = b.IsVisible,
-                                                      UiColumnId = b.UiColumnId
-                                                  }).ToList()
+                                     UiSettingId = x.UiSettingId,
+                                     SystemClient = x.SystemClient,
+                                     UserId = x.UserId,
+                                     IsPublic = x.IsPublic,
+                                     UiTables = (from a in _DbContext.UiTable.Include(m => m.UiSetting)
+                                                 where a.UiTableCode == tableCode && a.UiSettingId == x.UiSettingId
+                                                 select new UiTableDto()
+                                                 {
+                                                     UiTableId = a.UiTableId,
+                                                     UiTableCode = a.UiTableCode,
+                                                     UiColumns = (from b in _DbContext.UiColumn
+                                                                  where b.UiTableId == a.UiTableId
+                                                                  select new UiColumnDto()
+                                                                  {
+                                                                      AlignMode = b.AlignMode,
+                                                                      ColumnCode = b.ColumnCode,
+                                                                      ColumnDisplayName = b.ColumnDisplayName,
+                                                                      ColumnSn = b.ColumnSn,
+                                                                      ColumnWidth = b.ColumnWidth,
+                                                                      FormatString = b.FormatString,
+                                                                      FreezeMode = b.FreezeMode,
+                                                                      IsVisible = b.IsVisible,
+                                                                      UiColumnId = b.UiColumnId
+                                                                  }).ToList()
+                                                 }).ToList()
                                  }).FirstOrDefault();
-                if (userTable == null)
+                if (uiSetting == null)
                 {
-                    userTable = (from a in _DbContext.UiTable.Include(m => m.UiSetting)
-                                 where a.UiTableCode == tableCode && a.UiSetting.IsPublic && a.UiSetting.SystemClient == sysClient
-                                 select new UiTableDto()
+                    uiSetting = (from x in _DbContext.UiSetting
+                                 where x.IsPublic && x.SystemClient == sysClient
+                                 select new UiSettingDto()
                                  {
-                                     UiTableId = a.UiTableId,
-                                     UiTableCode = a.UiTableCode,
-                                     UiColumns = (from b in _DbContext.UiColumn
-                                                  where b.UiTableId == a.UiTableId
-                                                  select new UiColumnDto()
-                                                  {
-                                                      AlignMode = b.AlignMode,
-                                                      ColumnCode = b.ColumnCode,
-                                                      ColumnDisplayName = b.ColumnDisplayName,
-                                                      ColumnSn = b.ColumnSn,
-                                                      ColumnWidth = b.ColumnWidth,
-                                                      FormatString = b.FormatString,
-                                                      FreezeMode = b.FreezeMode,
-                                                      IsVisible = b.IsVisible,
-                                                      UiColumnId = b.UiColumnId
-                                                  }).ToList()
+                                     UiSettingId = x.UiSettingId,
+                                     SystemClient = x.SystemClient,
+                                     UserId = x.UserId,
+                                     IsPublic = x.IsPublic,
+                                     UiTables = (from a in _DbContext.UiTable.Include(m => m.UiSetting)
+                                                 where a.UiTableCode == tableCode && a.UiSettingId == x.UiSettingId
+                                                 select new UiTableDto()
+                                                 {
+                                                     UiTableId = a.UiTableId,
+                                                     UiTableCode = a.UiTableCode,
+                                                     UiColumns = (from b in _DbContext.UiColumn
+                                                                  where b.UiTableId == a.UiTableId
+                                                                  select new UiColumnDto()
+                                                                  {
+                                                                      AlignMode = b.AlignMode,
+                                                                      ColumnCode = b.ColumnCode,
+                                                                      ColumnDisplayName = b.ColumnDisplayName,
+                                                                      ColumnSn = b.ColumnSn,
+                                                                      ColumnWidth = b.ColumnWidth,
+                                                                      FormatString = b.FormatString,
+                                                                      FreezeMode = b.FreezeMode,
+                                                                      IsVisible = b.IsVisible,
+                                                                      UiColumnId = b.UiColumnId
+                                                                  }).ToList()
+                                                 }).ToList()
                                  }).FirstOrDefault();
                 }
-                return userTable;
+                return uiSetting;
             }
             catch (Exception ex)
             {

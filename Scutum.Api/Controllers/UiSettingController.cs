@@ -31,7 +31,7 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult<UiTableDto> GetUiSetting(string tableCode, int userId, string sysClient)
+        public ExecResult<UiSettingDto> GetUiSetting(string tableCode, int userId, string sysClient)
         {
             var result = _Service.GetUiSetting(tableCode, userId, sysClient);
             return ExecResult.Success(result);

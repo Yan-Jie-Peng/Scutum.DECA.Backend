@@ -2441,7 +2441,7 @@ namespace Scutum.Service
                     Id = 0,
                     CreatedBy = entity.CreatedBy,
                     DowntimeReason = entity.DowntimeReason ?? "",
-                    BeginAt = DateTime.Now,
+                    BeginAt = entity.BeginAt,
                     IsScheduled = entity.IsScheduled,
                     Memo = entity.Memo ?? "",
                     WorkCenterId = entity.WorkCenterId,
@@ -2460,13 +2460,13 @@ namespace Scutum.Service
         {
             try
             {
-                var model = _DbContext.WorkCenterDowntimeRcd.Find(entity.WorkCenterId);
-                if (model.ClosedBy != null)
+                var model = _DbContext.WorkCenterDowntimeRcd.Find(entity.Id);
+                if (model == null || model.ClosedBy != null)
                 {
-                    throw new Exception("生产中心【" + _DbContext.WorkCenter.Find(entity.WorkCenterId).WorkCenterName + "】已处于非停线状态");
+                    throw new Exception("生产中心【" + _DbContext.WorkCenter.Find(entity.WorkCenterId).WorkCenterName + "】处于非停线状态");
                 }
                 model.ClosedBy = entity.ClosedBy;
-                model.EndAt = DateTime.Now;
+                model.EndAt = entity.EndAt;
                 model.DowntimeReason = entity.DowntimeReason ?? "";
                 _DbContext.SaveChanges();
             }

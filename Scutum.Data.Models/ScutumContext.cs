@@ -4489,6 +4489,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.ColumnDisplayName)
                 .IsRequired()
                 .HasMaxLength(25);
+            entity.Property(e => e.ColumnCode)
+                .IsRequired()
+                .HasMaxLength(25);
             entity.Property(e => e.FormatString)
                 .IsRequired()
                 .HasMaxLength(25);

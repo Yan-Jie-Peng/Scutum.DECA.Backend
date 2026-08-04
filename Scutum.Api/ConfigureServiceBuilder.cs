@@ -143,6 +143,12 @@ namespace Scutum.Api
             _Services.AddScoped<SwaggerGenerator>();
             _Services.AddSwaggerGen(option =>
             {
+                option.SwaggerDoc("UiSetting", new OpenApiInfo
+                {
+                    Title = "自定义列",
+                    Version = "2.0",
+                    Description = "自定义列相关接口"
+                });
                 option.SwaggerDoc("Alarming", new OpenApiInfo
                 {
                     Title = "报警管理",
@@ -275,7 +281,7 @@ namespace Scutum.Api
                     Version = "2.0",
                     Description = "打印模板相关接口"
                 });
-                
+
                 //添加头部锁内容
                 option.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
                 {

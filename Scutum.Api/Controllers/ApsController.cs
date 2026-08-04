@@ -33,8 +33,7 @@ namespace Scutum.Api.Controllers
         /// <summary>
         /// 获取未排产的生产订单
         /// </summary>
-        /// <param name="mfgOrderNo"></param>
-        /// <param name="productCode"></param>
+        /// <param name="queryString"></param>
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
@@ -44,9 +43,11 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+
         /// <summary>
         /// 获取释放资源的挂起工单
         /// </summary>
+        /// <param name="queryString"></param>
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]

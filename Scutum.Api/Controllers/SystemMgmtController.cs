@@ -670,7 +670,6 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
-
         #region DataDaqMonitor
 
         /// <summary>

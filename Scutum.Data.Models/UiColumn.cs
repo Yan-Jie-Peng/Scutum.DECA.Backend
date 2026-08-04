@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -10,6 +10,8 @@ public partial class UiColumn
     public int UiTableId { get; set; }
 
     public int ColumnSn { get; set; }
+
+    public string ColumnCode { get; set; }
 
     public int ColumnWidth { get; set; }
 

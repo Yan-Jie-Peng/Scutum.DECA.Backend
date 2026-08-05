@@ -743,7 +743,7 @@ namespace Scutum.Core
         [Display(Name = "试生产")]
         PilotProduction = 1010,
         [Display(Name = "批量生产")]
-        MassProduction​ = 1020
+        MassProduction = 1020
     }
 
     public enum WiType

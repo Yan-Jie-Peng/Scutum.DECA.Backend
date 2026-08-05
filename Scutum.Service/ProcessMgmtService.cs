@@ -708,7 +708,7 @@ namespace Scutum.Service
                         RoutingId = 0,
                         ProductId = entity.ProductId,
                         RoutingName = entity.RoutingName,
-                        RoutingDesignNo = entity.RoutingDesignNo,
+                        RoutingDesignNo = entity.RoutingDesignNo ?? "",
                         RoutingType = entity.RoutingType,
                         RoutingScope = entity.RoutingScope,
                         RoutingStatus = Core.RoutingStatus.Design.ToInt32(),

@@ -353,71 +353,50 @@ namespace Scutum.Service
             }
 
             var designStatus = RoutingStatus.Design.ToInt32();
-            var designRouting = _DbContext.Routing
-                .FirstOrDefault(r => r.ProductId == inventory.InventoryId && r.RoutingStatus == designStatus);
-
-            if (designRouting != null)
-            {
-                batch.ProductRoutingCache[productCode] = designRouting.RoutingId;
-                return new TargetRoutingInfo
-                {
-                    RoutingId = designRouting.RoutingId,
-                    RoutingVersion = designRouting.RoutingVersion,
-                    RoutingAction = "None"
-                };
-            }
-
+            var obsoleteStatus = RoutingStatus.Obsolete.ToInt32();
             var routings = _DbContext.Routing
                 .Where(r => r.ProductId == inventory.InventoryId)
                 .ToList();
 
+            string version;
+            string routingAction;
+            string memo;
+
             if (routings.Count > 0)
             {
-                var source = routings
-                    .OrderByDescending(r => ParseRoutingVersionSortKey(r.RoutingVersion))
-                    .ThenByDescending(r => r.RoutingId)
-                    .First();
-
-                var routingDesignNo = string.IsNullOrWhiteSpace(source.RoutingDesignNo)
-                    ? productCode
-                    : source.RoutingDesignNo;
-                var routingName = string.IsNullOrWhiteSpace(source.RoutingName)
-                    ? $"{inventory.InventoryName}工艺路线"
-                    : source.RoutingName;
-                var newVersion = NextRoutingVersion(routings.Select(r => r.RoutingVersion));
-
-                var newRoutingId = CloneRoutingAsNewVersion(
-                    source,
-                    inventory.InventoryId,
-                    newVersion,
-                    routingDesignNo,
-                    routingName,
-                    request.UserId);
-
-                batch.ProductRoutingCache[productCode] = newRoutingId;
-                return new TargetRoutingInfo
+                var now = DateTime.Now;
+                foreach (var routing in routings.Where(r => r.RoutingStatus != obsoleteStatus))
                 {
-                    RoutingId = newRoutingId,
-                    RoutingVersion = newVersion,
-                    RoutingAction = "VersionCreated"
-                };
+                    routing.RoutingStatus = obsoleteStatus;
+                    routing.ObsoletedBy = request.UserId;
+                    routing.ObsoletedAt = now;
+                }
+
+                version = NextRoutingVersion(routings.Select(r => r.RoutingVersion));
+                routingAction = "VersionCreated";
+                memo = "导入升版";
+            }
+            else
+            {
+                version = "1.0";
+                routingAction = "RoutingCreated";
+                memo = "导入创建";
             }
 
-            var initialVersion = "1.0";
             var routingType = request.DefaultRoutingType ?? RoutingType.StandardRouting.ToInt32();
-            var routingScope = request.DefaultRoutingScope ?? RoutingScope.MassProduction​.ToInt32();
+            var routingScope = request.DefaultRoutingScope ?? RoutingScope.MassProduction.ToInt32();
             var newRouting = new Routing
             {
                 ProductId = inventory.InventoryId,
-                RoutingName = $"{inventory.InventoryName}工艺路线",
-                RoutingDesignNo = productCode,
+                RoutingName = $"{inventory.InventoryName}-{version}",
+                RoutingDesignNo = string.Empty,
                 RoutingType = routingType,
                 RoutingScope = routingScope,
                 RoutingStatus = designStatus,
-                RoutingVersion = initialVersion,
+                RoutingVersion = version,
                 DesignedBy = request.UserId,
                 DesignedAt = DateTime.Now,
-                Memo = "导入创建"
+                Memo = memo
             };
             _DbContext.Routing.Add(newRouting);
             _DbContext.SaveChanges();
@@ -426,16 +405,9 @@ namespace Scutum.Service
             return new TargetRoutingInfo
             {
                 RoutingId = newRouting.RoutingId,
-                RoutingVersion = initialVersion,
-                RoutingAction = "RoutingCreated"
+                RoutingVersion = version,
+                RoutingAction = routingAction
             };
-        }
-
-        private static (int Major, int Minor) ParseRoutingVersionSortKey(string version)
-        {
-            if (TryParseRoutingVersion(version, out var major, out var minor))
-                return (major, minor);
-            return (0, 0);
         }
 
         private static bool TryParseRoutingVersion(string version, out int major, out int minor)
@@ -460,15 +432,20 @@ namespace Scutum.Service
             return false;
         }
 
+        /// <summary>
+        /// 在历史最新版本上 +0.1；如 1.9 的下一版为 2.0。
+        /// </summary>
         private static string NextRoutingVersion(IEnumerable<string> versions)
         {
             var maxMajor = 0;
             var maxMinor = 0;
+            var hasAny = false;
             foreach (var version in versions)
             {
                 if (!TryParseRoutingVersion(version, out var major, out var minor))
                     continue;
 
+                hasAny = true;
                 if (major > maxMajor || (major == maxMajor && minor > maxMinor))
                 {
                     maxMajor = major;
@@ -476,154 +453,17 @@ namespace Scutum.Service
                 }
             }
 
-            return $"{maxMajor}.{maxMinor + 1}";
-        }
+            if (!hasAny)
+                return "1.0";
 
-        private int CloneRoutingAsNewVersion(
-            Routing source,
-            int productId,
-            string newVersion,
-            string routingDesignNo,
-            string routingName,
-            int userId)
-        {
-            var now = DateTime.Now;
-            var newRouting = new Routing
+            maxMinor++;
+            if (maxMinor >= 10)
             {
-                ProductId = productId,
-                RoutingName = routingName,
-                RoutingDesignNo = routingDesignNo,
-                RoutingType = source.RoutingType,
-                RoutingScope = source.RoutingScope,
-                RoutingStatus = RoutingStatus.Design.ToInt32(),
-                RoutingVersion = newVersion,
-                DesignedBy = userId,
-                DesignedAt = now,
-                Memo = $"自版本 {source.RoutingVersion} 导入升版"
-            };
-            _DbContext.Routing.Add(newRouting);
-            _DbContext.SaveChanges();
-
-            var sourceOps = _DbContext.RoutingOperation
-                .Where(o => o.RoutingId == source.RoutingId)
-                .OrderBy(o => o.OperationSn)
-                .ToList();
-
-            var opIdMap = new Dictionary<int, int>();
-            foreach (var srcOp in sourceOps)
-            {
-                var newOp = new RoutingOperation
-                {
-                    RoutingId = newRouting.RoutingId,
-                    OperationExecMode = srcOp.OperationExecMode,
-                    OperationName = srcOp.OperationName,
-                    OperationSn = srcOp.OperationSn,
-                    SetupTime = srcOp.SetupTime,
-                    TeardownTime = srcOp.TeardownTime,
-                    RunTime = srcOp.RunTime,
-                    LaborTime = srcOp.LaborTime,
-                    StandardTime = srcOp.StandardTime,
-                    Memo = srcOp.Memo
-                };
-                _DbContext.RoutingOperation.Add(newOp);
-                _DbContext.SaveChanges();
-                opIdMap[srcOp.OperationId] = newOp.OperationId;
+                maxMajor++;
+                maxMinor = 0;
             }
 
-            var sourceOpIds = sourceOps.Select(o => o.OperationId).ToList();
-            var sourceNodes = _DbContext.RoutingOpNode
-                .Where(n => sourceOpIds.Contains(n.CurrentOpId))
-                .ToList();
-            foreach (var node in sourceNodes)
-            {
-                if (!opIdMap.TryGetValue(node.CurrentOpId, out var newCurrentOpId))
-                    continue;
-                if (!opIdMap.TryGetValue(node.ParentOpId, out var newParentOpId))
-                    continue;
-
-                _DbContext.RoutingOpNode.Add(new RoutingOpNode
-                {
-                    CurrentOpId = newCurrentOpId,
-                    ParentOpId = newParentOpId
-                });
-            }
-            _DbContext.SaveChanges();
-
-            foreach (var srcOp in sourceOps)
-            {
-                if (!opIdMap.TryGetValue(srcOp.OperationId, out var newOpId))
-                    continue;
-
-                var centerAsgmts = _DbContext.RoutingCenterAsgmt
-                    .Where(c => c.OperationId == srcOp.OperationId)
-                    .ToList();
-                foreach (var center in centerAsgmts)
-                {
-                    _DbContext.RoutingCenterAsgmt.Add(new RoutingCenterAsgmt
-                    {
-                        OperationId = newOpId,
-                        WorkCenterId = center.WorkCenterId
-                    });
-                }
-
-                var paramAsgmts = _DbContext.RoutingParamAsgmt
-                    .Where(p => p.OperationId == srcOp.OperationId)
-                    .ToList();
-                foreach (var param in paramAsgmts)
-                {
-                    _DbContext.RoutingParamAsgmt.Add(new RoutingParamAsgmt
-                    {
-                        OperationId = newOpId,
-                        ParamId = param.ParamId,
-                        ParamValue = param.ParamValue
-                    });
-                }
-
-                var sourceSteps = _DbContext.OperationStep
-                    .Where(s => s.OperationId == srcOp.OperationId)
-                    .OrderBy(s => s.StepSn)
-                    .ToList();
-                foreach (var srcStep in sourceSteps)
-                {
-                    var newStep = new OperationStep
-                    {
-                        OperationId = newOpId,
-                        StepName = srcStep.StepName,
-                        StepSn = srcStep.StepSn,
-                        Memo = srcStep.Memo
-                    };
-                    _DbContext.OperationStep.Add(newStep);
-                    _DbContext.SaveChanges();
-
-                    var unitAsgmts = _DbContext.RoutingUnitAsgmt
-                        .Where(u => u.StepId == srcStep.StepId)
-                        .ToList();
-                    foreach (var unit in unitAsgmts)
-                    {
-                        _DbContext.RoutingUnitAsgmt.Add(new RoutingUnitAsgmt
-                        {
-                            StepId = newStep.StepId,
-                            WorkUnitId = unit.WorkUnitId
-                        });
-                    }
-
-                    var toolingAsgmts = _DbContext.RoutingToolingAsgmt
-                        .Where(t => t.StepId == srcStep.StepId)
-                        .ToList();
-                    foreach (var tooling in toolingAsgmts)
-                    {
-                        _DbContext.RoutingToolingAsgmt.Add(new RoutingToolingAsgmt
-                        {
-                            StepId = newStep.StepId,
-                            ToolingId = tooling.ToolingId,
-                            ToolingTypeId = tooling.ToolingTypeId
-                        });
-                    }
-                }
-            }
-
-            _DbContext.SaveChanges();
-            return newRouting.RoutingId;
+            return $"{maxMajor}.{maxMinor}";
         }
 
         private sealed class OperationUpsertInfo

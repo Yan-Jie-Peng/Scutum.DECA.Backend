@@ -487,49 +487,62 @@ namespace Scutum.Service
                     if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == entity.WorkCenterId))
                         throw new BusinessException($"工作中心不存在：{entity.WorkCenterId}");
 
-                    if (entity.PlanStartAt != default)
-                        model.PlanStartAt = entity.PlanStartAt;
-                    if (entity.PlanEndAt != default)
-                        model.PlanEndAt = entity.PlanEndAt;
-                    if (model.PlanEndAt != default && model.PlanStartAt != default && model.PlanEndAt < model.PlanStartAt)
+                    var cpltQty = _DbContext.WorkCpltOrder
+                        .Where(m => m.WorkOrderId == model.WorkOrderId)
+                        .Sum(m => (decimal?)m.Qty) ?? 0m;
+                    var unreportedQty = model.Qty - cpltQty;
+                    if (unreportedQty <= 0)
+                        throw new BusinessException($"工单【{model.WorkOrderNo}】无未报工数量，不可排产");
+
+                    var scheduleQty = entity.ScheduleQty > 0 ? entity.ScheduleQty : unreportedQty;
+                    if (scheduleQty <= 0)
+                        throw new BusinessException($"工单【{model.WorkOrderNo}】排产数量无效");
+                    if (scheduleQty > unreportedQty)
+                        throw new BusinessException(
+                            $"工单【{model.WorkOrderNo}】排产数量 {scheduleQty} 超过未报工数量 {unreportedQty}");
+
+                    var planStartAt = entity.PlanStartAt != default ? entity.PlanStartAt : model.PlanStartAt;
+                    var planEndAt = entity.PlanEndAt != default ? entity.PlanEndAt : model.PlanEndAt;
+                    if (planEndAt != default && planStartAt != default && planEndAt < planStartAt)
                         throw new BusinessException($"工单【{model.WorkOrderNo}】计划结束时间不能早于开始时间");
 
-                    var asgmt = _DbContext.WorkOrderCenterAsgmt
-                        .Where(m => m.WorkOrderId == entity.WorkOrderId)
-                        .OrderByDescending(m => m.RcdTimestamp)
-                        .FirstOrDefault();
+                    var originalStatus = model.WorkOrderStatus;
+                    var remainingQty = unreportedQty - scheduleQty;
+                    var now = DateTime.Now;
 
-                    if (asgmt == null)
+                    if (cpltQty > 0)
                     {
-                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
-                        {
-                            WorkCenterId = entity.WorkCenterId,
-                            WorkOrderId = entity.WorkOrderId,
-                            RcdStatus = RcdStatus.Active.ToInt32(),
-                            RcdTimestamp = DateTime.Now,
-                        });
-                    }
-                    else if (asgmt.WorkCenterId != entity.WorkCenterId)
-                    {
-                        asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
-                        _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
-                        {
-                            WorkCenterId = entity.WorkCenterId,
-                            WorkOrderId = entity.WorkOrderId,
-                            RcdStatus = RcdStatus.Active.ToInt32(),
-                            RcdTimestamp = DateTime.Now,
-                        });
-                    }
-                    else if (asgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
-                    {
-                        asgmt.RcdStatus = RcdStatus.Active.ToInt32();
-                    }
+                        // 原工单按已报工数量完工，并绑定本次选择的工作中心
+                        model.Qty = cpltQty;
+                        model.WorkOrderStatus = WorkOrderStatus.Completed.ToInt32();
+                        BindWorkOrderCenter(model.WorkOrderId, entity.WorkCenterId, now);
 
-                    if (model.WorkOrderStatus != (int)WorkOrderStatus.Scheduled)
+                        CreateChildWorkOrder(model, scheduleQty, WorkOrderStatus.Scheduled.ToInt32(),
+                            opUserId, now, planStartAt, planEndAt, entity.WorkCenterId);
+
+                        if (remainingQty > 0)
+                        {
+                            CreateChildWorkOrder(model, remainingQty, originalStatus,
+                                opUserId, now, default, default, workCenterId: 0);
+                        }
+                    }
+                    else if (remainingQty > 0)
                     {
+                        // 无报工：跳过原单完工；新建下达工单，原单保留为待排余量
+                        CreateChildWorkOrder(model, scheduleQty, WorkOrderStatus.Scheduled.ToInt32(),
+                            opUserId, now, planStartAt, planEndAt, entity.WorkCenterId);
+
+                        model.Qty = remainingQty;
+                    }
+                    else
+                    {
+                        // 无报工且全部排产：直接下达原单
+                        model.PlanStartAt = planStartAt;
+                        model.PlanEndAt = planEndAt;
                         model.WorkOrderStatus = WorkOrderStatus.Scheduled.ToInt32();
                         model.ReviewedBy = opUserId;
-                        model.ReviewedAt = DateTime.Now;
+                        model.ReviewedAt = now;
+                        BindWorkOrderCenter(model.WorkOrderId, entity.WorkCenterId, now);
                     }
 
                     _DbContext.SaveChanges();
@@ -541,6 +554,86 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        private void BindWorkOrderCenter(int workOrderId, int workCenterId, DateTime now)
+        {
+            var asgmt = _DbContext.WorkOrderCenterAsgmt
+                .Where(m => m.WorkOrderId == workOrderId)
+                .OrderByDescending(m => m.RcdTimestamp)
+                .FirstOrDefault();
+
+            if (asgmt == null)
+            {
+                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                {
+                    WorkCenterId = workCenterId,
+                    WorkOrderId = workOrderId,
+                    RcdStatus = RcdStatus.Active.ToInt32(),
+                    RcdTimestamp = now,
+                });
+            }
+            else if (asgmt.WorkCenterId != workCenterId)
+            {
+                asgmt.RcdStatus = RcdStatus.Inactive.ToInt32();
+                _DbContext.WorkOrderCenterAsgmt.Add(new WorkOrderCenterAsgmt
+                {
+                    WorkCenterId = workCenterId,
+                    WorkOrderId = workOrderId,
+                    RcdStatus = RcdStatus.Active.ToInt32(),
+                    RcdTimestamp = now,
+                });
+            }
+            else if (asgmt.RcdStatus == RcdStatus.Inactive.ToInt32())
+            {
+                asgmt.RcdStatus = RcdStatus.Active.ToInt32();
+                asgmt.RcdTimestamp = now;
+            }
+        }
+
+        private void CreateChildWorkOrder(
+            WorkOrder source,
+            decimal qty,
+            int status,
+            int opUserId,
+            DateTime now,
+            DateTime planStartAt,
+            DateTime planEndAt,
+            int workCenterId)
+        {
+            var workOrderNo = _SystemMgmtService.GetOrderNo((int)OrderType.WorkOrder);
+            if (_DbContext.WorkOrder.Any(w => w.WorkOrderNo == workOrderNo))
+                throw new BusinessException($"工单号【{workOrderNo}】已存在");
+
+            var workOrder = new WorkOrder
+            {
+                MfgOrderId = source.MfgOrderId,
+                ProductId = source.ProductId,
+                WorkOrderType = source.WorkOrderType,
+                OperationId = source.OperationId,
+                WorkOrderNo = workOrderNo,
+                WorkOrderStatus = status,
+                WorkOrderDate = source.WorkOrderDate,
+                Qty = qty,
+                PlanStartAt = planStartAt,
+                PlanEndAt = planEndAt,
+                Memo = source.Memo ?? "",
+                LinkedWorkOrderId = source.WorkOrderId,
+                CreatedBy = opUserId,
+                CreatedAt = now,
+            };
+
+            if (status == WorkOrderStatus.Scheduled.ToInt32())
+            {
+                workOrder.ReviewedBy = opUserId;
+                workOrder.ReviewedAt = now;
+            }
+
+            _DbContext.WorkOrder.Add(workOrder);
+            _DbContext.SaveChanges();
+
+            if (workCenterId > 0)
+                BindWorkOrderCenter(workOrder.WorkOrderId, workCenterId, now);
         }
 
         public void SetUnscheduledWorkOrder(List<int> workOrderIds)
@@ -559,6 +652,21 @@ namespace Scutum.Service
                     var model = _DbContext.WorkOrder.FirstOrDefault(w => w.WorkOrderId == workOrderId)
                         ?? throw new BusinessException($"工单不存在：{workOrderId}");
 
+                    if (model.WorkOrderStatus != (int)WorkOrderStatus.Suspended &&
+                        model.WorkOrderStatus != (int)WorkOrderStatus.Scheduled)
+                        throw new BusinessException($"工单【{model.WorkOrderNo}】不是下达或挂起状态，不可取消排产");
+
+                    var cpltQty = _DbContext.WorkCpltOrder
+                        .Where(m => m.WorkOrderId == workOrderId)
+                        .Sum(m => (decimal?)m.Qty) ?? 0m;
+
+                    // 报工数量已覆盖工单数量：直接完工，不走取消排程
+                    if (cpltQty >= model.Qty)
+                    {
+                        model.WorkOrderStatus = WorkOrderStatus.Completed.ToInt32();
+                        continue;
+                    }
+
                     if (model.WorkOrderStatus == (int)WorkOrderStatus.Suspended)
                     {
                         var activeAsgmts = _DbContext.WorkOrderCenterAsgmt
@@ -569,16 +677,12 @@ namespace Scutum.Service
 
                         model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
                     }
-                    else if (model.WorkOrderStatus == (int)WorkOrderStatus.Scheduled)
+                    else
                     {
                         _DbContext.WorkOrderCenterAsgmt.RemoveRange(
                             _DbContext.WorkOrderCenterAsgmt.Where(m => m.WorkOrderId == workOrderId));
 
                         model.WorkOrderStatus = WorkOrderStatus.Created.ToInt32();
-                    }
-                    else
-                    {
-                        throw new BusinessException($"工单【{model.WorkOrderNo}】不是下达或挂起状态，不可取消排产");
                     }
                 }
 

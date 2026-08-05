@@ -352,7 +352,7 @@ namespace Scutum.Service
                 };
             }
 
-            var designStatus = RoutingStatus.Design.ToInt32();
+            var releaseStatus = RoutingStatus.Release.ToInt32();
             var obsoleteStatus = RoutingStatus.Obsolete.ToInt32();
             var routings = _DbContext.Routing
                 .Where(r => r.ProductId == inventory.InventoryId)
@@ -361,10 +361,10 @@ namespace Scutum.Service
             string version;
             string routingAction;
             string memo;
+            var now = DateTime.Now;
 
             if (routings.Count > 0)
             {
-                var now = DateTime.Now;
                 foreach (var routing in routings.Where(r => r.RoutingStatus != obsoleteStatus))
                 {
                     routing.RoutingStatus = obsoleteStatus;
@@ -392,10 +392,12 @@ namespace Scutum.Service
                 RoutingDesignNo = string.Empty,
                 RoutingType = routingType,
                 RoutingScope = routingScope,
-                RoutingStatus = designStatus,
+                RoutingStatus = releaseStatus,
                 RoutingVersion = version,
                 DesignedBy = request.UserId,
-                DesignedAt = DateTime.Now,
+                DesignedAt = now,
+                ReleasedBy = request.UserId,
+                ReleasedAt = now,
                 Memo = memo
             };
             _DbContext.Routing.Add(newRouting);

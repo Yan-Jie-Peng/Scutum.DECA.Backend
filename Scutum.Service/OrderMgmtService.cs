@@ -438,7 +438,6 @@ namespace Scutum.Service
         {
             try
             {
-                var releaseStatus = RoutingStatus.Release.ToInt32();
                 var query = from a in _DbContext.MfgOrder.AsNoTracking()
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
@@ -477,26 +476,6 @@ namespace Scutum.Service
                                 ProductName = b.InventoryName,
                                 ProductModelNo = b.InventoryModelNo,
                                 ProductUnitName = f.UnitName,
-                                RoutingId = _DbContext.Routing.AsNoTracking()
-                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
-                                    .OrderByDescending(r => r.RoutingId)
-                                    .Select(r => (int?)r.RoutingId)
-                                    .FirstOrDefault(),
-                                RoutingName = _DbContext.Routing.AsNoTracking()
-                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
-                                    .OrderByDescending(r => r.RoutingId)
-                                    .Select(r => r.RoutingName)
-                                    .FirstOrDefault(),
-                                RoutingDesignNo = _DbContext.Routing.AsNoTracking()
-                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
-                                    .OrderByDescending(r => r.RoutingId)
-                                    .Select(r => r.RoutingDesignNo)
-                                    .FirstOrDefault(),
-                                RoutingVersion = _DbContext.Routing.AsNoTracking()
-                                    .Where(r => r.ProductId == a.ProductId && r.RoutingStatus == releaseStatus)
-                                    .OrderByDescending(r => r.RoutingId)
-                                    .Select(r => r.RoutingVersion)
-                                    .FirstOrDefault(),
                                 Qty = a.Qty,
                                 PlanStartAt = a.PlanStartAt,
                                 PlanEndAt = a.PlanEndAt,
@@ -526,6 +505,7 @@ namespace Scutum.Service
                 }
 
                 var result = query.ToQueryResultByCondition(queryCondition);
+                FillLatestReleasedRouting(result.Collection);
                 FillUnscheduledWorkOrders(result.Collection);
                 return result;
             }
@@ -533,6 +513,61 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        /// <summary>
+        /// 按 RoutingVersion 选取产品已发布工艺路线中的最新版本，填充到订单列表
+        /// </summary>
+        private void FillLatestReleasedRouting(List<MfgOrderDto> orders)
+        {
+            if (orders == null || orders.Count == 0)
+                return;
+
+            var productIds = orders.Select(m => m.ProductId).Distinct().ToList();
+            var releaseStatus = RoutingStatus.Release.ToInt32();
+            var routings = _DbContext.Routing.AsNoTracking()
+                .Where(r => productIds.Contains(r.ProductId) && r.RoutingStatus == releaseStatus)
+                .Select(r => new { r.ProductId, r.RoutingId, r.RoutingName, r.RoutingDesignNo, r.RoutingVersion })
+                .ToList();
+
+            var latestByProduct = routings
+                .GroupBy(r => r.ProductId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(r => ParseRoutingVersionKey(r.RoutingVersion))
+                        .ThenByDescending(r => r.RoutingId)
+                        .First());
+
+            foreach (var order in orders)
+            {
+                if (!latestByProduct.TryGetValue(order.ProductId, out var routing))
+                    continue;
+
+                order.RoutingId = routing.RoutingId;
+                order.RoutingName = routing.RoutingName;
+                order.RoutingDesignNo = routing.RoutingDesignNo;
+                order.RoutingVersion = routing.RoutingVersion;
+            }
+        }
+
+        /// <summary>
+        /// 将 RoutingVersion（如 1.0 / 1.9 / 2.0）转为可比较的数值键；无法解析时返回 0。
+        /// </summary>
+        private static long ParseRoutingVersionKey(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+                return 0;
+
+            var parts = version.Trim().Split('.');
+            if (parts.Length >= 2
+                && int.TryParse(parts[0], out var major)
+                && int.TryParse(parts[1], out var minor))
+                return ((long)major * 10000) + minor;
+
+            if (parts.Length == 1 && int.TryParse(parts[0], out major))
+                return (long)major * 10000;
+
+            return 0;
         }
 
         /// <summary>

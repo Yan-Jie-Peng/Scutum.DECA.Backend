@@ -100,13 +100,25 @@ namespace Scutum.Service
                 }
 
                 var mfgOrderList = mfgOrderQuery.OrderBy(m => m.MfgOrderDate).ToList();
+                var releaseStatus = RoutingStatus.Release.ToInt32();
+                var productIds = mfgOrderList.Select(m => m.ProductId).Distinct().ToList();
+                var latestRoutingIdByProduct = _DbContext.Routing.AsNoTracking()
+                    .Where(r => productIds.Contains(r.ProductId) && r.RoutingStatus == releaseStatus)
+                    .Select(r => new { r.ProductId, r.RoutingId, r.RoutingVersion })
+                    .ToList()
+                    .GroupBy(r => r.ProductId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.OrderByDescending(r => ParseRoutingVersionKey(r.RoutingVersion))
+                            .ThenByDescending(r => r.RoutingId)
+                            .First().RoutingId);
+
                 foreach (var item in mfgOrderList)
                 {
-                    // 根据产品找到对应的工艺路线的ID
-                    item.RoutingId = 0;
-                    var routing = _DbContext.Routing.AsNoTracking().FirstOrDefault(m => m.ProductId == item.ProductId && m.RoutingStatus == RoutingStatus.Release.ToInt32());
-                    if (routing != null)
-                        item.RoutingId = routing.RoutingId;
+                    // 根据产品找到已发布且 RoutingVersion 最新的工艺路线
+                    item.RoutingId = latestRoutingIdByProduct.TryGetValue(item.ProductId, out var routingId)
+                        ? routingId
+                        : 0;
 
                     var bom = _DbContext.Bom.AsNoTracking()
                         .Include(b => b.BomOutput).ThenInclude(o => o.Product)
@@ -370,8 +382,7 @@ namespace Scutum.Service
                         if (!_DbContext.WorkCenter.Any(w => w.WorkCenterId == line.WorkCenterId))
                             throw new BusinessException($"工作中心不存在：{line.WorkCenterId}");
 
-                        var routing = _DbContext.Routing.AsNoTracking()
-                            .FirstOrDefault(m => m.ProductId == mfgOrder.ProductId && m.RoutingStatus == RoutingStatus.Release.ToInt32());
+                        var routing = FindLatestReleasedRouting(mfgOrder.ProductId);
                         if (routing == null)
                             throw new BusinessException($"产品未配置已发布的工艺路线：{mfgOrder.MfgOrderNo}");
                         if (!_DbContext.RoutingOperation.Any(o => o.RoutingId == routing.RoutingId && o.OperationId == line.OperationId))
@@ -858,6 +869,40 @@ namespace Scutum.Service
             {
                 throw new BusinessException($"同步工作日历失败：{ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// 取产品已发布工艺路线中 RoutingVersion 最新的一条
+        /// </summary>
+        private Routing FindLatestReleasedRouting(int productId)
+        {
+            var releaseStatus = RoutingStatus.Release.ToInt32();
+            return _DbContext.Routing.AsNoTracking()
+                .Where(m => m.ProductId == productId && m.RoutingStatus == releaseStatus)
+                .ToList()
+                .OrderByDescending(m => ParseRoutingVersionKey(m.RoutingVersion))
+                .ThenByDescending(m => m.RoutingId)
+                .FirstOrDefault();
+        }
+
+        /// <summary>
+        /// 将 RoutingVersion（如 1.0 / 1.9 / 2.0）转为可比较的数值键；无法解析时返回 0。
+        /// </summary>
+        private static long ParseRoutingVersionKey(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+                return 0;
+
+            var parts = version.Trim().Split('.');
+            if (parts.Length >= 2
+                && int.TryParse(parts[0], out var major)
+                && int.TryParse(parts[1], out var minor))
+                return ((long)major * 10000) + minor;
+
+            if (parts.Length == 1 && int.TryParse(parts[0], out major))
+                return (long)major * 10000;
+
+            return 0;
         }
 
         private class TimorYearResponse

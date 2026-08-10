@@ -447,6 +447,19 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 根据车间已有生产计划导出没有工艺路线的产品清单
+        /// </summary>
+        /// <param name="areaId"></param>
+        /// <returns></returns>
+        [HttpPost]
+        [AllowAnonymous]
+        public ExecResult<List<RoutingImportRowDto>> ExportNoRoutingProduct(int areaId)
+        {
+            var result = _Service.ExportNoRoutingProduct(areaId);
+            return ExecResult.Success(result);
+        }
+
         #region RoutingOperation
 
         /// <summary>

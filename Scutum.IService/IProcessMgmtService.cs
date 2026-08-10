@@ -167,6 +167,8 @@ namespace Scutum.IService
 
         RoutingImportBatchResultDto ImportRoutingRows(RoutingImportRequestDto request);
 
+        List<RoutingImportRowDto> ExportNoRoutingProduct(int areaId);
+
         #endregion
     }
 }

@@ -74,7 +74,7 @@ namespace Scutum.Service
             List<RoutingImportRowDto> result = new List<RoutingImportRowDto>();
             var area = _DbContext.Area.Find(areaId);
             var releaseStatus = RoutingStatus.Release.ToInt32();
-            var mfg_productIds = _DbContext.MfgOrder.Where(m => m.AreaId == areaId).Select(m => m.ProductId).Distinct();
+            var mfg_productIds = _DbContext.MfgOrder.Where(m => m.AreaId == areaId).Select(m => m.ProductId).Distinct().ToList();
             foreach (var productId in mfg_productIds)
             {
                 var product = _DbContext.Inventory.Find(productId);

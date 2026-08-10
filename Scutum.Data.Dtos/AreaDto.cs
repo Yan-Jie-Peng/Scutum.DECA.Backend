@@ -42,6 +42,9 @@ namespace Scutum.Data.Dtos
         /// 备注
         /// </summary>
         public string Memo { get; set; }
-
+        /// <summary>
+        /// 排序
+        /// </summary>
+        public int SortNo { get; set; }
     }
 }

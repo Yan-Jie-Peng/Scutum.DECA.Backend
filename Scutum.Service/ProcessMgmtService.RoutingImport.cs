@@ -257,7 +257,7 @@ namespace Scutum.Service
                                         Molds = RoutingToolingAsgmts.Count == 0 ? "" : string.Join(',', RoutingToolingAsgmts.Select(m => m.Tooling.ToolingCode).ToList()),
                                         ProcessName = operation.OperationName,
                                         WorkCenters = RoutingCenterAsgmts.Count == 0 ? "" : string.Join(',', RoutingCenterAsgmts),
-                                        Memo = "工艺路线缺失产能数据"
+                                        Memo = "工艺路线存在工序未绑定生产中心"
                                     });
                                 }
                             }

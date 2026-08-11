@@ -97,6 +97,10 @@ public class RoutingImportRowDto
     /// 生产后处理时间（秒）
     /// </summary>
     public decimal? AfterDuration { get; set; }
+    /// <summary>
+    /// 备注
+    /// </summary>
+    public string Memo { get; set; }
 }
 
 /// <summary>

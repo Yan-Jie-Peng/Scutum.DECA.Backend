@@ -53,6 +53,220 @@ namespace Scutum.Service
                 Items = items
             };
         }
+        private static long ParseRoutingVersionKey(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+                return 0;
+
+            var parts = version.Trim().Split('.');
+            if (parts.Length >= 2
+                && int.TryParse(parts[0], out var major)
+                && int.TryParse(parts[1], out var minor))
+                return ((long)major * 10000) + minor;
+
+            if (parts.Length == 1 && int.TryParse(parts[0], out major))
+                return (long)major * 10000;
+
+            return 0;
+        }
+        public List<RoutingImportRowDto> ExportNoRoutingProduct(int areaId)
+        {
+            List<RoutingImportRowDto> result = new List<RoutingImportRowDto>();
+            var area = _DbContext.Area.Find(areaId);
+            var releaseStatus = RoutingStatus.Release.ToInt32();
+            var mfg_productIds = _DbContext.MfgOrder.Where(m => m.AreaId == areaId).Select(m => m.ProductId).Distinct().ToList();
+            foreach (var productId in mfg_productIds)
+            {
+                var product = _DbContext.Inventory.Find(productId);
+                var routes = _DbContext.Routing.Where(m => m.ProductId == productId).ToList();
+                if (routes == null || routes.Count == 0)
+                {
+                    result.Add(new RoutingImportRowDto()
+                    {
+                        RowIndex = 0,
+                        SortNo = 0,
+                        AreaCode = area.AreaCode,
+                        ProductCode = product.InventoryCode,
+                        ProductName = product.InventoryName,
+                        AfterDuration = null,
+                        AutoDurationBy = null,
+                        BeforeDuration = null,
+                        ManualDurationBy = null,
+                        CavityCount = null,
+                        Molds = null,
+                        ProcessName = null,
+                        WorkCenters = null,
+                        Memo = "缺少工艺路线"
+                    });
+                }
+                else
+                {
+                    var latestByProduct = routes.Where(m => m.RoutingStatus == releaseStatus)
+                                        .OrderByDescending(r => ParseRoutingVersionKey(r.RoutingVersion))
+                                        .ThenByDescending(r => r.RoutingId)
+                                        .FirstOrDefault();
+                    if (latestByProduct == null)
+                    {
+                        latestByProduct = routes
+                   .OrderByDescending(r => ParseRoutingVersionKey(r.RoutingVersion))
+                   .ThenByDescending(r => r.RoutingId)
+                   .FirstOrDefault();
+                        var routingOperations = _DbContext.RoutingOperation.Where(m => m.RoutingId == latestByProduct.RoutingId).ToList();
+                        if (routingOperations.Count == 0)
+                        {
+                            result.Add(new RoutingImportRowDto()
+                            {
+                                RowIndex = 0,
+                                SortNo = 0,
+                                AreaCode = area.AreaCode,
+                                ProductCode = product.InventoryCode,
+                                ProductName = product.InventoryName,
+                                AfterDuration = null,
+                                AutoDurationBy = null,
+                                BeforeDuration = null,
+                                ManualDurationBy = null,
+                                CavityCount = null,
+                                Molds = null,
+                                ProcessName = null,
+                                WorkCenters = null,
+                                Memo = "工艺路线未发布且缺少工序"
+                            });
+                        }
+                        else
+                        {
+                            foreach (var operation in routingOperations)
+                            {
+                                var RoutingCenterAsgmts = _DbContext.RoutingCenterAsgmt.Include(m => m.WorkCenter).Where(m => m.OperationId == operation.OperationId).Select(m => m.WorkCenter.WorkCenterCode).ToList();
+                                var RoutingToolingAsgmts = _DbContext.RoutingToolingAsgmt.Include(m => m.Tooling).Include(m => m.Step).Include(m => m.Step.Operation).Where(m => m.Step.Operation.OperationId == operation.OperationId).ToList();
+                                result.Add(new RoutingImportRowDto()
+                                {
+                                    RowIndex = 0,
+                                    SortNo = 0,
+                                    AreaCode = area.AreaCode,
+                                    ProductCode = product.InventoryCode,
+                                    ProductName = product.InventoryName,
+                                    AfterDuration = operation.TeardownTime,
+                                    AutoDurationBy = operation.StandardTime,
+                                    BeforeDuration = operation.SetupTime,
+                                    ManualDurationBy = operation.LaborTime,
+                                    CavityCount = null,
+                                    Molds = RoutingToolingAsgmts.Count == 0 ? "" : string.Join(',', RoutingToolingAsgmts.Select(m => m.Tooling.ToolingCode).ToList()),
+                                    ProcessName = operation.OperationName,
+                                    WorkCenters = RoutingCenterAsgmts.Count == 0 ? "" : string.Join(',', RoutingCenterAsgmts),
+                                    Memo = "工艺路线未发布"
+                                });
+                            }
+                        }
+                    }
+                    else
+                    {
+                        var routingOperations = _DbContext.RoutingOperation.Where(m => m.RoutingId == latestByProduct.RoutingId).ToList();
+                        if (routingOperations.Count == 0)
+                        {
+                            result.Add(new RoutingImportRowDto()
+                            {
+                                RowIndex = 0,
+                                SortNo = 0,
+                                AreaCode = area.AreaCode,
+                                ProductCode = product.InventoryCode,
+                                ProductName = product.InventoryName,
+                                AfterDuration = null,
+                                AutoDurationBy = null,
+                                BeforeDuration = null,
+                                ManualDurationBy = null,
+                                CavityCount = null,
+                                Molds = null,
+                                ProcessName = null,
+                                WorkCenters = null,
+                                Memo = "工艺路线已发布但缺少工序"
+                            });
+                        }
+                        else
+                        {
+                            var routingOperation_ids = routingOperations.Select(m => m.OperationId).ToList();
+                            var routingOperations_1 = routingOperations.Where(operation => operation.TeardownTime == 0 && operation.StandardTime == 0 && operation.SetupTime == 0 && operation.LaborTime == 0).ToList();
+                            var routingOperations_2 = _DbContext.RoutingCenterAsgmt.Where(operation => routingOperation_ids.Contains(operation.OperationId)).ToList();
+                            if (routingOperations_1.Count > 0 && routingOperations_2.Count == 0)
+                            {
+                                foreach (var operation in routingOperations)
+                                {
+                                    var RoutingCenterAsgmts = _DbContext.RoutingCenterAsgmt.Include(m => m.WorkCenter).Where(m => m.OperationId == operation.OperationId).Select(m => m.WorkCenter.WorkCenterCode).ToList();
+                                    var RoutingToolingAsgmts = _DbContext.RoutingToolingAsgmt.Include(m => m.Tooling).Include(m => m.Step).Include(m => m.Step.Operation).Where(m => m.Step.Operation.OperationId == operation.OperationId).ToList();
+                                    result.Add(new RoutingImportRowDto()
+                                    {
+                                        RowIndex = 0,
+                                        SortNo = 0,
+                                        AreaCode = area.AreaCode,
+                                        ProductCode = product.InventoryCode,
+                                        ProductName = product.InventoryName,
+                                        AfterDuration = operation.TeardownTime,
+                                        AutoDurationBy = operation.StandardTime,
+                                        BeforeDuration = operation.SetupTime,
+                                        ManualDurationBy = operation.LaborTime,
+                                        CavityCount = null,
+                                        Molds = RoutingToolingAsgmts.Count == 0 ? "" : string.Join(',', RoutingToolingAsgmts.Select(m => m.Tooling.ToolingCode).ToList()),
+                                        ProcessName = operation.OperationName,
+                                        WorkCenters = RoutingCenterAsgmts.Count == 0 ? "" : string.Join(',', RoutingCenterAsgmts),
+                                        Memo = "工艺路线缺失产能数据且未绑定生产中心"
+                                    });
+                                }
+                            }
+                            else if (routingOperations_1.Count > 0)
+                            {
+                                foreach (var operation in routingOperations)
+                                {
+                                    var RoutingCenterAsgmts = _DbContext.RoutingCenterAsgmt.Include(m => m.WorkCenter).Where(m => m.OperationId == operation.OperationId).Select(m => m.WorkCenter.WorkCenterCode).ToList();
+                                    var RoutingToolingAsgmts = _DbContext.RoutingToolingAsgmt.Include(m => m.Tooling).Include(m => m.Step).Include(m => m.Step.Operation).Where(m => m.Step.Operation.OperationId == operation.OperationId).ToList();
+                                    result.Add(new RoutingImportRowDto()
+                                    {
+                                        RowIndex = 0,
+                                        SortNo = 0,
+                                        AreaCode = area.AreaCode,
+                                        ProductCode = product.InventoryCode,
+                                        ProductName = product.InventoryName,
+                                        AfterDuration = operation.TeardownTime,
+                                        AutoDurationBy = operation.StandardTime,
+                                        BeforeDuration = operation.SetupTime,
+                                        ManualDurationBy = operation.LaborTime,
+                                        CavityCount = null,
+                                        Molds = RoutingToolingAsgmts.Count == 0 ? "" : string.Join(',', RoutingToolingAsgmts.Select(m => m.Tooling.ToolingCode).ToList()),
+                                        ProcessName = operation.OperationName,
+                                        WorkCenters = RoutingCenterAsgmts.Count == 0 ? "" : string.Join(',', RoutingCenterAsgmts),
+                                        Memo = "工艺路线缺失产能数据"
+                                    });
+                                }
+                            }
+                            else if (routingOperations_2.Count == 0)
+                            {
+                                foreach (var operation in routingOperations)
+                                {
+                                    var RoutingCenterAsgmts = _DbContext.RoutingCenterAsgmt.Include(m => m.WorkCenter).Where(m => m.OperationId == operation.OperationId).Select(m => m.WorkCenter.WorkCenterCode).ToList();
+                                    var RoutingToolingAsgmts = _DbContext.RoutingToolingAsgmt.Include(m => m.Tooling).Include(m => m.Step).Include(m => m.Step.Operation).Where(m => m.Step.Operation.OperationId == operation.OperationId).ToList();
+                                    result.Add(new RoutingImportRowDto()
+                                    {
+                                        RowIndex = 0,
+                                        SortNo = 0,
+                                        AreaCode = area.AreaCode,
+                                        ProductCode = product.InventoryCode,
+                                        ProductName = product.InventoryName,
+                                        AfterDuration = operation.TeardownTime,
+                                        AutoDurationBy = operation.StandardTime,
+                                        BeforeDuration = operation.SetupTime,
+                                        ManualDurationBy = operation.LaborTime,
+                                        CavityCount = null,
+                                        Molds = RoutingToolingAsgmts.Count == 0 ? "" : string.Join(',', RoutingToolingAsgmts.Select(m => m.Tooling.ToolingCode).ToList()),
+                                        ProcessName = operation.OperationName,
+                                        WorkCenters = RoutingCenterAsgmts.Count == 0 ? "" : string.Join(',', RoutingCenterAsgmts),
+                                        Memo = "工艺路线存在工序未绑定生产中心"
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return result;
+        }
 
         private RoutingImportResultDto ImportRoutingRow(
             RoutingImportRequestDto request,

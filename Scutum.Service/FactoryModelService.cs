@@ -259,6 +259,7 @@ namespace Scutum.Service
                     AreaCode = entity.AreaCode,
                     AreaName = entity.AreaName,
                     Memo = entity.Memo ?? "",
+                    SortNo = entity.SortNo
                 };
 
                 _DbContext.Area.Add(model);
@@ -283,6 +284,7 @@ namespace Scutum.Service
                 model.AreaCode = entity.AreaCode;
                 model.AreaName = entity.AreaName;
                 model.Memo = entity.Memo;
+                model.SortNo = entity.SortNo;
                 _DbContext.SaveChanges();
             }
             catch (Exception)
@@ -325,6 +327,7 @@ namespace Scutum.Service
                                 AreaCode = a.AreaCode,
                                 AreaName = a.AreaName,
                                 Memo = a.Memo,
+                                SortNo = a.SortNo
                             };
 
                 return query.FirstOrDefault() ?? throw new BusinessException("区域不存在，请检查");
@@ -350,6 +353,7 @@ namespace Scutum.Service
                                 AreaCode = a.AreaCode,
                                 AreaName = a.AreaName,
                                 Memo = a.Memo,
+                                SortNo = a.SortNo
                             };
 
                 if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -17,6 +17,8 @@ public partial class Area
     public string AreaName { get; set; }
 
     public string Memo { get; set; }
+
+    public int SortNo { get; set; }
 
     public virtual ICollection<DeptArea> DeptArea { get; set; } = new List<DeptArea>();
 

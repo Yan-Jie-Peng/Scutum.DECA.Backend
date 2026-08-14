@@ -61,6 +61,7 @@ namespace Scutum.Service
                                     where asgmt.RcdStatus == activeStatus && wcIds.Contains(asgmt.WorkCenterId)
                                     join wo in _DbContext.WorkOrder.Include(m => m.Operation).AsNoTracking() on asgmt.WorkOrderId equals wo.WorkOrderId
                                     where wo.WorkOrderStatus == inProcess
+                                    join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
                                     join inv in _DbContext.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
                                     from inv in invGrp.DefaultIfEmpty()
                                     select new
@@ -70,6 +71,8 @@ namespace Scutum.Service
                                         wo.WorkOrderId,
                                         wo.WorkOrderNo,
                                         wo.WorkOrderStatus,
+                                        mo.MfgOrderId,
+                                        mo.MfgOrderNo,
                                         wo.ProductId,
                                         ProductCode = inv != null ? inv.InventoryCode : "",
                                         ProductName = inv != null ? inv.InventoryName : "",
@@ -157,6 +160,8 @@ namespace Scutum.Service
                     wc.WorkOrderId = wo.WorkOrderId;
                     wc.WorkOrderNo = wo.WorkOrderNo;
                     wc.WorkOrderStatus = wo.WorkOrderStatus;
+                    wc.MfgOrderId = wo.MfgOrderId;
+                    wc.MfgOrderNo = wo.MfgOrderNo;
                     wc.ProductId = wo.ProductId;
                     wc.ProductCode = wo.ProductCode;
                     wc.ProductName = wo.ProductName;
@@ -203,6 +208,8 @@ namespace Scutum.Service
             var query = from wo in _DbContext.WorkOrder.AsNoTracking()
                         join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
                         join area in _DbContext.Area.AsNoTracking() on mo.AreaId equals area.AreaId
+                        join dept in _DbContext.Department.AsNoTracking() on mo.DeptId equals dept.DeptId into deptGrp
+                        from dept in deptGrp.DefaultIfEmpty()
                         join inv in _DbContext.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
                         from inv in invGrp.DefaultIfEmpty()
                         join unit in _DbContext.Unit.AsNoTracking() on inv.MainUnitId equals unit.UnitId into unitGrp
@@ -241,6 +248,8 @@ namespace Scutum.Service
                             AreaName = wc != null ? wc.Area.AreaName : "",
                             MfgOrderId = mo.MfgOrderId,
                             MfgOrderNo = mo.MfgOrderNo,
+                            DeptId = mo.DeptId,
+                            DeptName = dept != null ? dept.DeptName : "",
                             MfgOrderStatus = mo.MfgOrderStatus,
                             MfgOrderQty = mo.Qty,
                             MfgOrderPlanStartAt = mo.PlanStartAt,

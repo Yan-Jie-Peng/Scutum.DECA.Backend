@@ -30,6 +30,13 @@ public class WorkCenterOverviewDto
 
     public int WorkOrderStatus { get; set; }
 
+    /// <summary>
+    /// 关联制造订单（ERP工单）
+    /// </summary>
+    public int MfgOrderId { get; set; }
+
+    public string MfgOrderNo { get; set; }
+
     public int ProductId { get; set; }
 
     public string ProductCode { get; set; }
@@ -140,6 +147,10 @@ public class WorkOrderOverviewDto
     public int MfgOrderId { get; set; }
 
     public string MfgOrderNo { get; set; }
+
+    public int DeptId { get; set; }
+
+    public string DeptName { get; set; }
 
     public int MfgOrderStatus { get; set; }
 

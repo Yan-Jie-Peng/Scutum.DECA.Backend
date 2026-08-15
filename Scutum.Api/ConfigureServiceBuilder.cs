@@ -405,6 +405,7 @@ namespace Scutum.Api
             _Services.AddTransient<Tasks.AggEqStatusTask>();
             _Services.AddTransient<Tasks.AggFactTask>();
             _Services.AddTransient<Tasks.AggIndicatorCubeTask>();
+            _Services.AddTransient<Tasks.AggWorkCenterAggTask>();
 
             _Services.AddHostedService<TaskHostedService>();
         }

@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace Scutum.Core
 {
     /// <summary>
-    /// IndicatorExpr 白名单公式引擎：支持 FactProd/FactEq/FactLabor 数值列与四则运算。
+    /// IndicatorExpr 白名单公式引擎：支持 FactProd/FactEq/FactLabor/FactQuality 数值列与四则运算。
     /// </summary>
     public static class IndicatorExprEngine
     {
@@ -16,16 +16,20 @@ namespace Scutum.Core
         {
             "FactProd.PlanQty", "FactProd.StdQty", "FactProd.OutputQty", "FactProd.ReworkQty",
             "FactProd.ScrapQty", "FactProd.QualifiedQty", "FactProd.UnqualifiedQty",
-            "FactProd.PlanHours", "FactProd.RunHours",
+            "FactProd.PlanHours", "FactProd.RunHours", "FactProd.StdWorkHours",
+            "FactProd.ClosedOrderCount", "FactProd.OrderCount",
+            "FactProd.PlanWindowHours", "FactProd.OnTimeRunHours",
             "FactEq.ProductiveHours", "FactEq.StandbyHours", "FactEq.UnscheduledDowntimeHours",
             "FactEq.EngineeringHours", "FactEq.ScheduledDowntimeHours", "FactEq.NonScheduledTimeHours",
-            "FactEq.TotalHours",
+            "FactEq.TotalHours", "FactEq.FailureCount", "FactEq.RepairCount",
             "FactLabor.PlanHeadCount", "FactLabor.ActualHeadCount",
-            "FactLabor.PlanManHours", "FactLabor.ActualManHours", "FactLabor.OvertimeHours"
+            "FactLabor.PlanManHours", "FactLabor.ActualManHours", "FactLabor.OvertimeHours",
+            "FactQuality.FaiTotalCount", "FactQuality.FaiQualifiedCount",
+            "FactQuality.ProcessTotalCount", "FactQuality.ProcessQualifiedCount"
         };
 
         private static readonly Regex TokenRegex = new(
-            @"Fact(?:Prod|Eq|Labor)\.[A-Za-z][A-Za-z0-9]*|\d+(\.\d+)?|[+\-*/()]",
+            @"Fact(?:Prod|Eq|Labor|Quality)\.[A-Za-z][A-Za-z0-9]*|\d+(\.\d+)?|[+\-*/()]",
             RegexOptions.Compiled);
 
         public static IReadOnlyCollection<string> GetAllowedFields() => AllowedFields.ToList();

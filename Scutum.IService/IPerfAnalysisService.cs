@@ -68,6 +68,13 @@ namespace Scutum.IService
 
         void RebuildCube(DateOnly fromDate, DateOnly toDate);
 
+        /// <summary>
+        /// 按工作中心+统计日写入 WorkCenterAgg
+        /// </summary>
+        void AggregateWorkCenterAgg(DateOnly fromDate, DateOnly toDate);
+
+        void RebuildWorkCenterAgg(DateOnly fromDate, DateOnly toDate);
+
         #endregion
     }
 }

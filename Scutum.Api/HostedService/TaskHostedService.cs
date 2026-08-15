@@ -111,6 +111,21 @@ namespace Scutum.Api.HostedService
                 await _scheduler.ScheduleJob(job, trigger, cancellationToken);
             }
 
+            string sAggWorkCenterAggTaskExp = _configuration["ScheduledTask:AggWorkCenterAggTask"];
+            if (!string.IsNullOrEmpty(sAggWorkCenterAggTaskExp))
+            {
+                var job = JobBuilder
+                    .Create(typeof(AggWorkCenterAggTask))
+                    .WithIdentity("AggWorkCenterAggTask")
+                    .Build();
+                var trigger = TriggerBuilder
+                    .Create()
+                    .WithIdentity("AggWorkCenterAggTask.Trigger")
+                    .WithCronSchedule(sAggWorkCenterAggTaskExp)
+                    .Build();
+                await _scheduler.ScheduleJob(job, trigger, cancellationToken);
+            }
+
             if (AdapterDbServiceCollectionExtensions.IsAdapterDbEnabled(_configuration))
             {
                 await ScheduleAdapterJob<AdapterRxSyncJob>("AdapterRxSyncJob", _configuration["ScheduledTask:AdapterRxSyncJob"] ?? "0/30 * * * * ?", cancellationToken);

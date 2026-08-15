@@ -99,4 +99,29 @@ public partial class FactProd
     /// 实际工作小时
     /// </summary>
     public decimal RunHours { get; set; }
+
+    /// <summary>
+    /// 标准作业小时 Qty*StandardTime/3600
+    /// </summary>
+    public decimal StdWorkHours { get; set; }
+
+    /// <summary>
+    /// 班次内结案工单笔数
+    /// </summary>
+    public decimal ClosedOrderCount { get; set; }
+
+    /// <summary>
+    /// 统计日工单笔数（挂在当日第一班）
+    /// </summary>
+    public decimal OrderCount { get; set; }
+
+    /// <summary>
+    /// 计划期间与班次窗交集工时
+    /// </summary>
+    public decimal PlanWindowHours { get; set; }
+
+    /// <summary>
+    /// 计划期间内实际工时
+    /// </summary>
+    public decimal OnTimeRunHours { get; set; }
 }

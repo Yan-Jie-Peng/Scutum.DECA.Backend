@@ -146,6 +146,13 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        [HttpPost]
+        public ExecResult RebuildWorkCenterAgg(DateTime fromDate, DateTime toDate)
+        {
+            _Service.RebuildWorkCenterAgg(DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
+            return ExecResult.Success();
+        }
+
         #endregion
     }
 }

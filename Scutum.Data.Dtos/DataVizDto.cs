@@ -92,6 +92,46 @@ public class WorkCenterOverviewDto
     /// 设备综合效率（IndicatorCode = Oee）
     /// </summary>
     public decimal Oee { get; set; }
+
+    /// <summary>
+    /// 生产达成率（IndicatorCode = ProdAchvRate）
+    /// </summary>
+    public decimal ProdAchvRate { get; set; }
+
+    /// <summary>
+    /// 生产准时率（IndicatorCode = ProdOnTimeRate）
+    /// </summary>
+    public decimal ProdOnTimeRate { get; set; }
+
+    /// <summary>
+    /// 生产综合效率（IndicatorCode = Ope）
+    /// </summary>
+    public decimal Ope { get; set; }
+
+    /// <summary>
+    /// 每小时产出件数（IndicatorCode = Pph）
+    /// </summary>
+    public decimal Pph { get; set; }
+
+    /// <summary>
+    /// 首件合格率（IndicatorCode = Fapr）
+    /// </summary>
+    public decimal Fapr { get; set; }
+
+    /// <summary>
+    /// 过程合格率（IndicatorCode = Ppr）
+    /// </summary>
+    public decimal Ppr { get; set; }
+
+    /// <summary>
+    /// 平均故障间隔时间（IndicatorCode = Mtbf）
+    /// </summary>
+    public decimal Mtbf { get; set; }
+
+    /// <summary>
+    /// 平均修复时间（IndicatorCode = Mttr）
+    /// </summary>
+    public decimal Mttr { get; set; }
 }
 
 /// <summary>

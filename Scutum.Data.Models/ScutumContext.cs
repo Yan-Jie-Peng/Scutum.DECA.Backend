@@ -140,6 +140,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<FactProd> FactProd { get; set; }
 
+    public virtual DbSet<FactQuality> FactQuality { get; set; }
+
     public virtual DbSet<Indicator> Indicator { get; set; }
 
     public virtual DbSet<IndicatorCube> IndicatorCube { get; set; }
@@ -1938,6 +1940,8 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.UnscheduledDowntimeHours)
                 .HasPrecision(18, 6)
                 .HasComment("非计划停机时长（故障）");
+            entity.Property(e => e.FailureCount).HasComment("班次内故障次数（EqRepairReq）");
+            entity.Property(e => e.RepairCount).HasComment("班次内完成维修次数（EqRepairOrder.CompletedAt）");
             entity.Property(e => e.WorkCenterId).HasComment("工作中心");
             entity.Property(e => e.WorkShiftId).HasComment("班次");
             entity.Property(e => e.WorkUnitId).HasComment("工作单元");
@@ -2023,10 +2027,55 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.UnqualifiedQty)
                 .HasPrecision(18, 6)
                 .HasComment("不合格数量");
+            entity.Property(e => e.StdWorkHours)
+                .HasPrecision(18, 6)
+                .HasComment("标准作业小时 Qty*StandardTime/3600");
+            entity.Property(e => e.ClosedOrderCount)
+                .HasPrecision(18, 6)
+                .HasComment("班次内结案工单笔数");
+            entity.Property(e => e.OrderCount)
+                .HasPrecision(18, 6)
+                .HasComment("统计日工单笔数（挂在当日第一班）");
+            entity.Property(e => e.PlanWindowHours)
+                .HasPrecision(18, 6)
+                .HasComment("计划期间与班次窗交集工时");
+            entity.Property(e => e.OnTimeRunHours)
+                .HasPrecision(18, 6)
+                .HasComment("计划期间内实际工时");
             entity.Property(e => e.WorkCenterId).HasComment("工作中心");
             entity.Property(e => e.WorkOrderId).HasComment("工单");
             entity.Property(e => e.WorkShiftId).HasComment("班次");
             entity.Property(e => e.WorkUnitId).HasComment("工作单元");
+        });
+
+        modelBuilder.Entity<FactQuality>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_FACTQUALITY");
+
+            entity.ToTable(tb => tb.HasComment("质量事实表"));
+
+            entity.HasIndex(e => new { e.SiteId, e.AreaId, e.WorkCenterId }, "IX_FactQuality_SpaceGran");
+
+            entity.HasIndex(e => new { e.StatsDate, e.WorkShiftId }, "IX_FactQuality_TimeGran");
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"FactQuality_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.AreaId).HasComment("车间");
+            entity.Property(e => e.FaiQualifiedCount)
+                .HasPrecision(18, 6)
+                .HasComment("首件检查合格笔数");
+            entity.Property(e => e.FaiTotalCount)
+                .HasPrecision(18, 6)
+                .HasComment("首件检查总笔数");
+            entity.Property(e => e.ProcessQualifiedCount)
+                .HasPrecision(18, 6)
+                .HasComment("过程检查合格笔数");
+            entity.Property(e => e.ProcessTotalCount)
+                .HasPrecision(18, 6)
+                .HasComment("过程检查总笔数");
+            entity.Property(e => e.SiteId).HasComment("工厂");
+            entity.Property(e => e.StatsDate).HasComment("统计日期");
+            entity.Property(e => e.WorkCenterId).HasComment("工作中心");
+            entity.Property(e => e.WorkShiftId).HasComment("班次");
         });
 
         modelBuilder.Entity<Indicator>(entity =>

@@ -125,7 +125,15 @@ namespace Scutum.Service
                 "CycleTime",
                 "AvailabilityRate",
                 "PerformanceRate",
-                "Oee"
+                "Oee",
+                "ProdAchvRate",
+                "ProdOnTimeRate",
+                "Ope",
+                "Pph",
+                "Fapr",
+                "Ppr",
+                "Mtbf",
+                "Mttr"
             };
             var cubes = new List<IndicatorCubeDto>();
             foreach (var areaId in areaIdList)
@@ -190,6 +198,22 @@ namespace Scutum.Service
                         wc.PerformanceRate = performanceRate;
                     if (kpis.TryGetValue("Oee", out var oee))
                         wc.Oee = oee;
+                    if (kpis.TryGetValue("ProdAchvRate", out var prodAchvRate))
+                        wc.ProdAchvRate = prodAchvRate;
+                    if (kpis.TryGetValue("ProdOnTimeRate", out var prodOnTimeRate))
+                        wc.ProdOnTimeRate = prodOnTimeRate;
+                    if (kpis.TryGetValue("Ope", out var ope))
+                        wc.Ope = ope;
+                    if (kpis.TryGetValue("Pph", out var pph))
+                        wc.Pph = pph;
+                    if (kpis.TryGetValue("Fapr", out var fapr))
+                        wc.Fapr = fapr;
+                    if (kpis.TryGetValue("Ppr", out var ppr))
+                        wc.Ppr = ppr;
+                    if (kpis.TryGetValue("Mtbf", out var mtbf))
+                        wc.Mtbf = mtbf;
+                    if (kpis.TryGetValue("Mttr", out var mttr))
+                        wc.Mttr = mttr;
                 }
             }
 

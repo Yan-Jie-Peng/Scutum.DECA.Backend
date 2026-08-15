@@ -79,4 +79,14 @@ public partial class FactEq
     /// 统计总时长
     /// </summary>
     public decimal TotalHours { get; set; }
+
+    /// <summary>
+    /// 班次内故障次数（EqRepairReq）
+    /// </summary>
+    public int FailureCount { get; set; }
+
+    /// <summary>
+    /// 班次内完成维修次数（EqRepairOrder.CompletedAt）
+    /// </summary>
+    public int RepairCount { get; set; }
 }

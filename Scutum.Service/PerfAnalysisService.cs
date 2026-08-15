@@ -394,6 +394,8 @@ namespace Scutum.Service
 
         public void RebuildCube(DateOnly fromDate, DateOnly toDate) => AggregateIndicatorCube(fromDate, toDate);
 
+        public void RebuildWorkCenterAgg(DateOnly fromDate, DateOnly toDate) => AggregateWorkCenterAgg(fromDate, toDate);
+
         public void AggregateFacts(DateOnly fromDate, DateOnly toDate)
         {
             if (toDate < fromDate)
@@ -402,6 +404,8 @@ namespace Scutum.Service
             AggregateFactEq(fromDate, toDate);
             AggregateFactProd(fromDate, toDate);
             AggregateFactLabor(fromDate, toDate);
+            AggregateFactQuality(fromDate, toDate);
+            AggregateWorkCenterAgg(fromDate, toDate);
         }
 
         public void AggregateIndicatorCube(DateOnly fromDate, DateOnly toDate)
@@ -423,6 +427,8 @@ namespace Scutum.Service
             var factEqs = _DbContext.FactEq.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats).ToList();
             var factLabors = _DbContext.FactLabor.AsNoTracking()
+                .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats).ToList();
+            var factQualities = _DbContext.FactQuality.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats).ToList();
 
             var timeGrans = new[]
@@ -477,19 +483,23 @@ namespace Scutum.Service
                 var needProd = fields.Any(f => f.StartsWith("FactProd.", StringComparison.OrdinalIgnoreCase));
                 var needEq = fields.Any(f => f.StartsWith("FactEq.", StringComparison.OrdinalIgnoreCase));
                 var needLabor = fields.Any(f => f.StartsWith("FactLabor.", StringComparison.OrdinalIgnoreCase));
+                var needQuality = fields.Any(f => f.StartsWith("FactQuality.", StringComparison.OrdinalIgnoreCase));
 
                 foreach (var timeGran in timeGrans)
                 {
                     foreach (var spaceGran in spaceGrans)
                     {
                         // Labor 事实无 WorkUnit/WorkCenter 细粒度，跳过更细空间维
-                        if (needLabor && !needEq && !needProd
+                        if (needLabor && !needEq && !needProd && !needQuality
                             && (spaceGran == SpaceGranularity.WorkUnit || spaceGran == SpaceGranularity.WorkCenter))
+                            continue;
+                        // 质量事实无 WorkUnit
+                        if (needQuality && spaceGran == SpaceGranularity.WorkUnit)
                             continue;
 
                         var groups = BuildFactGroups(
-                            factProds, factEqs, factLabors,
-                            needProd, needEq, needLabor,
+                            factProds, factEqs, factLabors, factQualities,
+                            needProd, needEq, needLabor, needQuality,
                             timeGran, spaceGran,
                             item.Ind.IndicatorType);
 
@@ -572,6 +582,22 @@ namespace Scutum.Service
                             && a.PeriodEndDt >= statusFrom)
                 .ToList();
 
+            var repairReqs = _DbContext.EqRepairReq.AsNoTracking()
+                .Where(a => eqIds.Contains(a.EqId)
+                            && a.CreatedAt >= statusFrom
+                            && a.CreatedAt <= statusTo)
+                .Select(a => new { a.EqId, a.CreatedAt })
+                .ToList();
+            var repairOrders = (
+                from o in _DbContext.EqRepairOrder.AsNoTracking()
+                join r in _DbContext.EqRepairReq.AsNoTracking() on o.EqRepairReqId equals r.EqRepairReqId
+                where eqIds.Contains(r.EqId)
+                      && o.CompletedAt != null
+                      && o.CompletedAt >= statusFrom
+                      && o.CompletedAt <= statusTo
+                select new { r.EqId, CompletedAt = o.CompletedAt.Value }
+            ).ToList();
+
             var rows = new List<FactEq>();
             for (var day = fromDate; day <= toDate; day = day.AddDays(1))
             {
@@ -635,7 +661,9 @@ namespace Scutum.Service
                             EngineeringHours = Round6(setup),
                             ScheduledDowntimeHours = Round6(planDt),
                             NonScheduledTimeHours = Round6(other),
-                            TotalHours = Round6(planHours)
+                            TotalHours = Round6(planHours),
+                            FailureCount = repairReqs.Count(a => a.EqId == space.EqId && a.CreatedAt >= ws && a.CreatedAt < we),
+                            RepairCount = repairOrders.Count(a => a.EqId == space.EqId && a.CompletedAt >= ws && a.CompletedAt < we)
                         });
                     }
                 }
@@ -685,11 +713,16 @@ namespace Scutum.Service
 
             var activeStatus = (int)RcdStatus.Active;
             var inProcess = (int)WorkOrderStatus.InProcess;
+            var closedStatus = (int)WorkOrderStatus.Closed;
+            var rangeStart = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
+            var rangeEnd = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);
             var workOrders = (from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                               where asgmt.RcdStatus == activeStatus
                               join wo in _DbContext.WorkOrder.AsNoTracking() on asgmt.WorkOrderId equals wo.WorkOrderId
                               where wo.WorkOrderStatus == inProcess
                                     || (wo.WorkOrderDate >= fromDate && wo.WorkOrderDate <= toDate)
+                                    || (wo.ClosedAt != null && wo.ClosedAt >= rangeStart && wo.ClosedAt <= rangeEnd)
+                                    || (wo.PlanStartAt <= rangeEnd && wo.PlanEndAt >= rangeStart)
                               select new
                               {
                                   asgmt.WorkCenterId,
@@ -697,19 +730,46 @@ namespace Scutum.Service
                                   wo.Qty,
                                   wo.WorkOrderDate,
                                   wo.WorkOrderStatus,
+                                  wo.PlanStartAt,
+                                  wo.PlanEndAt,
+                                  wo.ClosedAt,
+                                  wo.OperationId,
                                   asgmt.RcdTimestamp
                               }).ToList();
 
-            var cpltOrders = _DbContext.WorkCpltOrder.AsNoTracking()
-                .Where(a => a.WorkCpltOrderDate >= fromDate && a.WorkCpltOrderDate <= toDate)
-                .Select(a => new
-                {
-                    a.WorkCenterId,
-                    a.Qty,
-                    a.BadQty,
-                    a.CreatedAt
-                })
-                .ToList();
+            var woIds = workOrders.Select(a => a.WorkOrderId).Distinct().ToList();
+            var standardTimeByOp = _DbContext.RoutingOperation.AsNoTracking()
+                .Select(a => new { a.OperationId, a.StandardTime })
+                .ToList()
+                .ToDictionary(a => a.OperationId, a => a.StandardTime);
+
+            var cpltOrders = (from c in _DbContext.WorkCpltOrder.AsNoTracking()
+                              where c.WorkCpltOrderDate >= fromDate && c.WorkCpltOrderDate <= toDate
+                              join wo in _DbContext.WorkOrder.AsNoTracking() on c.WorkOrderId equals wo.WorkOrderId into woGrp
+                              from wo in woGrp.DefaultIfEmpty()
+                              select new
+                              {
+                                  c.WorkCenterId,
+                                  c.WorkOrderId,
+                                  c.Qty,
+                                  c.BadQty,
+                                  c.CreatedAt,
+                                  OperationId = wo != null ? wo.OperationId : null
+                              }).ToList();
+
+            var opRcdByWo = woIds.Count == 0
+                ? new Dictionary<int, List<(int OpType, DateTime OpDateTime)>>()
+                : _DbContext.WorkOrderOpRcd.AsNoTracking()
+                    .Where(a => woIds.Contains(a.WorkOrderId))
+                    .OrderBy(a => a.OpDateTime)
+                    .Select(a => new { a.WorkOrderId, a.OpType, a.OpDateTime })
+                    .ToList()
+                    .GroupBy(a => a.WorkOrderId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Select(x => (x.OpType, x.OpDateTime)).ToList());
+
+            var firstShiftId = shifts.OrderBy(a => a.IsCrossDay).ThenBy(a => a.StartTime).First().WorkShiftId;
 
             var factEqLookup = _DbContext.FactEq.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
@@ -731,8 +791,14 @@ namespace Scutum.Service
                     {
                         decimal outputQty = 0;
                         decimal badQty = 0;
-                        if (primaryHostByWc.TryGetValue(space.WorkCenterId, out var primaryEqId)
-                            && primaryEqId == space.EqId)
+                        decimal stdWorkHours = 0;
+                        decimal closedOrderCount = 0;
+                        decimal orderCount = 0;
+                        decimal planWindowHours = 0;
+                        decimal onTimeRunHours = 0;
+                        var isPrimary = primaryHostByWc.TryGetValue(space.WorkCenterId, out var primaryEqId)
+                                        && primaryEqId == space.EqId;
+                        if (isPrimary)
                         {
                             foreach (var c in cpltOrders)
                             {
@@ -742,7 +808,39 @@ namespace Scutum.Service
                                     continue;
                                 outputQty += c.Qty;
                                 badQty += c.BadQty;
+                                if (c.OperationId.HasValue
+                                    && standardTimeByOp.TryGetValue(c.OperationId.Value, out var stdSec)
+                                    && stdSec > 0)
+                                    stdWorkHours += c.Qty * stdSec / 3600m;
                             }
+
+                            var wcOrders = workOrders.Where(a => a.WorkCenterId == space.WorkCenterId).ToList();
+                            var hasOpRcd = false;
+                            foreach (var order in wcOrders)
+                            {
+                                planWindowHours += IntersectHours(ws, we, order.PlanStartAt, order.PlanEndAt);
+                                if (order.WorkOrderDate == day && shift.WorkShiftId == firstShiftId)
+                                    orderCount += 1;
+                                if (order.WorkOrderStatus == closedStatus
+                                    && order.ClosedAt.HasValue
+                                    && order.ClosedAt.Value >= ws
+                                    && order.ClosedAt.Value < we)
+                                    closedOrderCount += 1;
+
+                                if (opRcdByWo.TryGetValue(order.WorkOrderId, out var ops) && ops.Count > 0)
+                                {
+                                    hasOpRcd = true;
+                                    foreach (var (runStart, runEnd) in BuildRunIntervals(ops, we))
+                                    {
+                                        var start = runStart > order.PlanStartAt ? runStart : order.PlanStartAt;
+                                        var end = runEnd < order.PlanEndAt ? runEnd : order.PlanEndAt;
+                                        onTimeRunHours += IntersectHours(ws, we, start, end);
+                                    }
+                                }
+                            }
+
+                            if (!hasOpRcd)
+                                onTimeRunHours = 0m;
                         }
 
                         var wo = workOrders
@@ -752,6 +850,15 @@ namespace Scutum.Service
                             .FirstOrDefault();
 
                         factEqLookup.TryGetValue((statsDate, shift.WorkShiftId, space.EqId), out var runHours);
+
+                        if (isPrimary && onTimeRunHours == 0 && planWindowHours > 0 && runHours > 0
+                            && !workOrders.Any(a => a.WorkCenterId == space.WorkCenterId && opRcdByWo.ContainsKey(a.WorkOrderId)))
+                            onTimeRunHours = Math.Min(runHours, planWindowHours);
+
+                        decimal stdQty = 0;
+                        if (runHours > 0 && wo?.OperationId != null
+                            && standardTimeByOp.TryGetValue(wo.OperationId.Value, out var woStd) && woStd > 0)
+                            stdQty = runHours * 3600m / woStd;
 
                         rows.Add(new FactProd
                         {
@@ -764,14 +871,20 @@ namespace Scutum.Service
                             WorkOrderId = wo?.WorkOrderId ?? 0,
                             EqId = space.EqId,
                             PlanQty = wo?.Qty ?? 0,
-                            StdQty = 0,
+                            StdQty = Round6(stdQty),
+                            RealQty = Round6(outputQty + badQty),
                             OutputQty = Round6(outputQty),
                             ReworkQty = 0,
                             ScrapQty = 0,
                             QualifiedQty = Round6(outputQty),
                             UnqualifiedQty = Round6(badQty),
                             PlanHours = Round6(planHours),
-                            RunHours = Round6(runHours)
+                            RunHours = Round6(runHours),
+                            StdWorkHours = Round6(stdWorkHours),
+                            ClosedOrderCount = closedOrderCount,
+                            OrderCount = orderCount,
+                            PlanWindowHours = Round6(planWindowHours),
+                            OnTimeRunHours = Round6(onTimeRunHours)
                         });
                     }
                 }
@@ -871,6 +984,274 @@ namespace Scutum.Service
             }
         }
 
+        private void AggregateFactQuality(DateOnly fromDate, DateOnly toDate)
+        {
+            var fromStats = ToStatsDate(fromDate);
+            var toStats = ToStatsDate(toDate);
+            _DbContext.FactQuality.RemoveRange(
+                _DbContext.FactQuality.Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats));
+            _DbContext.SaveChanges();
+
+            var shifts = _DbContext.WorkShift.AsNoTracking().ToList();
+            if (shifts.Count == 0)
+                return;
+
+            var wcSpaces = (from wc in _DbContext.WorkCenter.AsNoTracking()
+                            join area in _DbContext.Area.AsNoTracking() on wc.AreaId equals area.AreaId
+                            select new
+                            {
+                                wc.WorkCenterId,
+                                area.AreaId,
+                                area.SiteId
+                            }).ToList();
+            if (wcSpaces.Count == 0)
+                return;
+
+            var reviewStatus = (int)InspOrderStatus.Review;
+            var ipqc = (int)SipType.IPQC;
+            var firstArticle = (int)InspType.FirstArticleInspection;
+            var qualified = (int)InspResult.Qualified;
+            var inspectionFrom = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
+            var inspectionTo = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);
+
+            var orders = (from o in _DbContext.InspOrder.AsNoTracking()
+                          join sip in _DbContext.Sip.AsNoTracking() on o.SipId equals sip.SipId
+                          where o.InspOrderStatus == reviewStatus
+                                && sip.SipType == ipqc
+                                && o.ReviewedAt != null
+                                && o.ReviewedAt >= inspectionFrom
+                                && o.ReviewedAt <= inspectionTo
+                          select new
+                          {
+                              o.InspOrderId,
+                              o.SourceType,
+                              o.SourceId,
+                              o.Qty,
+                              o.QualifiedQty,
+                              ReviewedAt = o.ReviewedAt.Value,
+                              sip.InspType
+                          }).ToList();
+
+            var orderIds = orders.Select(a => a.InspOrderId).ToList();
+            var details = orderIds.Count == 0
+                ? new List<InspOrderDetail>()
+                : _DbContext.InspOrderDetail.AsNoTracking()
+                    .Where(a => orderIds.Contains(a.InspOrderId))
+                    .ToList();
+            var detailsByOrder = details
+                .GroupBy(a => a.InspOrderId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var woIds = orders.Where(a => a.SourceType == "WorkOrder").Select(a => a.SourceId).Distinct().ToList();
+            var mfgIds = orders.Where(a => a.SourceType == "MfgOrder").Select(a => a.SourceId).Distinct().ToList();
+            var activeStatus = (int)RcdStatus.Active;
+            var woWc = woIds.Count == 0
+                ? new Dictionary<int, int>()
+                : (from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                   where asgmt.RcdStatus == activeStatus && woIds.Contains(asgmt.WorkOrderId)
+                   select asgmt)
+                    .ToList()
+                    .GroupBy(a => a.WorkOrderId)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.RcdTimestamp).First().WorkCenterId);
+            var mfgWc = new Dictionary<int, int>();
+            if (mfgIds.Count > 0)
+            {
+                var child = (from wo in _DbContext.WorkOrder.AsNoTracking()
+                             where mfgIds.Contains(wo.MfgOrderId)
+                             join asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                                 on wo.WorkOrderId equals asgmt.WorkOrderId
+                             where asgmt.RcdStatus == activeStatus
+                             select new { wo.MfgOrderId, asgmt.WorkCenterId, asgmt.RcdTimestamp })
+                    .ToList();
+                mfgWc = child
+                    .GroupBy(a => a.MfgOrderId)
+                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.RcdTimestamp).First().WorkCenterId);
+            }
+
+            var acc = new Dictionary<(int StatsDate, int WorkShiftId, int WorkCenterId), FactQuality>();
+            foreach (var order in orders)
+            {
+                int workCenterId;
+                if (order.SourceType == "WorkOrder")
+                {
+                    if (!woWc.TryGetValue(order.SourceId, out workCenterId))
+                        continue;
+                }
+                else if (order.SourceType == "MfgOrder")
+                {
+                    if (!mfgWc.TryGetValue(order.SourceId, out workCenterId))
+                        continue;
+                }
+                else
+                    continue;
+
+                var space = wcSpaces.FirstOrDefault(a => a.WorkCenterId == workCenterId);
+                if (space == null)
+                    continue;
+
+                WorkShift hitShift = null;
+                DateOnly hitDay = default;
+                foreach (var day in EachDay(fromDate, toDate))
+                {
+                    foreach (var shift in shifts)
+                    {
+                        var (ws, we) = GetShiftWindowLocal(day, shift);
+                        if (order.ReviewedAt >= ws && order.ReviewedAt < we)
+                        {
+                            hitShift = shift;
+                            hitDay = day;
+                            break;
+                        }
+                    }
+                    if (hitShift != null)
+                        break;
+                }
+                if (hitShift == null)
+                    continue;
+
+                decimal total;
+                decimal pass;
+                if (detailsByOrder.TryGetValue(order.InspOrderId, out var itemDetails) && itemDetails.Count > 0)
+                {
+                    var groups = itemDetails.GroupBy(a => a.InspSn).ToList();
+                    total = groups.Count;
+                    pass = groups.Count(g => g.All(x => x.InspResult == qualified));
+                }
+                else
+                {
+                    total = 1;
+                    pass = order.Qty > 0 && order.QualifiedQty >= order.Qty ? 1 : 0;
+                }
+
+                var key = (ToStatsDate(hitDay), hitShift.WorkShiftId, workCenterId);
+                if (!acc.TryGetValue(key, out var row))
+                {
+                    row = new FactQuality
+                    {
+                        StatsDate = key.Item1,
+                        WorkShiftId = hitShift.WorkShiftId,
+                        SiteId = space.SiteId,
+                        AreaId = space.AreaId,
+                        WorkCenterId = workCenterId
+                    };
+                    acc[key] = row;
+                }
+
+                if (order.InspType == firstArticle)
+                {
+                    row.FaiTotalCount += total;
+                    row.FaiQualifiedCount += pass;
+                }
+                else
+                {
+                    row.ProcessTotalCount += total;
+                    row.ProcessQualifiedCount += pass;
+                }
+            }
+
+            if (acc.Count > 0)
+            {
+                _DbContext.FactQuality.AddRange(acc.Values.Select(a =>
+                {
+                    a.FaiTotalCount = Round6(a.FaiTotalCount);
+                    a.FaiQualifiedCount = Round6(a.FaiQualifiedCount);
+                    a.ProcessTotalCount = Round6(a.ProcessTotalCount);
+                    a.ProcessQualifiedCount = Round6(a.ProcessQualifiedCount);
+                    return a;
+                }));
+                _DbContext.SaveChanges();
+            }
+        }
+
+        public void AggregateWorkCenterAgg(DateOnly fromDate, DateOnly toDate)
+        {
+            if (toDate < fromDate)
+                throw new BusinessException("结束日期不能早于开始日期。");
+
+            var fromStats = ToStatsDate(fromDate);
+            var toStats = ToStatsDate(toDate);
+            _DbContext.WorkCenterAgg.RemoveRange(
+                _DbContext.WorkCenterAgg.Where(a => a.StatsDate >= fromDate && a.StatsDate <= toDate));
+            _DbContext.SaveChanges();
+
+            var prodByWc = _DbContext.FactProd.AsNoTracking()
+                .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
+                .ToList()
+                .GroupBy(a => (a.WorkCenterId, a.StatsDate))
+                .ToDictionary(g => g.Key, g => new
+                {
+                    PlanQty = g.Sum(x => x.PlanQty),
+                    StandardQty = g.Sum(x => x.StdQty),
+                    RealQty = g.Sum(x => x.RealQty),
+                    GoodQty = g.Sum(x => x.QualifiedQty),
+                    PlanHours = g.Sum(x => x.PlanHours),
+                    RunHours = g.Sum(x => x.RunHours),
+                    StdWorkHours = g.Sum(x => x.StdWorkHours),
+                    OrderCount = g.Sum(x => x.OrderCount),
+                    ClosedOrderCount = g.Sum(x => x.ClosedOrderCount)
+                });
+            var eqByWc = _DbContext.FactEq.AsNoTracking()
+                .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
+                .ToList()
+                .GroupBy(a => (a.WorkCenterId, a.StatsDate))
+                .ToDictionary(g => g.Key, g => new
+                {
+                    TotalHours = g.Sum(x => x.TotalHours),
+                    FailureHours = g.Sum(x => x.UnscheduledDowntimeHours),
+                    ProductiveHours = g.Sum(x => x.ProductiveHours),
+                    FailureCount = g.Sum(x => x.FailureCount),
+                    RepairCount = g.Sum(x => x.RepairCount)
+                });
+
+            var keys = prodByWc.Keys.Union(eqByWc.Keys).ToList();
+            var rows = new List<WorkCenterAgg>();
+            foreach (var key in keys)
+            {
+                prodByWc.TryGetValue(key, out var prod);
+                eqByWc.TryGetValue(key, out var eq);
+                var planHours = prod?.PlanHours ?? eq?.TotalHours ?? 0m;
+                var failureHours = eq?.FailureHours ?? 0m;
+                var realQty = prod?.RealQty ?? 0m;
+                var goodQty = prod?.GoodQty ?? 0m;
+                var stdWorkHours = prod?.StdWorkHours ?? 0m;
+                var runHours = prod?.RunHours ?? eq?.ProductiveHours ?? 0m;
+                var availableHours = planHours - failureHours;
+                var realCtHours = SafeDiv(availableHours, realQty);
+                var targetCtMin = SafeDiv(stdWorkHours * 60m, realQty);
+                var availability = SafeDiv(availableHours, planHours);
+                var performance = SafeDiv(realCtHours * 60m, targetCtMin);
+                var quality = SafeDiv(goodQty, realQty);
+                rows.Add(new WorkCenterAgg
+                {
+                    WorkCenterId = key.WorkCenterId,
+                    StatsDate = FromStatsDate(key.StatsDate),
+                    PlanQty = Round6(prod?.PlanQty ?? 0m),
+                    StandardQty = Round6(prod?.StandardQty ?? 0m),
+                    RealQty = Round6(realQty),
+                    GoodQty = Round6(goodQty),
+                    PlanHours = Round6(planHours),
+                    FailureHours = Round6(failureHours),
+                    TargetCt = Round6(targetCtMin),
+                    RealCt = Round6(realCtHours),
+                    AvailabilityRate = Round6(availability),
+                    PerformanceRate = Round6(performance),
+                    QualityRate = Round6(quality),
+                    OEE = Round6(availability * performance * quality),
+                    OPE = Round6(SafeDiv(stdWorkHours, runHours)),
+                    AttainmentRate = Round6(SafeDiv(prod?.ClosedOrderCount ?? 0m, prod?.OrderCount ?? 0m)),
+                    Uph = Round6(SafeDiv(realQty, planHours)),
+                    Mtbf = Round6(SafeDiv(eq?.ProductiveHours ?? 0m, eq?.FailureCount ?? 0)),
+                    Mttr = Round6(SafeDiv(failureHours, eq?.RepairCount ?? 0) * 60m)
+                });
+            }
+
+            if (rows.Count > 0)
+            {
+                _DbContext.WorkCenterAgg.AddRange(rows);
+                _DbContext.SaveChanges();
+            }
+        }
+
         #endregion
 
         #region Helpers
@@ -895,9 +1276,11 @@ namespace Scutum.Service
             List<FactProd> factProds,
             List<FactEq> factEqs,
             List<FactLabor> factLabors,
+            List<FactQuality> factQualities,
             bool needProd,
             bool needEq,
             bool needLabor,
+            bool needQuality,
             TimeGranularity timeGran,
             SpaceGranularity spaceGran,
             int indicatorType)
@@ -924,7 +1307,12 @@ namespace Scutum.Service
                             ["FactProd.QualifiedQty"] = a.QualifiedQty,
                             ["FactProd.UnqualifiedQty"] = a.UnqualifiedQty,
                             ["FactProd.PlanHours"] = a.PlanHours,
-                            ["FactProd.RunHours"] = a.RunHours
+                            ["FactProd.RunHours"] = a.RunHours,
+                            ["FactProd.StdWorkHours"] = a.StdWorkHours,
+                            ["FactProd.ClosedOrderCount"] = a.ClosedOrderCount,
+                            ["FactProd.OrderCount"] = a.OrderCount,
+                            ["FactProd.PlanWindowHours"] = a.PlanWindowHours,
+                            ["FactProd.OnTimeRunHours"] = a.OnTimeRunHours
                         }));
                 }
             }
@@ -942,7 +1330,9 @@ namespace Scutum.Service
                             ["FactEq.EngineeringHours"] = a.EngineeringHours,
                             ["FactEq.ScheduledDowntimeHours"] = a.ScheduledDowntimeHours,
                             ["FactEq.NonScheduledTimeHours"] = a.NonScheduledTimeHours,
-                            ["FactEq.TotalHours"] = a.TotalHours
+                            ["FactEq.TotalHours"] = a.TotalHours,
+                            ["FactEq.FailureCount"] = a.FailureCount,
+                            ["FactEq.RepairCount"] = a.RepairCount
                         }));
                 }
             }
@@ -959,6 +1349,21 @@ namespace Scutum.Service
                             ["FactLabor.PlanManHours"] = a.PlanManHours,
                             ["FactLabor.ActualManHours"] = a.ActualManHours,
                             ["FactLabor.OvertimeHours"] = a.OvertimeHours
+                        }));
+                }
+            }
+
+            if (needQuality)
+            {
+                foreach (var a in factQualities)
+                {
+                    rows.Add((a.StatsDate, a.WorkShiftId, a.SiteId, a.AreaId, a.WorkCenterId, 0,
+                        0, 0, new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase)
+                        {
+                            ["FactQuality.FaiTotalCount"] = a.FaiTotalCount,
+                            ["FactQuality.FaiQualifiedCount"] = a.FaiQualifiedCount,
+                            ["FactQuality.ProcessTotalCount"] = a.ProcessTotalCount,
+                            ["FactQuality.ProcessQualifiedCount"] = a.ProcessQualifiedCount
                         }));
                 }
             }
@@ -1058,6 +1463,50 @@ namespace Scutum.Service
                 })
                 .ToList();
         }
+
+        private static IEnumerable<DateOnly> EachDay(DateOnly fromDate, DateOnly toDate)
+        {
+            for (var day = fromDate; day <= toDate; day = day.AddDays(1))
+                yield return day;
+        }
+
+        private static decimal IntersectHours(DateTime start1, DateTime end1, DateTime start2, DateTime end2)
+        {
+            var start = start1 > start2 ? start1 : start2;
+            var end = end1 < end2 ? end1 : end2;
+            return end > start ? (decimal)(end - start).TotalHours : 0m;
+        }
+
+        private static List<(DateTime Start, DateTime End)> BuildRunIntervals(
+            List<(int OpType, DateTime OpDateTime)> ops, DateTime openEnd)
+        {
+            var result = new List<(DateTime Start, DateTime End)>();
+            DateTime? openStart = null;
+            foreach (var op in ops)
+            {
+                if (op.OpType == (int)WorkOrderOpType.Start || op.OpType == (int)WorkOrderOpType.Resume)
+                {
+                    openStart ??= op.OpDateTime;
+                }
+                else if (op.OpType == (int)WorkOrderOpType.Suspend
+                         || op.OpType == (int)WorkOrderOpType.Complete
+                         || op.OpType == (int)WorkOrderOpType.Close)
+                {
+                    if (openStart.HasValue && op.OpDateTime > openStart.Value)
+                    {
+                        result.Add((openStart.Value, op.OpDateTime));
+                        openStart = null;
+                    }
+                }
+            }
+
+            if (openStart.HasValue && openEnd > openStart.Value)
+                result.Add((openStart.Value, openEnd));
+            return result;
+        }
+
+        private static decimal SafeDiv(decimal numerator, decimal denominator)
+            => denominator == 0 ? 0m : numerator / denominator;
 
         private static (DateTime Start, DateTime End) GetShiftWindowLocal(DateOnly day, WorkShift workShift)
         {

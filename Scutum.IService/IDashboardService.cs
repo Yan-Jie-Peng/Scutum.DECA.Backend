@@ -7,6 +7,9 @@ using Scutum.Data.Models;
 
 namespace Scutum.IService
 {
+    /// <summary>
+    /// 看板设定及看板的内容
+    /// </summary>
     public interface IDashboardService
     {
         #region Dashboard
@@ -52,5 +55,7 @@ namespace Scutum.IService
         QueryResult<SubtitleDto> GetSubtitleList(QueryCondition queryCondition);
 
         #endregion
+
+
     }
 }

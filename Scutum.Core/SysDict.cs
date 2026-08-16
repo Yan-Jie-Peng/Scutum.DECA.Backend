@@ -791,14 +791,14 @@ namespace Scutum.Core
     /// </summary>
     public enum SipType
     {
-        [Display(Name = "来料检")]
-        IQC = 1000,
+        //[Display(Name = "来料检")]
+        //IQC = 1000,
         [Display(Name = "过程检")]
         IPQC = 2000,
         [Display(Name = "终检")]
         FQC = 3000,
-        [Display(Name = "出货检")]
-        OQC = 4000
+        //[Display(Name = "出货检")]
+        //OQC = 4000
     }
 
     /// <summary>
@@ -967,12 +967,12 @@ namespace Scutum.Core
     /// </summary>
     public enum InspType
     {
-        [Display(Name = "首件检")]
-        FirstArticleInspection = 1000,
-        [Display(Name = "巡检")]
-        PatrolInspection = 1100,
-        [Display(Name = "末件检")]
-        LastArticleInspection = 1200,
+        //[Display(Name = "首件检")]
+        //FirstArticleInspection = 1000,
+        //[Display(Name = "巡检")]
+        //PatrolInspection = 1100,
+        //[Display(Name = "末件检")]
+        //LastArticleInspection = 1200,
         [Display(Name = "全检")]
         FullInspection = 1300,
         [Display(Name = "抽样检")]

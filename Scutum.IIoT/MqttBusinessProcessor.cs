@@ -176,7 +176,7 @@ namespace Scutum.IIoT
                 orderby wo.PlanStartAt
                 select new MqttPublishOrderDto
                 {
-                    GetOrder = new List<int> { 0 },
+                    GetOrder = new List<bool> { false },
                     InventoryCode = new List<string> { inv != null ? inv.InventoryCode : string.Empty },
                     ProductName = new List<string> { inv != null ? inv.InventoryName : string.Empty },
                     PlanQty = new List<decimal> { wo.Qty },

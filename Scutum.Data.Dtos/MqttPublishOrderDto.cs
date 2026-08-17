@@ -8,8 +8,8 @@ namespace Scutum.Data.Dtos;
 /// </summary>
 public class MqttPublishOrderDto
 {
+    public List<string> ERPWorkOrderNo { get; set; } = new List<string>();
     public List<string> WorkOrderNo { get; set; } = new List<string>();
-
     public List<decimal> PlanQty { get; set; } = new List<decimal>();
 
     public List<string> DtStart { get; set; } = new List<string>();
@@ -17,6 +17,8 @@ public class MqttPublishOrderDto
     public List<string> DtEnd { get; set; } = new List<string>();
 
     public List<string> InventoryCode { get; set; } = new List<string>();
+
+    public List<string> ProductName { get; set; } = new List<string>();
 
     public List<int> GetOrder { get; set; } = new List<int>();
     public string ts { get; set; }

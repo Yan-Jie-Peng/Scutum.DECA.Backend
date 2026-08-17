@@ -169,7 +169,7 @@ namespace Scutum.IIoT
                 join wu in db.WorkUnit.AsNoTracking() on eua.WorkUnitId equals wu.WorkUnitId
                 join woca in db.WorkOrderCenterAsgmt.AsNoTracking() on wu.WorkCenterId equals woca.WorkCenterId
                 where woca.RcdStatus == activeStatus
-                join wo in db.WorkOrder.AsNoTracking() on woca.WorkOrderId equals wo.WorkOrderId
+                join wo in db.WorkOrder.AsNoTracking().Include(m => m.MfgOrder) on woca.WorkOrderId equals wo.WorkOrderId
                 where wo.WorkOrderStatus == scheduledStatus || wo.WorkOrderStatus == inProcessStatus || wo.WorkOrderStatus == suspendedStatus
                 join inv in db.Inventory.AsNoTracking() on wo.ProductId equals inv.InventoryId into invGrp
                 from inv in invGrp.DefaultIfEmpty()
@@ -178,10 +178,12 @@ namespace Scutum.IIoT
                 {
                     GetOrder = new List<int> { 0 },
                     InventoryCode = new List<string> { inv != null ? inv.InventoryCode : string.Empty },
+                    ProductName = new List<string> { inv != null ? inv.InventoryName : string.Empty },
                     PlanQty = new List<decimal> { wo.Qty },
                     DtStart = new List<string> { wo.PlanStartAt.ToString("yyyy-MM-dd HH:mm:ss") },
                     DtEnd = new List<string> { wo.PlanEndAt.ToString("yyyy-MM-dd HH:mm:ss") },
                     WorkOrderNo = new List<string> { wo.WorkOrderNo },
+                    ERPWorkOrderNo = new List<string> { wo.MfgOrder.MfgOrderNo },
                     ts = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
                 }).FirstOrDefault();
 

@@ -5,7 +5,7 @@ namespace Scutum.Data.Dtos
 {
     public class MqttGetOrderDto
     {
-        public List<int> GetOrder { get; set; } = new List<int>();
+        public List<bool> GetOrder { get; set; } = new List<bool>();
         public DateTime ts { get; set; }
     }
     public class MqttOrderStatusDto

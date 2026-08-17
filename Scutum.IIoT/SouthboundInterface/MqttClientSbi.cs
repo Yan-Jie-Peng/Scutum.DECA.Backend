@@ -175,7 +175,7 @@ namespace Scutum.IIoT.SouthboundInterface
                                 case "GetOrder":
                                     {
                                         var result = JsonSerializer.Deserialize<MqttGetOrderDto>(jsonText, MqttGetOrderJsonOptions);
-                                        if (result != null && result.GetOrder.Count > 0 && result.GetOrder[0] == 1)
+                                        if (result != null && result.GetOrder.Count > 0 && result.GetOrder[0] == true)
                                         {
                                             EnqueueBusinessMessage(eqCode, MqttBusinessType.GetOrder);
                                         }

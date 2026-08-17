@@ -20,6 +20,6 @@ public class MqttPublishOrderDto
 
     public List<string> ProductName { get; set; } = new List<string>();
 
-    public List<bool> GetOrder { get; set; } = new List<bool>();
+    public List<int> GetOrder { get; set; } = new List<int>();
     public string ts { get; set; }
 }

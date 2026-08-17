@@ -764,6 +764,103 @@ namespace Scutum.Service
             }
         }
 
+        public void CopySip(int id, int userId, List<int> inventoryIds)
+        {
+            try
+            {
+                var entity = (from a in _DbContext.Sip.AsNoTracking()
+                           join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                           from b in inv.DefaultIfEmpty()
+                           join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                           from du in duTemp.DefaultIfEmpty()
+                           join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                           from ru in ruTemp.DefaultIfEmpty()
+                           join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                           from rlu in rluTemp.DefaultIfEmpty()
+                           join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                           from ou in ouTemp.DefaultIfEmpty()
+                           where a.SipId == id
+                           select new SipDto
+                           {
+                               SipId = a.SipId,
+                               SipType = a.SipType,
+                               InspType = a.InspType,
+                               SamplingPlanNo = a.SamplingPlanNo,
+                               SamplingType = a.SamplingType,
+                               SampleSize = a.SampleSize,
+                               InspLevel = a.InspLevel,
+                               AqlValue = a.AqlValue,
+                               SamplingInterval = a.SamplingInterval,
+                               InventoryId = a.InventoryId,
+                               InventoryCode = b.InventoryCode,
+                               InventoryName = b.InventoryName,
+                               SipName = a.SipName,
+                               SipStatus = a.SipStatus,
+                               SipVersion = a.SipVersion,
+                               Memo = a.Memo,
+                               DesignedBy = a.DesignedBy,
+                               DesignedAt = a.DesignedAt,
+                               DesignedByName = du != null ? du.UserName : null,
+                               ReviewedBy = a.ReviewedBy,
+                               ReviewedAt = a.ReviewedAt,
+                               ReviewedByName = ru != null ? ru.UserName : null,
+                               ReleasedBy = a.ReleasedBy,
+                               ReleasedAt = a.ReleasedAt,
+                               ReleasedByName = rlu != null ? rlu.UserName : null,
+                               ObsoletedBy = a.ObsoletedBy,
+                               ObsoletedAt = a.ObsoletedAt,
+                               ObsoletedByName = ou != null ? ou.UserName : null,
+                           }).FirstOrDefault();
+
+                if (entity == null) throw new BusinessException("复制源不存在");
+                EnsureOpUserExists(userId);
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    foreach (var inventoryId in inventoryIds)
+                    {
+                        var sip = new Sip
+                        {
+                            SipType = entity.SipType,
+                            InspType = entity.InspType,
+                            SamplingPlanNo = entity.SamplingPlanNo ?? "",
+                            SamplingType = entity.SamplingType,
+                            SampleSize = entity.SampleSize,
+                            InspLevel = entity.InspLevel > 0 ? entity.InspLevel : (int)InspLevel.General2,
+                            AqlValue = entity.AqlValue,
+                            SamplingInterval = entity.SamplingInterval,
+                            InventoryId = inventoryId,
+                            SipName = entity.SipName,
+                            SipStatus = (int)SipStatus.Design,
+                            SipVersion = entity.SipVersion ?? "",
+                            Memo = entity.Memo ?? "",
+                            DesignedAt = DateTime.Now,
+                            DesignedBy = userId
+                        };
+                        _DbContext.Sip.Add(sip);
+                        _DbContext.SaveChanges();
+
+                        if (entity.SipInspItem != null)
+                        {
+                            foreach (var item in entity.SipInspItem)
+                            {
+                                if (item == null) continue;
+                                var model = MapSipInspItem(item, sip.SipId);
+                                model.SipInspItemId = 0;
+                                _DbContext.SipInspItem.Add(model);
+                            }
+                        }
+                        _DbContext.SaveChanges();
+                    }
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public SipDto GetSipById(int id)
         {
             var dto = (from a in _DbContext.Sip.AsNoTracking()

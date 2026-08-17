@@ -235,6 +235,13 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        [HttpPost]
+        public ExecResult CopySip(int id, int userId, List<int> inventoryIds)
+        {
+            _Service.CopySip(id, userId, inventoryIds);
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region 控制计划 ControlPlan

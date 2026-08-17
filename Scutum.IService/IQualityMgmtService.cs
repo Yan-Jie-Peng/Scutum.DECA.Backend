@@ -99,6 +99,8 @@ namespace Scutum.IService
 
         QueryResult<SipDto> GetSipList(QueryCondition queryCondition);
 
+        void CopySip(int id, int userId, List<int> inventoryIds);
+
         #endregion
 
         #region 控制计划 ControlPlan

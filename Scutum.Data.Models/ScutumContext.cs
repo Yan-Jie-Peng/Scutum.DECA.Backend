@@ -79,6 +79,9 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<DeviceTagTmpl> DeviceTagTmpl { get; set; }
 
     public virtual DbSet<DeviceType> DeviceType { get; set; }
+    public virtual DbSet<Dictionary> Dictionary { get; set; }
+
+    public virtual DbSet<DictionaryIndex> DictionaryIndex { get; set; }
 
     public virtual DbSet<DigitalEntity> DigitalEntity { get; set; }
 
@@ -982,6 +985,12 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("检验缺陷"));
 
             entity.Property(e => e.DefectId).HasDefaultValueSql("\"nextval\"('\"Defect_DefectId_seq\"'::\"regclass\")");
+
+            entity.Property(e => e.DefectClass)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("缺陷分类");
+
             entity.Property(e => e.DefectCode)
                 .IsRequired()
                 .HasMaxLength(50)
@@ -1141,7 +1150,42 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(500);
         });
+        modelBuilder.Entity<Dictionary>(entity =>
+        {
+            entity.HasKey(e => e.DictionaryId).HasName("pk_dictionary");
 
+            entity.ToTable(tb => tb.HasComment("用户字典"));
+
+            entity.Property(e => e.DictionaryId).HasDefaultValueSql("\"nextval\"('\"Dictionary_DictionaryId_seq\"'::\"regclass\")");
+            entity.Property(e => e.DictionaryCode)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.DictionaryName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("前景色");
+
+            entity.HasOne(d => d.DictionaryIndex).WithMany(p => p.Dictionary)
+                .HasForeignKey(d => d.DictionaryIndexId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_dic_ref_dicindex");
+        });
+
+        modelBuilder.Entity<DictionaryIndex>(entity =>
+        {
+            entity.HasKey(e => e.DictionaryIndexId).HasName("pk_dictionaryindex");
+
+            entity.ToTable(tb => tb.HasComment("用户字典"));
+
+            entity.Property(e => e.DictionaryIndexId).HasDefaultValueSql("\"nextval\"('\"DictionaryIndex_DictionaryIndexId_seq\"'::\"regclass\")");
+            entity.Property(e => e.DictionaryIndexCode)
+                .IsRequired()
+                .HasMaxLength(50);
+            entity.Property(e => e.DictionaryIndexName)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("前景色");
+        });
         modelBuilder.Entity<DigitalEntity>(entity =>
         {
             entity.HasKey(e => e.DigitalEntityId).HasName("DigitalEntity_pkey");

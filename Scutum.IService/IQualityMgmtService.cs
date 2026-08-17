@@ -39,6 +39,8 @@ namespace Scutum.IService
 
         List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList();
 
+        List<DictionaryDto> GetDefectClass();
+
         #endregion
 
         #region 缺陷 Defect

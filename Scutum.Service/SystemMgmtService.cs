@@ -1854,8 +1854,36 @@ namespace Scutum.Service
 
             return await Task.FromResult(result);
         }
-
         #endregion
 
+        #region
+        public IList<DictionaryIndexDto> GetDictionaryIndexList()
+        {
+            try
+            {
+                var query = from a in _DbContext.DictionaryIndex
+                            select new DictionaryIndexDto()
+                            {
+                                DictionaryIndexId = a.DictionaryIndexId,
+                                DictionaryIndexCode = a.DictionaryIndexCode,
+                                DictionaryIndexName = a.DictionaryIndexName,
+                                Dictionary = (from b in _DbContext.Dictionary
+                                              where b.DictionaryIndexId == a.DictionaryIndexId
+                                              select new DictionaryDto()
+                                              {
+                                                  DictionaryId = b.DictionaryId,
+                                                  DictionaryIndexId = b.DictionaryIndexId,
+                                                  DictionaryCode = b.DictionaryCode,
+                                                  DictionaryName = b.DictionaryName
+                                              }).ToList()
+                            };
+                return query.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+        #endregion
     }
 }

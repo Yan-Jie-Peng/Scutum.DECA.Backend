@@ -217,5 +217,8 @@ namespace Scutum.IService
 
         #endregion
 
+        #region
+        IList<DictionaryIndexDto> GetDictionaryIndexList();
+        #endregion
     }
 }

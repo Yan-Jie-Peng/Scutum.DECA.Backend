@@ -1009,8 +1009,7 @@ namespace Scutum.Service
 
             var reviewStatus = (int)InspOrderStatus.Review;
             var ipqc = (int)SipType.IPQC;
-            //var firstArticle = (int)InspType.FirstArticleInspection;
-            var firstArticle = -1;
+            var firstArticle = (int)InspType.FirstArticleInspection;
             var qualified = (int)InspResult.Qualified;
             var inspectionFrom = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
             var inspectionTo = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);

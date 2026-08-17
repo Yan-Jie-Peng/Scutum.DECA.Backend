@@ -11,6 +11,11 @@ public class DefectDto
     public int DefectId { get; set; }
 
     /// <summary>
+    /// 缺陷分类
+    /// </summary>
+    public string DefectClass { get; set; }
+
+    /// <summary>
     /// 缺陷编号
     /// </summary>
     public string DefectCode { get; set; }

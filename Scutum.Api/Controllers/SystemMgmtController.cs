@@ -283,7 +283,7 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult SetDataPermission(List<RoleDataRightDto> rights,int roleId)
+        public ExecResult SetDataPermission(List<RoleDataRightDto> rights, int roleId)
         {
             _Service.SetDataPermission(rights, roleId);
             return ExecResult.Success();
@@ -703,5 +703,13 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
+        #region Dictionary 用户字典
+        [HttpGet]
+        public ExecResult<IList<DictionaryIndexDto>> GetDictionaryIndexList()
+        {
+            var result = _Service.GetDictionaryIndexList();
+            return ExecResult.Success(result);
+        }
+        #endregion
     }
 }

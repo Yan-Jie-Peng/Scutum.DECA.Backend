@@ -905,14 +905,14 @@ namespace Scutum.Core
     /// </summary>
     public enum SamplingType
     {
-        [Display(Name = "无")]
-        None = 0,
+        //[Display(Name = "无")]
+        //None = 0,
         [Display(Name = "按批")]
         ByLot = 1,
         [Display(Name = "定时")]
         ByTime = 2,
-        [Display(Name = "AQL")]
-        Aql = 3
+        //[Display(Name = "AQL")]
+        //Aql = 3
     }
 
     /// <summary>
@@ -967,18 +967,18 @@ namespace Scutum.Core
     /// </summary>
     public enum InspType
     {
-        //[Display(Name = "首件检")]
-        //FirstArticleInspection = 1000,
-        //[Display(Name = "巡检")]
-        //PatrolInspection = 1100,
+        [Display(Name = "首件检")]
+        FirstArticleInspection = 1000,
+        [Display(Name = "巡检")]
+        PatrolInspection = 1100,
         //[Display(Name = "末件检")]
         //LastArticleInspection = 1200,
         [Display(Name = "全检")]
         FullInspection = 1300,
         [Display(Name = "抽样检")]
         SamplingInspection = 1400,
-        [Display(Name = "免检")]
-        ExemptionInspection = 1500
+        //[Display(Name = "免检")]
+        //ExemptionInspection = 1500
     }
 
     #endregion

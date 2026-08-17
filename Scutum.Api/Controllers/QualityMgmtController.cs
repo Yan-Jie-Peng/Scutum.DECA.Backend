@@ -79,6 +79,17 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<List<EnumEntry<CharacteristicType, int>>> GetCharacteristicTypeList() => ExecResult.Success(_Service.GetCharacteristicTypeList());
 
+        /// <summary>
+        /// 获取缺陷分类
+        /// </summary>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult<List<DictionaryDto>> GetDefectClass()
+        {
+            var result = _Service.GetDefectClass();
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region 缺陷 Defect

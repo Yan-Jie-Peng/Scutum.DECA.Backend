@@ -75,6 +75,26 @@ namespace Scutum.Service
         public List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList() =>
             EnumHelper.ConvertEnumToEntryList<CharacteristicType, int>();
 
+        public List<DictionaryDto> GetDefectClass()
+        {
+            try
+            {
+                var query = from a in _DbContext.Dictionary.Include(m => m.DictionaryIndex)
+                            where a.DictionaryIndex.DictionaryIndexCode == "DefectClass"
+                            select new DictionaryDto()
+                            {
+                                DictionaryId = a.DictionaryId,
+                                DictionaryIndexId = a.DictionaryIndexId,
+                                DictionaryCode = a.DictionaryCode,
+                                DictionaryName = a.DictionaryName
+                            };
+                return query.ToList();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
         #endregion
 
         #region 缺陷 Defect
@@ -84,14 +104,19 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("缺陷数据不能为空");
+                if (string.IsNullOrWhiteSpace(entity.DefectClass)) throw new BusinessException("缺陷分类不能为空");
                 if (string.IsNullOrWhiteSpace(entity.DefectCode)) throw new BusinessException("缺陷编码不能为空");
                 if (string.IsNullOrWhiteSpace(entity.DefectName)) throw new BusinessException("缺陷名称不能为空");
                 if (_DbContext.Defect.Any(x => x.DefectCode == entity.DefectCode))
                     throw new BusinessException("缺陷编码不能重复");
 
+                if (!_DbContext.Dictionary.Include(m => m.DictionaryIndex).Any(x => x.DictionaryIndex.DictionaryIndexCode == "DefectClass" && x.DictionaryCode == entity.DefectClass))
+                    throw new BusinessException("缺陷分类不存在");
+
                 var model = new Defect
                 {
                     DefectCode = entity.DefectCode,
+                    DefectClass = entity.DefectClass,
                     DefectName = entity.DefectName,
                     Memo = entity.Memo
                 };
@@ -111,11 +136,16 @@ namespace Scutum.Service
                 if (entity == null || entity.DefectId <= 0) throw new BusinessException("数据无效");
                 var model = _DbContext.Defect.Find(entity.DefectId);
                 if (model == null) throw new BusinessException("缺陷不存在");
+                if (string.IsNullOrWhiteSpace(entity.DefectClass)) throw new BusinessException("缺陷分类不能为空");
                 if (string.IsNullOrWhiteSpace(entity.DefectCode)) throw new BusinessException("缺陷编码不能为空");
                 if (string.IsNullOrWhiteSpace(entity.DefectName)) throw new BusinessException("缺陷名称不能为空");
                 if (_DbContext.Defect.Any(x => x.DefectCode == entity.DefectCode && x.DefectId != entity.DefectId))
                     throw new BusinessException("缺陷编码不能重复");
 
+                if (!_DbContext.Dictionary.Include(m => m.DictionaryIndex).Any(x => x.DictionaryIndex.DictionaryIndexCode == "DefectClass" && x.DictionaryCode == entity.DefectClass))
+                    throw new BusinessException("缺陷分类不存在");
+
+                model.DefectClass = entity.DefectClass;
                 model.DefectCode = entity.DefectCode;
                 model.DefectName = entity.DefectName;
                 model.Memo = entity.Memo;
@@ -148,9 +178,12 @@ namespace Scutum.Service
         {
             var model = _DbContext.Defect.AsNoTracking().FirstOrDefault(x => x.DefectId == id);
             if (model == null) return null;
+
+            var DefectClass = _DbContext.Dictionary.Include(m => m.DictionaryIndex).FirstOrDefault(m => m.DictionaryIndex.DictionaryIndexCode == "DefectClass" && m.DictionaryCode == model.DefectClass);
             return new DefectDto
             {
                 DefectId = model.DefectId,
+                DefectClass = DefectClass == null ? model.DefectClass : DefectClass.DictionaryName,
                 DefectCode = model.DefectCode,
                 DefectName = model.DefectName,
                 Memo = model.Memo
@@ -163,10 +196,14 @@ namespace Scutum.Service
                 .Select(x => new DefectDto
                 {
                     DefectId = x.DefectId,
+                    DefectClass = _DbContext.Dictionary.Include(m => m.DictionaryIndex).Any(m => m.DictionaryIndex.DictionaryIndexCode == "DefectClass" && m.DictionaryCode == x.DefectClass)
+                    ? _DbContext.Dictionary.Include(m => m.DictionaryIndex).First(m => m.DictionaryIndex.DictionaryIndexCode == "DefectClass" && m.DictionaryCode == x.DefectClass).DictionaryName
+                    : x.DefectClass,
                     DefectCode = x.DefectCode,
                     DefectName = x.DefectName,
                     Memo = x.Memo
                 });
+
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 

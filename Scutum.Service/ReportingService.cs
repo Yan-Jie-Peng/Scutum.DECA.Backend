@@ -570,6 +570,9 @@ namespace Scutum.Service
                        MfgOrderNo = h.OrderType == mfgOrderType ? m.MfgOrderNo
                            : h.OrderType == workOrderType ? wm.MfgOrderNo
                            : "",
+                       AreaId = h.OrderType == mfgOrderType ? m.AreaId
+                           : h.OrderType == workOrderType ? wm.AreaId
+                           : 0,
                        AreaName = h.OrderType == mfgOrderType ? ma.AreaName
                            : h.OrderType == workOrderType ? wma.AreaName
                            : "",

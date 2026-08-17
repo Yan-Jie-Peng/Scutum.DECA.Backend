@@ -65,6 +65,11 @@ public partial class PrintHistoryDto
     public string AreaName { get; set; }
 
     /// <summary>
+    /// 车间 ID（取自制造订单，供筛选）
+    /// </summary>
+    public int AreaId { get; set; }
+
+    /// <summary>
     /// 产品编码（取自制造订单）
     /// </summary>
     public string ProductCode { get; set; }

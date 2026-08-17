@@ -528,6 +528,16 @@ namespace Scutum.Service
                    from m in mTemp.DefaultIfEmpty()
                    join w in _DbContext.WorkOrder.AsNoTracking() on h.OrderId equals w.WorkOrderId into wTemp
                    from w in wTemp.DefaultIfEmpty()
+                   join wm in _DbContext.MfgOrder.AsNoTracking() on w.MfgOrderId equals wm.MfgOrderId into wmTemp
+                   from wm in wmTemp.DefaultIfEmpty()
+                   join ma in _DbContext.Area.AsNoTracking() on m.AreaId equals ma.AreaId into maTemp
+                   from ma in maTemp.DefaultIfEmpty()
+                   join wma in _DbContext.Area.AsNoTracking() on wm.AreaId equals wma.AreaId into wmaTemp
+                   from wma in wmaTemp.DefaultIfEmpty()
+                   join mp in _DbContext.Inventory.AsNoTracking() on m.ProductId equals mp.InventoryId into mpTemp
+                   from mp in mpTemp.DefaultIfEmpty()
+                   join wmp in _DbContext.Inventory.AsNoTracking() on wm.ProductId equals wmp.InventoryId into wmpTemp
+                   from wmp in wmpTemp.DefaultIfEmpty()
                    join i in _DbContext.InspOrder.AsNoTracking() on h.OrderId equals i.InspOrderId into iTemp
                    from i in iTemp.DefaultIfEmpty()
                    join ei in _DbContext.EqInspOrder.AsNoTracking() on h.OrderId equals ei.EqInspOrderId into eiTemp
@@ -556,6 +566,15 @@ namespace Scutum.Service
                            : h.OrderType == eqMaintOrderType ? em.OrderNO
                            : h.OrderType == eqRepairReqType ? er.EqRepairReqNO
                            : h.OrderType == eqRepairOrderType ? eo.EqRepairOrderNO
+                           : "",
+                       MfgOrderNo = h.OrderType == mfgOrderType ? m.MfgOrderNo
+                           : h.OrderType == workOrderType ? wm.MfgOrderNo
+                           : "",
+                       AreaName = h.OrderType == mfgOrderType ? ma.AreaName
+                           : h.OrderType == workOrderType ? wma.AreaName
+                           : "",
+                       ProductCode = h.OrderType == mfgOrderType ? mp.InventoryCode
+                           : h.OrderType == workOrderType ? wmp.InventoryCode
                            : ""
                    };
         }
@@ -603,6 +622,9 @@ namespace Scutum.Service
 
             dto.OrderTypeName = GetOrderTypeName(dto.OrderType);
             dto.OrderNo ??= "";
+            dto.MfgOrderNo ??= "";
+            dto.AreaName ??= "";
+            dto.ProductCode ??= "";
             dto.PrintTemplateName ??= "";
             dto.PrintedByName ??= "";
         }

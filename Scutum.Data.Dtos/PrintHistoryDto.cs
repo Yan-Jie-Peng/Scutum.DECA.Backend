@@ -55,6 +55,21 @@ public partial class PrintHistoryDto
     public string OrderNo { get; set; }
 
     /// <summary>
+    /// ERP 工单号（制造订单号；工单打印记录取其关联制造订单）
+    /// </summary>
+    public string MfgOrderNo { get; set; }
+
+    /// <summary>
+    /// 车间（取自制造订单）
+    /// </summary>
+    public string AreaName { get; set; }
+
+    /// <summary>
+    /// 产品编码（取自制造订单）
+    /// </summary>
+    public string ProductCode { get; set; }
+
+    /// <summary>
     /// 打印人姓名
     /// </summary>
     public string PrintedByName { get; set; }

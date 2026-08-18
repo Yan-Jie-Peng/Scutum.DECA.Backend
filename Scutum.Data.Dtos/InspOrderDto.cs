@@ -71,7 +71,7 @@ public class InspOrderDto
     /// <summary>
     /// 检验规程标识
     /// </summary>
-    public int SipId { get; set; }
+    public int? SipId { get; set; }
 
     /// <summary>
     /// 检验规程名称
@@ -81,7 +81,7 @@ public class InspOrderDto
     /// <summary>
     /// 来自质检规程（Sip）的检验类型：InspType 枚举
     /// </summary>
-    public int InspType { get; set; }
+    public int? InspType { get; set; }
 
     /// <summary>
     /// 检验数量
@@ -97,6 +97,22 @@ public class InspOrderDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    /// <summary>
+    /// 生成人标识
+    /// </summary>
+    public int GeneratedBy { get; set; }
+
+    /// <summary>
+    /// 生成人姓名
+    /// </summary>
+    public string GeneratedByName { get; set; }
+
+    /// <summary>
+    /// 生成时间
+    /// </summary>
+    public DateTime GeneratedAt { get; set; }
+
 
     /// <summary>
     /// 创建人标识

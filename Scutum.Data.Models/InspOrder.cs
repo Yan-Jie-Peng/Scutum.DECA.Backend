@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -28,7 +28,7 @@ public partial class InspOrder
     /// </summary>
     public int ControlPlanStage { get; set; }
 
-    public int SipId { get; set; }
+    public int? SipId { get; set; }
 
     /// <summary>
     /// 检测产品

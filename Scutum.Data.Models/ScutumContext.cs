@@ -2352,7 +2352,7 @@ public partial class ScutumContext : DbContext
 
             entity.HasOne(d => d.Sip).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.SipId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_QCORDER_REF_SIP");
         });
 

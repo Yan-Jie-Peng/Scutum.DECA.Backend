@@ -1826,6 +1826,8 @@ namespace Scutum.Service
                        from cu in cuTemp.DefaultIfEmpty()
                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
                        from ru in ruTemp.DefaultIfEmpty()
+                       join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
+                       from gu in guTemp.DefaultIfEmpty()
                        where a.InspOrderId == id
                        select new InspOrderDto
                        {
@@ -1852,6 +1854,9 @@ namespace Scutum.Service
                            ReviewedBy = a.ReviewedBy,
                            ReviewedAt = a.ReviewedAt,
                            ReviewedByName = ru != null ? ru.UserName : null,
+                           GeneratedBy = a.GeneratedBy,
+                           GeneratedAt = a.GeneratedAt,
+                           GeneratedByName = gu != null ? gu.UserName : null,
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -1922,15 +1927,19 @@ namespace Scutum.Service
                         Qty = entity.Qty,
                         QualifiedQty = entity.QualifiedQty,
                         Memo = entity.Memo ?? "",
-                        CreatedAt = now,
-                        CreatedBy = createdBy
+                        CreatedAt = entity.CreatedAt,
+                        CreatedBy = entity.CreatedBy,
+                        GeneratedAt = entity.GeneratedAt,
+                        GeneratedBy = entity.GeneratedBy
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
 
-                    GenerateInspOrderDetails(order.InspOrderId, entity.SipId);
-                    _DbContext.SaveChanges();
-
+                    if (entity.SipId != null)
+                    {
+                        GenerateInspOrderDetails(order.InspOrderId, Convert.ToInt32(entity.SipId));
+                        _DbContext.SaveChanges();
+                    }
                     ts.Commit();
                     return order.InspOrderId;
                 }
@@ -1972,6 +1981,8 @@ namespace Scutum.Service
                     order.Qty = entity.Qty;
                     order.QualifiedQty = entity.QualifiedQty;
                     order.Memo = entity.Memo;
+                    order.CreatedBy = entity.CreatedBy;
+                    order.CreatedAt = entity.CreatedAt;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -2016,6 +2027,8 @@ namespace Scutum.Service
                         from cu in cuTemp.DefaultIfEmpty()
                         join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
                         from ru in ruTemp.DefaultIfEmpty()
+                        join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
+                        from gu in guTemp.DefaultIfEmpty()
                         select new InspOrderDto
                         {
                             InspOrderId = a.InspOrderId,
@@ -2041,6 +2054,9 @@ namespace Scutum.Service
                             ReviewedBy = a.ReviewedBy,
                             ReviewedAt = a.ReviewedAt,
                             ReviewedByName = ru != null ? ru.UserName : null,
+                            GeneratedBy = a.GeneratedBy,
+                            GeneratedAt = a.GeneratedAt,
+                            GeneratedByName = gu != null ? gu.UserName : null,
                         };
 
             var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
@@ -2106,8 +2122,12 @@ namespace Scutum.Service
                     if (order == null) throw new BusinessException("质检单不存在");
                     if (order.InspOrderStatus != (int)InspOrderStatus.Create)
                         throw new BusinessException("只有创建状态的质检单才能审核");
+                    if (order.SipId == null)
+                    {
+                        throw new BusinessException("质检单未指定SIP");
+                    }
 
-                    EnsureInspOrderDetailsComplete(id, order.SipId);
+                    EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
                     order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
                     order.InspOrderStatus = (int)InspOrderStatus.Review;
                     order.ReviewedAt = DateTime.Now;

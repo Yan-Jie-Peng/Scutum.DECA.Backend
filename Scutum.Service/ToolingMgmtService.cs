@@ -693,6 +693,7 @@ namespace Scutum.Service
                 var model = new ToolingSetupRecord
                 {
                     ToolingId = entity.ToolingId,
+                    WorkOrderId = entity.WorkOrderId,
                     ToolingSetupType = entity.ToolingSetupType,
                     WorkUnitId = entity.WorkUnitId,
                     BeginBy = entity.BeginBy,
@@ -760,9 +761,13 @@ namespace Scutum.Service
             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
             join c in _DbContext.WorkUnit.AsNoTracking().Include(m => m.WorkCenter).Include(m => m.WorkCenter.Area) on a.WorkUnitId equals c.WorkUnitId
             join d in _DbContext.User.AsNoTracking() on a.BeginBy equals d.UserId
+            join wo in _DbContext.WorkOrder.Include(m => m.MfgOrder) on a.WorkOrderId equals wo.WorkOrderId
             select new ToolingSetupRecordDto
             {
                 ToolingOpRecordId = a.ToolingOpRecordId,
+                WorkOrderId = a.WorkOrderId,
+                WorkOrderNo = wo.WorkOrderNo,
+                MfgOrderNo = wo.MfgOrder.MfgOrderNo,
                 ToolingId = a.ToolingId,
                 ToolingCode = b.ToolingCode,
                 ToolingName = b.ToolingName,

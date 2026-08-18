@@ -11,7 +11,12 @@ public partial class ToolingSetupRecordDto
     /// 工装操作记录Id
     /// </summary>
     public int ToolingOpRecordId { get; set; }
-
+    /// <summary>
+    /// 工单ID
+    /// </summary>
+    public int WorkOrderId { get; set; }
+    public string WorkOrderNo { get; set; }
+    public string MfgOrderNo { get; set; }
     /// <summary>
     /// 工装Id
     /// </summary>

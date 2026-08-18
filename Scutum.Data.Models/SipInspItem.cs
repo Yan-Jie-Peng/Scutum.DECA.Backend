@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -71,6 +71,11 @@ public partial class SipInspItem
     /// 上限USL
     /// </summary>
     public string UslValue { get; set; }
+
+    /// <summary>
+    /// 单位符号
+    /// </summary>
+    public string UnitSymbol { get; set; }
 
     /// <summary>
     /// 接受质量限

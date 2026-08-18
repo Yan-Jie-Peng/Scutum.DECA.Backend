@@ -537,6 +537,7 @@ namespace Scutum.Service
                 AcceptPoint = item.AcceptPoint,
                 RejectPoint = item.RejectPoint,
                 IsSpcItem = item.IsSpcItem,
+                UnitSymbol = item.UnitSymbol,
                 Memo = item.Memo
             };
         }
@@ -559,6 +560,7 @@ namespace Scutum.Service
             target.AcceptPoint = item.AcceptPoint;
             target.RejectPoint = item.RejectPoint;
             target.IsSpcItem = item.IsSpcItem;
+            target.UnitSymbol = item.UnitSymbol;
             target.Memo = item.Memo;
         }
 
@@ -584,6 +586,7 @@ namespace Scutum.Service
                 RejectPoint = item.RejectPoint,
                 InspMethodDesc = item.InspMethodDesc,
                 IsSpcItem = item.IsSpcItem,
+                UnitSymbol = item.UnitSymbol,
                 Memo = item.Memo
             };
         }
@@ -769,48 +772,48 @@ namespace Scutum.Service
             try
             {
                 var entity = (from a in _DbContext.Sip.AsNoTracking()
-                           join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
-                           from b in inv.DefaultIfEmpty()
-                           join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
-                           from du in duTemp.DefaultIfEmpty()
-                           join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
-                           from ru in ruTemp.DefaultIfEmpty()
-                           join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
-                           from rlu in rluTemp.DefaultIfEmpty()
-                           join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
-                           from ou in ouTemp.DefaultIfEmpty()
-                           where a.SipId == id
-                           select new SipDto
-                           {
-                               SipId = a.SipId,
-                               SipType = a.SipType,
-                               InspType = a.InspType,
-                               SamplingPlanNo = a.SamplingPlanNo,
-                               SamplingType = a.SamplingType,
-                               SampleSize = a.SampleSize,
-                               InspLevel = a.InspLevel,
-                               AqlValue = a.AqlValue,
-                               SamplingInterval = a.SamplingInterval,
-                               InventoryId = a.InventoryId,
-                               InventoryCode = b.InventoryCode,
-                               InventoryName = b.InventoryName,
-                               SipName = a.SipName,
-                               SipStatus = a.SipStatus,
-                               SipVersion = a.SipVersion,
-                               Memo = a.Memo,
-                               DesignedBy = a.DesignedBy,
-                               DesignedAt = a.DesignedAt,
-                               DesignedByName = du != null ? du.UserName : null,
-                               ReviewedBy = a.ReviewedBy,
-                               ReviewedAt = a.ReviewedAt,
-                               ReviewedByName = ru != null ? ru.UserName : null,
-                               ReleasedBy = a.ReleasedBy,
-                               ReleasedAt = a.ReleasedAt,
-                               ReleasedByName = rlu != null ? rlu.UserName : null,
-                               ObsoletedBy = a.ObsoletedBy,
-                               ObsoletedAt = a.ObsoletedAt,
-                               ObsoletedByName = ou != null ? ou.UserName : null,
-                           }).FirstOrDefault();
+                              join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                              from b in inv.DefaultIfEmpty()
+                              join du in _DbContext.User.AsNoTracking() on a.DesignedBy equals du.UserId into duTemp
+                              from du in duTemp.DefaultIfEmpty()
+                              join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                              from ru in ruTemp.DefaultIfEmpty()
+                              join rlu in _DbContext.User.AsNoTracking() on a.ReleasedBy equals rlu.UserId into rluTemp
+                              from rlu in rluTemp.DefaultIfEmpty()
+                              join ou in _DbContext.User.AsNoTracking() on a.ObsoletedBy equals ou.UserId into ouTemp
+                              from ou in ouTemp.DefaultIfEmpty()
+                              where a.SipId == id
+                              select new SipDto
+                              {
+                                  SipId = a.SipId,
+                                  SipType = a.SipType,
+                                  InspType = a.InspType,
+                                  SamplingPlanNo = a.SamplingPlanNo,
+                                  SamplingType = a.SamplingType,
+                                  SampleSize = a.SampleSize,
+                                  InspLevel = a.InspLevel,
+                                  AqlValue = a.AqlValue,
+                                  SamplingInterval = a.SamplingInterval,
+                                  InventoryId = a.InventoryId,
+                                  InventoryCode = b.InventoryCode,
+                                  InventoryName = b.InventoryName,
+                                  SipName = a.SipName,
+                                  SipStatus = a.SipStatus,
+                                  SipVersion = a.SipVersion,
+                                  Memo = a.Memo,
+                                  DesignedBy = a.DesignedBy,
+                                  DesignedAt = a.DesignedAt,
+                                  DesignedByName = du != null ? du.UserName : null,
+                                  ReviewedBy = a.ReviewedBy,
+                                  ReviewedAt = a.ReviewedAt,
+                                  ReviewedByName = ru != null ? ru.UserName : null,
+                                  ReleasedBy = a.ReleasedBy,
+                                  ReleasedAt = a.ReleasedAt,
+                                  ReleasedByName = rlu != null ? rlu.UserName : null,
+                                  ObsoletedBy = a.ObsoletedBy,
+                                  ObsoletedAt = a.ObsoletedAt,
+                                  ObsoletedByName = ou != null ? ou.UserName : null,
+                              }).FirstOrDefault();
 
                 if (entity == null) throw new BusinessException("复制源不存在");
                 EnsureOpUserExists(userId);
@@ -1022,9 +1025,10 @@ namespace Scutum.Service
                 {
                     var sip = _DbContext.Sip.Find(id);
                     if (sip == null) throw new BusinessException("质检规程不存在");
-                    if (sip.SipStatus != (int)SipStatus.Review)
-                        throw new BusinessException("只有审核状态的质检规程才能发布");
-
+                    //if (sip.SipStatus != (int)SipStatus.Review)
+                    //    throw new BusinessException("只有审核状态的质检规程才能发布");
+                    sip.ReviewedAt = DateTime.Now;
+                    sip.ReviewedBy = userId;
                     sip.SipStatus = (int)SipStatus.Release;
                     sip.ReleasedAt = DateTime.Now;
                     sip.ReleasedBy = userId;
@@ -1047,12 +1051,13 @@ namespace Scutum.Service
                 {
                     var sip = _DbContext.Sip.Find(id);
                     if (sip == null) throw new BusinessException("质检规程不存在");
-                    if (sip.SipStatus != (int)SipStatus.Release)
-                        throw new BusinessException("只有发布状态的质检规程才允许取消发布");
-
+                    //if (sip.SipStatus != (int)SipStatus.Release)
+                    //    throw new BusinessException("只有发布状态的质检规程才允许取消发布");
                     sip.SipStatus = (int)SipStatus.Review;
                     sip.ReleasedAt = null;
                     sip.ReleasedBy = null;
+                    sip.ReviewedAt = null;
+                    sip.ReviewedBy = null;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }

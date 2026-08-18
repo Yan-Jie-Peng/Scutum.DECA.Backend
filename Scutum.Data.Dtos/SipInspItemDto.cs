@@ -71,6 +71,11 @@ public class SipInspItemDto
     public string UslValue { get; set; }
 
     /// <summary>
+    /// 单位符号
+    /// </summary>
+    public string UnitSymbol { get; set; }
+
+    /// <summary>
     /// AQL 值
     /// </summary>
     public decimal AqlValue { get; set; }

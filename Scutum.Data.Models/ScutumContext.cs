@@ -3978,6 +3978,10 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasComment("目标值");
+            entity.Property(e => e.UnitSymbol)
+                .IsRequired()
+                .HasMaxLength(25)
+                .HasComment("单位符号");
             entity.Property(e => e.RejectPoint).HasComment("Re拒收限");
             entity.Property(e => e.Specification)
                 .IsRequired()

@@ -1166,10 +1166,9 @@ namespace Scutum.Service
             if (model == null)
                 throw new BusinessException("工艺路线不存在，请检查");
 
-            if (model.RoutingStatus != Core.RoutingStatus.Review.ToInt32())
-                throw new BusinessException("只有审核状态的工艺路线才能发布");
-
             model.RoutingStatus = Core.RoutingStatus.Release.ToInt32();
+            model.ReviewedBy = userId;
+            model.ReviewedAt = DateTime.Now;
             model.ReleasedBy = userId;
             model.ReleasedAt = DateTime.Now;
             _DbContext.SaveChanges();
@@ -1186,7 +1185,9 @@ namespace Scutum.Service
             if (model.RoutingStatus != Core.RoutingStatus.Release.ToInt32())
                 throw new BusinessException("只有发布状态的工艺路线才允许取消发布");
 
-            model.RoutingStatus = Core.RoutingStatus.Review.ToInt32();
+            model.RoutingStatus = Core.RoutingStatus.Design.ToInt32();
+            model.ReviewedBy = null;
+            model.ReviewedAt = null;
             model.ReleasedBy = null;
             model.ReleasedAt = null;
             _DbContext.SaveChanges();

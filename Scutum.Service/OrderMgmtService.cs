@@ -1775,6 +1775,11 @@ namespace Scutum.Service
                 if (model.WorkOrderStatus == WorkOrderStatus.Closed.ToInt32())
                     throw new BusinessException($"当前工单为关闭状态，无需再次关闭");
 
+                if (_DbContext.WorkCpltOrder.Any(m => m.WorkOrderId == id && m.ReviewedBy == null))
+                {
+                    throw new BusinessException($"当前工单存在未审核的报工，无法关闭");
+                }
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     model.ClosedBy = userId;

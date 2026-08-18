@@ -17,17 +17,29 @@ public partial class ToolingSetupRecord
     /// </summary>
     public int ToolingSetupType { get; set; }
 
-    public int EqId { get; set; }
+    public int WorkUnitId { get; set; }
 
-    public int OperatedBy { get; set; }
+    public int BeginBy { get; set; }
 
-    public DateTime OperatedAt { get; set; }
+    /// <summary>
+    /// 开始时间
+    /// </summary>
+    public DateTime BeginAt { get; set; }
+
+    public int? EndBy { get; set; }
+
+    /// <summary>
+    /// 结束时间
+    /// </summary>
+    public DateTime? EndAt { get; set; }
 
     public string Memo { get; set; }
 
-    public virtual Eq Eq { get; set; }
+    public virtual User BeginByNavigation { get; set; }
 
-    public virtual User OperatedByNavigation { get; set; }
+    public virtual User EndByNavigation { get; set; }
 
     public virtual Tooling Tooling { get; set; }
+
+    public virtual WorkUnit WorkUnit { get; set; }
 }

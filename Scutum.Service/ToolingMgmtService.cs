@@ -671,7 +671,7 @@ namespace Scutum.Service
 
         #region ToolingSetupRecord
 
-        public int CreateToolingSetupRecord(ToolingSetupRecordDto entity)
+        public int StartToolingSetup(ToolingSetupRecordDto entity)
         {
             try
             {
@@ -681,10 +681,10 @@ namespace Scutum.Service
                 if (tooling == null)
                     throw new BusinessException("工装不存在");
 
-                if (!_DbContext.Eq.Any(e => e.EqId == entity.EqId))
-                    throw new BusinessException("设备不存在");
+                if (!_DbContext.WorkUnit.Any(e => e.WorkUnitId == entity.WorkUnitId))
+                    throw new BusinessException("设备单元不存在");
 
-                if (entity.OperatedBy <= 0 || !_DbContext.User.Any(u => u.UserId == entity.OperatedBy))
+                if (entity.BeginBy <= 0 || !_DbContext.User.Any(u => u.UserId == entity.BeginBy))
                     throw new BusinessException("操作人不存在");
 
                 if (!Enum.IsDefined(typeof(ToolingSetupType), entity.ToolingSetupType))
@@ -694,14 +694,32 @@ namespace Scutum.Service
                 {
                     ToolingId = entity.ToolingId,
                     ToolingSetupType = entity.ToolingSetupType,
-                    EqId = entity.EqId,
-                    OperatedBy = entity.OperatedBy,
-                    OperatedAt = entity.OperatedAt == default ? DateTime.Now : entity.OperatedAt,
+                    WorkUnitId = entity.WorkUnitId,
+                    BeginBy = entity.BeginBy,
+                    BeginAt = DateTime.Now,
                     Memo = entity.Memo ?? ""
                 };
                 _DbContext.ToolingSetupRecord.Add(model);
                 _DbContext.SaveChanges();
                 return model.ToolingOpRecordId;
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public void EndToolingSetup(int id, int userId)
+        {
+            try
+            {
+                var model = _DbContext.ToolingSetupRecord.Find(id);
+                if (model == null)
+                    throw new BusinessException("未查询到记录");
+
+                model.EndBy = userId;
+                model.EndAt = DateTime.Now;
+                _DbContext.SaveChanges();
             }
             catch (Exception)
             {
@@ -740,8 +758,8 @@ namespace Scutum.Service
         private IQueryable<ToolingSetupRecordDto> BuildToolingSetupRecordQuery() =>
             from a in _DbContext.ToolingSetupRecord.AsNoTracking()
             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
-            join c in _DbContext.Eq.AsNoTracking() on a.EqId equals c.EqId
-            join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
+            join c in _DbContext.WorkUnit.AsNoTracking().Include(m => m.WorkCenter).Include(m => m.WorkCenter.Area) on a.WorkUnitId equals c.WorkUnitId
+            join d in _DbContext.User.AsNoTracking() on a.BeginBy equals d.UserId
             select new ToolingSetupRecordDto
             {
                 ToolingOpRecordId = a.ToolingOpRecordId,
@@ -749,12 +767,17 @@ namespace Scutum.Service
                 ToolingCode = b.ToolingCode,
                 ToolingName = b.ToolingName,
                 ToolingSetupType = a.ToolingSetupType,
-                EqId = a.EqId,
-                EqCode = c.EqCode,
-                EqName = c.EqName,
-                OperatedBy = a.OperatedBy,
-                OperatedByName = d.UserName,
-                OperatedAt = a.OperatedAt,
+                WorkCenterCode = a.WorkUnit.WorkCenter.WorkCenterCode,
+                WorkCenterName = a.WorkUnit.WorkCenter.WorkCenterName,
+                WorkUnitId = a.WorkUnitId,
+                WorkUnitCode = c.WorkUnitCode,
+                WorkUnitName = c.WorkUnitName,
+                BeginBy = a.BeginBy,
+                BeginByName = d.UserName,
+                BeginAt = a.BeginAt,
+                EndAt = a.EndAt,
+                EndBy = a.EndBy,
+                EndByName = d.UserName,
                 Memo = a.Memo
             };
 

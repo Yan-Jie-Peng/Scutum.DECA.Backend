@@ -60,7 +60,9 @@ namespace Scutum.IService
 
         #region ToolingSetupRecord
 
-        int CreateToolingSetupRecord(ToolingSetupRecordDto entity);
+        int StartToolingSetup(ToolingSetupRecordDto entity);
+
+        void EndToolingSetup(int id, int userId);
 
         ToolingSetupRecordDto GetToolingSetupRecordByID(int id);
 

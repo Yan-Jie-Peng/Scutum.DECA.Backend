@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -44,6 +44,4 @@ public partial class Eq
     public virtual ICollection<EqStatusConcat> EqStatusConcat { get; set; } = new List<EqStatusConcat>();
 
     public virtual ICollection<EqUnitAsgmt> EqUnitAsgmt { get; set; } = new List<EqUnitAsgmt>();
-
-    public virtual ICollection<ToolingSetupRecord> ToolingSetupRecord { get; set; } = new List<ToolingSetupRecord>();
 }

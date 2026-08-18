@@ -19,5 +19,7 @@ public partial class WorkUnit
 
     public virtual ICollection<RoutingUnitAsgmt> RoutingUnitAsgmt { get; set; } = new List<RoutingUnitAsgmt>();
 
+    public virtual ICollection<ToolingSetupRecord> ToolingSetupRecord { get; set; } = new List<ToolingSetupRecord>();
+
     public virtual WorkCenter WorkCenter { get; set; }
 }

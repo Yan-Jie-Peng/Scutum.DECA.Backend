@@ -136,7 +136,9 @@ public partial class User
 
     public virtual ICollection<Sop> SopReviewedByNavigation { get; set; } = new List<Sop>();
 
-    public virtual ICollection<ToolingSetupRecord> ToolingSetupRecord { get; set; } = new List<ToolingSetupRecord>();
+    public virtual ICollection<ToolingSetupRecord> ToolingSetupRecordBeginByNavigation { get; set; } = new List<ToolingSetupRecord>();
+
+    public virtual ICollection<ToolingSetupRecord> ToolingSetupRecordEndByNavigation { get; set; } = new List<ToolingSetupRecord>();
 
     public virtual ICollection<ToolingStockRecord> ToolingStockRecord { get; set; } = new List<ToolingStockRecord>();
 

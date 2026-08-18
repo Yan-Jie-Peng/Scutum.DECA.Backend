@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -206,13 +206,28 @@ namespace Scutum.Api.Controllers
         #region ToolingSetupRecord
 
         /// <summary>
-        /// 创建工装上下模记录
+        /// 开始工装上下模
         /// </summary>
+        /// <param name="entity"></param>
+        /// <returns></returns>
         [HttpPost]
-        public ExecResult<int> CreateToolingSetupRecord(ToolingSetupRecordDto entity)
+        public ExecResult<int> StartToolingSetup(ToolingSetupRecordDto entity)
         {
-            var id = _Service.CreateToolingSetupRecord(entity);
+            var id = _Service.StartToolingSetup(entity);
             return ExecResult.Success(id);
+        }
+
+        /// <summary>
+        /// 结束工装上下模
+        /// </summary>
+        /// <param name="id"></param>
+        /// <param name="userId"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult EndToolingSetup(int id, int userId)
+        {
+            _Service.EndToolingSetup(id, userId);
+            return ExecResult.Success();
         }
 
         /// <summary>

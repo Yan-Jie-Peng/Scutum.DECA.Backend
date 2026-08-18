@@ -4413,31 +4413,41 @@ public partial class ScutumContext : DbContext
 
         modelBuilder.Entity<ToolingSetupRecord>(entity =>
         {
-            entity.HasKey(e => e.ToolingOpRecordId).HasName("PK_TOOLINGSETUPRECORD");
+            entity.HasKey(e => e.ToolingOpRecordId).HasName("pk_toolingsetuprecord");
 
             entity.ToTable(tb => tb.HasComment("Setup、Teardown记录"));
 
             entity.Property(e => e.ToolingOpRecordId).HasDefaultValueSql("\"nextval\"('\"ToolingSetupRecord_ToolingOpRecordId_seq\"'::\"regclass\")");
+            entity.Property(e => e.BeginAt)
+                .HasComment("开始时间")
+                .HasColumnType("timestamp without time zone");
+            entity.Property(e => e.EndAt)
+                .HasComment("结束时间")
+                .HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
-            entity.Property(e => e.OperatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ToolingSetupType).HasComment("Setup、Teardown");
 
-            entity.HasOne(d => d.Eq).WithMany(p => p.ToolingSetupRecord)
-                .HasForeignKey(d => d.EqId)
+            entity.HasOne(d => d.BeginByNavigation).WithMany(p => p.ToolingSetupRecordBeginByNavigation)
+                .HasForeignKey(d => d.BeginBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_TLSTPRCD_REF_EQ");
+                .HasConstraintName("fk_tsrstart_ref_user");
 
-            entity.HasOne(d => d.OperatedByNavigation).WithMany(p => p.ToolingSetupRecord)
-                .HasForeignKey(d => d.OperatedBy)
+            entity.HasOne(d => d.EndByNavigation).WithMany(p => p.ToolingSetupRecordEndByNavigation)
+                .HasForeignKey(d => d.EndBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_TLSTPRCD_REF_USER");
+                .HasConstraintName("fk_tsrend_ref_user");
 
             entity.HasOne(d => d.Tooling).WithMany(p => p.ToolingSetupRecord)
                 .HasForeignKey(d => d.ToolingId)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_TLSTPRCD_REF_TL");
+                .HasConstraintName("fk_tlstprcd_ref_tl");
+
+            entity.HasOne(d => d.WorkUnit).WithMany(p => p.ToolingSetupRecord)
+                .HasForeignKey(d => d.WorkUnitId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_tlstprcd_ref_workunit");
         });
 
         modelBuilder.Entity<ToolingStockRecord>(entity =>

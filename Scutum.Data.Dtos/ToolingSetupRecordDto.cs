@@ -33,34 +33,47 @@ public partial class ToolingSetupRecordDto
     public int ToolingSetupType { get; set; }
 
     /// <summary>
-    /// 设备Id
+    /// 生产中心编码
     /// </summary>
-    public int EqId { get; set; }
+    public string WorkCenterCode { get; set; }
 
     /// <summary>
-    /// 设备编码
+    /// 生产中心名称
     /// </summary>
-    public string EqCode { get; set; }
+    public string WorkCenterName { get; set; }
 
     /// <summary>
-    /// 设备名称
+    /// 设备单元Id
     /// </summary>
-    public string EqName { get; set; }
+    public int WorkUnitId { get; set; }
 
     /// <summary>
-    /// 操作人Id
+    /// 设备单元编码
     /// </summary>
-    public int OperatedBy { get; set; }
+    public string WorkUnitCode { get; set; }
 
     /// <summary>
-    /// 操作人姓名
+    /// 设备单元名称
     /// </summary>
-    public string OperatedByName { get; set; }
+    public string WorkUnitName { get; set; }
+
+    public int BeginBy { get; set; }
+
+    public string BeginByName { get; set; }
 
     /// <summary>
-    /// 操作时间
+    /// 开始时间
     /// </summary>
-    public DateTime OperatedAt { get; set; }
+    public DateTime BeginAt { get; set; }
+
+    public int? EndBy { get; set; }
+
+    public string EndByName { get; set; }
+
+    /// <summary>
+    /// 结束时间
+    /// </summary>
+    public DateTime? EndAt { get; set; }
 
     /// <summary>
     /// 备注

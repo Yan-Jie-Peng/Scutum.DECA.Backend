@@ -740,16 +740,16 @@ namespace Scutum.Core
     /// </summary>
     public enum RoutingScope
     {
-        [Display(Name = "试生产")]
-        PilotProduction = 1010,
+        //[Display(Name = "试生产")]
+        //PilotProduction = 1010,
         [Display(Name = "批量生产")]
         MassProduction = 1020
     }
 
     public enum WiType
     {
-        [Display(Name = "文本")]
-        Text = 1000,
+        //[Display(Name = "文本")]
+        //Text = 1000,
         [Display(Name = "文件")]
         File = 2000,
         [Display(Name = "链接")]

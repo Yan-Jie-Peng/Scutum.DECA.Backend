@@ -760,6 +760,8 @@ namespace Scutum.Service
             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
             join c in _DbContext.WorkUnit.AsNoTracking().Include(m => m.WorkCenter).Include(m => m.WorkCenter.Area) on a.WorkUnitId equals c.WorkUnitId
             join d in _DbContext.User.AsNoTracking() on a.BeginBy equals d.UserId
+            join e in _DbContext.User.AsNoTracking() on a.EndBy equals e.UserId into eTemp
+            from ee in eTemp.DefaultIfEmpty()
             select new ToolingSetupRecordDto
             {
                 ToolingOpRecordId = a.ToolingOpRecordId,
@@ -781,7 +783,7 @@ namespace Scutum.Service
                 BeginAt = a.BeginAt,
                 EndAt = a.EndAt,
                 EndBy = a.EndBy,
-                EndByName = d.UserName,
+                EndByName = ee == null ? "" : ee.UserName,
                 Memo = a.Memo
             };
 

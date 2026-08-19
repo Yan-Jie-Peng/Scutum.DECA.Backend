@@ -2849,10 +2849,12 @@ namespace Scutum.Service
             var model = _DbContext.Sop.Find(id)
                 ?? throw new BusinessException("当前作业规程不存在，请检查。");
 
-            if (model.SopStatus != Core.SopStatus.Review.ToInt32())
-                throw new BusinessException("当前作业规程不是审核状态，不可发布。");
+            //if (model.SopStatus != Core.SopStatus.Review.ToInt32())
+            //    throw new BusinessException("当前作业规程不是审核状态，不可发布。");
 
             model.SopStatus = Core.SopStatus.Release.ToInt32();
+            model.ReviewedBy = userId;
+            model.ReviewedAt = DateTime.Now;
             model.ReleasedBy = userId;
             model.ReleasedAt = DateTime.Now;
             _DbContext.SaveChanges();
@@ -2866,9 +2868,11 @@ namespace Scutum.Service
             if (model.SopStatus != Core.SopStatus.Release.ToInt32())
                 throw new BusinessException("当前作业规程不是发布状态，不可取消发布。");
 
-            model.SopStatus = Core.SopStatus.Review.ToInt32();
+            model.SopStatus = Core.SopStatus.Design.ToInt32();
             model.ReleasedBy = null;
             model.ReleasedAt = null;
+            model.ReviewedBy = null;
+            model.ReviewedAt = null;
             _DbContext.SaveChanges();
         }
 

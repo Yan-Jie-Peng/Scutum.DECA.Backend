@@ -9,7 +9,6 @@ namespace Scutum.Data.Models;
 public partial class ToolingSetupRecord
 {
     public int ToolingOpRecordId { get; set; }
-    public int WorkOrderId { get; set; }
     public int ToolingId { get; set; }
 
     /// <summary>

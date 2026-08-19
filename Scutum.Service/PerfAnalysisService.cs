@@ -243,6 +243,8 @@ namespace Scutum.Service
                    {
                        Id = a.Id,
                        IndicatorId = a.IndicatorId,
+                       IndicatorType = ind.IndicatorType,
+                       IsKpi = ind.IsKpi,
                        IndicatorCode = ind.IndicatorCode,
                        IndicatorName = ind.IndicatorName,
                        IndicatorExpr = a.IndicatorExpr,

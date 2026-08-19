@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -14,7 +14,6 @@ public partial class Indicator
     /// 指标类别：LABOR/MACHINE/INVENTORY/ENERGY
     /// </summary>
     public int IndicatorType { get; set; }
-
     /// <summary>
     /// 指标编码
     /// </summary>

@@ -3031,9 +3031,9 @@ namespace Scutum.Service
                         SopId = sopId,
                         WiType = entity.WiType,
                         WiSn = entity.WiSn,
-                        WiCode = entity.WiCode,
+                        WiCode = entity.WiCode??"",
                         WiTitle = entity.WiTitle,
-                        WiContent = entity.WiContent,
+                        WiContent = entity.WiContent??"",
                         WiFilePath = entity.WiFilePath,
                         WiFileUrl = entity.WiFileUrl,
                         Memo = entity.Memo ?? ""

@@ -242,6 +242,13 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        /// <summary>
+        /// 查询区域未关闭工单产品中待维护的 SIP（未创建 / 已创建未发布）
+        /// </summary>
+        [HttpPost]
+        public ExecResult<List<PendingSipProductDto>> GetPendingSipProductList(PendingSipProductQueryDto query) =>
+            ExecResult.Success(_Service.GetPendingSipProductList(query));
+
         #endregion
 
         #region 控制计划 ControlPlan

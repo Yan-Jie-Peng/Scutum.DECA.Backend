@@ -153,3 +153,65 @@ public class SipDto
     /// </summary>
     public List<SipInspItemDto> SipInspItem { get; set; } = new List<SipInspItemDto>();
 }
+
+/// <summary>
+/// 待维护 SIP 产品查询条件
+/// </summary>
+public class PendingSipProductQueryDto
+{
+    /// <summary>
+    /// 规程类型：SipType 枚举
+    /// </summary>
+    public int SipType { get; set; }
+
+    /// <summary>
+    /// 检验类型：InspType 枚举
+    /// </summary>
+    public int InspType { get; set; }
+
+    /// <summary>
+    /// 区域 ID
+    /// </summary>
+    public int AreaId { get; set; }
+
+    /// <summary>
+    /// 返回类型：0=未创建 SIP；1=已创建但最新版未发布（设计/审核）
+    /// </summary>
+    public int ReturnType { get; set; }
+}
+
+/// <summary>
+/// 待维护 SIP 产品
+/// </summary>
+public class PendingSipProductDto
+{
+    /// <summary>
+    /// 产品（存货）ID
+    /// </summary>
+    public int ProductId { get; set; }
+
+    /// <summary>
+    /// 产品编码
+    /// </summary>
+    public string ProductCode { get; set; }
+
+    /// <summary>
+    /// 产品名称
+    /// </summary>
+    public string ProductName { get; set; }
+
+    /// <summary>
+    /// 最新未发布 SIP 的 ID；未创建时为 0
+    /// </summary>
+    public int SipId { get; set; }
+
+    /// <summary>
+    /// SIP 版本；未创建时为空
+    /// </summary>
+    public string SipVersion { get; set; }
+
+    /// <summary>
+    /// SIP 状态；未创建时为 0
+    /// </summary>
+    public int SipStatus { get; set; }
+}

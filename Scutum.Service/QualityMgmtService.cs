@@ -1093,6 +1093,180 @@ namespace Scutum.Service
             }
         }
 
+        public List<PendingSipProductDto> GetPendingSipProductList(PendingSipProductQueryDto query)
+        {
+            if (query == null)
+                throw new BusinessException("查询条件不能为空");
+            if (query.AreaId <= 0 || !_DbContext.Area.AsNoTracking().Any(a => a.AreaId == query.AreaId))
+                throw new BusinessException("区域不存在，请检查。");
+            if (query.ReturnType != 0 && query.ReturnType != 1)
+                throw new BusinessException("返回类型无效，请检查。");
+            if (query.SipType <= 0)
+                throw new BusinessException("规程类型无效，请检查。");
+            if (query.InspType <= 0)
+                throw new BusinessException("检验类型无效，请检查。");
+
+            var closedStatus = (int)WorkOrderStatus.Closed;
+            var activeStatus = (int)RcdStatus.Active;
+            var obsoleteStatus = (int)SipStatus.Obsolete;
+            var designStatus = (int)SipStatus.Design;
+            var reviewStatus = (int)SipStatus.Review;
+
+            var workOrders = (from wo in _DbContext.WorkOrder.AsNoTracking()
+                              join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
+                              where wo.WorkOrderStatus != closedStatus
+                              select new
+                              {
+                                  wo.WorkOrderId,
+                                  wo.ProductId,
+                                  wo.WorkOrderStatus,
+                                  MfgAreaId = mo.AreaId
+                              }).ToList();
+
+            if (workOrders.Count == 0)
+                return new List<PendingSipProductDto>();
+
+            var workOrderIds = workOrders.Select(x => x.WorkOrderId).ToList();
+            var wcAreaByWorkOrder = (from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                                     join wc in _DbContext.WorkCenter.AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId
+                                     where asgmt.RcdStatus == activeStatus && workOrderIds.Contains(asgmt.WorkOrderId)
+                                     select new
+                                     {
+                                         asgmt.WorkOrderId,
+                                         wc.AreaId,
+                                         asgmt.RcdTimestamp
+                                     })
+                .ToList()
+                .GroupBy(x => x.WorkOrderId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(x => x.RcdTimestamp).First().AreaId);
+
+            var areaWorkOrders = workOrders
+                .Where(wo =>
+                {
+                    var areaId = wcAreaByWorkOrder.TryGetValue(wo.WorkOrderId, out var wcAreaId)
+                        ? wcAreaId
+                        : wo.MfgAreaId;
+                    return areaId == query.AreaId;
+                })
+                .ToList();
+
+            var productIds = areaWorkOrders
+                .Select(wo => wo.ProductId)
+                .Distinct()
+                .ToList();
+
+            if (productIds.Count == 0)
+                return new List<PendingSipProductDto>();
+
+            // 同一产品取区域内未关闭工单的最优状态：200 > 210 > 220 > 300 > 100
+            var sortKeyByProduct = areaWorkOrders
+                .GroupBy(wo => wo.ProductId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.Min(wo => GetPendingSipWorkOrderSortKey(wo.WorkOrderStatus)));
+
+            var products = _DbContext.Inventory.AsNoTracking()
+                .Where(i => productIds.Contains(i.InventoryId))
+                .Select(i => new { i.InventoryId, i.InventoryCode, i.InventoryName })
+                .ToList()
+                .ToDictionary(i => i.InventoryId);
+
+            var sips = _DbContext.Sip.AsNoTracking()
+                .Where(s => productIds.Contains(s.InventoryId)
+                            && s.SipType == query.SipType
+                            && s.InspType == query.InspType
+                            && s.SipStatus != obsoleteStatus)
+                .Select(s => new { s.SipId, s.InventoryId, s.SipVersion, s.SipStatus })
+                .ToList();
+
+            var latestSipByProduct = sips
+                .GroupBy(s => s.InventoryId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(s => ParseSipVersionKey(s.SipVersion))
+                         .ThenByDescending(s => s.SipId)
+                         .First());
+
+            var result = new List<PendingSipProductDto>();
+            foreach (var productId in productIds)
+            {
+                if (!products.TryGetValue(productId, out var product))
+                    continue;
+
+                latestSipByProduct.TryGetValue(productId, out var latest);
+
+                if (query.ReturnType == 0)
+                {
+                    if (latest != null)
+                        continue;
+
+                    result.Add(new PendingSipProductDto
+                    {
+                        ProductId = productId,
+                        ProductCode = product.InventoryCode,
+                        ProductName = product.InventoryName,
+                        SipId = 0,
+                        SipVersion = "",
+                        SipStatus = 0
+                    });
+                }
+                else
+                {
+                    if (latest == null)
+                        continue;
+                    if (latest.SipStatus != designStatus && latest.SipStatus != reviewStatus)
+                        continue;
+
+                    result.Add(new PendingSipProductDto
+                    {
+                        ProductId = productId,
+                        ProductCode = product.InventoryCode,
+                        ProductName = product.InventoryName,
+                        SipId = latest.SipId,
+                        SipVersion = latest.SipVersion ?? "",
+                        SipStatus = latest.SipStatus
+                    });
+                }
+            }
+
+            return result
+                .OrderBy(r => sortKeyByProduct.TryGetValue(r.ProductId, out var key) ? key : int.MaxValue)
+                .ThenBy(r => r.ProductCode)
+                .ToList();
+        }
+
+        /// <summary>
+        /// 待维护 SIP 列表工单状态排序键（越小越靠前）：下达 200 &gt; 进行 210 &gt; 挂起 220 &gt; 完工 300 &gt; 创建 100
+        /// </summary>
+        private static int GetPendingSipWorkOrderSortKey(int workOrderStatus)
+        {
+            if (workOrderStatus == (int)WorkOrderStatus.Scheduled) return 0;
+            if (workOrderStatus == (int)WorkOrderStatus.InProcess) return 1;
+            if (workOrderStatus == (int)WorkOrderStatus.Suspended) return 2;
+            if (workOrderStatus == (int)WorkOrderStatus.Completed) return 3;
+            if (workOrderStatus == (int)WorkOrderStatus.Created) return 4;
+            return 5;
+        }
+
+        private static long ParseSipVersionKey(string version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+                return 0;
+
+            var parts = version.Trim().Split('.');
+            if (parts.Length >= 2
+                && int.TryParse(parts[0], out var major)
+                && int.TryParse(parts[1], out var minor))
+                return ((long)major * 10000) + minor;
+
+            if (parts.Length == 1 && int.TryParse(parts[0], out major))
+                return (long)major * 10000;
+
+            return 0;
+        }
+
         #endregion
 
         #region 控制计划 ControlPlan

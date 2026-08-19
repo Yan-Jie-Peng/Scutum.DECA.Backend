@@ -383,7 +383,7 @@ namespace Scutum.Core
         InProcess = 210,
         [Display(Name = "挂起")]
         Suspended = 220,
-        [Display(Name = "关闭")]
+        [Display(Name = "完工")]
         Completed = 300,
         [Display(Name = "关闭")]
         Closed = 400
@@ -1147,13 +1147,13 @@ namespace Scutum.Core
     /// </summary>
     public enum IndicatorType
     {
-        [Display(Name = "Labor")]
+        [Display(Name = "人员")]
         Labor = 1000,
-        [Display(Name = "Machine")]
+        [Display(Name = "设备")]
         Machine = 2000,
-        [Display(Name = "Inventory")]
+        [Display(Name = "产品")]
         Inventory = 3000,
-        [Display(Name = "Energy")]
+        [Display(Name = "耗能")]
         Energy = 4000
     }
 

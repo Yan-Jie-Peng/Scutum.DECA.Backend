@@ -32,6 +32,15 @@ public partial class IndicatorDefDto
 {
     public int Id { get; set; }
 
+    /// <summary>
+    /// 指标类别：LABOR/MACHINE/INVENTORY/ENERGY
+    /// </summary>
+    public int IndicatorType { get; set; }
+    /// <summary>
+    /// 是否关键绩效指标
+    /// </summary>
+    public bool IsKpi { get; set; }
+
     public int IndicatorId { get; set; }
 
     public string IndicatorCode { get; set; }

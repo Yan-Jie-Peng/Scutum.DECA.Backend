@@ -101,6 +101,11 @@ namespace Scutum.IService
 
         void CopySip(int id, int userId, List<int> inventoryIds);
 
+        /// <summary>
+        /// 查询区域未关闭工单产品中待维护的 SIP（未创建 / 已创建未发布）
+        /// </summary>
+        List<PendingSipProductDto> GetPendingSipProductList(PendingSipProductQueryDto query);
+
         #endregion
 
         #region 控制计划 ControlPlan

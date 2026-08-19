@@ -31,6 +31,13 @@ public partial class ToolingSetupRecordDto
     /// </summary>
     public int ToolingSetupType { get; set; }
 
+    public int AreaId { get; set; }
+
+    public string AreaCode { get; set; }
+
+    public string AreaName { get; set; }
+
+    public int WorkCenterId { get; set; }
     /// <summary>
     /// 生产中心编码
     /// </summary>

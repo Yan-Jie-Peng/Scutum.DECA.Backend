@@ -15,7 +15,7 @@ namespace Scutum.Api.Controllers
     public class AlarmingController : ControllerBase
     {
         private readonly IAlarmingService _Service;
-
+         
         /// <summary>
         /// 构造函数
         /// </summary>

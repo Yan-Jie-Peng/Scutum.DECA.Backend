@@ -1885,5 +1885,374 @@ namespace Scutum.Service
             }
         }
         #endregion
+
+        #region Question
+
+        public int CreateQuestion(QuestionDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("参数不可为空");
+
+            //if (string.IsNullOrWhiteSpace(entity.TitleName))
+            //    throw new BusinessException("标题不可为空");
+
+            if (!_DbContext.User.Any(u => u.UserId == entity.CreateBy && u.IsDelete == false))
+                throw new BusinessException("创建人不存在");
+
+            using (var ts = _DbContext.Database.BeginTransaction())
+            {
+                var model = new Question
+                {
+                    QuestionId = 0,
+                    TitleName = entity.TitleName ?? "",
+                    QuestionDescription = entity.QuestionDescription.Trim() ?? "",
+                    IsPublic = entity.IsPublic,
+                    IsEnable = true,
+                    CreateBy = entity.CreateBy,
+                    CreateAt = DateTime.Now,
+                    Memo = entity.Memo ?? "",
+                };
+
+                _DbContext.Question.Add(model);
+                _DbContext.SaveChanges();
+
+                AddAttachments("Question", model.QuestionId, entity.Attachment);
+
+                ts.Commit();
+                return model.QuestionId;
+            }
+        }
+
+        public QueryResult<QuestionDto> GetQuestionList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.Question.AsNoTracking()
+                        join u in _DbContext.User.AsNoTracking() on a.CreateBy equals u.UserId
+                        where a.IsEnable
+                        select new QuestionDto
+                        {
+                            QuestionId = a.QuestionId,
+                            TitleName = a.TitleName,
+                            QuestionDescription = a.QuestionDescription,
+                            IsPublic = a.IsPublic,
+                            IsEnable = a.IsEnable,
+                            CreateBy = a.CreateBy,
+                            CreateUserCode = u.UserCode,
+                            CreateUserName = u.UserName,
+                            CreateAt = a.CreateAt,
+                            Memo = a.Memo,
+                        };
+
+            var result = query.AddQueryCondition(queryCondition).ToQueryResultByCondition(queryCondition);
+            FillQuestionDetails(result.Collection);
+            return result;
+        }
+
+        public QuestionDto GetQuestionById(int questionId)
+        {
+            var dto = (from a in _DbContext.Question.AsNoTracking()
+                       join u in _DbContext.User.AsNoTracking() on a.CreateBy equals u.UserId
+                       where a.QuestionId == questionId && a.IsEnable
+                       select new QuestionDto
+                       {
+                           QuestionId = a.QuestionId,
+                           TitleName = a.TitleName,
+                           QuestionDescription = a.QuestionDescription,
+                           IsPublic = a.IsPublic,
+                           IsEnable = a.IsEnable,
+                           CreateBy = a.CreateBy,
+                           CreateUserCode = u.UserCode,
+                           CreateUserName = u.UserName,
+                           CreateAt = a.CreateAt,
+                           Memo = a.Memo,
+                       }).FirstOrDefault()
+                ?? throw new BusinessException("未找到记录.");
+
+            FillQuestionDetails(new[] { dto });
+            return dto;
+        }
+
+        public void SetQuestionPublic(int questionId, bool isPublic)
+        {
+            var model = _DbContext.Question.Find(questionId)
+                ?? throw new BusinessException("未找到记录.");
+
+            model.IsPublic = isPublic;
+            _DbContext.SaveChanges();
+        }
+
+        public void EnableQuestion(int questionId)
+        {
+            var model = _DbContext.Question.Find(questionId)
+                ?? throw new BusinessException("未找到记录.");
+
+            model.IsEnable = true;
+            _DbContext.SaveChanges();
+        }
+
+        public void DisableQuestion(int questionId)
+        {
+            var model = _DbContext.Question.Find(questionId)
+                ?? throw new BusinessException("未找到记录.");
+
+            model.IsEnable = false;
+            _DbContext.SaveChanges();
+        }
+
+        public void AttendQuestion(int questionId, int userId)
+        {
+            var question = _DbContext.Question.AsNoTracking()
+                .FirstOrDefault(q => q.QuestionId == questionId && q.IsEnable)
+                ?? throw new BusinessException("未找到记录.");
+
+            if (!_DbContext.User.Any(u => u.UserId == userId && u.IsDelete == false))
+                throw new BusinessException("用户不存在");
+
+            if (_DbContext.QuestionAttention.Any(a => a.QuestionId == questionId && a.UserId == userId))
+                return;
+
+            _DbContext.QuestionAttention.Add(new QuestionAttention
+            {
+                QuestionAttentionId = 0,
+                QuestionId = questionId,
+                UserId = userId,
+            });
+            _DbContext.SaveChanges();
+        }
+
+        public void CancelAttendQuestion(int questionId, int userId)
+        {
+            var records = _DbContext.QuestionAttention
+                .Where(a => a.QuestionId == questionId && a.UserId == userId)
+                .ToList();
+
+            if (records.Count == 0)
+                return;
+
+            _DbContext.QuestionAttention.RemoveRange(records);
+            _DbContext.SaveChanges();
+        }
+
+        public int CreateAnswer(AnswerDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("参数不可为空");
+
+            if (string.IsNullOrWhiteSpace(entity.AnswerContent))
+                throw new BusinessException("回复内容不可为空");
+
+            var question = _DbContext.Question.AsNoTracking()
+                .FirstOrDefault(q => q.QuestionId == entity.QuestionId && q.IsEnable)
+                ?? throw new BusinessException("未找到记录.");
+
+            if (!_DbContext.User.Any(u => u.UserId == entity.CreateBy && u.IsDelete == false))
+                throw new BusinessException("创建人不存在");
+
+            using (var ts = _DbContext.Database.BeginTransaction())
+            {
+                var model = new Answer
+                {
+                    AnswerId = 0,
+                    QuestionId = entity.QuestionId,
+                    AnswerContent = entity.AnswerContent.Trim(),
+                    CreateBy = entity.CreateBy,
+                    CreateAt = DateTime.Now,
+                    IsDelete = false,
+                    IsStandardAnswer = false,
+                    Memo = entity.Memo ?? "",
+                };
+
+                _DbContext.Answer.Add(model);
+                _DbContext.SaveChanges();
+
+                AddAttachments("Answer", model.AnswerId, entity.Attachment);
+
+                ts.Commit();
+                return model.AnswerId;
+            }
+        }
+
+        public void DeleteAnswerById(int answerId, int userId)
+        {
+            var model = _DbContext.Answer.Find(answerId)
+                ?? throw new BusinessException("未找到记录.");
+
+            if (model.IsDelete)
+                throw new BusinessException("未找到记录.");
+
+            if (model.CreateBy != userId)
+                throw new BusinessException("只能删除自己的回复");
+
+            model.IsDelete = true;
+            model.IsStandardAnswer = false;
+            _DbContext.SaveChanges();
+        }
+
+        public void SetAnswerStandard(int answerId, bool isStandardAnswer)
+        {
+            var model = _DbContext.Answer.Find(answerId)
+                ?? throw new BusinessException("未找到记录.");
+
+            if (model.IsDelete)
+                throw new BusinessException("未找到记录.");
+
+            if (!_DbContext.Question.AsNoTracking().Any(q => q.QuestionId == model.QuestionId && q.IsEnable))
+                throw new BusinessException("未找到记录.");
+
+            if (isStandardAnswer)
+            {
+                var others = _DbContext.Answer
+                    .Where(a => a.QuestionId == model.QuestionId && a.AnswerId != answerId && a.IsStandardAnswer)
+                    .ToList();
+                foreach (var other in others)
+                {
+                    other.IsStandardAnswer = false;
+                }
+
+                model.IsStandardAnswer = true;
+            }
+            else
+            {
+                model.IsStandardAnswer = false;
+            }
+
+            _DbContext.SaveChanges();
+        }
+
+        private void FillQuestionDetails(IEnumerable<QuestionDto> questions)
+        {
+            if (questions == null)
+                return;
+
+            var list = questions.Where(q => q != null).ToList();
+            if (list.Count == 0)
+                return;
+
+            var questionIds = list.Select(q => q.QuestionId).ToList();
+
+            var questionAttachments = (from aa in _DbContext.Attachment.AsNoTracking()
+                                      where aa.SourceType == "Question" && questionIds.Contains(aa.SourceId)
+                                      select new AttachmentDto
+                                      {
+                                          AttachmentId = aa.AttachmentId,
+                                          SourceType = aa.SourceType,
+                                          SourceId = aa.SourceId,
+                                          ServerPath = aa.ServerPath,
+                                          FileType = aa.FileType,
+                                          FileName = aa.FileName,
+                                          FileMD5 = aa.FileMD5,
+                                          ServerFileName = aa.ServerFileName,
+                                          UploadDateTime = aa.UploadDateTime,
+                                          Memo = aa.Memo,
+                                      }).ToList()
+                .GroupBy(a => a.SourceId)
+                .ToDictionary(g => g.Key, g => (ICollection<AttachmentDto>)g.ToList());
+
+            var attentions = (from qa in _DbContext.QuestionAttention.AsNoTracking()
+                              join uu in _DbContext.User.AsNoTracking() on qa.UserId equals uu.UserId
+                              where questionIds.Contains(qa.QuestionId)
+                              select new QuestionAttentionDto
+                              {
+                                  QuestionAttentionId = qa.QuestionAttentionId,
+                                  QuestionId = qa.QuestionId,
+                                  UserId = qa.UserId,
+                                  UserCode = uu.UserCode,
+                                  UserName = uu.UserName,
+                              }).ToList()
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => (ICollection<QuestionAttentionDto>)g.ToList());
+
+            var answers = (from ans in _DbContext.Answer.AsNoTracking()
+                           join uu in _DbContext.User.AsNoTracking() on ans.CreateBy equals uu.UserId
+                           where questionIds.Contains(ans.QuestionId) && ans.IsDelete == false
+                           orderby ans.CreateAt
+                           select new AnswerDto
+                           {
+                               AnswerId = ans.AnswerId,
+                               QuestionId = ans.QuestionId,
+                               AnswerContent = ans.AnswerContent,
+                               CreateBy = ans.CreateBy,
+                               CreateUserCode = uu.UserCode,
+                               CreateUserName = uu.UserName,
+                               CreateAt = ans.CreateAt,
+                               IsDelete = ans.IsDelete,
+                               IsStandardAnswer = ans.IsStandardAnswer,
+                               Memo = ans.Memo,
+                           }).ToList();
+
+            var answerIds = answers.Select(a => a.AnswerId).ToList();
+            var answerAttachments = answerIds.Count == 0
+                ? new Dictionary<int, ICollection<AttachmentDto>>()
+                : (from aa in _DbContext.Attachment.AsNoTracking()
+                   where aa.SourceType == "Answer" && answerIds.Contains(aa.SourceId)
+                   select new AttachmentDto
+                   {
+                       AttachmentId = aa.AttachmentId,
+                       SourceType = aa.SourceType,
+                       SourceId = aa.SourceId,
+                       ServerPath = aa.ServerPath,
+                       FileType = aa.FileType,
+                       FileName = aa.FileName,
+                       FileMD5 = aa.FileMD5,
+                       ServerFileName = aa.ServerFileName,
+                       UploadDateTime = aa.UploadDateTime,
+                       Memo = aa.Memo,
+                   }).ToList()
+                    .GroupBy(a => a.SourceId)
+                    .ToDictionary(g => g.Key, g => (ICollection<AttachmentDto>)g.ToList());
+
+            foreach (var answer in answers)
+            {
+                answer.Attachment = answerAttachments.TryGetValue(answer.AnswerId, out var ansAtt)
+                    ? ansAtt
+                    : new List<AttachmentDto>();
+            }
+
+            var answersByQuestion = answers
+                .GroupBy(a => a.QuestionId)
+                .ToDictionary(g => g.Key, g => (ICollection<AnswerDto>)g.ToList());
+
+            foreach (var question in list)
+            {
+                question.Attachment = questionAttachments.TryGetValue(question.QuestionId, out var qAtt)
+                    ? qAtt
+                    : new List<AttachmentDto>();
+                question.QuestionAttention = attentions.TryGetValue(question.QuestionId, out var qAttn)
+                    ? qAttn
+                    : new List<QuestionAttentionDto>();
+                question.Answer = answersByQuestion.TryGetValue(question.QuestionId, out var qAns)
+                    ? qAns
+                    : new List<AnswerDto>();
+            }
+        }
+
+        private void AddAttachments(string sourceType, int sourceId, ICollection<AttachmentDto> attachments)
+        {
+            if (attachments == null || attachments.Count == 0)
+                return;
+
+            foreach (var item in attachments)
+            {
+                if (string.IsNullOrEmpty(item.ServerPath))
+                    continue;
+
+                _DbContext.Attachment.Add(new Attachment
+                {
+                    AttachmentId = 0,
+                    SourceType = sourceType,
+                    SourceId = sourceId,
+                    ServerPath = item.ServerPath,
+                    FileType = Path.GetExtension(item.ServerPath),
+                    FileName = Path.GetFileNameWithoutExtension(item.ServerPath),
+                    FileMD5 = item.FileMD5 ?? "",
+                    ServerFileName = Path.GetFileNameWithoutExtension(item.ServerPath),
+                    UploadDateTime = DateTime.Now,
+                    Memo = item.Memo ?? "",
+                });
+            }
+
+            _DbContext.SaveChanges();
+        }
+
+        #endregion
     }
 }

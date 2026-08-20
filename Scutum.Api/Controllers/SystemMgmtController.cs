@@ -711,5 +711,119 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
         #endregion
+
+        #region Question
+
+        /// <summary>
+        /// 发布问题
+        /// </summary>
+        [HttpPost]
+        public ExecResult<int> CreateQuestion(QuestionDto entity)
+        {
+            var result = _Service.CreateQuestion(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 条件查询问题列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<QuestionDto>> GetQuestionList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetQuestionList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 根据ID查询问题详情
+        /// </summary>
+        [HttpGet]
+        public ExecResult<QuestionDto> GetQuestionById(int id)
+        {
+            var result = _Service.GetQuestionById(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 设置问题公开状态
+        /// </summary>
+        [HttpGet]
+        public ExecResult SetQuestionPublic(int id, bool isPublic)
+        {
+            _Service.SetQuestionPublic(id, isPublic);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 启用问题
+        /// </summary>
+        [HttpGet]
+        public ExecResult EnableQuestionById(int id)
+        {
+            _Service.EnableQuestion(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 停用问题（逻辑删除）
+        /// </summary>
+        [HttpGet]
+        public ExecResult DisableQuestionById(int id)
+        {
+            _Service.DisableQuestion(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 关注问题
+        /// </summary>
+        [HttpGet]
+        public ExecResult AttendQuestion(int questionId, int userId)
+        {
+            _Service.AttendQuestion(questionId, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 取消关注问题
+        /// </summary>
+        [HttpGet]
+        public ExecResult CancelAttendQuestion(int questionId, int userId)
+        {
+            _Service.CancelAttendQuestion(questionId, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 回复问题
+        /// </summary>
+        [HttpPost]
+        public ExecResult<int> CreateAnswer(AnswerDto entity)
+        {
+            var result = _Service.CreateAnswer(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 删除自己的回复（逻辑删除）
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteAnswerById(int id, int userId)
+        {
+            _Service.DeleteAnswerById(id, userId);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 设置/取消标准答案（同一问题仅允许一条标准答案）
+        /// </summary>
+        [HttpGet]
+        public ExecResult SetAnswerStandard(int id, bool isStandardAnswer)
+        {
+            _Service.SetAnswerStandard(id, isStandardAnswer);
+            return ExecResult.Success();
+        }
+
+        #endregion
     }
 }

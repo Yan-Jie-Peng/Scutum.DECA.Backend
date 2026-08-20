@@ -220,5 +220,31 @@ namespace Scutum.IService
         #region
         IList<DictionaryIndexDto> GetDictionaryIndexList();
         #endregion
+
+        #region Question
+
+        int CreateQuestion(QuestionDto entity);
+
+        QueryResult<QuestionDto> GetQuestionList(QueryCondition queryCondition);
+
+        QuestionDto GetQuestionById(int questionId);
+
+        void SetQuestionPublic(int questionId, bool isPublic);
+
+        void EnableQuestion(int questionId);
+
+        void DisableQuestion(int questionId);
+
+        void AttendQuestion(int questionId, int userId);
+
+        void CancelAttendQuestion(int questionId, int userId);
+
+        int CreateAnswer(AnswerDto entity);
+
+        void DeleteAnswerById(int answerId, int userId);
+
+        void SetAnswerStandard(int answerId, bool isStandardAnswer);
+
+        #endregion
     }
 }

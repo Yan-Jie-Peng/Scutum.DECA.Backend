@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -29,6 +29,8 @@ public partial class User
     public string Memo { get; set; }
 
     public virtual ICollection<AlarmMsgToUser> AlarmMsgToUser { get; set; } = new List<AlarmMsgToUser>();
+
+    public virtual ICollection<Answer> Answer { get; set; } = new List<Answer>();
 
     public virtual ICollection<Bom> BomDesignedByNavigation { get; set; } = new List<Bom>();
 
@@ -105,6 +107,10 @@ public partial class User
     public virtual ICollection<MfgOrder> MfgOrderReviewedByNavigation { get; set; } = new List<MfgOrder>();
 
     public virtual ICollection<PrintHistory> PrintHistory { get; set; } = new List<PrintHistory>();
+
+    public virtual ICollection<Question> Question { get; set; } = new List<Question>();
+
+    public virtual ICollection<QuestionAttention> QuestionAttention { get; set; } = new List<QuestionAttention>();
 
     public virtual ICollection<Routing> RoutingDesignedByNavigation { get; set; } = new List<Routing>();
 

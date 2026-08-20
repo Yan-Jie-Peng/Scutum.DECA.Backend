@@ -35,6 +35,7 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<AlarmSource> AlarmSource { get; set; }
 
     public virtual DbSet<AndonAlarmSetting> AndonAlarmSetting { get; set; }
+    public virtual DbSet<Answer> Answer { get; set; }
 
     public virtual DbSet<AndonType> AndonType { get; set; }
 
@@ -252,6 +253,9 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<PropDict> PropDict { get; set; }
 
     public virtual DbSet<PropRange> PropRange { get; set; }
+    public virtual DbSet<Question> Question { get; set; }
+
+    public virtual DbSet<QuestionAttention> QuestionAttention { get; set; }
 
     public virtual DbSet<Role> Role { get; set; }
 
@@ -386,6 +390,33 @@ public partial class ScutumContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasPostgresExtension("timescaledb");
+
+        modelBuilder.Entity<Answer>(entity =>
+        {
+            entity.HasKey(e => e.AnswerId).HasName("pk_answer");
+
+            entity.ToTable(tb => tb.HasComment("问题回答"));
+
+            entity.Property(e => e.AnswerId).HasDefaultValueSql("\"nextval\"('\"Answer_AnswerId_seq\"'::\"regclass\")");
+            entity.Property(e => e.AnswerContent)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.CreateAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.IsStandardAnswer).HasComment("是否标准答案");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+
+            entity.HasOne(d => d.CreateByNavigation).WithMany(p => p.Answer)
+                .HasForeignKey(d => d.CreateBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_a_ref_user");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.Answer)
+                .HasForeignKey(d => d.QuestionId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_a_ref_q");
+        });
 
         modelBuilder.Entity<Acl>(entity =>
         {
@@ -3585,7 +3616,49 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_proprange_ref_prop");
         });
+        modelBuilder.Entity<Question>(entity =>
+        {
+            entity.HasKey(e => e.QuestionId).HasName("pk_question");
 
+            entity.ToTable(tb => tb.HasComment("问题管理（知识库）"));
+
+            entity.Property(e => e.QuestionId).HasDefaultValueSql("\"nextval\"('\"Question_QuestionId_seq\"'::\"regclass\")");
+            entity.Property(e => e.CreateAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(500);
+            entity.Property(e => e.QuestionDescription)
+                .IsRequired()
+                .HasMaxLength(500)
+                .HasComment("前景色");
+            entity.Property(e => e.TitleName)
+                .IsRequired()
+                .HasMaxLength(200);
+
+            entity.HasOne(d => d.CreateByNavigation).WithMany(p => p.Question)
+                .HasForeignKey(d => d.CreateBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_q_ref_user");
+        });
+
+        modelBuilder.Entity<QuestionAttention>(entity =>
+        {
+            entity.HasKey(e => e.QuestionAttentionId).HasName("pk_questionattention");
+
+            entity.ToTable(tb => tb.HasComment("用户关注"));
+
+            entity.Property(e => e.QuestionAttentionId).HasDefaultValueSql("\"nextval\"('\"QuestionAttention_QuestionAttentionId_seq\"'::\"regclass\")");
+
+            entity.HasOne(d => d.Question).WithMany(p => p.QuestionAttention)
+                .HasForeignKey(d => d.QuestionId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_qa_ref_q");
+
+            entity.HasOne(d => d.User).WithMany(p => p.QuestionAttention)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_qa_ref_user");
+        });
         modelBuilder.Entity<Role>(entity =>
         {
             entity.HasKey(e => e.RoleId).HasName("pk_role");

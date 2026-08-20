@@ -79,6 +79,12 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<List<EnumEntry<CharacteristicType, int>>> GetCharacteristicTypeList() => ExecResult.Success(_Service.GetCharacteristicTypeList());
 
+        [HttpPost]
+        public ExecResult<List<EnumEntry<InspOrderResult, int>>> GetInspOrderResultList() => ExecResult.Success(_Service.GetInspOrderResultList());
+
+        [HttpPost]
+        public ExecResult<List<EnumEntry<InspItemResult, int>>> GetInspItemResultList() => ExecResult.Success(_Service.GetInspItemResultList());
+
         /// <summary>
         /// 获取缺陷分类
         /// </summary>
@@ -367,12 +373,12 @@ namespace Scutum.Api.Controllers
         public ExecResult<QueryResult<InspOrderDto>> GetInspOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetInspOrderList(queryCondition));
 
-        [HttpPost]
-        public ExecResult SaveInspOrder(InspOrderDto entity)
-        {
-            _Service.SaveInspOrder(entity);
-            return ExecResult.Success();
-        }
+        //[HttpPost]
+        //public ExecResult SaveInspOrder(InspOrderDto entity)
+        //{
+        //    _Service.SaveInspOrder(entity);
+        //    return ExecResult.Success();
+        //}
 
         [HttpGet]
         public ExecResult ReviewInspOrder(int id, int userId)

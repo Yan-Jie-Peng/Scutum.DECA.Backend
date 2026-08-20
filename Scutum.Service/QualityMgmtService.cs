@@ -75,6 +75,12 @@ namespace Scutum.Service
         public List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList() =>
             EnumHelper.ConvertEnumToEntryList<CharacteristicType, int>();
 
+        public List<EnumEntry<InspOrderResult, int>> GetInspOrderResultList() =>
+    EnumHelper.ConvertEnumToEntryList<InspOrderResult, int>();
+
+        public List<EnumEntry<InspItemResult, int>> GetInspItemResultList() =>
+EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
+
         public List<DictionaryDto> GetDefectClass()
         {
             try
@@ -1878,7 +1884,7 @@ namespace Scutum.Service
         #region 质检单 InspOrder
 
         private const string InspOrderSourceWorkOrder = "WorkOrder";
-        private const string InspOrderSourceMfgOrder = "MfgOrder";
+        private const string InspOrderSourceProdCpltOrder = "ProdCpltOrder";
         private const string InspOrderSourceManual = "Manual";
 
         private void ValidateInspOrderSource(string sourceType, int sourceId)
@@ -1894,9 +1900,9 @@ namespace Scutum.Service
                     if (!_DbContext.WorkOrder.Any(x => x.WorkOrderId == sourceId))
                         throw new BusinessException("来源工单不存在");
                     break;
-                case InspOrderSourceMfgOrder:
-                    if (!_DbContext.MfgOrder.Any(x => x.MfgOrderId == sourceId))
-                        throw new BusinessException("来源制令单不存在");
+                case InspOrderSourceProdCpltOrder:
+                    if (!_DbContext.ProdCpltOrder.Any(x => x.ProdCpltOrderId == sourceId))
+                        throw new BusinessException("来源完工单不存在");
                     break;
             }
         }
@@ -1912,11 +1918,32 @@ namespace Scutum.Service
                         .Where(x => x.WorkOrderId == sourceId)
                         .Select(x => x.WorkOrderNo)
                         .FirstOrDefault() ?? "";
-                case InspOrderSourceMfgOrder:
-                    return _DbContext.MfgOrder.AsNoTracking()
-                        .Where(x => x.MfgOrderId == sourceId)
-                        .Select(x => x.MfgOrderNo)
+                //case InspOrderSourceProdCpltOrder:
+                //    return _DbContext.ProdCpltOrder.AsNoTracking()
+                //        .Where(x => x.ProdCpltOrderId == sourceId)
+                //        .Select(x => x.ProdCpltOrderNo)
+                //        .FirstOrDefault() ?? "";
+                default:
+                    return "";
+            }
+        }
+
+        private string ResolveSourceErpNo(string sourceType, int sourceId)
+        {
+            if (sourceId <= 0 || string.IsNullOrWhiteSpace(sourceType))
+                return "";
+            switch (sourceType)
+            {
+                case InspOrderSourceWorkOrder:
+                    return _DbContext.WorkOrder.AsNoTracking().Include(m => m.MfgOrder)
+                        .Where(x => x.WorkOrderId == sourceId)
+                        .Select(x => x.MfgOrder.MfgOrderNo)
                         .FirstOrDefault() ?? "";
+                //case InspOrderSourceProdCpltOrder:
+                //    return _DbContext.ProdCpltOrder.AsNoTracking()
+                //        .Where(x => x.ProdCpltOrderId == sourceId)
+                //        .Select(x => x.ProdCpltOrderNo)
+                //        .FirstOrDefault() ?? "";
                 default:
                     return "";
             }
@@ -1935,7 +1962,7 @@ namespace Scutum.Service
             {
                 sipItems.TryGetValue(detail.SipInspItemId, out var sipItem);
                 var itemName = sipItem?.InspItemName ?? detail.SipInspItemId.ToString();
-                if (detail.InspResult == (int)InspResult.NotInspected)
+                if (detail.InspResult == (int)InspItemResult.NotInspected)
                     throw new BusinessException($"【{itemName}】序号{detail.InspSn}尚未检验");
                 if (sipItem != null && sipItem.ValueType != (int)InspValueType.Boolean
                     && string.IsNullOrWhiteSpace(detail.InspItemValue))
@@ -1943,34 +1970,34 @@ namespace Scutum.Service
             }
         }
 
-        private void GenerateInspOrderDetails(int inspOrderId, int sipId)
-        {
-            var sip = _DbContext.Sip.AsNoTracking()
-                .Include(x => x.SipInspItem)
-                .FirstOrDefault(x => x.SipId == sipId);
-            if (sip == null) throw new BusinessException("质检规程不存在");
+        //private void GenerateInspOrderDetails(int inspOrderId, int sipId)
+        //{
+        //    var sip = _DbContext.Sip.AsNoTracking()
+        //        .Include(x => x.SipInspItem)
+        //        .FirstOrDefault(x => x.SipId == sipId);
+        //    if (sip == null) throw new BusinessException("质检规程不存在");
 
-            var sampleSize = sip.SampleSize > 0 ? sip.SampleSize : 1;
-            var sipItems = sip.SipInspItem.OrderBy(x => x.InspItemSn).ToList();
-            if (sipItems.Count == 0)
-                throw new BusinessException("质检规程未配置检验项目");
+        //    var sampleSize = sip.SampleSize > 0 ? sip.SampleSize : 1;
+        //    var sipItems = sip.SipInspItem.OrderBy(x => x.InspItemSn).ToList();
+        //    if (sipItems.Count == 0)
+        //        throw new BusinessException("质检规程未配置检验项目");
 
-            for (var sn = 1; sn <= sampleSize; sn++)
-            {
-                foreach (var item in sipItems)
-                {
-                    _DbContext.InspOrderDetail.Add(new InspOrderDetail
-                    {
-                        InspOrderId = inspOrderId,
-                        InspSn = sn,
-                        InventorySn = "",
-                        SipInspItemId = item.SipInspItemId,
-                        InspItemValue = "",
-                        InspResult = InspResult.NotInspected.ToInt32()
-                    });
-                }
-            }
-        }
+        //    for (var sn = 1; sn <= sampleSize; sn++)
+        //    {
+        //        foreach (var item in sipItems)
+        //        {
+        //            _DbContext.InspOrderDetail.Add(new InspOrderDetail
+        //            {
+        //                InspOrderId = inspOrderId,
+        //                InspSn = sn,
+        //                InventorySn = "",
+        //                SipInspItemId = item.SipInspItemId,
+        //                InspItemValue = "",
+        //                InspResult = InspItemResult.NotInspected.ToInt32()
+        //            });
+        //        }
+        //    }
+        //}
 
         private static InspOrderDetailDto ToInspOrderDetailDto(InspOrderDetail detail, SipInspItem sipItem)
         {
@@ -2017,8 +2044,10 @@ namespace Scutum.Service
                            InventoryName = b.InventoryName,
                            BatchNo = a.BatchNo,
                            SipId = a.SipId,
-                           SipName = c.SipName,
-                           InspType = c != null ? c.InspType : 0,
+                           SipName = c == null ? "" : c.SipName,
+                           SipVersion = c == null ? "" : c.SipVersion,
+                           InspType = a.InspType,
+                           InspResult = a.InspResult,
                            Qty = a.Qty,
                            QualifiedQty = a.QualifiedQty,
                            Memo = a.Memo,
@@ -2035,6 +2064,7 @@ namespace Scutum.Service
             if (dto == null) return null;
 
             dto.SourceNo = ResolveSourceNo(dto.SourceType, dto.SourceId);
+            dto.SourceErpNo = ResolveSourceErpNo(dto.SourceType, dto.SourceId);
             var details = _DbContext.InspOrderDetail.AsNoTracking()
                 .Where(x => x.InspOrderId == id)
                 .OrderBy(x => x.InspSn)
@@ -2064,7 +2094,7 @@ namespace Scutum.Service
 
             return details
                 .GroupBy(x => x.InspSn)
-                .Count(g => g.All(x => x.InspResult == (int)InspResult.Qualified));
+                .Count(g => g.All(x => x.InspResult == (int)InspItemResult.Qualified));
         }
 
         public int CreateInspOrder(InspOrderDto entity)
@@ -2072,15 +2102,20 @@ namespace Scutum.Service
             try
             {
                 if (entity == null) throw new BusinessException("质检单数据不能为空");
-                if (entity.SipId <= 0) throw new BusinessException("质检规程不能为空");
                 if (entity.InventoryId <= 0) throw new BusinessException("检验产品不能为空");
 
                 ValidateInspOrderSource(entity.SourceType, entity.SourceId);
 
-                var sip = _DbContext.Sip.AsNoTracking().FirstOrDefault(x => x.SipId == entity.SipId);
-                if (sip == null) throw new BusinessException("质检规程不存在");
-
-                var orderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
+                Sip sip = null;
+                if (entity.SipId != null)
+                {
+                    sip = _DbContext.Sip.AsNoTracking().FirstOrDefault(x => x.SipId == entity.SipId);
+                    if (sip == null) throw new BusinessException("质检规程不存在");
+                }
+                if (string.IsNullOrEmpty(entity.InspOrderNo))
+                {
+                    entity.InspOrderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
+                }
                 var createdBy = entity.CreatedBy ?? 0;
                 EnsureOpUserExists(createdBy);
 
@@ -2090,11 +2125,13 @@ namespace Scutum.Service
                     var order = new InspOrder
                     {
                         InspOrderDate = entity.InspOrderDate,
-                        InspOrderNo = orderNo,
+                        InspOrderNo = entity.InspOrderNo,
                         InspOrderStatus = (int)InspOrderStatus.Create,
                         SourceType = string.IsNullOrWhiteSpace(entity.SourceType) ? InspOrderSourceManual : entity.SourceType,
                         SourceId = entity.SourceId,
                         ControlPlanStage = entity.ControlPlanStage > 0 ? entity.ControlPlanStage : sip.SipType,
+                        InspType = entity.InspType,
+                        InspResult = 0,
                         InventoryId = entity.InventoryId,
                         BatchNo = entity.BatchNo ?? "",
                         SipId = entity.SipId,
@@ -2109,9 +2146,22 @@ namespace Scutum.Service
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
 
-                    if (entity.SipId != null)
+                    var inspOrderDetails = new List<InspOrderDetail>();
+                    foreach (var detail in entity.InspOrderDetail)
                     {
-                        GenerateInspOrderDetails(order.InspOrderId, Convert.ToInt32(entity.SipId));
+                        inspOrderDetails.Add(new InspOrderDetail()
+                        {
+                            InspOrderId = order.InspOrderId,
+                            InspItemValue = detail.InspItemValue ?? "",
+                            InspResult = detail.InspResult,
+                            InspSn = detail.InspSn,
+                            InventorySn = detail.InventorySn,
+                            SipInspItemId = detail.SipInspItemId
+                        });
+                    }
+                    if (inspOrderDetails.Count > 0)
+                    {
+                        _DbContext.InspOrderDetail.AddRange(inspOrderDetails);
                         _DbContext.SaveChanges();
                     }
                     ts.Commit();
@@ -2131,17 +2181,21 @@ namespace Scutum.Service
                 if (entity == null || entity.InspOrderId <= 0)
                     throw new BusinessException("数据无效");
 
-                var order = _DbContext.InspOrder.Find(entity.InspOrderId);
+                var order = _DbContext.InspOrder
+                    .Include(x => x.InspOrderDetail)
+                    .FirstOrDefault(x => x.InspOrderId == entity.InspOrderId);
                 if (order == null)
                     throw new BusinessException("质检单不存在");
                 EnsureInspOrderEditable(order);
                 if (order.InspOrderStatus != (int)InspOrderStatus.Create)
-                    throw new BusinessException("只有创建状态的质检单才能修改头信息");
+                    throw new BusinessException("只有创建状态的质检单才能修改");
 
                 ValidateInspOrderSource(entity.SourceType, entity.SourceId);
 
                 var sip = _DbContext.Sip.AsNoTracking().FirstOrDefault(x => x.SipId == entity.SipId);
                 if (sip == null) throw new BusinessException("质检规程不存在");
+
+                var incoming = entity.InspOrderDetail ?? new List<InspOrderDetailDto>();
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -2157,6 +2211,42 @@ namespace Scutum.Service
                     order.Memo = entity.Memo;
                     order.CreatedBy = entity.CreatedBy;
                     order.CreatedAt = entity.CreatedAt;
+
+                    foreach (var old in order.InspOrderDetail.ToList())
+                    {
+                        if (!incoming.Any(x => x.InspOrderDetailId == old.InspOrderDetailId && old.InspOrderDetailId > 0))
+                            _DbContext.InspOrderDetail.Remove(old);
+                    }
+                    _DbContext.SaveChanges();
+
+                    foreach (var item in incoming)
+                    {
+                        if (item == null) continue;
+                        var existing = item.InspOrderDetailId > 0
+                            ? order.InspOrderDetail.FirstOrDefault(x => x.InspOrderDetailId == item.InspOrderDetailId)
+                            : null;
+                        if (existing == null)
+                        {
+                            _DbContext.InspOrderDetail.Add(new InspOrderDetail
+                            {
+                                InspOrderId = order.InspOrderId,
+                                InspSn = item.InspSn,
+                                InventorySn = item.InventorySn,
+                                SipInspItemId = item.SipInspItemId,
+                                InspItemValue = item.InspItemValue ?? "",
+                                InspResult = item.InspResult
+                            });
+                        }
+                        else
+                        {
+                            existing.InspSn = item.InspSn;
+                            existing.InventorySn = item.InventorySn;
+                            existing.SipInspItemId = item.SipInspItemId;
+                            existing.InspItemValue = item.InspItemValue ?? "";
+                            existing.InspResult = item.InspResult;
+                        }
+                    }
+
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -2217,8 +2307,9 @@ namespace Scutum.Service
                             InventoryName = b.InventoryName,
                             BatchNo = a.BatchNo,
                             SipId = a.SipId,
-                            SipName = c.SipName,
-                            InspType = c != null ? c.InspType : 0,
+                            SipName = c == null ? "" : c.SipName,
+                            SipVersion = c == null ? "" : c.SipVersion,
+                            InspType = a.InspType,
                             Qty = a.Qty,
                             QualifiedQty = a.QualifiedQty,
                             Memo = a.Memo,
@@ -2231,59 +2322,63 @@ namespace Scutum.Service
                             GeneratedBy = a.GeneratedBy,
                             GeneratedAt = a.GeneratedAt,
                             GeneratedByName = gu != null ? gu.UserName : null,
+                            InspResult = a.InspResult
                         };
 
             var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
             if (result?.Collection != null)
             {
                 foreach (var item in result.Collection)
+                {
                     item.SourceNo = ResolveSourceNo(item.SourceType, item.SourceId);
+                    item.SourceErpNo = ResolveSourceErpNo(item.SourceType, item.SourceId);
+                }
             }
 
             return result;
         }
 
-        public void SaveInspOrder(InspOrderDto entity)
-        {
-            try
-            {
-                if (entity == null || entity.InspOrderId <= 0) throw new BusinessException("数据无效");
-                var order = _DbContext.InspOrder.Find(entity.InspOrderId);
-                if (order == null) throw new BusinessException("质检单不存在");
-                if (order.InspOrderStatus != (int)InspOrderStatus.Create)
-                    throw new BusinessException("只有创建状态的质检单可以保存");
+        //public void SaveInspOrder(InspOrderDto entity)
+        //{
+        //    try
+        //    {
+        //        if (entity == null || entity.InspOrderId <= 0) throw new BusinessException("数据无效");
+        //        var order = _DbContext.InspOrder.Find(entity.InspOrderId);
+        //        if (order == null) throw new BusinessException("质检单不存在");
+        //        if (order.InspOrderStatus != (int)InspOrderStatus.Create)
+        //            throw new BusinessException("只有创建状态的质检单可以保存");
 
-                using (var ts = _DbContext.Database.BeginTransaction())
-                {
-                    order.Memo = entity.Memo;
+        //        using (var ts = _DbContext.Database.BeginTransaction())
+        //        {
+        //            order.Memo = entity.Memo;
 
-                    var existingDetails = _DbContext.InspOrderDetail
-                        .Where(x => x.InspOrderId == entity.InspOrderId)
-                        .ToList();
-                    var detailMap = existingDetails.ToDictionary(x => x.InspOrderDetailId);
-                    var incoming = entity.InspOrderDetail ?? new List<InspOrderDetailDto>();
+        //            var existingDetails = _DbContext.InspOrderDetail
+        //                .Where(x => x.InspOrderId == entity.InspOrderId)
+        //                .ToList();
+        //            var detailMap = existingDetails.ToDictionary(x => x.InspOrderDetailId);
+        //            var incoming = entity.InspOrderDetail ?? new List<InspOrderDetailDto>();
 
-                    foreach (var itemDto in incoming)
-                    {
-                        if (itemDto == null || itemDto.InspOrderDetailId <= 0) continue;
-                        if (!detailMap.TryGetValue(itemDto.InspOrderDetailId, out var detail))
-                            throw new BusinessException($"检验明细不存在：{itemDto.InspOrderDetailId}");
+        //            foreach (var itemDto in incoming)
+        //            {
+        //                if (itemDto == null || itemDto.InspOrderDetailId <= 0) continue;
+        //                if (!detailMap.TryGetValue(itemDto.InspOrderDetailId, out var detail))
+        //                    throw new BusinessException($"检验明细不存在：{itemDto.InspOrderDetailId}");
 
-                        detail.InventorySn = itemDto.InventorySn;
-                        detail.InspItemValue = itemDto.InspItemValue;
-                        detail.InspResult = itemDto.InspResult;
-                    }
+        //                detail.InventorySn = itemDto.InventorySn;
+        //                detail.InspItemValue = itemDto.InspItemValue;
+        //                detail.InspResult = itemDto.InspResult;
+        //            }
 
-                    order.QualifiedQty = CalcQualifiedQtyFromDetails(order.InspOrderId);
-                    _DbContext.SaveChanges();
-                    ts.Commit();
-                }
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
-        }
+        //            order.QualifiedQty = CalcQualifiedQtyFromDetails(order.InspOrderId);
+        //            _DbContext.SaveChanges();
+        //            ts.Commit();
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        throw ex;
+        //    }
+        //}
 
         public void ReviewInspOrder(int id, int userId)
         {

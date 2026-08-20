@@ -39,6 +39,10 @@ namespace Scutum.IService
 
         List<EnumEntry<CharacteristicType, int>> GetCharacteristicTypeList();
 
+        List<EnumEntry<InspOrderResult, int>> GetInspOrderResultList();
+
+        List<EnumEntry<InspItemResult, int>> GetInspItemResultList();
+
         List<DictionaryDto> GetDefectClass();
 
         #endregion
@@ -150,7 +154,7 @@ namespace Scutum.IService
 
         void DeleteInspOrderById(int id);
 
-        void SaveInspOrder(InspOrderDto entity);
+        //void SaveInspOrder(InspOrderDto entity);
 
         void ReviewInspOrder(int id, int userId);
 

@@ -1234,7 +1234,7 @@ namespace Scutum.Service
                             EqInspOrderId = order.EqInspOrderId,
                             EqInspItemId = item.EqInspItemId,
                             EqInspValue = "",
-                            EqInspResult = (int)InspResult.NotInspected,
+                            EqInspResult = (int)InspItemResult.NotInspected,
                             Remark = ""
                         });
                     }

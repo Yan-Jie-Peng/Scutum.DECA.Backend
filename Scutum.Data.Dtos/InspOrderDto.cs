@@ -22,7 +22,9 @@ public class InspOrderDto
     /// 检验单号
     /// </summary>
     public string InspOrderNo { get; set; }
+    public int InspType { get; set; }
 
+    public int InspResult { get; set; }
     /// <summary>
     /// 状态：InspOrderStatus 枚举（创建 Create / 审核 Review）
     /// </summary>
@@ -42,6 +44,7 @@ public class InspOrderDto
     /// 来源单号（查询展示，如工单号/制令单号）
     /// </summary>
     public string SourceNo { get; set; }
+    public string SourceErpNo { get; set; }
 
     /// <summary>
     /// 控制计划阶段：ControlPlanStage 枚举
@@ -78,10 +81,7 @@ public class InspOrderDto
     /// </summary>
     public string SipName { get; set; }
 
-    /// <summary>
-    /// 来自质检规程（Sip）的检验类型：InspType 枚举
-    /// </summary>
-    public int? InspType { get; set; }
+    public string SipVersion { get; set; }
 
     /// <summary>
     /// 检验数量

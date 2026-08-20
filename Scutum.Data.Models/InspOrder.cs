@@ -19,6 +19,10 @@ public partial class InspOrder
     /// </summary>
     public int InspOrderStatus { get; set; }
 
+    public int InspType { get; set; }
+
+    public int InspResult { get; set; }
+
     public string SourceType { get; set; }
 
     public int SourceId { get; set; }

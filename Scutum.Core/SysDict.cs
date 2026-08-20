@@ -786,6 +786,16 @@ namespace Scutum.Core
         Review = 200
     }
 
+    public enum InspOrderResult
+    {
+        [Display(Name = "待检")]
+        NotInspected = 0,
+        [Display(Name = "放行")]
+        Qualified = 1,
+        [Display(Name = "不合格")]
+        Unqualified = -1
+    }
+
     /// <summary>
     /// 质检规程类型
     /// </summary>
@@ -952,9 +962,9 @@ namespace Scutum.Core
     /// <summary>
     /// 检验明细结果
     /// </summary>
-    public enum InspResult
+    public enum InspItemResult
     {
-        [Display(Name = "未检")]
+        [Display(Name = "待检")]
         NotInspected = 0,
         [Display(Name = "合格")]
         Qualified = 1,

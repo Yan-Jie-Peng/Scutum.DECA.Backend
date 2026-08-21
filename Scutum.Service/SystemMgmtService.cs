@@ -1942,7 +1942,7 @@ namespace Scutum.Service
                             Memo = a.Memo,
                         };
 
-            var result = query.AddQueryCondition(queryCondition).ToQueryResultByCondition(queryCondition);
+            var result = query.ToQueryResultByCondition(queryCondition);
             FillQuestionDetails(result.Collection);
             return result;
         }

@@ -780,9 +780,13 @@ namespace Scutum.Core
     /// </summary>
     public enum InspOrderStatus
     {
-        [Display(Name = "创建")]
+        [Display(Name = "待检")]
+        Wait = 0,
+        [Display(Name = "检验中")]
         Create = 100,
-        [Display(Name = "审核")]
+        [Display(Name = "已判定")]
+        Judge = 110,
+        [Display(Name = "已审核")]
         Review = 200
     }
 

@@ -1087,8 +1087,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     var sip = _DbContext.Sip.Find(id);
                     if (sip == null) throw new BusinessException("质检规程不存在");
-                    if (sip.SipStatus != (int)SipStatus.Review && sip.SipStatus != (int)SipStatus.Release)
-                        throw new BusinessException("只有审核或发布状态的质检规程才能废止");
+                    //if (sip.SipStatus != (int)SipStatus.Review && sip.SipStatus != (int)SipStatus.Release)
+                    //    throw new BusinessException("只有审核或发布状态的质检规程才能废止");
 
                     sip.SipStatus = (int)SipStatus.Obsolete;
                     sip.ObsoletedAt = DateTime.Now;

@@ -1057,6 +1057,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     var sip = _DbContext.Sip.Find(id);
                     if (sip == null) throw new BusinessException("质检规程不存在");
+                    if (_DbContext.InspOrder.Any(m => m.SipId == sip.SipId))
+                    {
+                        throw new BusinessException("该SIP已经创建过质检单，不允许取消发布");
+                    }
                     //if (sip.SipStatus != (int)SipStatus.Release)
                     //    throw new BusinessException("只有发布状态的质检规程才允许取消发布");
                     sip.SipStatus = (int)SipStatus.Design;

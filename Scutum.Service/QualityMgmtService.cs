@@ -2229,6 +2229,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
+                    order.InspOrderStatus = (int)InspOrderStatus.Create;
                     order.InspOrderDate = entity.InspOrderDate;
                     order.SourceType = string.IsNullOrWhiteSpace(entity.SourceType) ? InspOrderSourceManual : entity.SourceType;
                     order.SourceId = entity.SourceId;

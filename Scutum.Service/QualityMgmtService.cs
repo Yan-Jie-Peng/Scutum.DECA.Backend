@@ -2217,8 +2217,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 if (order == null)
                     throw new BusinessException("质检单不存在");
                 EnsureInspOrderEditable(order);
-                if (order.InspOrderStatus != (int)InspOrderStatus.Create)
-                    throw new BusinessException("只有创建状态的质检单才能修改");
+                if (!(order.InspOrderStatus == (int)InspOrderStatus.Wait || order.InspOrderStatus == (int)InspOrderStatus.Create))
+                    throw new BusinessException("只有等待和检验状态的质检单才能修改");
 
                 ValidateInspOrderSource(entity.SourceType, entity.SourceId);
 
@@ -2578,7 +2578,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     var order = _DbContext.InspOrder.Find(id);
                     if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Review)
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Judge)
                         throw new BusinessException("只有判定状态的质检单才允许取消判定");
 
                     order.InspOrderStatus = (int)InspOrderStatus.Create;

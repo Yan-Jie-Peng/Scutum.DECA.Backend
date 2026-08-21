@@ -374,12 +374,6 @@ namespace Scutum.Api.Controllers
         public ExecResult<List<FirstArticleInspOrderDto>> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
             ExecResult.Success(_Service.GetFirstArticleInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
 
-        //[HttpPost]
-        //public ExecResult SaveInspOrder(InspOrderDto entity)
-        //{
-        //    _Service.SaveInspOrder(entity);
-        //    return ExecResult.Success();
-        //}
 
         [HttpGet]
         public ExecResult ReviewInspOrder(int id, int userId)
@@ -392,6 +386,20 @@ namespace Scutum.Api.Controllers
         public ExecResult UnReviewInspOrder(int id, int userId)
         {
             _Service.UnReviewInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult JudgeInspOrder(int id, int userId, int result)
+        {
+            _Service.JudgeInspOrder(id, userId, result);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult UnJudgeInspOrder(int id, int userId)
+        {
+            _Service.UnJudgeInspOrder(id, userId);
             return ExecResult.Success();
         }
 

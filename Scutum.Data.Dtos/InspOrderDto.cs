@@ -111,7 +111,10 @@ public class InspOrderDto
     /// 生成时间
     /// </summary>
     public DateTime GeneratedAt { get; set; }
+    public DateTime? JudgedAt { get; set; }
 
+    public int? JudgedBy { get; set; }
+    public string JudgedByName { get; set; }
 
     /// <summary>
     /// 创建人标识

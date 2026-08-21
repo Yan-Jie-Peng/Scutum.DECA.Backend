@@ -794,10 +794,14 @@ namespace Scutum.Core
     {
         [Display(Name = "待检")]
         NotInspected = 0,
-        [Display(Name = "放行")]
+        [Display(Name = "合格")]
         Qualified = 1,
         [Display(Name = "不合格")]
-        Unqualified = -1
+        Unqualified = -1,
+        [Display(Name = "批退")]
+        Return = 2,
+        [Display(Name = "返工")]
+        Rework = 3,
     }
 
     /// <summary>

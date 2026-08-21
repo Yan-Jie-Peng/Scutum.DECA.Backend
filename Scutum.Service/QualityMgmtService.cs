@@ -2029,6 +2029,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                        from ru in ruTemp.DefaultIfEmpty()
                        join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
                        from gu in guTemp.DefaultIfEmpty()
+                       join ju in _DbContext.User.AsNoTracking() on a.JudgedBy equals ju.UserId into juTemp
+                       from ju in juTemp.DefaultIfEmpty()
                        where a.InspOrderId == id
                        select new FirstArticleInspOrderDto
                        {
@@ -2060,6 +2062,9 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            GeneratedBy = a.GeneratedBy,
                            GeneratedAt = a.GeneratedAt,
                            GeneratedByName = gu != null ? gu.UserName : null,
+                           JudgedBy = a.JudgedBy,
+                           JudgedAt = a.JudgedAt,
+                           JudgedByName = ju != null ? ju.UserName : null
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2332,6 +2337,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         from ru in ruTemp.DefaultIfEmpty()
                         join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
                         from gu in guTemp.DefaultIfEmpty()
+                        join ju in _DbContext.User.AsNoTracking() on a.JudgedBy equals ju.UserId into juTemp
+                        from ju in juTemp.DefaultIfEmpty()
                         where a.ControlPlanStage == controlPlanStage && a.InspType == inspType && a.InspOrderDate >= startDate && a.InspOrderDate <= endDate && a.InspOrderStatus == orderStatus
                         select new FirstArticleInspOrderDto
                         {
@@ -2362,6 +2369,9 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             GeneratedBy = a.GeneratedBy,
                             GeneratedAt = a.GeneratedAt,
                             GeneratedByName = gu != null ? gu.UserName : null,
+                            JudgedBy = a.JudgedBy,
+                            JudgedAt = a.JudgedAt,
+                            JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult
                         };
             if (inspResult != null)
@@ -2476,8 +2486,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     var order = _DbContext.InspOrder.Find(id);
                     if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Create)
-                        throw new BusinessException("只有创建状态的质检单才能审核");
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Judge)
+                        throw new BusinessException("只有已判定的质检单才能审核");
                     if (order.SipId == null)
                     {
                         throw new BusinessException("质检单未指定SIP");
@@ -2510,9 +2520,71 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (order.InspOrderStatus != (int)InspOrderStatus.Review)
                         throw new BusinessException("只有审核状态的质检单才允许撤审");
 
-                    order.InspOrderStatus = (int)InspOrderStatus.Create;
+                    order.InspOrderStatus = (int)InspOrderStatus.Judge;
                     order.ReviewedAt = null;
                     order.ReviewedBy = null;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void JudgeInspOrder(int id, int userId, int result)
+        {
+            try
+            {
+                if (result == 0)
+                {
+                    throw new BusinessException("请给予判定结果");
+                }
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.InspOrder.Find(id);
+                    if (order == null) throw new BusinessException("质检单不存在");
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Create)
+                        throw new BusinessException("只有检验中的质检单才能判定");
+                    if (order.SipId == null)
+                    {
+                        throw new BusinessException("质检单未指定SIP");
+                    }
+
+                    EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
+                    order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
+                    order.InspOrderStatus = (int)InspOrderStatus.Judge;
+                    order.InspResult = result;
+                    order.JudgedAt = DateTime.Now;
+                    order.JudgedBy = userId;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UnJudgeInspOrder(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.InspOrder.Find(id);
+                    if (order == null) throw new BusinessException("质检单不存在");
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Review)
+                        throw new BusinessException("只有判定状态的质检单才允许取消判定");
+
+                    order.InspOrderStatus = (int)InspOrderStatus.Create;
+                    //order.InspResult = 0;
+                    order.JudgedAt = null;
+                    order.JudgedBy = null;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }

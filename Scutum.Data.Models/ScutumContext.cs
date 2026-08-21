@@ -2357,6 +2357,7 @@ public partial class ScutumContext : DbContext
                 .HasPrecision(18, 6)
                 .HasComment("合格数量");
             entity.Property(e => e.ReviewedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.JudgedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.SourceType)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -2380,6 +2381,11 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ReviewedBy)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_INSPORDER_REF_RUSER");
+
+            entity.HasOne(d => d.JudgedByNavigation).WithMany(p => p.InspOrderJudgedByNavigation)
+    .HasForeignKey(d => d.JudgedBy)
+    .OnDelete(DeleteBehavior.Restrict)
+    .HasConstraintName("FK_INSPORDER_REF_JUSER");
 
             entity.HasOne(d => d.Sip).WithMany(p => p.InspOrder)
                 .HasForeignKey(d => d.SipId)

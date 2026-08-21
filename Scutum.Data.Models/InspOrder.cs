@@ -64,6 +64,10 @@ public partial class InspOrder
     /// </summary>
     public int GeneratedBy { get; set; }
 
+    public DateTime? JudgedAt { get; set; }
+
+    public int? JudgedBy { get; set; }
+
     public DateTime? ReviewedAt { get; set; }
 
     public int? ReviewedBy { get; set; }
@@ -83,6 +87,7 @@ public partial class InspOrder
     public virtual Inventory Inventory { get; set; }
 
     public virtual User ReviewedByNavigation { get; set; }
+    public virtual User JudgedByNavigation { get; set; }
 
     public virtual Sip Sip { get; set; }
 }

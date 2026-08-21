@@ -43,8 +43,7 @@ public class InspOrderDto
     /// <summary>
     /// 来源单号（查询展示，如工单号/制令单号）
     /// </summary>
-    public string SourceNo { get; set; }
-    public string SourceErpNo { get; set; }
+    public string SourceOrderNo { get; set; }
 
     /// <summary>
     /// 控制计划阶段：ControlPlanStage 枚举
@@ -148,4 +147,11 @@ public class InspOrderDto
     /// 检验明细
     /// </summary>
     public List<InspOrderDetailDto> InspOrderDetail { get; set; } = new List<InspOrderDetailDto>();
+}
+public class FirstArticleInspOrderDto : InspOrderDto
+{
+    public int AreaId { get; set; }
+    public string AreaCode { get; set; }
+    public string AreaName { get; set; }
+    public string MfgOrderNo { get; set; }
 }

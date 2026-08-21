@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -160,9 +161,9 @@ namespace Scutum.IService
 
         void UnReviewInspOrder(int id, int userId);
 
-        InspOrderDto GetInspOrderById(int id);
+        FirstArticleInspOrderDto GetFirstArticleInspOrderById(int id);
 
-        QueryResult<InspOrderDto> GetInspOrderList(QueryCondition queryCondition);
+        List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
 
         #endregion
     }

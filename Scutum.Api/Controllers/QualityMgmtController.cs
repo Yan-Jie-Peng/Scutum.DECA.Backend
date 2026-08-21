@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -367,11 +368,11 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
-        public ExecResult<InspOrderDto> GetInspOrderById(int id) => ExecResult.Success(_Service.GetInspOrderById(id));
+        public ExecResult<FirstArticleInspOrderDto> GetFirstArticleInspOrderById(int id) => ExecResult.Success(_Service.GetFirstArticleInspOrderById(id));
 
         [HttpPost]
-        public ExecResult<QueryResult<InspOrderDto>> GetInspOrderList(QueryCondition queryCondition) =>
-            ExecResult.Success(_Service.GetInspOrderList(queryCondition));
+        public ExecResult<List<FirstArticleInspOrderDto>> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
+            ExecResult.Success(_Service.GetFirstArticleInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
 
         //[HttpPost]
         //public ExecResult SaveInspOrder(InspOrderDto entity)

@@ -2016,7 +2016,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             };
         }
 
-        public InspOrderDto GetInspOrderById(int id)
+        public FirstArticleInspOrderDto GetFirstArticleInspOrderById(int id)
         {
             var dto = (from a in _DbContext.InspOrder.AsNoTracking()
                        join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
@@ -2030,7 +2030,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                        join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
                        from gu in guTemp.DefaultIfEmpty()
                        where a.InspOrderId == id
-                       select new InspOrderDto
+                       select new FirstArticleInspOrderDto
                        {
                            InspOrderId = a.InspOrderId,
                            InspOrderDate = a.InspOrderDate,
@@ -2063,8 +2063,33 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                        }).FirstOrDefault();
             if (dto == null) return null;
 
-            dto.SourceNo = ResolveSourceNo(dto.SourceType, dto.SourceId);
-            dto.SourceErpNo = ResolveSourceErpNo(dto.SourceType, dto.SourceId);
+            switch (dto.SourceType)
+            {
+                case "WorkOrder":
+                    {
+                        var workOrder = _DbContext.WorkOrder.AsNoTracking().Include(m => m.MfgOrder).Where(x => x.WorkOrderId == dto.SourceId).FirstOrDefault();
+                        if (workOrder != null)
+                        {
+                            dto.SourceOrderNo = workOrder.WorkOrderNo;
+                            dto.MfgOrderNo = workOrder.MfgOrder.MfgOrderNo;
+                            var workCenterAsgmt = _DbContext.WorkOrderCenterAsgmt
+                                .Include(m => m.WorkCenter)
+                                .Include(m => m.WorkCenter.Area)
+                                .Where(m => m.WorkOrderId == dto.SourceId && m.RcdStatus == (int)RcdStatus.Active)
+                                .FirstOrDefault();
+                            if (workCenterAsgmt != null)
+                            {
+                                dto.AreaId = workCenterAsgmt.WorkCenter.AreaId;
+                                dto.AreaCode = workCenterAsgmt.WorkCenter.Area.AreaCode;
+                                dto.AreaName = workCenterAsgmt.WorkCenter.Area.AreaName;
+                            }
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+
             var details = _DbContext.InspOrderDetail.AsNoTracking()
                 .Where(x => x.InspOrderId == id)
                 .OrderBy(x => x.InspSn)
@@ -2280,8 +2305,22 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
-        public QueryResult<InspOrderDto> GetInspOrderList(QueryCondition queryCondition)
+        public List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult)
         {
+            if (orderStatus == null)
+            {
+                throw new BusinessException("单据状态不可为空");
+            }
+            if (startDate == null)
+            {
+                throw new BusinessException("开始日期不可为空");
+            }
+            if (endDate == null)
+            {
+                throw new BusinessException("结束日期不可为空");
+            }
+            var controlPlanStage = (int)SipType.IPQC;
+            var inspType = (int)InspType.FirstArticleInspection;
             var query = from a in _DbContext.InspOrder.AsNoTracking()
                         join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
                         from b in inv.DefaultIfEmpty()
@@ -2293,7 +2332,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         from ru in ruTemp.DefaultIfEmpty()
                         join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
                         from gu in guTemp.DefaultIfEmpty()
-                        select new InspOrderDto
+                        where a.ControlPlanStage == controlPlanStage && a.InspType == inspType && a.InspOrderDate >= startDate && a.InspOrderDate <= endDate && a.InspOrderStatus == orderStatus
+                        select new FirstArticleInspOrderDto
                         {
                             InspOrderId = a.InspOrderId,
                             InspOrderDate = a.InspOrderDate,
@@ -2324,18 +2364,65 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             GeneratedByName = gu != null ? gu.UserName : null,
                             InspResult = a.InspResult
                         };
-
-            var result = query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
-            if (result?.Collection != null)
+            if (inspResult != null)
             {
-                foreach (var item in result.Collection)
-                {
-                    item.SourceNo = ResolveSourceNo(item.SourceType, item.SourceId);
-                    item.SourceErpNo = ResolveSourceErpNo(item.SourceType, item.SourceId);
-                }
+                query = query.Where(m => m.InspResult == inspResult);
+            }
+            if (!string.IsNullOrEmpty(inspOrderNo))
+            {
+                query = query.Where(m => m.InspOrderNo.Contains(inspOrderNo));
+            }
+            if (!string.IsNullOrEmpty(batchNo))
+            {
+                query = query.Where(m => m.BatchNo.Contains(batchNo));
+            }
+            if (inventoryId != null && inventoryId > 0)
+            {
+                query = query.Where(m => m.InventoryId == inventoryId);
             }
 
-            return result;
+            var list = query.ToList();
+            if (list.Count > 0)
+            {
+                foreach (var item in list)
+                {
+                    switch (item.SourceType)
+                    {
+                        case "WorkOrder":
+                            {
+                                var workOrder = _DbContext.WorkOrder.AsNoTracking().Include(m => m.MfgOrder).Where(x => x.WorkOrderId == item.SourceId).FirstOrDefault();
+                                if (workOrder != null)
+                                {
+                                    item.SourceOrderNo = workOrder.WorkOrderNo;
+                                    item.MfgOrderNo = workOrder.MfgOrder.MfgOrderNo;
+                                    var workCenterAsgmt = _DbContext.WorkOrderCenterAsgmt
+                                        .Include(m => m.WorkCenter)
+                                        .Include(m => m.WorkCenter.Area)
+                                        .Where(m => m.WorkOrderId == item.SourceId && m.RcdStatus == (int)RcdStatus.Active)
+                                        .FirstOrDefault();
+                                    if (workCenterAsgmt != null)
+                                    {
+                                        item.AreaId = workCenterAsgmt.WorkCenter.AreaId;
+                                        item.AreaCode = workCenterAsgmt.WorkCenter.Area.AreaCode;
+                                        item.AreaName = workCenterAsgmt.WorkCenter.Area.AreaName;
+                                    }
+                                }
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+            if (areaId != null && areaId > 0)
+            {
+                list = list.Where(m => m.AreaId == areaId).ToList();
+            }
+            if (!string.IsNullOrEmpty(batchNo))
+            {
+                query = query.Where(m => m.BatchNo.Contains(batchNo));
+            }
+            return list;
         }
 
         //public void SaveInspOrder(InspOrderDto entity)

@@ -16,5 +16,5 @@ public enum AdapterRcdStatus
     Reject = 2,
 
     /// <summary>再来一次</summary>
-    Again = 3,
+    Again = -1,
 }

@@ -35,7 +35,7 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
             List<T>? pending = null;
 
             pending = await adapterDb.Set<T>()
-               .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None)
+               .Where(x => x.RcdStatus == (int)AdapterRcdStatus.None || x.RcdStatus == (int)AdapterRcdStatus.Again)
                .OrderBy(x => x.Id)
                .Take(BatchSize)
                .ToListAsync(cancellationToken);
@@ -53,8 +53,16 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
                 }
                 catch (Exception ex)
                 {
-                    row.RcdStatus = (int)AdapterRcdStatus.Reject;
-                    row.RcdInfo = Truncate(ex.Message, 500);
+                    if (row.RcdStatus == (int)AdapterRcdStatus.Again)
+                    {
+                        row.RcdStatus = (int)AdapterRcdStatus.Reject;
+                        row.RcdInfo = Truncate(ex.Message, 500);
+                    }
+                    else
+                    {
+                        row.RcdStatus = (int)AdapterRcdStatus.Again;
+                        row.RcdInfo = Truncate(ex.Message, 500);
+                    }
                     _logger.LogWarning(ex, "入站处理失败 {Table} Id={Id}", TableName, row.Id);
                 }
 

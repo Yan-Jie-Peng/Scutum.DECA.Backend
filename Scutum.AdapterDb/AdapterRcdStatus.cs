@@ -13,5 +13,8 @@ public enum AdapterRcdStatus
     Accept = 1,
 
     /// <summary>处理失败，由写入方重发</summary>
-    Reject = 2
+    Reject = 2,
+
+    /// <summary>再来一次</summary>
+    Again = 3,
 }

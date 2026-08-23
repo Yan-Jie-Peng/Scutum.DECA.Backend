@@ -6,7 +6,7 @@ using Scutum.Data.Models;
 
 namespace Scutum.AdapterDb.Handlers;
 
-/// <summary>RxMaterialInfo 入站：第三方收料 → 主库 MaterialRecive</summary>
+/// <summary>RxMaterialInfo 入站：第三方收料 → 主库 MaterialRequirement</summary>
 public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterialInfo>
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;
@@ -31,22 +31,22 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
         var mfgOrderId = await _lookup.ResolveMfgOrderIdAsync(db, row.MfgOrderNo, cancellationToken);
         var inventoryId = await _lookup.ResolveInventoryIdAsync(db, row.MaterialCode, cancellationToken);
 
-        var exists = await db.MaterialRecive.AnyAsync(m =>
+        var exists = await db.MaterialRequirement.AnyAsync(m =>
             m.MfgOrderId == mfgOrderId &&
             m.InventoryId == inventoryId &&
             m.BatchNo == row.BatchNo &&
-            m.ReceivedQty == row.Qty, cancellationToken);
+            m.RequestQty == row.Qty, cancellationToken);
 
         if (!exists)
         {
-            db.MaterialRecive.Add(new MaterialRecive
+            db.MaterialRequirement.Add(new MaterialRequirement
             {
                 InventoryId = inventoryId,
                 MfgOrderId = mfgOrderId,
                 BatchNo = row.BatchNo ?? string.Empty,
-                ReceivedQty = row.Qty,
-                ReceivedBy = _lookup.ResolveSystemUserId(),
-                ReceivedAt = row.OrderDate.ToDateTime(TimeOnly.MinValue),
+                RequestQty = row.Qty,
+                RequestBy = _lookup.ResolveSystemUserId(),
+                RequestAt = row.OrderDate.ToDateTime(TimeOnly.MinValue),
                 Memo = $"Adapter:{row.OrderNo} {row.Memo}"
             });
             await db.SaveChangesAsync(cancellationToken);

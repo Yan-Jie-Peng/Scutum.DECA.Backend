@@ -344,6 +344,7 @@ namespace Scutum.Service
             {
                 var query = from a in _DbContext.Area.AsNoTracking()
                             join b in _DbContext.Site.AsNoTracking() on a.SiteId equals b.SiteId
+                            orderby a.SortNo
                             select new AreaDto
                             {
                                 AreaId = a.AreaId,

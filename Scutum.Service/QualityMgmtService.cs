@@ -544,7 +544,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 RejectPoint = item.RejectPoint,
                 IsSpcItem = item.IsSpcItem,
                 UnitSymbol = item.UnitSymbol,
-                Memo = item.Memo
+                Memo = item.Memo,
+                IsKey = item.IsKey
             };
         }
 
@@ -568,6 +569,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             target.IsSpcItem = item.IsSpcItem;
             target.UnitSymbol = item.UnitSymbol;
             target.Memo = item.Memo;
+            target.IsKey = item.IsKey;
         }
 
         private static SipInspItemDto ToSipInspItemDto(SipInspItem item)
@@ -593,7 +595,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 InspMethodDesc = item.InspMethodDesc,
                 IsSpcItem = item.IsSpcItem,
                 UnitSymbol = item.UnitSymbol,
-                Memo = item.Memo
+                Memo = item.Memo,
+                IsKey = item.IsKey
             };
         }
 
@@ -653,6 +656,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         SipName = entity.SipName,
                         SipStatus = (int)SipStatus.Design,
                         SipVersion = entity.SipVersion ?? "",
+                        DrawingVersion = entity.DrawingVersion ?? "",
                         Memo = entity.Memo ?? "",
                         DesignedAt = DateTime.Now,
                         DesignedBy = entity.DesignedBy
@@ -708,6 +712,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     sip.SipName = entity.SipName;
                     sip.SipVersion = entity.SipVersion ?? sip.SipVersion;
                     sip.Memo = entity.Memo;
+                    sip.DrawingVersion = entity.DrawingVersion ?? sip.DrawingVersion;
 
                     foreach (var old in sip.SipInspItem.ToList())
                     {
@@ -806,6 +811,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                                   SipName = a.SipName,
                                   SipStatus = a.SipStatus,
                                   SipVersion = a.SipVersion,
+                                  DrawingVersion = a.DrawingVersion,
                                   Memo = a.Memo,
                                   DesignedBy = a.DesignedBy,
                                   DesignedAt = a.DesignedAt,
@@ -844,7 +850,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             SipVersion = entity.SipVersion ?? "",
                             Memo = entity.Memo ?? "",
                             DesignedAt = DateTime.Now,
-                            DesignedBy = userId
+                            DesignedBy = userId,
+                            DrawingVersion = entity.DrawingVersion
                         };
                         _DbContext.Sip.Add(sip);
                         _DbContext.SaveChanges();
@@ -901,6 +908,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            SipName = a.SipName,
                            SipStatus = a.SipStatus,
                            SipVersion = a.SipVersion,
+                           DrawingVersion = a.DrawingVersion,
                            Memo = a.Memo,
                            DesignedBy = a.DesignedBy,
                            DesignedAt = a.DesignedAt,
@@ -955,6 +963,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             SipName = a.SipName,
                             SipStatus = a.SipStatus,
                             SipVersion = a.SipVersion,
+                            DrawingVersion = a.DrawingVersion,
                             Memo = a.Memo,
                             DesignedBy = a.DesignedBy,
                             DesignedAt = a.DesignedAt,
@@ -1965,6 +1974,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             foreach (var detail in details)
             {
                 sipItems.TryGetValue(detail.SipInspItemId, out var sipItem);
+                if (!sipItem.IsKey)
+                {
+                    continue;
+                }
                 var itemName = sipItem?.InspItemName ?? detail.SipInspItemId.ToString();
                 if (detail.InspResult == (int)InspItemResult.NotInspected)
                     throw new BusinessException($"【{itemName}】序号{detail.InspSn}尚未检验");

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -60,6 +60,8 @@ public partial class Sip
     public int SipStatus { get; set; }
 
     public string SipVersion { get; set; }
+
+    public string DrawingVersion { get; set; }
 
     public DateTime DesignedAt { get; set; }
 

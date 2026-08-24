@@ -100,6 +100,8 @@ public class SipInspItemDto
     /// </summary>
     public bool IsSpcItem { get; set; }
 
+    public bool IsKey { get; set; }
+
     /// <summary>
     /// 备注
     /// </summary>

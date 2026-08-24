@@ -97,6 +97,8 @@ public partial class SipInspItem
     /// </summary>
     public bool IsSpcItem { get; set; }
 
+    public bool IsKey { get; set; }
+
     public string Memo { get; set; }
 
     public virtual ICollection<InspOrderDetail> InspOrderDetail { get; set; } = new List<InspOrderDetail>();

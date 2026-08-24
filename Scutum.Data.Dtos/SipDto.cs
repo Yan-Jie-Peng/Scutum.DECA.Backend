@@ -83,6 +83,8 @@ public class SipDto
     /// </summary>
     public string SipVersion { get; set; }
 
+    public string DrawingVersion { get; set; }
+
     /// <summary>
     /// 备注
     /// </summary>

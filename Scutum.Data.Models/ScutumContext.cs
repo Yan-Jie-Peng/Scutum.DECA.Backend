@@ -3995,6 +3995,11 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(10);
 
+            entity.Property(e => e.DrawingVersion)
+                .IsRequired()
+                .HasMaxLength(25)
+                .HasComment("图纸版本");
+
             entity.HasOne(d => d.DesignedByNavigation).WithMany(p => p.SipDesignedByNavigation)
                 .HasForeignKey(d => d.DesignedBy)
                 .OnDelete(DeleteBehavior.Restrict)

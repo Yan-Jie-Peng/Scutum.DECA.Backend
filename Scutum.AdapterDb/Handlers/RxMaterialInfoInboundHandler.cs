@@ -11,6 +11,7 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
 {
     private readonly IDbContextFactory<ScutumContext> _mesFactory;
     private readonly AdapterLookupHelper _lookup;
+    private readonly IDbContextFactory<AdapterDbContext> _adapterFactory;
 
     public RxMaterialInfoInboundHandler(
         IDbContextFactory<AdapterDbContext> adapterFactory,
@@ -21,6 +22,7 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
     {
         _mesFactory = mesFactory;
         _lookup = lookup;
+        _adapterFactory = adapterFactory;
     }
 
     public override string TableName => "RxMaterialInfo";

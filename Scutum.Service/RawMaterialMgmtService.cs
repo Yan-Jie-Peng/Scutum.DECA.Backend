@@ -98,7 +98,7 @@ namespace Scutum.Service
         {
             return from r in _DbContext.MaterialRequirement.AsNoTracking()
                    join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
-                   join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
+                   join inv in _DbContext.Inventory.AsNoTracking().Include(m => m.MainUnit) on r.InventoryId equals inv.InventoryId
                    join u in _DbContext.User.AsNoTracking() on r.RequestBy equals u.UserId into userGroup
                    from u in userGroup.DefaultIfEmpty()
                    select new MaterialRequirementDto
@@ -109,6 +109,8 @@ namespace Scutum.Service
                        InventoryId = r.InventoryId,
                        InventoryCode = inv.InventoryCode,
                        InventoryName = inv.InventoryName,
+                       InventoryUnitId = inv.MainUnitId,
+                       InventoryUnitName = inv.MainUnit.UnitName,
                        BatchNo = r.BatchNo,
                        RequestQty = r.RequestQty,
                        RequestAt = r.RequestAt,
@@ -186,7 +188,7 @@ namespace Scutum.Service
         {
             return from r in _DbContext.MaterialRecive.AsNoTracking()
                    join mo in _DbContext.MfgOrder.AsNoTracking() on r.MfgOrderId equals mo.MfgOrderId
-                   join inv in _DbContext.Inventory.AsNoTracking() on r.InventoryId equals inv.InventoryId
+                   join inv in _DbContext.Inventory.AsNoTracking().Include(m => m.MainUnit) on r.InventoryId equals inv.InventoryId
                    join u in _DbContext.User.AsNoTracking() on r.ReceivedBy equals u.UserId into userGroup
                    from u in userGroup.DefaultIfEmpty()
                    select new MaterialReciveDto
@@ -197,6 +199,8 @@ namespace Scutum.Service
                        InventoryId = r.InventoryId,
                        InventoryCode = inv.InventoryCode,
                        InventoryName = inv.InventoryName,
+                       InventoryUnitId = inv.MainUnitId,
+                       InventoryUnitName = inv.MainUnit.UnitName,
                        BatchNo = r.BatchNo,
                        ReceivedQty = r.ReceivedQty,
                        ReceivedAt = r.ReceivedAt,

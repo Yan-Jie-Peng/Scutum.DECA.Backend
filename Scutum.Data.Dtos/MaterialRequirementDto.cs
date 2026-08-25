@@ -39,6 +39,15 @@ namespace Scutum.Data.Dtos
         public string InventoryName { get; set; }
 
         /// <summary>
+        /// 物料单位ID
+        /// </summary>
+        public int InventoryUnitId { get; set; }
+        /// <summary>
+        /// 物料单位
+        /// </summary>
+        public string InventoryUnitName { get; set; }
+
+        /// <summary>
         /// 批次号
         /// </summary>
         public string BatchNo { get; set; }

@@ -150,6 +150,7 @@ namespace Scutum.IService
         #region 质检单 InspOrder
 
         int CreateInspOrder(InspOrderDto entity);
+        int GenerateInspOrder(InspOrderDto entity);
 
         void UpdateInspOrder(InspOrderDto entity);
 

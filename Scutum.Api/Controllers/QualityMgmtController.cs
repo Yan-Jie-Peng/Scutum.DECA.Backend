@@ -354,6 +354,9 @@ namespace Scutum.Api.Controllers
         public ExecResult<int> CreateInspOrder(InspOrderDto entity) => ExecResult.Success(_Service.CreateInspOrder(entity));
 
         [HttpPost]
+        public ExecResult<int> GenerateInspOrder(InspOrderDto entity) => ExecResult.Success(_Service.GenerateInspOrder(entity));
+
+        [HttpPost]
         public ExecResult UpdateInspOrder(InspOrderDto entity)
         {
             _Service.UpdateInspOrder(entity);

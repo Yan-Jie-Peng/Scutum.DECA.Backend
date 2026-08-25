@@ -2227,6 +2227,81 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
+        public int GenerateInspOrder(InspOrderDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("质检单数据不能为空");
+                if (entity.InventoryId <= 0) throw new BusinessException("检验产品不能为空");
+
+                ValidateInspOrderSource(entity.SourceType, entity.SourceId);
+
+                Sip sip = null;
+                if (entity.SipId != null)
+                {
+                    sip = _DbContext.Sip.AsNoTracking().FirstOrDefault(x => x.SipId == entity.SipId);
+                    if (sip == null) throw new BusinessException("质检规程不存在");
+                }
+                if (string.IsNullOrEmpty(entity.InspOrderNo))
+                {
+                    entity.InspOrderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
+                }
+                var createdBy = entity.CreatedBy ?? 0;
+                EnsureOpUserExists(createdBy);
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var now = entity.CreatedAt ?? DateTime.Now;
+                    var order = new InspOrder
+                    {
+                        InspOrderDate = entity.InspOrderDate,
+                        InspOrderNo = entity.InspOrderNo,
+                        InspOrderStatus = (int)InspOrderStatus.Wait,
+                        SourceType = string.IsNullOrWhiteSpace(entity.SourceType) ? InspOrderSourceManual : entity.SourceType,
+                        SourceId = entity.SourceId,
+                        ControlPlanStage = entity.ControlPlanStage > 0 ? entity.ControlPlanStage : sip.SipType,
+                        InspType = entity.InspType,
+                        InspResult = 0,
+                        InventoryId = entity.InventoryId,
+                        BatchNo = entity.BatchNo ?? "",
+                        SipId = entity.SipId,
+                        Qty = entity.Qty,
+                        QualifiedQty = entity.QualifiedQty,
+                        Memo = entity.Memo ?? "",
+                        GeneratedAt = entity.GeneratedAt,
+                        GeneratedBy = entity.GeneratedBy
+                    };
+                    _DbContext.InspOrder.Add(order);
+                    _DbContext.SaveChanges();
+
+                    var inspOrderDetails = new List<InspOrderDetail>();
+                    foreach (var detail in entity.InspOrderDetail)
+                    {
+                        inspOrderDetails.Add(new InspOrderDetail()
+                        {
+                            InspOrderId = order.InspOrderId,
+                            InspItemValue = detail.InspItemValue ?? "",
+                            InspResult = detail.InspResult,
+                            InspSn = detail.InspSn,
+                            InventorySn = detail.InventorySn,
+                            SipInspItemId = detail.SipInspItemId
+                        });
+                    }
+                    if (inspOrderDetails.Count > 0)
+                    {
+                        _DbContext.InspOrderDetail.AddRange(inspOrderDetails);
+                        _DbContext.SaveChanges();
+                    }
+                    ts.Commit();
+                    return order.InspOrderId;
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public void UpdateInspOrder(InspOrderDto entity)
         {
             try

@@ -830,6 +830,12 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 if (entity == null) throw new BusinessException("复制源不存在");
                 EnsureOpUserExists(userId);
 
+                entity.SipInspItem = _DbContext.SipInspItem.AsNoTracking()
+                                        .Where(x => x.SipId == id)
+                                        .OrderBy(x => x.InspItemSn)
+                                        .Select(ToSipInspItemDto)
+                                        .ToList();
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     foreach (var inventoryId in inventoryIds)

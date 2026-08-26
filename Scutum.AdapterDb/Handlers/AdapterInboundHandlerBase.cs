@@ -46,29 +46,29 @@ public abstract class AdapterInboundHandlerBase<T> : IAdapterInboundHandler
             foreach (var row in pending)
             {
                 //打补丁，防止在同步到物料的时候，订单尚未同步进来，从而会导致物料同步失败
-                if (row is RxMaterialInfo)
-                {
-                    var materialInfo = row as RxMaterialInfo;
-                    if (materialInfo != null)
-                    {
-                        var mfgOrder = adapterDb.RxMfgOrder.FirstOrDefault(m => m.MfgOrderNo == materialInfo.MfgOrderNo);
-                        if (mfgOrder == null || mfgOrder.RcdStatus == (int)AdapterRcdStatus.None)
-                        {
-                            continue;
-                        }
-                        else
-                        {
-                            if (!(mfgOrder.RcdStatus == (int)AdapterRcdStatus.Accept || mfgOrder.RcdStatus == (int)AdapterRcdStatus.Again))
-                            {
-                                row.RcdStatus = (int)AdapterRcdStatus.Reject;
-                                row.RcdInfo = "制造订单同步失败";
-                                row.RcdTimestamp = DateTime.UtcNow;
-                                await adapterDb.SaveChangesAsync(cancellationToken);
-                                continue;
-                            }
-                        }
-                    }
-                }
+                //if (row is RxMaterialInfo)
+                //{
+                //    var materialInfo = row as RxMaterialInfo;
+                //    if (materialInfo != null)
+                //    {
+                //        var mfgOrder = adapterDb.RxMfgOrder.FirstOrDefault(m => m.MfgOrderNo == materialInfo.MfgOrderNo);
+                //        if (mfgOrder == null || mfgOrder.RcdStatus == (int)AdapterRcdStatus.None)
+                //        {
+                //            continue;
+                //        }
+                //        else
+                //        {
+                //            if (!(mfgOrder.RcdStatus == (int)AdapterRcdStatus.Accept || mfgOrder.RcdStatus == (int)AdapterRcdStatus.Again))
+                //            {
+                //                row.RcdStatus = (int)AdapterRcdStatus.Reject;
+                //                row.RcdInfo = "制造订单同步失败";
+                //                row.RcdTimestamp = DateTime.UtcNow;
+                //                await adapterDb.SaveChangesAsync(cancellationToken);
+                //                continue;
+                //            }
+                //        }
+                //    }
+                //}
                 try
                 {
                     var message = await ProcessRowAsync(row, cancellationToken);

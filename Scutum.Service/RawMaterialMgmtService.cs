@@ -123,6 +123,48 @@ namespace Scutum.Service
         #endregion
 
         #region 收料
+        public void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int useId)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var list = new List<MaterialRecive>();
+                    foreach (var entity in entities)
+                    {
+                        var materialRequirement = _DbContext.MaterialRequirement.Find(entity.Id);
+                        if (materialRequirement == null)
+                        {
+                            throw new BusinessException("未找到记录.");
+                        }
+                        //materialRequirement.IsRecived = true;
+                        //_DbContext.SaveChanges();
+
+                        list.Add(new MaterialRecive
+                        {
+                            MfgOrderId = entity.MfgOrderId,
+                            InventoryId = entity.InventoryId,
+                            BatchNo = entity.BatchNo ?? "",
+                            ReceivedQty = entity.RequestQty,
+                            ReceivedBy = useId,
+                            ReceivedAt = DateTime.Now,
+                            Memo = entity.Memo ?? ""
+                        });
+
+                    }
+                    if (list.Count > 0)
+                    {
+                        _DbContext.MaterialRecive.AddRange(list);
+                        _DbContext.SaveChanges();
+                    }
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
 
         public int CreateMaterialRecive(MaterialReciveDto entity)
         {

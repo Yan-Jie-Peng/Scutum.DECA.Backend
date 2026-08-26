@@ -74,6 +74,13 @@ namespace Scutum.Api.Controllers
         #endregion
 
         #region 收料
+        [HttpPost]
+        public ExecResult ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int useId)
+        {
+            _Service.ConfirmMaterialRecive(entities, useId);
+            return ExecResult.Success();
+        }
+
 
         [HttpPost]
         public ExecResult<int> CreateMaterialRecive(MaterialReciveDto entity)

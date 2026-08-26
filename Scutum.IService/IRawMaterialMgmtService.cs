@@ -40,6 +40,7 @@ namespace Scutum.IService
         MaterialReciveDto GetMaterialReciveByID(int id);
 
         QueryResult<MaterialReciveDto> GetMaterialReciveList(QueryCondition queryCondition);
+        QueryResult<MfgOrderMaterialReciveDto> GetMaterialReciveMfgOrderList(QueryCondition queryCondition);
 
         #endregion
 

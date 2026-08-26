@@ -49,7 +49,8 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
                 RequestQty = row.Qty,
                 RequestBy = _lookup.ResolveSystemUserId(),
                 RequestAt = row.OrderDate.ToDateTime(TimeOnly.MinValue),
-                Memo = $"Adapter:{row.OrderNo} {row.Memo}"
+                Memo = $"Adapter:{row.OrderNo} {row.Memo}",
+                IsRecived = false
             });
             await db.SaveChangesAsync(cancellationToken);
         }

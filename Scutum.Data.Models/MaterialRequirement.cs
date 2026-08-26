@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -20,6 +20,8 @@ public partial class MaterialRequirement
     public DateTime RequestAt { get; set; }
 
     public string Memo { get; set; }
+
+    public bool IsRecived { get; set; }
 
     public virtual Inventory Inventory { get; set; }
 

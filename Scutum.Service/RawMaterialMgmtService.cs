@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
+using System.Net.Http;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
-using Scutum.Data.Models;
 using Scutum.Data.Dtos;
-using Scutum.IService;
+using Scutum.Data.Models;
 using Scutum.Exceptions;
+using Scutum.IService;
 
 namespace Scutum.Service
 {
@@ -17,10 +19,12 @@ namespace Scutum.Service
     public class RawMaterialMgmtService : IRawMaterialMgmtService
     {
         private readonly ScutumContext _DbContext;
+        private readonly IHttpContextAccessor _HttpContext;
 
-        public RawMaterialMgmtService(ScutumContext context)
+        public RawMaterialMgmtService(ScutumContext context, IHttpContextAccessor httpContext)
         {
             _DbContext = context;
+            _HttpContext = httpContext;
         }
 
         #region 枚举
@@ -46,7 +50,8 @@ namespace Scutum.Service
                 RequestQty = entity.RequestQty,
                 RequestBy = entity.RequestByUserID,
                 RequestAt = entity.RequestAt == default ? DateTime.Now : entity.RequestAt,
-                Memo = entity.Memo ?? ""
+                Memo = entity.Memo ?? "",
+                IsRecived = entity.IsRecived
             };
 
             _DbContext.MaterialRequirement.Add(model);
@@ -66,6 +71,7 @@ namespace Scutum.Service
             model.BatchNo = entity.BatchNo ?? "";
             model.RequestQty = entity.RequestQty;
             model.RequestBy = entity.RequestByUserID;
+            model.IsRecived = entity.IsRecived;
             if (entity.RequestAt != default)
             {
                 model.RequestAt = entity.RequestAt;
@@ -116,13 +122,83 @@ namespace Scutum.Service
                        RequestAt = r.RequestAt,
                        RequestByUserID = r.RequestBy,
                        RequestByUserName = u != null ? u.UserName : "",
-                       Memo = r.Memo
+                       Memo = r.Memo,
+                       IsRecived = r.IsRecived
                    };
         }
 
         #endregion
 
         #region 收料
+
+        public QueryResult<MfgOrderMaterialReciveDto> GetMaterialReciveMfgOrderList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var NoRecived = (int)Core.MaterialReciveStatus.NoRecived;
+                var PartRecived = (int)Core.MaterialReciveStatus.PartRecived;
+                var Recived = (int)Core.MaterialReciveStatus.Recived;
+
+                var query = from a in _DbContext.MfgOrder.AsNoTracking()
+                            join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
+                            join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
+                            join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
+                            join dep in _DbContext.Department.AsNoTracking() on a.DeptId equals dep.DeptId
+                            join e in _DbContext.Area.AsNoTracking() on a.AreaId equals e.AreaId
+                            join f in _DbContext.Unit.AsNoTracking() on b.MainUnitId equals f.UnitId
+                            select new MfgOrderMaterialReciveDto
+                            {
+                                MfgOrderId = a.MfgOrderId,
+                                MfgOrderTypeId = a.MfgOrderTypeId,
+                                SiteId = a.SiteId,
+                                SiteCode = c.SiteCode,
+                                SiteName = c.SiteName,
+                                DeptId = a.DeptId,
+                                DeptCode = dep.DeptCode,
+                                DeptName = dep.DeptName,
+                                AreaId = a.AreaId,
+                                AreaCode = e.AreaCode,
+                                AreaName = e.AreaName,
+                                MfgOrderTypeCode = d.MfgOrderTypeCode,
+                                MfgOrderTypeName = d.MfgOrderTypeName,
+                                ProdOrderNo = a.ProdOrderNo,
+                                MfgOrderNo = a.MfgOrderNo,
+                                MfgOrderDate = a.MfgOrderDate,
+                                MfgOrderStatus = a.MfgOrderStatus,
+                                ErpStatus = a.ErpStatus,
+                                ProductId = a.ProductId,
+                                ProductCode = b.InventoryCode,
+                                ProductName = b.InventoryName,
+                                ProductModelNo = b.InventoryModelNo,
+                                ProductUnitName = f.UnitName,
+                                Qty = a.Qty,
+                                PlanStartAt = a.PlanStartAt,
+                                PlanEndAt = a.PlanEndAt,
+                                MaterialReciveStatus = (_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
+                                 && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived)) ? PartRecived : (
+                                 _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived) ? Recived : NoRecived
+                                 )
+                            };
+
+                if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
+
+                var result = query.ToQueryResultByCondition(queryCondition);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int useId)
         {
             try

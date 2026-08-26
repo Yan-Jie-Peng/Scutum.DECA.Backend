@@ -758,6 +758,21 @@ namespace Scutum.Core
 
     #endregion
 
+    #region 原料管理
+    /// <summary>
+    /// 记录状态
+    /// </summary>
+    public enum MaterialReciveStatus
+    {
+        [Display(Name = "未领料")]
+        NoRecived = 0,
+        [Display(Name = "部分领料")]
+        PartRecived = 1,
+        [Display(Name = "领料完成")]
+        Recived = 2,
+    }
+    #endregion
+
     #region 质量管理
 
     /// <summary>

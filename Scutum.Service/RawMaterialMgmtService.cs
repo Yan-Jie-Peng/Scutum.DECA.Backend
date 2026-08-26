@@ -204,7 +204,7 @@ namespace Scutum.Service
             }
         }
 
-        public void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int useId)
+        public void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int userId)
         {
             try
             {
@@ -218,8 +218,8 @@ namespace Scutum.Service
                         {
                             throw new BusinessException("未找到记录.");
                         }
-                        //materialRequirement.IsRecived = true;
-                        //_DbContext.SaveChanges();
+                        materialRequirement.IsRecived = true;
+                        _DbContext.SaveChanges();
 
                         list.Add(new MaterialRecive
                         {
@@ -227,7 +227,7 @@ namespace Scutum.Service
                             InventoryId = entity.InventoryId,
                             BatchNo = entity.BatchNo ?? "",
                             ReceivedQty = entity.RequestQty,
-                            ReceivedBy = useId,
+                            ReceivedBy = userId,
                             ReceivedAt = DateTime.Now,
                             Memo = entity.Memo ?? ""
                         });

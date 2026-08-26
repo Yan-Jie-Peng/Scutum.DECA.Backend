@@ -89,9 +89,9 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
-        public ExecResult ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int useId)
+        public ExecResult ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int userId)
         {
-            _Service.ConfirmMaterialRecive(entities, useId);
+            _Service.ConfirmMaterialRecive(entities, userId);
             return ExecResult.Success();
         }
 

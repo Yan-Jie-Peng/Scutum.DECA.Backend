@@ -31,7 +31,7 @@ namespace Scutum.IService
         #endregion
 
         #region 收料
-        void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int useId);
+        void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int userId);
         int CreateMaterialRecive(MaterialReciveDto entity);
 
         void UpdateMaterialRecive(MaterialReciveDto entity);

@@ -32,6 +32,12 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(_Service.GetConsumptionModeList());
         }
 
+        [HttpPost]
+        public ExecResult<List<EnumEntry<Core.MaterialReciveStatus, int>>> GetMaterialReciveStatusList()
+        {
+            return ExecResult.Success(_Service.GetMaterialReciveStatusList());
+        }
+
         #endregion
 
         #region MaterialRequirement 物料需求

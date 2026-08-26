@@ -34,6 +34,11 @@ namespace Scutum.Service
             return EnumHelper.ConvertEnumToEntryList<ConsumptionMode, int>();
         }
 
+        public List<EnumEntry<MaterialReciveStatus, int>> GetMaterialReciveStatusList()
+        {
+            return EnumHelper.ConvertEnumToEntryList<MaterialReciveStatus, int>();
+        }
+
         #endregion
 
         #region MaterialRequirement 物料需求

@@ -12,6 +12,7 @@ namespace Scutum.IService
         #region 枚举
 
         List<EnumEntry<ConsumptionMode, int>> GetConsumptionModeList();
+        List<EnumEntry<MaterialReciveStatus, int>> GetMaterialReciveStatusList();
 
         #endregion
 

@@ -2132,6 +2132,91 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             return dto;
         }
 
+        public FinalInspOrderDto GetFinalInspOrderById(int id)
+        {
+            var dto = (from a in _DbContext.InspOrder.AsNoTracking()
+                       join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                       from b in inv.DefaultIfEmpty()
+                       join c in _DbContext.Sip.AsNoTracking() on a.SipId equals c.SipId into sip
+                       from c in sip.DefaultIfEmpty()
+                       join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuTemp
+                       from cu in cuTemp.DefaultIfEmpty()
+                       join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                       from ru in ruTemp.DefaultIfEmpty()
+                       join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
+                       from gu in guTemp.DefaultIfEmpty()
+                       join ju in _DbContext.User.AsNoTracking() on a.JudgedBy equals ju.UserId into juTemp
+                       from ju in juTemp.DefaultIfEmpty()
+                       where a.InspOrderId == id
+                       select new FinalInspOrderDto
+                       {
+                           InspOrderId = a.InspOrderId,
+                           InspOrderDate = a.InspOrderDate,
+                           InspOrderNo = a.InspOrderNo,
+                           InspOrderStatus = a.InspOrderStatus,
+                           SourceType = a.SourceType,
+                           SourceId = a.SourceId,
+                           ControlPlanStage = a.ControlPlanStage,
+                           InventoryId = a.InventoryId,
+                           InventoryCode = b.InventoryCode,
+                           InventoryName = b.InventoryName,
+                           BatchNo = a.BatchNo,
+                           SipId = a.SipId,
+                           SipName = c == null ? "" : c.SipName,
+                           SipVersion = c == null ? "" : c.SipVersion,
+                           InspType = a.InspType,
+                           InspResult = a.InspResult,
+                           Qty = a.Qty,
+                           QualifiedQty = a.QualifiedQty,
+                           Memo = a.Memo,
+                           CreatedBy = a.CreatedBy,
+                           CreatedAt = a.CreatedAt,
+                           CreatedByName = cu != null ? cu.UserName : null,
+                           ReviewedBy = a.ReviewedBy,
+                           ReviewedAt = a.ReviewedAt,
+                           ReviewedByName = ru != null ? ru.UserName : null,
+                           GeneratedBy = a.GeneratedBy,
+                           GeneratedAt = a.GeneratedAt,
+                           GeneratedByName = gu != null ? gu.UserName : null,
+                           JudgedBy = a.JudgedBy,
+                           JudgedAt = a.JudgedAt,
+                           JudgedByName = ju != null ? ju.UserName : null
+                       }).FirstOrDefault();
+            if (dto == null) return null;
+
+            switch (dto.SourceType)
+            {
+                case "ProdCpltOrder":
+                    {
+                        var prodCpltOrder = _DbContext.ProdCpltOrder.AsNoTracking().Include(m => m.Area).Include(m => m.MfgOrder).Where(x => x.ProdCpltOrderId == dto.SourceId).FirstOrDefault();
+                        if (prodCpltOrder != null)
+                        {
+                            dto.SourceOrderNo = prodCpltOrder.OrderNo;
+                            dto.MfgOrderNo = prodCpltOrder.MfgOrder.MfgOrderNo;
+                            dto.AreaId = prodCpltOrder.Area.AreaId;
+                            dto.AreaCode = prodCpltOrder.Area.AreaCode;
+                            dto.AreaName = prodCpltOrder.Area.AreaName;
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+
+            var details = _DbContext.InspOrderDetail.AsNoTracking()
+                .Where(x => x.InspOrderId == id)
+                .OrderBy(x => x.InspSn)
+                .ThenBy(x => x.InspOrderDetailId)
+                .ToList();
+            var sipItemMap = _DbContext.SipInspItem.AsNoTracking()
+                .Where(x => x.SipId == dto.SipId)
+                .ToDictionary(x => x.SipInspItemId);
+            dto.InspOrderDetail = details
+                .Select(d => ToInspOrderDetailDto(d, sipItemMap.GetValueOrDefault(d.SipInspItemId)))
+                .ToList();
+            return dto;
+        }
+
         private void EnsureInspOrderEditable(InspOrder order)
         {
             if (order.InspOrderStatus == (int)InspOrderStatus.Review)
@@ -2583,47 +2668,122 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             return list;
         }
 
-        //public void SaveInspOrder(InspOrderDto entity)
-        //{
-        //    try
-        //    {
-        //        if (entity == null || entity.InspOrderId <= 0) throw new BusinessException("数据无效");
-        //        var order = _DbContext.InspOrder.Find(entity.InspOrderId);
-        //        if (order == null) throw new BusinessException("质检单不存在");
-        //        if (order.InspOrderStatus != (int)InspOrderStatus.Create)
-        //            throw new BusinessException("只有创建状态的质检单可以保存");
+        public List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult)
+        {
+            if (orderStatus == null)
+            {
+                throw new BusinessException("单据状态不可为空");
+            }
+            if (startDate == null)
+            {
+                throw new BusinessException("开始日期不可为空");
+            }
+            if (endDate == null)
+            {
+                throw new BusinessException("结束日期不可为空");
+            }
+            var controlPlanStage = (int)SipType.FQC;
+            var inspType = (int)InspType.FullInspection;
+            var query = from a in _DbContext.InspOrder.AsNoTracking()
+                        join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                        from b in inv.DefaultIfEmpty()
+                        join c in _DbContext.Sip.AsNoTracking() on a.SipId equals c.SipId into sip
+                        from c in sip.DefaultIfEmpty()
+                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuTemp
+                        from cu in cuTemp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                        from ru in ruTemp.DefaultIfEmpty()
+                        join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
+                        from gu in guTemp.DefaultIfEmpty()
+                        join ju in _DbContext.User.AsNoTracking() on a.JudgedBy equals ju.UserId into juTemp
+                        from ju in juTemp.DefaultIfEmpty()
+                        where a.ControlPlanStage == controlPlanStage && a.InspType == inspType && a.InspOrderDate >= startDate && a.InspOrderDate <= endDate && a.InspOrderStatus == orderStatus
+                        select new FinalInspOrderDto
+                        {
+                            InspOrderId = a.InspOrderId,
+                            InspOrderDate = a.InspOrderDate,
+                            InspOrderNo = a.InspOrderNo,
+                            InspOrderStatus = a.InspOrderStatus,
+                            SourceType = a.SourceType,
+                            SourceId = a.SourceId,
+                            ControlPlanStage = a.ControlPlanStage,
+                            InventoryId = a.InventoryId,
+                            InventoryCode = b.InventoryCode,
+                            InventoryName = b.InventoryName,
+                            BatchNo = a.BatchNo,
+                            SipId = a.SipId,
+                            SipName = c == null ? "" : c.SipName,
+                            SipVersion = c == null ? "" : c.SipVersion,
+                            InspType = a.InspType,
+                            Qty = a.Qty,
+                            QualifiedQty = a.QualifiedQty,
+                            Memo = a.Memo,
+                            CreatedBy = a.CreatedBy,
+                            CreatedAt = a.CreatedAt,
+                            CreatedByName = cu != null ? cu.UserName : null,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedAt = a.ReviewedAt,
+                            ReviewedByName = ru != null ? ru.UserName : null,
+                            GeneratedBy = a.GeneratedBy,
+                            GeneratedAt = a.GeneratedAt,
+                            GeneratedByName = gu != null ? gu.UserName : null,
+                            JudgedBy = a.JudgedBy,
+                            JudgedAt = a.JudgedAt,
+                            JudgedByName = ju != null ? ju.UserName : null,
+                            InspResult = a.InspResult
+                        };
+            if (inspResult != null)
+            {
+                query = query.Where(m => m.InspResult == inspResult);
+            }
+            if (!string.IsNullOrEmpty(inspOrderNo))
+            {
+                query = query.Where(m => m.InspOrderNo.Contains(inspOrderNo));
+            }
+            if (!string.IsNullOrEmpty(batchNo))
+            {
+                query = query.Where(m => m.BatchNo.Contains(batchNo));
+            }
+            if (inventoryId != null && inventoryId > 0)
+            {
+                query = query.Where(m => m.InventoryId == inventoryId);
+            }
 
-        //        using (var ts = _DbContext.Database.BeginTransaction())
-        //        {
-        //            order.Memo = entity.Memo;
-
-        //            var existingDetails = _DbContext.InspOrderDetail
-        //                .Where(x => x.InspOrderId == entity.InspOrderId)
-        //                .ToList();
-        //            var detailMap = existingDetails.ToDictionary(x => x.InspOrderDetailId);
-        //            var incoming = entity.InspOrderDetail ?? new List<InspOrderDetailDto>();
-
-        //            foreach (var itemDto in incoming)
-        //            {
-        //                if (itemDto == null || itemDto.InspOrderDetailId <= 0) continue;
-        //                if (!detailMap.TryGetValue(itemDto.InspOrderDetailId, out var detail))
-        //                    throw new BusinessException($"检验明细不存在：{itemDto.InspOrderDetailId}");
-
-        //                detail.InventorySn = itemDto.InventorySn;
-        //                detail.InspItemValue = itemDto.InspItemValue;
-        //                detail.InspResult = itemDto.InspResult;
-        //            }
-
-        //            order.QualifiedQty = CalcQualifiedQtyFromDetails(order.InspOrderId);
-        //            _DbContext.SaveChanges();
-        //            ts.Commit();
-        //        }
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        throw ex;
-        //    }
-        //}
+            var list = query.ToList();
+            if (list.Count > 0)
+            {
+                foreach (var item in list)
+                {
+                    switch (item.SourceType)
+                    {
+                        case "ProdCpltOrder":
+                            {
+                                var prodCpltOrder = _DbContext.ProdCpltOrder.AsNoTracking().Include(m => m.Area).Include(m => m.MfgOrder).Where(x => x.ProdCpltOrderId == item.SourceId).FirstOrDefault();
+                                if (prodCpltOrder != null)
+                                {
+                                    item.SourceOrderNo = prodCpltOrder.OrderNo;
+                                    item.MfgOrderNo = prodCpltOrder.MfgOrder.MfgOrderNo;
+                                    item.AreaId = prodCpltOrder.Area.AreaId;
+                                    item.AreaCode = prodCpltOrder.Area.AreaCode;
+                                    item.AreaName = prodCpltOrder.Area.AreaName;
+                                }
+                            }
+                            break;
+                        default:
+                            break;
+                    }
+                }
+            }
+            if (areaId != null && areaId > 0)
+            {
+                list = list.Where(m => m.AreaId == areaId).ToList();
+            }
+            if (!string.IsNullOrEmpty(batchNo))
+            {
+                query = query.Where(m => m.BatchNo.Contains(batchNo));
+            }
+            return list;
+        }
 
         public void ReviewInspOrder(int id, int userId)
         {

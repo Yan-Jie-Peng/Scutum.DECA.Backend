@@ -170,6 +170,10 @@ namespace Scutum.IService
 
         List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
 
+        FinalInspOrderDto GetFinalInspOrderById(int id);
+
+        List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
+
         #endregion
     }
 }

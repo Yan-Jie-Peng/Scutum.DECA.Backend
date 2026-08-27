@@ -159,3 +159,10 @@ public class FirstArticleInspOrderDto : InspOrderDto
     public string AreaName { get; set; }
     public string MfgOrderNo { get; set; }
 }
+public class FinalInspOrderDto : InspOrderDto
+{
+    public int AreaId { get; set; }
+    public string AreaCode { get; set; }
+    public string AreaName { get; set; }
+    public string MfgOrderNo { get; set; }
+}

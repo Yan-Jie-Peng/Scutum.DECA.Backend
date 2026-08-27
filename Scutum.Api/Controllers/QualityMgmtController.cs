@@ -377,6 +377,13 @@ namespace Scutum.Api.Controllers
         public ExecResult<List<FirstArticleInspOrderDto>> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
             ExecResult.Success(_Service.GetFirstArticleInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
 
+        [HttpGet]
+        public ExecResult<FinalInspOrderDto> GetFinalInspOrderById(int id) => ExecResult.Success(_Service.GetFinalInspOrderById(id));
+
+        [HttpPost]
+        public ExecResult<List<FinalInspOrderDto>> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
+            ExecResult.Success(_Service.GetFinalInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
+
 
         [HttpGet]
         public ExecResult ReviewInspOrder(int id, int userId)

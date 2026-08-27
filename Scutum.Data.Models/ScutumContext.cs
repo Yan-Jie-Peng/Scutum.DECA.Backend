@@ -157,7 +157,7 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<InjectionMoldCavity> InjectionMoldCavity { get; set; }
 
     public virtual DbSet<InspOrder> InspOrder { get; set; }
-
+    public virtual DbSet<InspOrderDefectDetail> InspOrderDefectDetail { get; set; }
     public virtual DbSet<InspOrderDetail> InspOrderDetail { get; set; }
 
     public virtual DbSet<Inventory> Inventory { get; set; }
@@ -2392,7 +2392,23 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_QCORDER_REF_SIP");
         });
+        modelBuilder.Entity<InspOrderDefectDetail>(entity =>
+        {
+            entity.HasKey(e => e.InspOrderDefectDetailId).HasName("pk_insporderdefectdetail");
 
+            entity.Property(e => e.InspOrderDefectDetailId).HasDefaultValueSql("\"nextval\"('\"InspOrderDefectDetail_InspOrderDefectDetailId_seq\"'::\"regclass\")");
+            entity.Property(e => e.Quantity).HasPrecision(18, 6);
+
+            entity.HasOne(d => d.Defect).WithMany(p => p.InspOrderDefectDetail)
+                .HasForeignKey(d => d.DefectId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_iodd_ref_detect");
+
+            entity.HasOne(d => d.InspOrder).WithMany(p => p.InspOrderDefectDetail)
+                .HasForeignKey(d => d.InspOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_iodd_ref_insporder");
+        });
         modelBuilder.Entity<InspOrderDetail>(entity =>
         {
             entity.HasKey(e => e.InspOrderDetailId).HasName("InspOrderDetail_pkey");
@@ -3523,11 +3539,15 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.OrderNo)
+                .IsRequired()
+                .HasMaxLength(25);
             entity.Property(e => e.Qty).HasPrecision(18, 6);
             entity.Property(e => e.ReviewedAt)
                 .HasComment("审核时间")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.ReviewedBy).HasComment("审核人");
+            entity.Property(e => e.StorageCellId).HasComment("网格Id");
             entity.Property(e => e.StorageZoneId).HasComment("成品存储区");
 
             entity.HasOne(d => d.Area).WithMany(p => p.ProdCpltOrder)
@@ -3544,6 +3564,11 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_pco_ref_inv");
+
+            entity.HasOne(d => d.StorageCell).WithMany(p => p.ProdCpltOrder)
+                .HasForeignKey(d => d.StorageCellId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_pco_ref_cell");
 
             entity.HasOne(d => d.StorageZone).WithMany(p => p.ProdCpltOrder)
                 .HasForeignKey(d => d.StorageZoneId)

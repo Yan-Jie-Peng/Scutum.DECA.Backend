@@ -46,4 +46,5 @@ public class RxMaterialInfo : AdapterRecordBase
         /// </summary>
     public decimal Qty { get; set; }
     public string Memo { get; set; } = string.Empty;
+    public string RequestNo { get; set; } = string.Empty;
 }

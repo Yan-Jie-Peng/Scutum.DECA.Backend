@@ -144,7 +144,17 @@ namespace Scutum.Service
                 var PartRecived = (int)Core.MaterialReciveStatus.PartRecived;
                 var Recived = (int)Core.MaterialReciveStatus.Recived;
 
-                var query = from a in _DbContext.MfgOrder.AsNoTracking()
+                var statusFilter = queryCondition?.FilterConditions?
+                    .FirstOrDefault(f => f.FieldName == nameof(MfgOrderMaterialReciveDto.MaterialReciveStatus));
+
+                var mfgOrderQuery = _DbContext.MfgOrder.AsNoTracking().AsQueryable();
+                if (statusFilter?.FieldValues != null && statusFilter.FieldValues.Count > 0)
+                {
+                    mfgOrderQuery = ApplyMaterialReciveStatusFilter(
+                        mfgOrderQuery, statusFilter, NoRecived, PartRecived, Recived);
+                }
+
+                var query = from a in mfgOrderQuery
                             join b in _DbContext.Inventory.AsNoTracking() on a.ProductId equals b.InventoryId
                             join c in _DbContext.Site.AsNoTracking() on a.SiteId equals c.SiteId
                             join d in _DbContext.MfgOrderType.AsNoTracking() on a.MfgOrderTypeId equals d.MfgOrderTypeId
@@ -195,13 +205,74 @@ namespace Scutum.Service
                     }
                 }
 
-                var result = query.ToQueryResultByCondition(queryCondition);
+                var effectiveCondition = queryCondition ?? new QueryCondition();
+                if (statusFilter != null && queryCondition?.FilterConditions != null)
+                {
+                    effectiveCondition = new QueryCondition
+                    {
+                        FilterConditions = queryCondition.FilterConditions
+                            .Where(f => f.FieldName != nameof(MfgOrderMaterialReciveDto.MaterialReciveStatus))
+                            .ToList(),
+                        SortConditions = queryCondition.SortConditions,
+                        PageCondition = queryCondition.PageCondition
+                    };
+                }
+
+                var result = query.ToQueryResultByCondition(effectiveCondition);
                 return result;
             }
             catch (Exception ex)
             {
                 throw ex;
             }
+        }
+
+        private IQueryable<MfgOrder> ApplyMaterialReciveStatusFilter(
+            IQueryable<MfgOrder> query,
+            QueryFilter statusFilter,
+            int noRecived,
+            int partRecived,
+            int recived)
+        {
+            var statusValues = statusFilter.Operator == QueryFilterOperator.Or
+                ? statusFilter.FieldValues.Select(v => Convert.ToInt32(v)).ToList()
+                : new List<int> { Convert.ToInt32(statusFilter.FieldValues.First()) };
+
+            if (statusFilter.Operator == QueryFilterOperator.DoesNotEqual)
+            {
+                var status = statusValues[0];
+                if (status == noRecived)
+                {
+                    return query.Where(a => _DbContext.MaterialRequirement
+                        .Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived));
+                }
+
+                if (status == partRecived)
+                {
+                    return query.Where(a =>
+                        !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
+                        || !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived));
+                }
+
+                if (status == recived)
+                {
+                    return query.Where(a =>
+                        !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
+                        || _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived));
+                }
+
+                return query;
+            }
+
+            return query.Where(a =>
+                (statusValues.Contains(noRecived)
+                    && !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived))
+                || (statusValues.Contains(partRecived)
+                    && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
+                    && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived))
+                || (statusValues.Contains(recived)
+                    && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
+                    && !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived)));
         }
 
         public void ConfirmMaterialRecive(List<MaterialRequirementDto> entities, int userId)

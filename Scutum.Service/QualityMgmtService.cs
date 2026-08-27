@@ -2217,6 +2217,23 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         _DbContext.InspOrderDetail.AddRange(inspOrderDetails);
                         _DbContext.SaveChanges();
                     }
+
+                    var inspOrderDefectDetails = new List<InspOrderDefectDetail>();
+                    foreach (var detail in entity.InspOrderDefectDetail)
+                    {
+                        inspOrderDefectDetails.Add(new InspOrderDefectDetail()
+                        {
+                            InspOrderId = order.InspOrderId,
+                            DefectId = detail.DefectId,
+                            Quantity = detail.Quantity
+                        });
+                    }
+                    if (inspOrderDefectDetails.Count > 0)
+                    {
+                        _DbContext.InspOrderDefectDetail.AddRange(inspOrderDefectDetails);
+                        _DbContext.SaveChanges();
+                    }
+
                     ts.Commit();
                     return order.InspOrderId;
                 }
@@ -2375,6 +2392,38 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             existing.InspResult = item.InspResult;
                         }
                     }
+                    _DbContext.SaveChanges();
+
+                    var incoming_2 = entity.InspOrderDefectDetail ?? new List<InspOrderDefectDetailDto>();
+
+                    foreach (var old in order.InspOrderDefectDetail.ToList())
+                    {
+                        if (!incoming_2.Any(x => x.InspOrderDefectDetailId == old.InspOrderDefectDetailId && old.InspOrderDefectDetailId > 0))
+                            _DbContext.InspOrderDefectDetail.Remove(old);
+                    }
+                    _DbContext.SaveChanges();
+
+                    foreach (var item in incoming_2)
+                    {
+                        if (item == null) continue;
+                        var existing = item.InspOrderDefectDetailId > 0
+                            ? order.InspOrderDefectDetail.FirstOrDefault(x => x.InspOrderDefectDetailId == item.InspOrderDefectDetailId)
+                            : null;
+                        if (existing == null)
+                        {
+                            _DbContext.InspOrderDefectDetail.Add(new InspOrderDefectDetail
+                            {
+                                InspOrderId = order.InspOrderId,
+                                DefectId = item.DefectId,
+                                Quantity = item.Quantity
+                            });
+                        }
+                        else
+                        {
+                            existing.DefectId = item.DefectId;
+                            existing.Quantity = item.Quantity;
+                        }
+                    }
 
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -2394,8 +2443,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     var order = _DbContext.InspOrder.Find(id);
                     if (order == null) throw new BusinessException("质检单不存在");
-                    if (order.InspOrderStatus != (int)InspOrderStatus.Create)
-                        throw new BusinessException("只有创建状态的质检单才能删除");
+                    if (!(order.InspOrderStatus == (int)InspOrderStatus.Create || order.InspOrderStatus == (int)InspOrderStatus.Wait))
+                        throw new BusinessException("只有等待或创建状态的质检单才能删除");
 
                     _DbContext.InspOrderDetail.RemoveRange(_DbContext.InspOrderDetail.Where(x => x.InspOrderId == id));
                     _DbContext.InspOrder.Remove(order);

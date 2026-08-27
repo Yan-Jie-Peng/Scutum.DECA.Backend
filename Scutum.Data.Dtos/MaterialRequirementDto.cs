@@ -77,6 +77,8 @@ namespace Scutum.Data.Dtos
         /// </summary>
         public string Memo { get; set; }
 
+        public string RequestNo { get; set; }
+
         public bool IsRecived { get; set; }
     }
 }

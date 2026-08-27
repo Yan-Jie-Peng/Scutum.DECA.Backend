@@ -150,6 +150,7 @@ public class InspOrderDto
     /// 检验明细
     /// </summary>
     public List<InspOrderDetailDto> InspOrderDetail { get; set; } = new List<InspOrderDetailDto>();
+    public List<InspOrderDefectDetailDto> InspOrderDefectDetail { get; set; } = new List<InspOrderDefectDetailDto>();
 }
 public class FirstArticleInspOrderDto : InspOrderDto
 {

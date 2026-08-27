@@ -32,6 +32,7 @@ public class TxProductInfoOutboundHandler : IAdapterOutboundHandler
             .Include(p => p.MfgOrder)
             .Include(p => p.Area)
             .Include(p => p.StorageZone)
+            .Include(p => p.StorageCell)
             .Where(p => p.ReviewedAt != null)
             .OrderByDescending(p => p.ProdCpltOrderId)
             .Take(50)
@@ -46,11 +47,12 @@ public class TxProductInfoOutboundHandler : IAdapterOutboundHandler
             {
                 AreaCode = item.Area?.AreaCode ?? string.Empty,
                 StorageZoneCode = item.StorageZone?.StorageZoneCode ?? string.Empty,
+                StorageCellCode = item.StorageCell?.StorageCellName ?? string.Empty,
                 MfgOrderNo = item.MfgOrder?.MfgOrderNo ?? string.Empty,
                 OrderBizType = "Inbound",
                 OrderNo = $"PCO-{item.ProdCpltOrderId}",
                 OrderStatus = "Reviewed",
-                OrderDate = item.ProdCpltOrderDate,
+                OrderDate = item.OrderDate,
                 ProductCode = item.Product?.InventoryCode ?? string.Empty,
                 Qty = item.Qty,
                 Memo = item.Memo ?? string.Empty

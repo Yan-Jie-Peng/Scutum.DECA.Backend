@@ -55,7 +55,9 @@ public class ProdCpltOrderDto
     /// <summary>
     /// 存储区域 ID
     /// </summary>
-    public int StorageZoneId { get; set; }
+    public int? StorageZoneId { get; set; }
+
+    public int? StorageCellId { get; set; }
 
     /// <summary>
     /// 存储区域编码
@@ -66,12 +68,14 @@ public class ProdCpltOrderDto
     /// 存储区域名称
     /// </summary>
     public string StorageZoneName { get; set; }
+    public string StorageCellName { get; set; }
 
     /// <summary>
     /// 完工日期
     /// </summary>
-    public DateOnly ProdCpltOrderDate { get; set; }
-
+    public DateOnly OrderDate { get; set; }
+    public string OrderNo { get; set; }
+    public int OrderStatus { get; set; }
     /// <summary>
     /// 完工数量
     /// </summary>

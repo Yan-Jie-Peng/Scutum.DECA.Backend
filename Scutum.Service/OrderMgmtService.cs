@@ -2118,11 +2118,14 @@ namespace Scutum.Service
                     var model = new ProdCpltOrder
                     {
                         ProdCpltOrderId = 0,
+                        OrderNo = entity.OrderNo ?? "",
+                        OrderStatus = (int)ProdCpltOrderStatus.Create,
                         MfgOrderId = entity.MfgOrderId,
                         ProductId = entity.ProductId,
                         AreaId = entity.AreaId,
                         StorageZoneId = entity.StorageZoneId,
-                        ProdCpltOrderDate = entity.ProdCpltOrderDate,
+                        StorageCellId = entity.StorageCellId,
+                        OrderDate = entity.OrderDate,
                         Qty = entity.Qty,
                         CreatedBy = createdBy,
                         CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
@@ -2153,7 +2156,8 @@ namespace Scutum.Service
                     model.ProductId = entity.ProductId;
                     model.AreaId = entity.AreaId;
                     model.StorageZoneId = entity.StorageZoneId;
-                    model.ProdCpltOrderDate = entity.ProdCpltOrderDate;
+                    model.StorageCellId = entity.StorageCellId;
+                    model.OrderDate = entity.OrderDate;
                     model.Qty = entity.Qty;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
@@ -2190,7 +2194,7 @@ namespace Scutum.Service
                 var model = _DbContext.ProdCpltOrder.Find(id);
                 if (model == null) throw new BusinessException("成品完工单不存在");
                 if (model.ReviewedAt != null) throw new BusinessException("当前成品完工单已审核");
-
+                model.OrderStatus = (int)ProdCpltOrderStatus.Review;
                 model.ReviewedBy = userId;
                 model.ReviewedAt = DateTime.Now;
                 _DbContext.SaveChanges();
@@ -2208,7 +2212,7 @@ namespace Scutum.Service
                 var model = _DbContext.ProdCpltOrder.Find(id);
                 if (model == null) throw new BusinessException("成品完工单不存在");
                 if (model.ReviewedAt == null) throw new BusinessException("当前成品完工单未审核");
-
+                model.OrderStatus = (int)ProdCpltOrderStatus.Create;
                 model.ReviewedBy = null;
                 model.ReviewedAt = null;
                 _DbContext.SaveChanges();
@@ -2221,11 +2225,10 @@ namespace Scutum.Service
 
         public ProdCpltOrderDto GetProdCpltOrderByID(int id)
         {
-            var query = from a in _DbContext.ProdCpltOrder.AsNoTracking()
+            var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
                         join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                         join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                         join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
-                        join e in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                         from cu in cuGrp.DefaultIfEmpty()
                         join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -2243,9 +2246,13 @@ namespace Scutum.Service
                             AreaCode = d.AreaCode,
                             AreaName = d.AreaName,
                             StorageZoneId = a.StorageZoneId,
-                            StorageZoneCode = e.StorageZoneCode,
-                            StorageZoneName = e.StorageZoneName,
-                            ProdCpltOrderDate = a.ProdCpltOrderDate,
+                            StorageZoneCode = a.StorageZone == null ? "" : a.StorageZone.StorageZoneCode,
+                            StorageZoneName = a.StorageZone == null ? "" : a.StorageZone.StorageZoneName,
+                            OrderDate = a.OrderDate,
+                            OrderStatus = a.OrderStatus,
+                            OrderNo = a.OrderNo,
+                            StorageCellId = a.StorageCellId,
+                            StorageCellName = a.StorageCell == null ? "" : a.StorageCell.StorageCellName,
                             Qty = a.Qty,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = cu != null ? cu.UserName : "",
@@ -2263,11 +2270,10 @@ namespace Scutum.Service
 
         public QueryResult<ProdCpltOrderDto> GetProdCpltOrderList(QueryCondition queryCondition)
         {
-            var query = from a in _DbContext.ProdCpltOrder.AsNoTracking()
+            var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
                         join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                         join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                         join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
-                        join e in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
                         from cu in cuGrp.DefaultIfEmpty()
                         join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
@@ -2284,9 +2290,13 @@ namespace Scutum.Service
                             AreaCode = d.AreaCode,
                             AreaName = d.AreaName,
                             StorageZoneId = a.StorageZoneId,
-                            StorageZoneCode = e.StorageZoneCode,
-                            StorageZoneName = e.StorageZoneName,
-                            ProdCpltOrderDate = a.ProdCpltOrderDate,
+                            StorageZoneCode = a.StorageZone == null ? "" : a.StorageZone.StorageZoneCode,
+                            StorageZoneName = a.StorageZone == null ? "" : a.StorageZone.StorageZoneName,
+                            OrderDate = a.OrderDate,
+                            OrderStatus = a.OrderStatus,
+                            OrderNo = a.OrderNo,
+                            StorageCellId = a.StorageCellId,
+                            StorageCellName = a.StorageCell == null ? "" : a.StorageCell.StorageCellName,
                             Qty = a.Qty,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = cu != null ? cu.UserName : "",

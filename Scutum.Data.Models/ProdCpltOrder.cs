@@ -10,6 +10,12 @@ public partial class ProdCpltOrder
 {
     public int ProdCpltOrderId { get; set; }
 
+    public DateOnly OrderDate { get; set; }
+
+    public string OrderNo { get; set; }
+
+    public int OrderStatus { get; set; }
+
     public int MfgOrderId { get; set; }
 
     public int ProductId { get; set; }
@@ -19,9 +25,12 @@ public partial class ProdCpltOrder
     /// <summary>
     /// 成品存储区
     /// </summary>
-    public int StorageZoneId { get; set; }
+    public int? StorageZoneId { get; set; }
 
-    public DateOnly ProdCpltOrderDate { get; set; }
+    /// <summary>
+    /// 网格Id
+    /// </summary>
+    public int? StorageCellId { get; set; }
 
     public decimal Qty { get; set; }
 
@@ -52,6 +61,8 @@ public partial class ProdCpltOrder
     public virtual MfgOrder MfgOrder { get; set; }
 
     public virtual Inventory Product { get; set; }
+
+    public virtual StorageCell StorageCell { get; set; }
 
     public virtual StorageZone StorageZone { get; set; }
 }

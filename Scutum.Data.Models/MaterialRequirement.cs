@@ -22,6 +22,7 @@ public partial class MaterialRequirement
     public string Memo { get; set; }
 
     public bool IsRecived { get; set; }
+    public string RequestNo { get; set; }
 
     public virtual Inventory Inventory { get; set; }
 

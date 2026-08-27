@@ -58,7 +58,7 @@ public class FinishedGoodsOutputDto
     /// <summary>
     /// 存储区标识
     /// </summary>
-    public int StorageZoneId { get; set; }
+    public int? StorageZoneId { get; set; }
 
     /// <summary>
     /// 存储区编码
@@ -69,11 +69,13 @@ public class FinishedGoodsOutputDto
     /// 存储区名称
     /// </summary>
     public string StorageZoneName { get; set; }
+    public string StorageCellName { get; set; }
+
 
     /// <summary>
     /// 完工单日期
     /// </summary>
-    public DateOnly ProdCpltOrderDate { get; set; }
+    public DateOnly OrderDate { get; set; }
 
     /// <summary>
     /// 产出数量

@@ -37,19 +37,18 @@ namespace Scutum.Service
             var beginDate = DateOnly.FromDateTime(beginDateTime);
             var endDate = DateOnly.FromDateTime(endDateTime);
 
-            var query = from a in _DbContext.ProdCpltOrder.AsNoTracking()
+            var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
                         where a.AreaId == areaId
                               && a.ReviewedAt != null
-                              && a.ProdCpltOrderDate >= beginDate
-                              && a.ProdCpltOrderDate <= endDate
+                              && a.OrderDate >= beginDate
+                              && a.OrderDate <= endDate
                         join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                         join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                         join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
-                        join e in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
                         join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
                         from ru in ruGrp.DefaultIfEmpty()
                         where productId == null || a.ProductId == productId.Value
-                        orderby a.ProdCpltOrderDate descending, a.ProdCpltOrderId descending
+                        orderby a.OrderDate descending, a.ProdCpltOrderId descending
                         select new FinishedGoodsOutputDto
                         {
                             ProdCpltOrderId = a.ProdCpltOrderId,
@@ -62,9 +61,10 @@ namespace Scutum.Service
                             AreaCode = d.AreaCode,
                             AreaName = d.AreaName,
                             StorageZoneId = a.StorageZoneId,
-                            StorageZoneCode = e.StorageZoneCode,
-                            StorageZoneName = e.StorageZoneName,
-                            ProdCpltOrderDate = a.ProdCpltOrderDate,
+                            StorageZoneCode = a.StorageZone == null ? "" : a.StorageZone.StorageZoneCode,
+                            StorageZoneName = a.StorageZone == null ? "" : a.StorageZone.StorageZoneName,
+                            StorageCellName = a.StorageCell == null ? "" : a.StorageCell.StorageCellName,
+                            OrderDate = a.OrderDate,
                             Qty = a.Qty,
                             ReviewedAt = a.ReviewedAt,
                             ReviewedByName = ru != null ? ru.UserName : "",

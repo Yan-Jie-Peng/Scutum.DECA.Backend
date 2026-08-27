@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -18,10 +18,6 @@ public partial class InspOrder
     /// 生成Generate、制单Create、审核Review
     /// </summary>
     public int InspOrderStatus { get; set; }
-
-    public int InspType { get; set; }
-
-    public int InspResult { get; set; }
 
     public string SourceType { get; set; }
 
@@ -64,10 +60,6 @@ public partial class InspOrder
     /// </summary>
     public int GeneratedBy { get; set; }
 
-    public DateTime? JudgedAt { get; set; }
-
-    public int? JudgedBy { get; set; }
-
     public DateTime? ReviewedAt { get; set; }
 
     public int? ReviewedBy { get; set; }
@@ -78,16 +70,27 @@ public partial class InspOrder
 
     public int? CreatedBy { get; set; }
 
+    public int InspType { get; set; }
+
+    public int InspResult { get; set; }
+
+    public int? JudgedBy { get; set; }
+
+    public DateTime? JudgedAt { get; set; }
+
     public virtual User CreatedByNavigation { get; set; }
 
     public virtual User GeneratedByNavigation { get; set; }
+
+    public virtual ICollection<InspOrderDefectDetail> InspOrderDefectDetail { get; set; } = new List<InspOrderDefectDetail>();
 
     public virtual ICollection<InspOrderDetail> InspOrderDetail { get; set; } = new List<InspOrderDetail>();
 
     public virtual Inventory Inventory { get; set; }
 
-    public virtual User ReviewedByNavigation { get; set; }
     public virtual User JudgedByNavigation { get; set; }
+
+    public virtual User ReviewedByNavigation { get; set; }
 
     public virtual Sip Sip { get; set; }
 }

@@ -212,6 +212,15 @@ namespace Scutum.Core
         EqRepairOrder = 1054
     }
 
+    public enum ProdCpltOrderStatus
+    {
+        [Display(Name = "创建")]
+        Create = 100,
+        [Display(Name = "审核")]
+        Review = 200,
+    }
+
+
     /// <summary>
     /// 记录状态
     /// </summary>
@@ -826,9 +835,9 @@ namespace Scutum.Core
     {
         //[Display(Name = "来料检")]
         //IQC = 1000,
-        [Display(Name = "过程检")]
+        [Display(Name = "IPQC")]
         IPQC = 2000,
-        [Display(Name = "终检")]
+        [Display(Name = "FQC")]
         FQC = 3000,
         //[Display(Name = "出货检")]
         //OQC = 4000

@@ -194,8 +194,8 @@ namespace Scutum.Core
         None = 0,
         [Display(Name = "生产订单")]
         MfgOrder = 1010,
-        //[Display(Name = "完工单")]
-        //ProdCpltOrder = 1011,
+        [Display(Name = "完工单")]
+        ProdCpltOrder = 1011,
         [Display(Name = "生产工单")]
         WorkOrder = 1020,
         //[Display(Name = "报工单")]

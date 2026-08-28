@@ -2180,7 +2180,18 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            GeneratedByName = gu != null ? gu.UserName : null,
                            JudgedBy = a.JudgedBy,
                            JudgedAt = a.JudgedAt,
-                           JudgedByName = ju != null ? ju.UserName : null
+                           JudgedByName = ju != null ? ju.UserName : null,
+                           InspOrderDefectDetail = (from x in _DbContext.InspOrderDefectDetail.Include(m => m.Defect)
+                                                    where x.InspOrderId == a.InspOrderId
+                                                    select new InspOrderDefectDetailDto()
+                                                    {
+                                                        InspOrderDefectDetailId = x.InspOrderDefectDetailId,
+                                                        InspOrderId = x.InspOrderId,
+                                                        DefectId = x.DefectId,
+                                                        DefectCode = x.Defect.DefectCode,
+                                                        DefectName = x.Defect.DefectName,
+                                                        Quantity = x.Quantity,
+                                                    }).ToList()
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2223,17 +2234,17 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 throw new BusinessException("质检单已进入审核状态，无法修改");
         }
 
-        private decimal CalcQualifiedQtyFromDetails(int inspOrderId)
-        {
-            var details = _DbContext.InspOrderDetail.AsNoTracking()
-                .Where(x => x.InspOrderId == inspOrderId)
-                .ToList();
-            if (details.Count == 0) return 0;
+        //private decimal CalcQualifiedQtyFromDetails(int inspOrderId)
+        //{
+        //    var details = _DbContext.InspOrderDetail.AsNoTracking()
+        //        .Where(x => x.InspOrderId == inspOrderId)
+        //        .ToList();
+        //    if (details.Count == 0) return 0;
 
-            return details
-                .GroupBy(x => x.InspSn)
-                .Count(g => g.All(x => x.InspResult == (int)InspItemResult.Qualified));
-        }
+        //    return details
+        //        .GroupBy(x => x.InspSn)
+        //        .Count(g => g.All(x => x.InspResult == (int)InspItemResult.Qualified));
+        //}
 
         public int CreateInspOrder(InspOrderDto entity)
         {
@@ -2532,6 +2543,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         throw new BusinessException("只有等待或创建状态的质检单才能删除");
 
                     _DbContext.InspOrderDetail.RemoveRange(_DbContext.InspOrderDetail.Where(x => x.InspOrderId == id));
+                    _DbContext.SaveChanges();
                     _DbContext.InspOrder.Remove(order);
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -2802,7 +2814,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     }
 
                     EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
-                    order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
+                    //order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
                     order.InspOrderStatus = (int)InspOrderStatus.Review;
                     order.ReviewedAt = DateTime.Now;
                     order.ReviewedBy = userId;
@@ -2862,7 +2874,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     }
 
                     EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
-                    order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
+                    //order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
                     order.InspOrderStatus = (int)InspOrderStatus.Judge;
                     order.InspResult = result;
                     order.JudgedAt = DateTime.Now;

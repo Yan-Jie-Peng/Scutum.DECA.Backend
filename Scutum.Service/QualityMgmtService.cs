@@ -2541,7 +2541,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (order == null) throw new BusinessException("质检单不存在");
                     if (!(order.InspOrderStatus == (int)InspOrderStatus.Create || order.InspOrderStatus == (int)InspOrderStatus.Wait))
                         throw new BusinessException("只有等待或创建状态的质检单才能删除");
-
+                    _DbContext.InspOrderDefectDetail.RemoveRange(_DbContext.InspOrderDefectDetail.Where(x => x.InspOrderId == id));
+                    _DbContext.SaveChanges();
                     _DbContext.InspOrderDetail.RemoveRange(_DbContext.InspOrderDetail.Where(x => x.InspOrderId == id));
                     _DbContext.SaveChanges();
                     _DbContext.InspOrder.Remove(order);

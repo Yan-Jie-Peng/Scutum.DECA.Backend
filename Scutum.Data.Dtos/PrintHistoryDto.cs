@@ -30,6 +30,11 @@ public partial class PrintHistoryDto
     public int PageCount { get; set; }
 
     /// <summary>
+    /// 动态字段快照（JSON 对象字符串，最大 500 字符）
+    /// </summary>
+    public string DynamicFields { get; set; }
+
+    /// <summary>
     /// 打印时间
     /// </summary>
     public DateTime PrintedAt { get; set; }

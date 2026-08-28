@@ -454,6 +454,7 @@ namespace Scutum.Service
                 OrderType = entity.OrderType,
                 OrderId = entity.OrderId,
                 PageCount = entity.PageCount,
+                DynamicFields = TruncateDynamicFields(entity.DynamicFields),
                 PrintedAt = DateTime.Now,
                 PrintedBy = printedBy
             };
@@ -555,6 +556,7 @@ namespace Scutum.Service
                        OrderType = h.OrderType,
                        OrderId = h.OrderId,
                        PageCount = h.PageCount,
+                       DynamicFields = h.DynamicFields,
                        PrintedAt = h.PrintedAt,
                        PrintedBy = h.PrintedBy,
                        PrintTemplateName = pt.PrintTemplateName,
@@ -616,6 +618,15 @@ namespace Scutum.Service
                     .FirstOrDefault(),
                 _ => null
             };
+        }
+
+        private static string TruncateDynamicFields(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            value = value.Trim();
+            return value.Length <= 500 ? value : value.Substring(0, 500);
         }
 
         private static void EnrichPrintHistoryDto(PrintHistoryDto dto)

@@ -3489,6 +3489,9 @@ public partial class ScutumContext : DbContext
             entity.HasIndex(e => new { e.OrderType, e.OrderId }, "IX_PrtHis_Order");
 
             entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"PrintHistory_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.DynamicFields)
+                .HasMaxLength(500)
+                .HasComment("动态字段快照（JSON对象）");
             entity.Property(e => e.OrderId).HasComment("单据Id");
             entity.Property(e => e.OrderType).HasComment("单据来源");
             entity.Property(e => e.PageCount).HasComment("页数");

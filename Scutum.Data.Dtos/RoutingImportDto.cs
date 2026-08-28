@@ -74,9 +74,10 @@ public class RoutingImportRowDto
     public string Molds { get; set; }
 
     /// <summary>
-    /// 穴数（更新模具主数据）
+    /// 穴数（更新模具主数据），多个以逗号分隔。
+    /// 仅填 1 个时，该行所有模具均按此穴数更新；填多个时个数须与模具个数一致，并按顺序一一对应。
     /// </summary>
-    public decimal? CavityCount { get; set; }
+    public string CavityCount { get; set; }
 
     /// <summary>
     /// 生产前准备时间（秒）

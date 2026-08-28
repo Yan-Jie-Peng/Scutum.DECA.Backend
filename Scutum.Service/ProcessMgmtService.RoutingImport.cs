@@ -360,21 +360,21 @@ namespace Scutum.Service
                 toolings.Add(tooling);
             }
 
-            if (row.CavityCount.HasValue && toolings.Count == 0)
+            if (!TryParseImportCavityCounts(row.CavityCount, out var cavityCounts, out var cavityError))
+            {
+                result.Errors.Add(cavityError);
+                return result;
+            }
+
+            if (cavityCounts.Count > 0 && toolings.Count == 0)
             {
                 result.Errors.Add("填写穴数时必须指定模具");
                 return result;
             }
 
-            if (row.CavityCount.HasValue && toolings.Count > 1)
+            if (cavityCounts.Count > 1 && cavityCounts.Count != toolings.Count)
             {
-                result.Errors.Add("填写穴数时模具只能指定一个");
-                return result;
-            }
-
-            if (row.CavityCount.HasValue && row.CavityCount.Value <= 0)
-            {
-                result.Errors.Add("穴数必须大于 0");
+                result.Errors.Add($"穴数个数({cavityCounts.Count})与模具个数({toolings.Count})不一致");
                 return result;
             }
 
@@ -398,9 +398,13 @@ namespace Scutum.Service
                 else
                     RemoveDefaultStepWhenNoTooling(operationInfo.OperationId);
 
-                if (row.CavityCount.HasValue)
+                if (cavityCounts.Count > 0)
                 {
-                    UpdateMoldCavityFromImport(toolings[0], inventory.InventoryId, row.CavityCount.Value);
+                    for (var i = 0; i < toolings.Count; i++)
+                    {
+                        var cavityCount = cavityCounts.Count == 1 ? cavityCounts[0] : cavityCounts[i];
+                        UpdateMoldCavityFromImport(toolings[i], inventory.InventoryId, cavityCount);
+                    }
                     result.MoldCavityUpdated = true;
                 }
 
@@ -537,6 +541,36 @@ namespace Scutum.Service
                 .Where(s => s.Length > 0)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        /// <summary>
+        /// 解析导入穴数（逗号/分号分隔，不去重；空则返回空列表）
+        /// </summary>
+        private static bool TryParseImportCavityCounts(string value, out List<decimal> cavityCounts, out string error)
+        {
+            cavityCounts = new List<decimal>();
+            error = null;
+
+            if (string.IsNullOrWhiteSpace(value))
+                return true;
+
+            var tokens = value.Split(new[] { ',', '，', ';', '；' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .ToList();
+
+            foreach (var token in tokens)
+            {
+                if (!decimal.TryParse(token, out var cavityCount) || cavityCount <= 0)
+                {
+                    error = $"穴数无效: {token}";
+                    cavityCounts = new List<decimal>();
+                    return false;
+                }
+                cavityCounts.Add(cavityCount);
+            }
+
+            return true;
         }
 
         private sealed class TargetRoutingInfo

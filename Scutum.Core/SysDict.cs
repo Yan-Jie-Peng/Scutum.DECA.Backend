@@ -835,9 +835,9 @@ namespace Scutum.Core
     {
         //[Display(Name = "来料检")]
         //IQC = 1000,
-        [Display(Name = "IPQC")]
+        [Display(Name = "过程检(IPQC)")]
         IPQC = 2000,
-        [Display(Name = "FQC")]
+        [Display(Name = "最终检(FQC)")]
         FQC = 3000,
         //[Display(Name = "出货检")]
         //OQC = 4000

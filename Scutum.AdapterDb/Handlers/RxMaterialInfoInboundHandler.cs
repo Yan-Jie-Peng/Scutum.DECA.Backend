@@ -27,6 +27,34 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
 
     public override string TableName => "RxMaterialInfo";
 
+    /// <summary>
+    /// 物料依赖制造订单：仅当对应 RxMfgOrder 已 Accept 时才同步；
+    /// 订单缺失/待处理/重试中则延后；订单已 Reject 则物料一并 Reject。
+    /// </summary>
+    protected override async Task<PreProcessResult> PreProcessAsync(
+        RxMaterialInfo row,
+        AdapterDbContext adapterDb,
+        CancellationToken cancellationToken)
+    {
+        var mfgOrder = await adapterDb.RxMfgOrder
+            .AsNoTracking()
+            .Where(m => m.MfgOrderNo == row.MfgOrderNo)
+            .OrderByDescending(m => m.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (mfgOrder == null
+            || mfgOrder.RcdStatus == (int)AdapterRcdStatus.None
+            || mfgOrder.RcdStatus == (int)AdapterRcdStatus.Again)
+        {
+            return PreProcessResult.Defer;
+        }
+
+        if (mfgOrder.RcdStatus == (int)AdapterRcdStatus.Reject)
+            return PreProcessResult.Reject("制造订单同步失败");
+
+        return PreProcessResult.Proceed;
+    }
+
     protected override async Task<string> ProcessRowAsync(RxMaterialInfo row, CancellationToken cancellationToken)
     {
         await using var db = await _mesFactory.CreateDbContextAsync(cancellationToken);

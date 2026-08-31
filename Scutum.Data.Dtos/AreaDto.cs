@@ -46,5 +46,8 @@ namespace Scutum.Data.Dtos
         /// 排序
         /// </summary>
         public int SortNo { get; set; }
+
+        public bool HasWorkCenter { get; set; }
+        public bool HasStorageZone { get; set; }
     }
 }

@@ -354,7 +354,9 @@ namespace Scutum.Service
                                 AreaCode = a.AreaCode,
                                 AreaName = a.AreaName,
                                 Memo = a.Memo,
-                                SortNo = a.SortNo
+                                SortNo = a.SortNo,
+                                HasWorkCenter = _DbContext.WorkCenter.Any(m => m.AreaId == a.AreaId),
+                                HasStorageZone = _DbContext.StorageZone.Any(m => m.AreaId == a.AreaId)
                             };
 
                 if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))

@@ -2765,6 +2765,12 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.RequestNo)
+    .IsRequired()
+    .HasMaxLength(50);
+            entity.Property(e => e.RequestBiz)
+    .IsRequired()
+    .HasMaxLength(25);
             entity.Property(e => e.RequestAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.RequestQty).HasPrecision(18, 6);
 

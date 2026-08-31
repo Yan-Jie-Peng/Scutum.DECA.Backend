@@ -74,7 +74,8 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
             m.InventoryId == inventoryId &&
             m.BatchNo == row.BatchNo &&
             m.RequestQty == row.Qty &&
-            m.RequestNo == row.RequestNo, cancellationToken);
+            m.RequestNo == row.RequestNo &&
+            m.RequestBiz == row.StorageZoneCode, cancellationToken);
 
         if (!exists)
         {
@@ -88,7 +89,8 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
                 RequestAt = row.OrderDate.ToDateTime(TimeOnly.MinValue),
                 Memo = $"Adapter:{row.OrderNo} {row.Memo}",
                 IsRecived = false,
-                RequestNo = row.RequestNo ?? ""
+                RequestNo = row.RequestNo ?? "",
+                RequestBiz = row.StorageZoneCode ?? ""
             });
             await db.SaveChangesAsync(cancellationToken);
         }

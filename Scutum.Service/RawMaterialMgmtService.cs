@@ -191,7 +191,7 @@ namespace Scutum.Service
                                 PlanEndAt = a.PlanEndAt,
                                 MaterialReciveStatus = (_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
                                  && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived)) ? PartRecived : (
-                                 _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived) ? Recived : NoRecived
+                                 !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived) ? Recived : NoRecived
                                  )
                             };
 
@@ -243,8 +243,9 @@ namespace Scutum.Service
                 var status = statusValues[0];
                 if (status == noRecived)
                 {
-                    return query.Where(a => _DbContext.MaterialRequirement
-                        .Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived));
+                    return query.Where(a =>
+                        !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived)
+                        || _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived));
                 }
 
                 if (status == partRecived)
@@ -257,8 +258,7 @@ namespace Scutum.Service
                 if (status == recived)
                 {
                     return query.Where(a =>
-                        !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
-                        || _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived));
+                        _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived));
                 }
 
                 return query;
@@ -266,12 +266,12 @@ namespace Scutum.Service
 
             return query.Where(a =>
                 (statusValues.Contains(noRecived)
+                    && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived)
                     && !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived))
                 || (statusValues.Contains(partRecived)
                     && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
                     && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived))
                 || (statusValues.Contains(recived)
-                    && _DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && m.IsRecived)
                     && !_DbContext.MaterialRequirement.Any(m => m.MfgOrderId == a.MfgOrderId && !m.IsRecived)));
         }
 

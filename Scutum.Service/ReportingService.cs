@@ -39,6 +39,7 @@ namespace Scutum.Service
             dsList.Add(nameof(EqDto), "Equipment");
             dsList.Add(nameof(WorkOrderDto), "WorkOrder");
             dsList.Add(nameof(MfgOrderDto), "MfgOrder");
+            dsList.Add(nameof(FixedLabelDto), "FixedLabel");
             return dsList;
         }
 
@@ -429,9 +430,6 @@ namespace Scutum.Service
             if (entity.PrintTemplateId <= 0)
                 throw new BusinessException("打印模板无效，请检查");
 
-            if (entity.OrderId <= 0)
-                throw new BusinessException("单据无效，请检查");
-
             if (entity.PageCount < 1)
                 throw new BusinessException("页数必须大于 0");
 
@@ -441,9 +439,20 @@ namespace Scutum.Service
             if (!_DbContext.PrintTemplate.Any(a => a.PrintTemplateId == entity.PrintTemplateId))
                 throw new BusinessException("打印模板不存在，请检查");
 
-            var orderNo = ResolveOrderNo(entity.OrderType, entity.OrderId);
-            if (string.IsNullOrEmpty(orderNo))
-                throw new BusinessException("关联单据不存在，请检查");
+            if (entity.OrderType == (int)OrderType.None)
+            {
+                if (entity.OrderId != 0)
+                    throw new BusinessException("固定标签打印不应关联单据，请检查");
+            }
+            else
+            {
+                if (entity.OrderId <= 0)
+                    throw new BusinessException("单据无效，请检查");
+
+                var orderNo = ResolveOrderNo(entity.OrderType, entity.OrderId);
+                if (string.IsNullOrEmpty(orderNo))
+                    throw new BusinessException("关联单据不存在，请检查");
+            }
 
             var printedBy = GetCurrentUserId();
 
@@ -561,7 +570,8 @@ namespace Scutum.Service
                        PrintedBy = h.PrintedBy,
                        PrintTemplateName = pt.PrintTemplateName,
                        PrintedByName = u.UserName,
-                       OrderNo = h.OrderType == mfgOrderType ? m.MfgOrderNo
+                       OrderNo = h.OrderType == (int)OrderType.None ? "固定标签"
+                           : h.OrderType == mfgOrderType ? m.MfgOrderNo
                            : h.OrderType == workOrderType ? w.WorkOrderNo
                            : h.OrderType == inspOrderType ? i.InspOrderNo
                            : h.OrderType == eqInspOrderType ? ei.OrderNO

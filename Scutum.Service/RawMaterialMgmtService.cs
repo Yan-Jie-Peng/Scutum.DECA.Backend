@@ -128,7 +128,9 @@ namespace Scutum.Service
                        RequestByUserID = r.RequestBy,
                        RequestByUserName = u != null ? u.UserName : "",
                        Memo = r.Memo,
-                       IsRecived = r.IsRecived
+                       IsRecived = r.IsRecived,
+                       RequestNo = r.RequestNo,
+                       RequestBiz = r.RequestBiz
                    };
         }
 
@@ -143,11 +145,12 @@ namespace Scutum.Service
                 var NoRecived = (int)Core.MaterialReciveStatus.NoRecived;
                 var PartRecived = (int)Core.MaterialReciveStatus.PartRecived;
                 var Recived = (int)Core.MaterialReciveStatus.Recived;
+                var ErpClosed = (int)Core.ErpOrderStatus.Closed;
 
                 var statusFilter = queryCondition?.FilterConditions?
                     .FirstOrDefault(f => f.FieldName == nameof(MfgOrderMaterialReciveDto.MaterialReciveStatus));
 
-                var mfgOrderQuery = _DbContext.MfgOrder.AsNoTracking().AsQueryable();
+                var mfgOrderQuery = _DbContext.MfgOrder.Where(m => m.ErpStatus != ErpClosed).AsNoTracking().AsQueryable();
                 if (statusFilter?.FieldValues != null && statusFilter.FieldValues.Count > 0)
                 {
                     mfgOrderQuery = ApplyMaterialReciveStatusFilter(

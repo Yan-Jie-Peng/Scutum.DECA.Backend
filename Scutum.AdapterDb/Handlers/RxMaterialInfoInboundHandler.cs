@@ -69,13 +69,19 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
         var mfgOrderId = await _lookup.ResolveMfgOrderIdAsync(db, row.MfgOrderNo, cancellationToken);
         var inventoryId = await _lookup.ResolveInventoryIdAsync(db, row.MaterialCode, cancellationToken);
 
+        var requestBiz = "";
+        if (!string.IsNullOrEmpty(row.OrderNo))
+        {
+            requestBiz = row.OrderNo.Substring(0, 4);
+        }
+
         var exists = await db.MaterialRequirement.AnyAsync(m =>
             m.MfgOrderId == mfgOrderId &&
             m.InventoryId == inventoryId &&
             m.BatchNo == row.BatchNo &&
             m.RequestQty == row.Qty &&
             m.RequestNo == row.RequestNo &&
-            m.RequestBiz == row.StorageZoneCode, cancellationToken);
+            m.RequestBiz == requestBiz, cancellationToken);
 
         if (!exists)
         {
@@ -90,7 +96,7 @@ public class RxMaterialInfoInboundHandler : AdapterInboundHandlerBase<RxMaterial
                 Memo = $"Adapter:{row.OrderNo} {row.Memo}",
                 IsRecived = false,
                 RequestNo = row.RequestNo ?? "",
-                RequestBiz = row.StorageZoneCode ?? ""
+                RequestBiz = requestBiz
             });
             await db.SaveChangesAsync(cancellationToken);
         }

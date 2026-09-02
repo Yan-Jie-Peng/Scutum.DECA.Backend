@@ -34,12 +34,17 @@ namespace Scutum.Core
             if (sorters == null || sorters.Count <= 0)
                 return query;
 
-            string method = "";
+            bool isFirst = true;
             foreach (var item in sorters)
             {
                 if (string.IsNullOrEmpty(item.FieldName))
                     continue;
-                method = item.Operator == QuerySortMethod.DESC ? "OrderByDescending" : "OrderBy";
+
+                var method = isFirst
+                    ? (item.Operator == QuerySortMethod.DESC ? "OrderByDescending" : "OrderBy")
+                    : (item.Operator == QuerySortMethod.DESC ? "ThenByDescending" : "ThenBy");
+                isFirst = false;
+
                 try
                 {
                     Type type = typeof(T);
@@ -58,7 +63,7 @@ namespace Scutum.Core
                 }
                 catch (Exception)
                 {
-                    throw new Exception("�����ֶβ�ƥ��");
+                    throw new Exception("排序字段不匹配");
                 }
             }
             return query;

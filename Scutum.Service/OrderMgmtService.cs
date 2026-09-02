@@ -1190,20 +1190,12 @@ namespace Scutum.Service
             try
             {
                 var activeRcdStatus = RcdStatus.Active.ToInt32();
-                var latestActiveAsgmtKey = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                var latestActiveAsgmtIds = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                     .Where(e => e.RcdStatus == activeRcdStatus)
+                    .ToList()
                     .GroupBy(e => e.WorkOrderId)
-                    .Select(g => new
-                    {
-                        WorkOrderId = g.Key,
-                        RcdTimestamp = g.Max(x => x.RcdTimestamp)
-                    });
-                var latestActiveAsgmt = from e in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
-                                        where e.RcdStatus == activeRcdStatus
-                                        join k in latestActiveAsgmtKey
-                                            on new { e.WorkOrderId, e.RcdTimestamp } equals new { k.WorkOrderId, k.RcdTimestamp }
-                                        group e by e.WorkOrderId into g
-                                        select g.OrderByDescending(x => x.Id).FirstOrDefault();
+                    .Select(g => g.OrderByDescending(x => x.RcdTimestamp).ThenByDescending(x => x.Id).First().Id)
+                    .ToList();
 
                 var query = from a in _DbContext.WorkOrder.AsNoTracking()
                             join b in _DbContext.MfgOrder.Include(b => b.Site).Include(b => b.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
@@ -1211,7 +1203,7 @@ namespace Scutum.Service
                             from cs in cTemp.DefaultIfEmpty()
                             join d in _DbContext.RoutingOperation.Include(m => m.Routing).AsNoTracking() on a.OperationId equals d.OperationId into dTemp
                             from ds in dTemp.DefaultIfEmpty()
-                            join es in latestActiveAsgmt on a.WorkOrderId equals es.WorkOrderId into eTemp
+                            join es in _DbContext.WorkOrderCenterAsgmt.AsNoTracking().Where(e => latestActiveAsgmtIds.Contains(e.Id)) on a.WorkOrderId equals es.WorkOrderId into eTemp
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.WorkCenter.AsNoTracking() on es.WorkCenterId equals f.WorkCenterId into fTemp
                             from fs in fTemp.DefaultIfEmpty()

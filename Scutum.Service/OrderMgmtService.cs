@@ -2467,15 +2467,15 @@ namespace Scutum.Service
                 throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】正在执行工单【{wo.WorkOrder.WorkOrderNo}】");
             }
 
-            if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m =>
-                    m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
-                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active))
-            {
-                var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m =>
-                    m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
-                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active);
-                throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】被工单【{wo.WorkOrder.WorkOrderNo}】占用");
-            }
+            //if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m =>
+            //        m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
+            //        m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active))
+            //{
+            //    var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m =>
+            //        m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
+            //        m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.Suspended && m.RcdStatus == (int)RcdStatus.Active);
+            //    throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】被工单【{wo.WorkOrder.WorkOrderNo}】占用");
+            //}
         }
 
         /// <summary>

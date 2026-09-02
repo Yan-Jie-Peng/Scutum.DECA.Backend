@@ -1339,6 +1339,12 @@ namespace Scutum.Service
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.WorkUnit.AsNoTracking() on es.WorkUnitId equals f.WorkUnitId into fTemp
                             from fs in fTemp.DefaultIfEmpty()
+                            join g in _DbContext.WorkCenter.AsNoTracking() on fs.WorkCenterId equals g.WorkCenterId into gTemp
+                            from gs in gTemp.DefaultIfEmpty()
+                            join h in _DbContext.Area.AsNoTracking() on gs.AreaId equals h.AreaId into hTemp
+                            from hs in hTemp.DefaultIfEmpty()
+                            join st in _DbContext.Site.AsNoTracking() on hs.SiteId equals st.SiteId into stTemp
+                            from sts in stTemp.DefaultIfEmpty()
                             where a.EqId == id
                             select new EqDto
                             {
@@ -1357,6 +1363,11 @@ namespace Scutum.Service
                                 EqBrand = a.EqBrand,
                                 IsEnable = a.IsEnable,
                                 Memo = a.Memo,
+                                SiteId = sts == null ? 0 : sts.SiteId,
+                                SiteCode = sts == null ? "" : sts.SiteCode,
+                                SiteName = sts == null ? "" : sts.SiteName,
+                                AreaId = hs == null ? 0 : hs.AreaId,
+                                WorkCenterId = gs == null ? 0 : gs.WorkCenterId,
                                 WorkUnitId = es == null ? 0 : es.WorkUnitId,
                                 WorkUnitCode = es == null ? "" : fs.WorkUnitCode,
                                 WorkUnitName = es == null ? "" : fs.WorkUnitName,
@@ -1400,6 +1411,12 @@ namespace Scutum.Service
                             from es in eTemp.DefaultIfEmpty()
                             join f in _DbContext.WorkUnit.AsNoTracking() on es.WorkUnitId equals f.WorkUnitId into fTemp
                             from fs in fTemp.DefaultIfEmpty()
+                            join g in _DbContext.WorkCenter.AsNoTracking() on fs.WorkCenterId equals g.WorkCenterId into gTemp
+                            from gs in gTemp.DefaultIfEmpty()
+                            join h in _DbContext.Area.AsNoTracking() on gs.AreaId equals h.AreaId into hTemp
+                            from hs in hTemp.DefaultIfEmpty()
+                            join st in _DbContext.Site.AsNoTracking() on hs.SiteId equals st.SiteId into stTemp
+                            from sts in stTemp.DefaultIfEmpty()
                             select new EqDto
                             {
                                 EqId = a.EqId,
@@ -1417,6 +1434,11 @@ namespace Scutum.Service
                                 EqBrand = a.EqBrand,
                                 IsEnable = a.IsEnable,
                                 Memo = a.Memo,
+                                SiteId = sts == null ? 0 : sts.SiteId,
+                                SiteCode = sts == null ? "" : sts.SiteCode,
+                                SiteName = sts == null ? "" : sts.SiteName,
+                                AreaId = hs == null ? 0 : hs.AreaId,
+                                WorkCenterId = gs == null ? 0 : gs.WorkCenterId,
                                 WorkUnitId = es == null ? 0 : es.WorkUnitId,
                                 WorkUnitCode = fs == null ? "" : fs.WorkUnitCode,
                                 WorkUnitName = fs == null ? "" : fs.WorkUnitName,

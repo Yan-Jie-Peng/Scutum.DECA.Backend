@@ -14,10 +14,10 @@ COPY Scutum.IService/Scutum.IService.csproj Scutum.IService/
 COPY Scutum.Data.Models/Scutum.Data.Models.csproj Scutum.Data.Models/
 COPY Scutum.Data.Dtos/Scutum.Data.Dtos.csproj Scutum.Data.Dtos/
 COPY Scutum.IIoT/Scutum.IIoT.csproj Scutum.IIoT/
-COPY Scutum.Alarming/Scutum.Alarming.csproj Scutum.Alarming/
 COPY Scutum.AdapterDb/Scutum.AdapterDb.csproj Scutum.AdapterDb/
 COPY Scutum.Exceptions/Scutum.Exceptions.csproj Scutum.Exceptions/
 COPY Scutum.Events/Scutum.Events.csproj Scutum.Events/
+COPY Scutum.Erp/Scutum.Erp.csproj Scutum.Erp/
 
 RUN dotnet restore Scutum.Api/Scutum.Api.csproj
 

@@ -205,6 +205,8 @@ public sealed class DigiwinCallResult<T>
 
 ## 8. 测试
 
+> 说明：初始实现含 `Scutum.Erp.Tests`（10 用例，文档示例报文基线）。经团队决定，单测不保留，该工程已移除；若未来需要离线验证报文，可参照本段重建。
+
 新建 `Scutum.Erp.Tests`（xUnit，net8.0）加入 sln，仅引用 `Scutum.Erp`：
 
 - 以文档两份示例报文为基线：成功响应解析（FQC/入库各自 code="0" 取单号）；

@@ -2215,6 +2215,30 @@ namespace Scutum.Service
             }
         }
 
+        public bool VerifyFQCPassed(int id)
+        {
+            try
+            {
+                var fqcOrder = _DbContext.InspOrder.Where(m => m.SourceType == "ProdCpltOrder" && m.SourceId == id).FirstOrDefault();
+                if (fqcOrder == null)
+                {
+                    throw new BusinessException("未做FQC质检单，无法审核入库");
+                }
+                if (fqcOrder.InspOrderStatus != (int)InspOrderStatus.Review)
+                {
+                    throw new BusinessException("FQC质检单尚未完成，请等待");
+                }
+                else
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
         public void CheckProdCpltOrder(int id, int userId)
         {
             try

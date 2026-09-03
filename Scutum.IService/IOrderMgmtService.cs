@@ -123,6 +123,8 @@ namespace Scutum.IService
 
         void DeleteProdCpltOrderByID(int id);
 
+        bool VerifyFQCPassed(int id);
+
         void CheckProdCpltOrder(int id, int userId);
 
         void UnCheckProdCpltOrder(int id, int userId);

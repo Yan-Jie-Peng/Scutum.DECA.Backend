@@ -535,6 +535,13 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
+        public ExecResult<bool> VerifyFQCPassed(int id)
+        {
+            var result = _Service.VerifyFQCPassed(id);
+            return ExecResult.Success(result);
+        }
+
+        [HttpGet]
         public ExecResult CheckProdCpltOrder(int id, int userId)
         {
             _Service.CheckProdCpltOrder(id, userId);

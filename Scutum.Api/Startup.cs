@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Scutum.AdapterDb.Extensions;
 using Scutum.Api.Profiles;
+using Scutum.Erp;
 using Swashbuckle.AspNetCore.SwaggerUI;
 
 namespace Scutum.Api
@@ -56,6 +57,8 @@ namespace Scutum.Api
             cfgServiceBuilder.AddDbContext();
             // 注册 AdapterDb 中间库同步
             services.AddScutumAdapterDb(_Configuration);
+            // 注册鼎捷 ERP 网关客户端
+            services.AddScutumErp(_Configuration);
             // 注册 QuartzJob 定时任务
             cfgServiceBuilder.AddQuartzJob();
             // 注入数采服务

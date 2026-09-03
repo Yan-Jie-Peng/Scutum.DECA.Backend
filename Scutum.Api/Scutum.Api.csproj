@@ -67,6 +67,7 @@
     <ProjectReference Include="..\Scutum.IService\Scutum.IService.csproj" />
     <ProjectReference Include="..\Scutum.Service\Scutum.Service.csproj" />
     <ProjectReference Include="..\Scutum.AdapterDb\Scutum.AdapterDb.csproj" />
+    <ProjectReference Include="..\Scutum.Erp\Scutum.Erp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="NLog.config">

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -55,6 +55,7 @@ public partial class ProdCpltOrder
     public DateTime? ReviewedAt { get; set; }
 
     public string Memo { get; set; }
+    public bool IsDelete { get; set; }
 
     public virtual Area Area { get; set; }
 

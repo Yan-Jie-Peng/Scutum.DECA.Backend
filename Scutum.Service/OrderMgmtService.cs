@@ -2158,6 +2158,7 @@ namespace Scutum.Service
                         CreatedBy = createdBy,
                         CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                         Memo = entity.Memo,
+                        IsDelete = false
                     };
                     _DbContext.ProdCpltOrder.Add(model);
                     _DbContext.SaveChanges();
@@ -2208,7 +2209,9 @@ namespace Scutum.Service
                 if (model == null) throw new BusinessException("成品完工单不存在");
                 if (model.ReviewedAt != null) throw new BusinessException("已审核的成品完工单不可删除");
 
-                _DbContext.ProdCpltOrder.Remove(model);
+                model.IsDelete = true;
+
+                //_DbContext.ProdCpltOrder.Remove(model);
                 _DbContext.SaveChanges();
             }
             catch (Exception)
@@ -2315,6 +2318,7 @@ namespace Scutum.Service
                             ReviewedByName = ru != null ? ru.UserName : "",
                             ReviewedAt = a.ReviewedAt,
                             Memo = a.Memo,
+                            IsDelete = a.IsDelete
                         };
 
             var model = query.FirstOrDefault();
@@ -2333,7 +2337,7 @@ namespace Scutum.Service
                         from cu in cuGrp.DefaultIfEmpty()
                         join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
                         from ru in ruGrp.DefaultIfEmpty()
-                        where x.SourceType == "ProdCpltOrder"
+                        where x.SourceType == "ProdCpltOrder" && !a.IsDelete
                         select new ProdCpltOrderDto
                         {
                             ProdCpltOrderId = a.ProdCpltOrderId,

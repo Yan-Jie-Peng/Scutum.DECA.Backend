@@ -124,4 +124,6 @@ public class ProdCpltOrderDto
     /// FQC质检单结果
     /// </summary>
     public int FqcOrderResult { get; set; }
+
+    public bool IsDelete { get; set; }
 }

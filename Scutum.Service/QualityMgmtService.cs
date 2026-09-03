@@ -2838,6 +2838,26 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     order.ReviewedAt = DateTime.Now;
                     order.ReviewedBy = userId;
                     _DbContext.SaveChanges();
+
+                    if (order.SourceType == "ProdCpltOrder" && order.InspResult == (int)InspOrderResult.Qualified)
+                    {
+                        var prodCpltOrder = _DbContext.ProdCpltOrder.Find(order.SourceId);
+                        if (prodCpltOrder.IsDelete)
+                        {
+                            prodCpltOrder.IsDelete = false;
+                            _DbContext.SaveChanges();
+                        }
+                    }
+                    else
+                    {
+                        var prodCpltOrder = _DbContext.ProdCpltOrder.Find(order.SourceId);
+                        if (prodCpltOrder != null)
+                        {
+                            prodCpltOrder.IsDelete = true;
+                            _DbContext.SaveChanges();
+                        }
+                    }
+
                     ts.Commit();
                 }
             }

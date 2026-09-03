@@ -514,17 +514,17 @@ namespace Scutum.Api.Controllers
         #region ProdCpltOrder
 
         [HttpPost]
-        public ExecResult CreateProdCpltOrder(ProdCpltOrderDto entity)
+        public ExecResult<int> CreateProdCpltOrder(ProdCpltOrderDto entity)
         {
-            _Service.CreateProdCpltOrder(entity);
-            return ExecResult.Success();
+            var id = _Service.CreateProdCpltOrder(entity);
+            return ExecResult.Success(id);
         }
 
         [HttpPost]
-        public ExecResult UpdateProdCpltOrder(ProdCpltOrderDto entity)
+        public ExecResult<int> UpdateProdCpltOrder(ProdCpltOrderDto entity)
         {
-            _Service.UpdateProdCpltOrder(entity);
-            return ExecResult.Success();
+            var id = _Service.UpdateProdCpltOrder(entity);
+            return ExecResult.Success(id);
         }
 
         [HttpGet]

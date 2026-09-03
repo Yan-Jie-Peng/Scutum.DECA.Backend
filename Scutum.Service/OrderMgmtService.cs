@@ -2133,7 +2133,7 @@ namespace Scutum.Service
 
         #region ProdCpltOrder
 
-        public void CreateProdCpltOrder(ProdCpltOrderDto entity)
+        public int CreateProdCpltOrder(ProdCpltOrderDto entity)
         {
             try
             {
@@ -2162,6 +2162,7 @@ namespace Scutum.Service
                     _DbContext.ProdCpltOrder.Add(model);
                     _DbContext.SaveChanges();
                     ts.Commit();
+                    return model.ProdCpltOrderId;
                 }
             }
             catch (Exception)
@@ -2170,7 +2171,7 @@ namespace Scutum.Service
             }
         }
 
-        public void UpdateProdCpltOrder(ProdCpltOrderDto entity)
+        public int UpdateProdCpltOrder(ProdCpltOrderDto entity)
         {
             try
             {
@@ -2190,6 +2191,7 @@ namespace Scutum.Service
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
                     ts.Commit();
+                    return model.ProdCpltOrderId;
                 }
             }
             catch (Exception)

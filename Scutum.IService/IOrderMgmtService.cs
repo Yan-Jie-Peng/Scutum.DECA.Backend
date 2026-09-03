@@ -117,9 +117,9 @@ namespace Scutum.IService
 
         #region ProdCpltOrder 完工
 
-        void CreateProdCpltOrder(ProdCpltOrderDto entity);
+        int CreateProdCpltOrder(ProdCpltOrderDto entity);
 
-        void UpdateProdCpltOrder(ProdCpltOrderDto entity);
+        int UpdateProdCpltOrder(ProdCpltOrderDto entity);
 
         void DeleteProdCpltOrderByID(int id);
 

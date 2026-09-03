@@ -168,18 +168,26 @@ namespace Scutum.Erp;
 /// <summary>读取鼎捷 ERP 网关配置。</summary>
 public static class ErpSettingsExtensions
 {
-    /// <summary>从配置绑定 <see cref="DigiwinTiptopOptions"/>；Timeout 取绝对值。</summary>
+    /// <summary>从配置读取 <see cref="DigiwinTiptopOptions"/>；未配置或超时无效时取默认 30。</summary>
     public static DigiwinTiptopOptions GetDigiwinTiptopOptions(this IConfiguration configuration)
     {
-        var options = new DigiwinTiptopOptions();
-        configuration.GetSection(ErpSettingsKeys.Section).Bind(options);
-        if (options.TimeoutSeconds <= 0) options.TimeoutSeconds = 30;
-        return options;
+        var timeout = configuration.GetValue<int?>(ErpSettingsKeys.DigiwinTiptopTimeout);
+        return new DigiwinTiptopOptions
+        {
+            Url = configuration[ErpSettingsKeys.DigiwinTiptopUrl],
+            User = configuration[ErpSettingsKeys.DigiwinTiptopUser],
+            Password = configuration[ErpSettingsKeys.DigiwinTiptopPassword],
+            Application = configuration[ErpSettingsKeys.DigiwinTiptopApplication],
+            Source = configuration[ErpSettingsKeys.DigiwinTiptopSource],
+            Organization = configuration[ErpSettingsKeys.DigiwinTiptopOrganization],
+            Locale = configuration[ErpSettingsKeys.DigiwinTiptopLocale],
+            TimeoutSeconds = timeout is > 0 ? timeout.Value : 30
+        };
     }
 }
 ```
 
-> 说明：属性名与配置键尾段一致（`Url`←`DigiwinTiptopUrl`），利用 `GetSection("AppSettings").Bind(options)` 把 `AppSettings:` 下所有 `DigiwinTiptop*` 键按前缀去掉后映射到同名属性——需要 Binder 支持去除公共前缀匹配。若不生效，改为逐个 `configuration[key]` 赋值兜底。**实现时必须在本 Task 用一个临时断言行或单测确认取值正确**（Task 6 测试覆盖）。
+> 说明：配置键尾段带 `DigiwinTiptop` 前缀，`IConfiguration.Bind` 无法按去前缀自动映射，故采用与仓库 `AppSettingsExtensions` 一致的逐个 `configuration[key]` 直读（此处为计划修订，取代原 Bind 写法）。
 
 - [ ] **Step 4: 验证**：`dotnet build Scutum.Erp/Scutum.Erp.csproj` → Build succeeded。
 - [ ] **Step 5: Commit**（`feat(erp): 鼎捷网关配置类型与读取`）

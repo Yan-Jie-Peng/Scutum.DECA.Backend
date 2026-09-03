@@ -2451,19 +2451,19 @@ namespace Scutum.Service
         private void ValidateWorkOrderCenterForRun(int workOrderId, WorkOrder model)
         {
             var asgmt = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkCenter)
-                .Where(m => m.WorkOrderId == workOrderId)
+                .Where(m => m.WorkOrderId == workOrderId && m.RcdStatus == (int)RcdStatus.Active)
                 .OrderByDescending(m => m.RcdTimestamp)
                 .FirstOrDefault();
-            if (asgmt == null || asgmt.RcdStatus != (int)RcdStatus.Active)
+            if (asgmt == null)
                 throw new BusinessException($"未指定生产中心，无法操作");
 
             if (_DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).Any(m =>
                     m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
-                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess))
+                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess && m.RcdStatus == (int)RcdStatus.Active))
             {
                 var wo = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkOrder).First(m =>
                     m.WorkOrderId != workOrderId && m.WorkCenterId == asgmt.WorkCenterId &&
-                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess);
+                    m.WorkOrder.WorkOrderStatus == (int)WorkOrderStatus.InProcess && m.RcdStatus == (int)RcdStatus.Active);
                 throw new BusinessException($"【{asgmt.WorkCenter.WorkCenterName}】正在执行工单【{wo.WorkOrder.WorkOrderNo}】");
             }
 

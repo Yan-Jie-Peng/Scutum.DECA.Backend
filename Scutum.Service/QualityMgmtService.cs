@@ -2541,6 +2541,24 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (order == null) throw new BusinessException("质检单不存在");
                     if (!(order.InspOrderStatus == (int)InspOrderStatus.Create || order.InspOrderStatus == (int)InspOrderStatus.Wait))
                         throw new BusinessException("只有等待或创建状态的质检单才能删除");
+
+                    if (order.SourceType == "ProdCpltOrder" && order.SourceId > 0)
+                    {
+                        var cpltOrder = _DbContext.ProdCpltOrder.Find(order.SourceId);
+                        if (cpltOrder != null)
+                        {
+                            if (cpltOrder.OrderStatus != (int)ProdCpltOrderStatus.Create)
+                            {
+                                throw new BusinessException("完工单已入库，无法删除");
+                            }
+                            else
+                            {
+                                _DbContext.ProdCpltOrder.Remove(cpltOrder);
+                                _DbContext.SaveChanges();
+                            }
+                        }
+                    }
+
                     _DbContext.InspOrderDefectDetail.RemoveRange(_DbContext.InspOrderDefectDetail.Where(x => x.InspOrderId == id));
                     _DbContext.SaveChanges();
                     _DbContext.InspOrderDetail.RemoveRange(_DbContext.InspOrderDetail.Where(x => x.InspOrderId == id));
@@ -2840,7 +2858,17 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (order == null) throw new BusinessException("质检单不存在");
                     if (order.InspOrderStatus != (int)InspOrderStatus.Review)
                         throw new BusinessException("只有审核状态的质检单才允许撤审");
-
+                    if (order.SourceType == "ProdCpltOrder" && order.SourceId > 0)
+                    {
+                        var cpltOrder = _DbContext.ProdCpltOrder.Find(order.SourceId);
+                        if (cpltOrder != null)
+                        {
+                            if (cpltOrder.OrderStatus != (int)ProdCpltOrderStatus.Create)
+                            {
+                                throw new BusinessException("完工单已入库，无法撤审");
+                            }
+                        }
+                    }
                     order.InspOrderStatus = (int)InspOrderStatus.Judge;
                     order.ReviewedAt = null;
                     order.ReviewedBy = null;

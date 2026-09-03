@@ -2323,6 +2323,7 @@ namespace Scutum.Service
         public QueryResult<ProdCpltOrderDto> GetProdCpltOrderList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
+                        join x in _DbContext.InspOrder.AsNoTracking() on a.ProdCpltOrderId equals x.SourceId
                         join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                         join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                         join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
@@ -2330,6 +2331,7 @@ namespace Scutum.Service
                         from cu in cuGrp.DefaultIfEmpty()
                         join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
                         from ru in ruGrp.DefaultIfEmpty()
+                        where x.SourceType == "ProdCpltOrder"
                         select new ProdCpltOrderDto
                         {
                             ProdCpltOrderId = a.ProdCpltOrderId,
@@ -2357,6 +2359,8 @@ namespace Scutum.Service
                             ReviewedByName = ru != null ? ru.UserName : "",
                             ReviewedAt = a.ReviewedAt,
                             Memo = a.Memo,
+                            FqcOrderResult = x.InspResult,
+                            FqcOrderStatus = x.InspOrderStatus
                         };
 
             if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))

@@ -115,4 +115,13 @@ public class ProdCpltOrderDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    /// <summary>
+    /// FQC质检单状态
+    /// </summary>
+    public int FqcOrderStatus { get; set; }
+    /// <summary>
+    /// FQC质检单结果
+    /// </summary>
+    public int FqcOrderResult { get; set; }
 }

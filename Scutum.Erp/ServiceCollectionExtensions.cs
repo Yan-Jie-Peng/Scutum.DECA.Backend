@@ -9,13 +9,13 @@ namespace Scutum.Erp;
 public static class ServiceCollectionExtensions
 {
     /// <summary>
-    /// 注册鼎捷 TIPTOPServiceGateWay 客户端；未配置网关地址（DigiwinTiptopUrl 为空）时不注册。
+    /// 注册鼎捷 TIPTOPServiceGateWay 客户端。
+    /// 网关地址（DigiwinTiptopUrl）未配置时仍注册客户端，保证依赖方可正常注入；
+    /// 实际调用时由 <see cref="DigiwinGatewayClient"/> 抛出 <see cref="DigiwinGatewayException"/> 提示未配置。
     /// </summary>
     public static IServiceCollection AddScutumErp(this IServiceCollection services, IConfiguration configuration)
     {
         var options = configuration.GetDigiwinTiptopOptions();
-        if (string.IsNullOrWhiteSpace(options.Url))
-            return services;
 
         services.AddSingleton(options);
         services.AddSingleton<IDigiwinGatewayClient, DigiwinGatewayClient>();

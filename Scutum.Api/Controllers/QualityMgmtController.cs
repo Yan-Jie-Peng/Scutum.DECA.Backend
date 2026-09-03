@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.Erp;
+using Scutum.Erp.Models;
 using Scutum.IService;
 
 namespace Scutum.Api.Controllers
@@ -16,10 +20,12 @@ namespace Scutum.Api.Controllers
     public class QualityMgmtController : ControllerBase
     {
         private readonly IQualityMgmtService _Service;
+        private readonly IDigiwinGatewayClient _Erp;
 
-        public QualityMgmtController(IQualityMgmtService service)
+        public QualityMgmtController(IQualityMgmtService service, IDigiwinGatewayClient erp)
         {
             _Service = service;
+            _Erp = erp;
         }
 
         #region 枚举
@@ -411,6 +417,24 @@ namespace Scutum.Api.Controllers
         {
             _Service.UnJudgeInspOrder(id, userId);
             return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region ERP FQC
+
+        /// <summary>
+        /// 推送 FQC 检验单到鼎捷 ERP（CreateFQCDataRequest）。
+        /// 返回 ERP 判定结果：Success=true 时 ReturnValue 为 ERP FQC 单号(qcf01)；
+        /// Success=false 时 Code/Description 为 ERP 返回的拒绝原因。
+        /// </summary>
+        /// <param name="request">FQC 单据内容（日期 yyyy/MM/dd、时间 HH:mm、数量为数字字符串）。</param>
+        /// <param name="cancellationToken"></param>
+        [HttpPost]
+        public async Task<ExecResult<DigiwinCallResult<string>>> CreateErpFqc(CreateFqcDataRequest request, CancellationToken cancellationToken = default)
+        {
+            var result = await _Erp.CreateFqcDataAsync(request, cancellationToken);
+            return ExecResult.Success(result);
         }
 
         #endregion

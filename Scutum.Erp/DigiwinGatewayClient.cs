@@ -23,8 +23,6 @@ public sealed class DigiwinGatewayClient : IDigiwinGatewayClient
     public DigiwinGatewayClient(DigiwinTiptopOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        if (string.IsNullOrWhiteSpace(options.Url))
-            throw new InvalidOperationException($"未配置鼎捷网关地址（{ErpSettingsKeys.DigiwinTiptopUrl}）。");
 
         var timeoutSeconds = options.TimeoutSeconds > 0 ? options.TimeoutSeconds : 30;
         _http = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
@@ -50,6 +48,10 @@ public sealed class DigiwinGatewayClient : IDigiwinGatewayClient
         string returnField,
         CancellationToken cancellationToken)
     {
+        // 未配置网关地址时允许注入，调用时给出明确提示（避免 Controller 依赖未注册导致整体不可用）
+        if (string.IsNullOrWhiteSpace(_options.Url))
+            throw new DigiwinGatewayException($"未配置鼎捷网关地址（{ErpSettingsKeys.DigiwinTiptopUrl}），无法调用 {actionName}。");
+
         XDocument envelope;
         try
         {

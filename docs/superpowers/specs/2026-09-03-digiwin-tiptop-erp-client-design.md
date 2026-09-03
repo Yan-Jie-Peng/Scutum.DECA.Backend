@@ -192,14 +192,14 @@ public sealed class DigiwinCallResult<T>
 | DigiwinTiptopLocale | Locale.language | zh_cn |
 | DigiwinTiptopTimeout | HTTP 超时秒数 | 30 |
 
-`ErpSettingsExtensions.GetDigiwinTiptopOptions(IConfiguration)` 返回 `DigiwinTiptopOptions`（可空 URL 判断是否启用）。
+`ErpSettingsExtensions.GetDigiwinTiptopOptions(IConfiguration)` 返回 `DigiwinTiptopOptions`；`DigiwinTiptopUrl` 可留空（此时客户端可注入但调用即提示未配置）。
 
 ## 7. DI 注册
 
 `ServiceCollectionExtensions.AddScutumErp(IServiceCollection, IConfiguration)`：
-- 绑定 Options；
-- 若 `Url` 为空/空白则不注册（对齐 `AddScutumAdapterDb` 开关先例）；
-- 注册 `IDigiwinGatewayClient` 为 Singleton（内部单 HttpClient）。
+- 绑定 Options 并注册为 Singleton；
+- 注册 `IDigiwinGatewayClient` 为 Singleton（内部单 HttpClient）；
+- 始终注册（即使 `Url` 为空）：网关地址校验延迟到 `DigiwinGatewayClient` 实际调用时，抛出 `DigiwinGatewayException` 提示未配置。保证依赖客户端的 Controller 在未配置环境下仍可实例化、其余接口不受影响。
 
 `Scutum.Api/Startup.ConfigureServices` 中 `services.AddScutumAdapterDb(...)` 附近新增一行调用。
 
@@ -221,4 +221,18 @@ public sealed class DigiwinCallResult<T>
 - 不修改 `ProdCpltOrder` 审核 / FQC（`InspOrder`）既有代码与数据流；
 - 不调整 AdapterDb 中间库通道（TxProductInfo 等继续走原链路）；
 - 本次不落库调用记录/Outbox，不在本次范围内做自动重试（重试语义待接入审核流时另行设计，需结合 ERP 单据幂等）；
-- `RawResponseXml` 可能含 ERP 返回原文，仅用于排错与日志，不对外透传。
+- `RawResponseXml` 为 ERP 响应原文，仅用于排错与日志；新增的透传接口会将其一并返回给已登录调用方，供联调排查，公网/低权限开放前需评估。
+- 新增的 ERP 透传接口是"直接调用 ERP 网关"，不触发 / 依赖审核等业务状态变更。
+
+## 10. 透传接口（后增）
+
+在既有 Controller 上新增两个可直接调用 ERP 网关的接口（未接入业务流）：
+
+| Controller | 接口 | 说明 |
+|---|---|---|
+| `QualityMgmtController` | `POST api/QualityMgmt/CreateErpFqc` | body：`CreateFqcDataRequest`；返回 `ExecResult<DigiwinCallResult<string>>`，成功时 `ReturnValue` 为 FQC 单号(qcf01) |
+| `OrderMgmtController` | `POST api/OrderMgmt/CreateErpWoStockin` | body：`CreateWoStockinRequest`；返回 `ExecResult<DigiwinCallResult<string>>`，成功时 `ReturnValue` 为入库单号(sfu01) |
+
+两接口均注入 `IDigiwinGatewayClient`；ERP 业务拒绝（`code != "0"`）随 `Success=false` 正常返回，传输/协议/未配置异常抛 `DigiwinGatewayException` 由 `GlobalExceptionFilter` 转为 `ExecStatus.Error`。
+
+> 注：接口位置放 `QualityMgmt`（FQC）与 `OrderMgmt`（完工入库）按需求指定；若后续希望归并到独立 Erp 控制器或在 Service 层编排，可再调整。

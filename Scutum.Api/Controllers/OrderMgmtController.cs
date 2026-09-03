@@ -1,8 +1,12 @@
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.Erp;
+using Scutum.Erp.Models;
 using Scutum.IService;
 
 namespace Scutum.Api.Controllers
@@ -16,14 +20,17 @@ namespace Scutum.Api.Controllers
     public class OrderMgmtController : ControllerBase
     {
         private readonly IOrderMgmtService _Service;
+        private readonly IDigiwinGatewayClient _Erp;
 
         /// <summary>
         /// 构造函数
         /// </summary>
         /// <param name="service"></param>
-        public OrderMgmtController(IOrderMgmtService service)
+        /// <param name="erp">鼎捷 ERP 网关客户端</param>
+        public OrderMgmtController(IOrderMgmtService service, IDigiwinGatewayClient erp)
         {
             _Service = service;
+            _Erp = erp;
         }
 
         [HttpPost]
@@ -658,6 +665,24 @@ namespace Scutum.Api.Controllers
         public ExecResult<QueryResult<MfgOrderRateReportDto>> GetMfgOnTimeRateReport(QueryCondition queryCondition)
         {
             return ExecResult.Success(_Service.GetMfgOnTimeRateReport(queryCondition));
+        }
+
+        #endregion
+
+        #region ERP 完工入库
+
+        /// <summary>
+        /// 推送完工入库单到鼎捷 ERP（CreateWOStockinDataRequest，单头 + 多明细）。
+        /// 返回 ERP 判定结果：Success=true 时 ReturnValue 为 ERP 入库单号(sfu01)；
+        /// Success=false 时 Code/Description 为 ERP 返回的拒绝原因。
+        /// </summary>
+        /// <param name="request">完工入库单据内容（日期 yyyy/MM/dd、数量为数字字符串）。</param>
+        /// <param name="cancellationToken"></param>
+        [HttpPost]
+        public async Task<ExecResult<DigiwinCallResult<string>>> CreateErpWoStockin(CreateWoStockinRequest request, CancellationToken cancellationToken = default)
+        {
+            var result = await _Erp.CreateWoStockinAsync(request, cancellationToken);
+            return ExecResult.Success(result);
         }
 
         #endregion

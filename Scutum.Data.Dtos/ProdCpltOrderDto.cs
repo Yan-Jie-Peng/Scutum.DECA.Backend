@@ -40,6 +40,11 @@ public class ProdCpltOrderDto
     /// </summary>
     public string ProductName { get; set; }
 
+    public string ProductModelNo { get; set; }
+
+    public string DeptCode { get; set; }
+    public string DeptName { get; set; }
+
     /// <summary>
     /// 区域 ID
     /// </summary>

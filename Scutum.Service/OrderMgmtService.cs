@@ -2298,7 +2298,7 @@ namespace Scutum.Service
         public ProdCpltOrderDto GetProdCpltOrderByID(int id)
         {
             var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
-                        join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                        join b in _DbContext.MfgOrder.Include(m => m.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
                         join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
                         join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
@@ -2314,6 +2314,7 @@ namespace Scutum.Service
                             ProductId = a.ProductId,
                             ProductCode = c.InventoryCode,
                             ProductName = c.InventoryName,
+                            ProductModelNo = c.InventoryModelNo,
                             AreaId = a.AreaId,
                             AreaCode = d.AreaCode,
                             AreaName = d.AreaName,
@@ -2333,7 +2334,9 @@ namespace Scutum.Service
                             ReviewedByName = ru != null ? ru.UserName : "",
                             ReviewedAt = a.ReviewedAt,
                             Memo = a.Memo,
-                            IsDelete = a.IsDelete
+                            IsDelete = a.IsDelete,
+                            DeptCode = b.Dept.DeptCode,
+                            DeptName = b.Dept.DeptName
                         };
 
             var model = query.FirstOrDefault();

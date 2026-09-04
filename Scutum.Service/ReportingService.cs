@@ -10,6 +10,7 @@ using Scutum.Data.Dtos;
 using Scutum.Data.Models;
 using Scutum.Exceptions;
 using Scutum.IService;
+using Scutum.Service.Reporting;
 
 namespace Scutum.Service
 {
@@ -419,6 +420,44 @@ namespace Scutum.Service
             }
         }
 
+        public byte[] RenderLabel(RenderLabelRequest request)
+        {
+            if (request == null)
+                throw new BusinessException("请求参数不能为空");
+            if (request.PrintTemplateId <= 0)
+                throw new BusinessException("打印模板无效，请检查");
+            if (request.OrderId <= 0)
+                throw new BusinessException("单据无效，请检查");
+
+            // 本期仅支持完工入库单标签，固定 1 张
+            if (request.OrderType != (int)OrderType.ProdCpltOrder)
+                throw new BusinessException("当前仅支持完工入库单标签打印");
+
+            var labelCount = 1;
+
+            var template = _DbContext.PrintTemplate.AsNoTracking()
+                .FirstOrDefault(a => a.PrintTemplateId == request.PrintTemplateId);
+            if (template == null)
+                throw new BusinessException("打印模板不存在，请检查");
+            if (!string.Equals(template.DataSourceName, "ProdCpltOrder", StringComparison.OrdinalIgnoreCase))
+                throw new BusinessException("打印模板数据源不匹配，请选择完工入库单标签模板");
+
+            var templateDto = GetPrintTemplateById(request.PrintTemplateId);
+            if (templateDto.TemplateFile == null || templateDto.TemplateFile.Length == 0)
+                throw new BusinessException("打印模板文件不存在，请先在 HMI 设计并上传模板");
+
+            var printRow = BuildProdCpltOrderPrintRow(request.OrderId, request.CurrentUserName);
+            var table = LabelReportPdfHelper.BuildPrintTable(printRow, labelCount);
+            try
+            {
+                return LabelReportPdfHelper.ExportToPdf(templateDto.TemplateFile, table);
+            }
+            catch (Exception ex)
+            {
+                throw new BusinessException("标签渲染失败：" + (ex.Message ?? "未知错误"));
+            }
+        }
+
         #endregion
 
         #region 打印历史
@@ -526,6 +565,7 @@ namespace Scutum.Service
         {
             var mfgOrderType = (int)OrderType.MfgOrder;
             var workOrderType = (int)OrderType.WorkOrder;
+            var prodCpltOrderType = (int)OrderType.ProdCpltOrder;
             var inspOrderType = (int)OrderType.InspOrder;
             var eqInspOrderType = (int)OrderType.EqInspOrder;
             var eqMaintOrderType = (int)OrderType.EqMaintOrder;
@@ -541,14 +581,22 @@ namespace Scutum.Service
                    from w in wTemp.DefaultIfEmpty()
                    join wm in _DbContext.MfgOrder.AsNoTracking() on w.MfgOrderId equals wm.MfgOrderId into wmTemp
                    from wm in wmTemp.DefaultIfEmpty()
+                   join pc in _DbContext.ProdCpltOrder.AsNoTracking() on h.OrderId equals pc.ProdCpltOrderId into pcTemp
+                   from pc in pcTemp.DefaultIfEmpty()
+                   join pcm in _DbContext.MfgOrder.AsNoTracking() on pc.MfgOrderId equals pcm.MfgOrderId into pcmTemp
+                   from pcm in pcmTemp.DefaultIfEmpty()
                    join ma in _DbContext.Area.AsNoTracking() on m.AreaId equals ma.AreaId into maTemp
                    from ma in maTemp.DefaultIfEmpty()
                    join wma in _DbContext.Area.AsNoTracking() on wm.AreaId equals wma.AreaId into wmaTemp
                    from wma in wmaTemp.DefaultIfEmpty()
+                   join pca in _DbContext.Area.AsNoTracking() on pc.AreaId equals pca.AreaId into pcaTemp
+                   from pca in pcaTemp.DefaultIfEmpty()
                    join mp in _DbContext.Inventory.AsNoTracking() on m.ProductId equals mp.InventoryId into mpTemp
                    from mp in mpTemp.DefaultIfEmpty()
                    join wmp in _DbContext.Inventory.AsNoTracking() on wm.ProductId equals wmp.InventoryId into wmpTemp
                    from wmp in wmpTemp.DefaultIfEmpty()
+                   join pcp in _DbContext.Inventory.AsNoTracking() on pc.ProductId equals pcp.InventoryId into pcpTemp
+                   from pcp in pcpTemp.DefaultIfEmpty()
                    join i in _DbContext.InspOrder.AsNoTracking() on h.OrderId equals i.InspOrderId into iTemp
                    from i in iTemp.DefaultIfEmpty()
                    join ei in _DbContext.EqInspOrder.AsNoTracking() on h.OrderId equals ei.EqInspOrderId into eiTemp
@@ -574,6 +622,7 @@ namespace Scutum.Service
                        OrderNo = h.OrderType == (int)OrderType.None ? "固定标签"
                            : h.OrderType == mfgOrderType ? m.MfgOrderNo
                            : h.OrderType == workOrderType ? w.WorkOrderNo
+                           : h.OrderType == prodCpltOrderType ? pc.OrderNo
                            : h.OrderType == inspOrderType ? i.InspOrderNo
                            : h.OrderType == eqInspOrderType ? ei.OrderNO
                            : h.OrderType == eqMaintOrderType ? em.OrderNO
@@ -582,15 +631,19 @@ namespace Scutum.Service
                            : "",
                        MfgOrderNo = h.OrderType == mfgOrderType ? m.MfgOrderNo
                            : h.OrderType == workOrderType ? wm.MfgOrderNo
+                           : h.OrderType == prodCpltOrderType ? pcm.MfgOrderNo
                            : "",
                        AreaId = h.OrderType == mfgOrderType ? m.AreaId
                            : h.OrderType == workOrderType ? wm.AreaId
+                           : h.OrderType == prodCpltOrderType ? pc.AreaId
                            : 0,
                        AreaName = h.OrderType == mfgOrderType ? ma.AreaName
                            : h.OrderType == workOrderType ? wma.AreaName
+                           : h.OrderType == prodCpltOrderType ? pca.AreaName
                            : "",
                        ProductCode = h.OrderType == mfgOrderType ? mp.InventoryCode
                            : h.OrderType == workOrderType ? wmp.InventoryCode
+                           : h.OrderType == prodCpltOrderType ? pcp.InventoryCode
                            : ""
                    };
         }
@@ -606,6 +659,10 @@ namespace Scutum.Service
                 (int)OrderType.WorkOrder => _DbContext.WorkOrder.AsNoTracking()
                     .Where(x => x.WorkOrderId == orderId)
                     .Select(x => x.WorkOrderNo)
+                    .FirstOrDefault(),
+                (int)OrderType.ProdCpltOrder => _DbContext.ProdCpltOrder.AsNoTracking()
+                    .Where(x => x.ProdCpltOrderId == orderId)
+                    .Select(x => x.OrderNo)
                     .FirstOrDefault(),
                 (int)OrderType.InspOrder => _DbContext.InspOrder.AsNoTracking()
                     .Where(x => x.InspOrderId == orderId)
@@ -629,6 +686,62 @@ namespace Scutum.Service
                     .FirstOrDefault(),
                 _ => null
             };
+        }
+
+        private ProdCpltOrderLabelPrintRow BuildProdCpltOrderPrintRow(int prodCpltOrderId, string currentUserName)
+        {
+            var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
+                        join b in _DbContext.MfgOrder.Include(m => m.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                        join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
+                        join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
+                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                        from cu in cuGrp.DefaultIfEmpty()
+                        where a.ProdCpltOrderId == prodCpltOrderId && !a.IsDelete
+                        select new { a, b, c, d, CreatedByName = cu != null ? cu.UserName : "" };
+
+            var row = query.FirstOrDefault();
+            if (row == null)
+                throw new BusinessException("成品完工单不存在");
+            if (row.a.ReviewedBy == null || row.a.ReviewedAt == null)
+                throw new BusinessException("仅已审核入库的完工单可打印标签");
+
+            var userName = (currentUserName ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(userName))
+                userName = GetCurrentUserName();
+
+            return new ProdCpltOrderLabelPrintRow
+            {
+                ProdCpltOrderId = row.a.ProdCpltOrderId,
+                OrderNo = row.a.OrderNo ?? "",
+                OrderDate = row.a.OrderDate.ToDateTime(TimeOnly.MinValue),
+                MfgOrderNo = row.b.MfgOrderNo ?? "",
+                ProductCode = row.c.InventoryCode ?? "",
+                ProductName = row.c.InventoryName ?? "",
+                ProductModelNo = row.c.InventoryModelNo ?? "",
+                AreaCode = row.d.AreaCode ?? "",
+                AreaName = row.d.AreaName ?? "",
+                DeptCode = row.b.Dept != null ? (row.b.Dept.DeptCode ?? "") : "",
+                DeptName = row.b.Dept != null ? (row.b.Dept.DeptName ?? "") : "",
+                StorageZoneCode = row.a.StorageZone == null ? "" : (row.a.StorageZone.StorageZoneCode ?? ""),
+                StorageZoneName = row.a.StorageZone == null ? "" : (row.a.StorageZone.StorageZoneName ?? ""),
+                StorageCellName = row.a.StorageCell == null ? "" : (row.a.StorageCell.StorageCellName ?? ""),
+                Qty = row.a.Qty,
+                Memo = row.a.Memo ?? "",
+                CreatedByName = row.CreatedByName ?? "",
+                ErpStockInOrderNo = row.a.ErpStockInOrderNo ?? "",
+                ErpInspOrderNo = "",
+                CurrentUserName = userName,
+            };
+        }
+
+        private string GetCurrentUserName()
+        {
+            var userId = GetCurrentUserId();
+            return _DbContext.User.AsNoTracking()
+                       .Where(u => u.UserId == userId)
+                       .Select(u => u.UserName)
+                       .FirstOrDefault()
+                   ?? "";
         }
 
         private static string TruncateDynamicFields(string value)
@@ -678,5 +791,32 @@ namespace Scutum.Service
 
         #endregion
 
+    }
+
+    /// <summary>
+    /// 完工入库单标签打印行（字段名对齐 HMI ProdCpltOrderDto）
+    /// </summary>
+    internal class ProdCpltOrderLabelPrintRow
+    {
+        public int ProdCpltOrderId { get; set; }
+        public string OrderNo { get; set; }
+        public DateTime OrderDate { get; set; }
+        public string MfgOrderNo { get; set; }
+        public string ProductCode { get; set; }
+        public string ProductName { get; set; }
+        public string ProductModelNo { get; set; }
+        public string AreaCode { get; set; }
+        public string AreaName { get; set; }
+        public string DeptCode { get; set; }
+        public string DeptName { get; set; }
+        public string StorageZoneCode { get; set; }
+        public string StorageZoneName { get; set; }
+        public string StorageCellName { get; set; }
+        public decimal Qty { get; set; }
+        public string Memo { get; set; }
+        public string CreatedByName { get; set; }
+        public string ErpStockInOrderNo { get; set; }
+        public string ErpInspOrderNo { get; set; }
+        public string CurrentUserName { get; set; }
     }
 }

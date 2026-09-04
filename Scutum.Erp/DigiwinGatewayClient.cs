@@ -68,9 +68,23 @@ public sealed class DigiwinGatewayClient : IDigiwinGatewayClient
         {
             try
             {
+                // 与鼎捷网关实际联调对齐：
+                // 1) Content-Type 需为 text/xml;charset=UTF-8（无空格、UTF-8 大写），
+                //    StringContent 默认生成的 "text/xml; charset=utf-8" 会被网关以 415 拒绝；
+                // 2) 需显式携带 SOAPAction 空串头（网关据此路由，缺省同样 415）。
+                content.Headers.Remove("Content-Type");
+                content.Headers.TryAddWithoutValidation("Content-Type", "text/xml;charset=UTF-8");
+                content.Headers.TryAddWithoutValidation("SOAPAction", "\"\"");
+
                 using var response = await _http.PostAsync(_options.Url!, content, cancellationToken).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
-                    throw new DigiwinGatewayException($"{actionName} HTTP 返回非成功：{(int)response.StatusCode} {response.ReasonPhrase}");
+                {
+                    // 读取响应体便于定位网关拒绝原因（4xx 时网关常在 body 说明期望格式）
+                    var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                    if (errorBody.Length > 500)
+                        errorBody = errorBody[..500] + "...(截断)";
+                    throw new DigiwinGatewayException($"{actionName} HTTP 返回非成功：{(int)response.StatusCode} {response.ReasonPhrase}。{errorBody}");
+                }
 
                 soapText = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
             }

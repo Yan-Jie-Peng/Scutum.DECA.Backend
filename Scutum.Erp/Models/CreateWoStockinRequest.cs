@@ -22,5 +22,5 @@ public sealed class CreateWoStockinRequest
     public string? Remark { get; set; }
 
     /// <summary>入库明细行。</summary>
-    public List<WoStockinDetail> Details { get; } = new();
+    public List<WoStockinDetail> Details { get; } = new List<WoStockinDetail>();
 }

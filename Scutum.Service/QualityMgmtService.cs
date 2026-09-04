@@ -2921,7 +2921,22 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     {
                         throw new BusinessException("质检单未指定SIP");
                     }
-
+                    var UnQualifiedQty = order.Qty - order.QualifiedQty;
+                    if (UnQualifiedQty > 0)
+                    {
+                        if (!_DbContext.InspOrderDefectDetail.Any(m => m.InspOrderId == id))
+                        {
+                            throw new BusinessException("本次质检包含不良品，请填写不良原因");
+                        }
+                        else
+                        {
+                            var defectQty = _DbContext.InspOrderDefectDetail.Where(m => m.InspOrderId == id).Sum(m => m.Quantity);
+                            if (defectQty < UnQualifiedQty)
+                            {
+                                throw new BusinessException("不良数量总和不能小于不合格数量");
+                            }
+                        }
+                    }
                     EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
                     //order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
                     order.InspOrderStatus = (int)InspOrderStatus.Judge;

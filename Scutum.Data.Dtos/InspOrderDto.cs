@@ -82,6 +82,8 @@ public class InspOrderDto
 
     public string SipVersion { get; set; }
 
+    public int SipStatus { get; set; }
+
     /// <summary>
     /// 检验数量
     /// </summary>

@@ -2620,6 +2620,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             SipId = a.SipId,
                             SipName = c == null ? "" : c.SipName,
                             SipVersion = c == null ? "" : c.SipVersion,
+                            SipStatus = c == null ? 0 : c.SipStatus,
                             InspType = a.InspType,
                             Qty = a.Qty,
                             QualifiedQty = a.QualifiedQty,
@@ -2694,7 +2695,40 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
             if (!string.IsNullOrEmpty(batchNo))
             {
-                query = query.Where(m => m.BatchNo.Contains(batchNo));
+                list = list.Where(m => m.BatchNo.Contains(batchNo)).ToList();
+            }
+            foreach (var item in list)
+            {
+                if (item.InspOrderStatus == (int)InspOrderStatus.Wait)
+                {
+                    var sips = _DbContext.Sip.AsNoTracking()
+        .Where(s => s.InventoryId == item.InventoryId
+                    && s.SipType == (int)SipType.IPQC
+                    && s.InspType == (int)InspType.FirstArticleInspection
+                    && s.SipStatus != (int)SipStatus.Obsolete)
+        .Select(s => new { s.SipId, s.InventoryId, s.SipVersion, s.SipStatus })
+        .ToList();
+                    var latestSipId = 0;
+                    if (sips != null && sips.Count > 0)
+                    {
+                        latestSipId = sips
+                           .OrderByDescending(s => ParseSipVersionKey(s.SipVersion))
+                           .ThenByDescending(s => s.SipId)
+                           .Select(m => m.SipId)
+                           .First();
+                    }
+                    if (latestSipId != 0)
+                    {
+                        var sip = _DbContext.Sip.Find(latestSipId);
+                        if (sip != null)
+                        {
+                            item.SipId = sip.SipId;
+                            item.SipName = sip.SipName;
+                            item.SipVersion = sip.SipVersion;
+                            item.SipStatus = sip.SipStatus;
+                        }
+                    }
+                }
             }
             return list;
         }

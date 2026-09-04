@@ -40,6 +40,7 @@ namespace Scutum.Service
             dsList.Add(nameof(WorkOrderDto), "WorkOrder");
             dsList.Add(nameof(MfgOrderDto), "MfgOrder");
             dsList.Add(nameof(FixedLabelDto), "FixedLabel");
+            dsList.Add(nameof(ProdCpltOrderDto), "ProdCpltOrder");
             return dsList;
         }
 

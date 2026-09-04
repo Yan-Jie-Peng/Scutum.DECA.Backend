@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -39,6 +39,8 @@ public partial class InspOrder
     /// 产品批次
     /// </summary>
     public string BatchNo { get; set; }
+
+    public string ErpInspOrderNo { get; set; }
 
     /// <summary>
     /// 检测数量

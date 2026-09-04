@@ -22,6 +22,9 @@ public class ProdCpltOrderDto
     /// </summary>
     public string MfgOrderNo { get; set; }
 
+    public string ErpStockInOrderNo { get; set; }
+    public string ErpInspOrderNo { get; set; }
+
     /// <summary>
     /// 产品 ID
     /// </summary>

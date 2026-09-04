@@ -17,7 +17,7 @@ public class InspOrderDto
     /// 检验单日期
     /// </summary>
     public DateOnly InspOrderDate { get; set; }
-
+    public string ErpInspOrderNo { get; set; }
     /// <summary>
     /// 检验单号
     /// </summary>

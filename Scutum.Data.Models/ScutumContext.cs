@@ -2336,6 +2336,10 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(50)
                 .HasComment("产品批次");
+            entity.Property(e => e.ErpInspOrderNo)
+    .IsRequired()
+    .HasMaxLength(50)
+    .HasComment("");
             entity.Property(e => e.ControlPlanStage).HasComment("IQC, IPQC, FQC, OQC​");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.GeneratedAt)
@@ -3545,6 +3549,10 @@ public partial class ScutumContext : DbContext
                 .HasComment("创建时间")
                 .HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedBy).HasComment("创建者");
+            entity.Property(e => e.ErpStockInOrderNo)
+.IsRequired()
+.HasMaxLength(50)
+.HasComment("");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);

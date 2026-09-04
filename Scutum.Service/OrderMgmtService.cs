@@ -2248,12 +2248,27 @@ namespace Scutum.Service
         {
             try
             {
-                var model = _DbContext.ProdCpltOrder.Find(id);
-                if (model == null) throw new BusinessException("成品完工单不存在");
-                if (model.ReviewedAt != null) throw new BusinessException("当前成品完工单已审核");
-                model.OrderStatus = (int)ProdCpltOrderStatus.Review;
-                model.ReviewedBy = userId;
-                model.ReviewedAt = DateTime.Now;
+                var ProdCpltOrder = _DbContext.ProdCpltOrder.Find(id);
+                if (ProdCpltOrder == null) throw new BusinessException("成品完工单不存在");
+                if (ProdCpltOrder.ReviewedAt != null) throw new BusinessException("当前成品完工单已审核");
+
+                var FqcOrder = _DbContext.InspOrder.Where(m => m.SourceType == "ProdCpltOrder" && m.SourceId == id).FirstOrDefault();
+                if (FqcOrder == null) throw new BusinessException("未找到当前完工单对应FQC记录，不允许入库");
+                if (FqcOrder.InspOrderStatus != (int)InspOrderStatus.Review) throw new BusinessException("FQC尚未完成，不允许入库");
+
+                //逻辑补充
+                //第一步：先调用ERP-FQC接口，如果接口返回成功，并成功返回了FQC单据号，将ERP的FQC单据号保存到FqcOrder的ErpInspOrderNo上
+                var ErpInspOrderNo = DateTime.Now.ToString("yyyyMMddHHmmss");
+                //第二步：调用ERP-完工入库接口，如果接口返回成功，并返回了入库单号，将ERP的入库单号保存到ProdCpltOrder的ErpStockInOrderNo上
+                var ErpStockInOrderNo = DateTime.Now.AddSeconds(10).ToString("yyyyMMddHHmmss");
+
+                FqcOrder.ErpInspOrderNo = ErpInspOrderNo;
+                _DbContext.SaveChanges();
+
+                ProdCpltOrder.OrderStatus = (int)ProdCpltOrderStatus.Review;
+                ProdCpltOrder.ReviewedBy = userId;
+                ProdCpltOrder.ReviewedAt = DateTime.Now;
+                ProdCpltOrder.ErpStockInOrderNo = ErpStockInOrderNo;
                 _DbContext.SaveChanges();
             }
             catch (Exception)

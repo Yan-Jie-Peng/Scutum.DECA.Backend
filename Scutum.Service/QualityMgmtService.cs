@@ -2290,7 +2290,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         CreatedAt = entity.CreatedAt,
                         CreatedBy = entity.CreatedBy,
                         GeneratedAt = entity.GeneratedAt,
-                        GeneratedBy = entity.GeneratedBy
+                        GeneratedBy = entity.GeneratedBy,
+                        ErpInspOrderNo = ""
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -2382,7 +2383,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         QualifiedQty = entity.QualifiedQty,
                         Memo = entity.Memo ?? "",
                         GeneratedAt = entity.GeneratedAt,
-                        GeneratedBy = entity.GeneratedBy
+                        GeneratedBy = entity.GeneratedBy,
+                        ErpInspOrderNo = ""
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();

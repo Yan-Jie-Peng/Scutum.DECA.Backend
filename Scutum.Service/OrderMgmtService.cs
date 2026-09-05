@@ -2158,7 +2158,8 @@ namespace Scutum.Service
                         CreatedBy = createdBy,
                         CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                         Memo = entity.Memo,
-                        IsDelete = false
+                        IsDelete = false,
+                        ErpStockInOrderNo = ""
                     };
                     _DbContext.ProdCpltOrder.Add(model);
                     _DbContext.SaveChanges();

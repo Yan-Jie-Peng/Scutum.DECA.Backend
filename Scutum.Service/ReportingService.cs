@@ -454,7 +454,12 @@ namespace Scutum.Service
             }
             catch (Exception ex)
             {
-                throw new BusinessException("标签渲染失败：" + (ex.Message ?? "未知错误"));
+                // TypeInitializationException 等异常的真正原因在最内层 InnerException
+                var root = ex;
+                while (root.InnerException != null)
+                    root = root.InnerException;
+                var detail = root.Message ?? ex.Message ?? "未知错误";
+                throw new BusinessException("标签渲染失败：" + detail, ex);
             }
         }
 

@@ -33,11 +33,6 @@ namespace Scutum.IService
 
         QueryResult<PrintTemplateDto> GetPrintTemplateList(QueryCondition queryCondition);
 
-        /// <summary>
-        /// 按模板与单据渲染标签 PDF（返回 PDF 字节）
-        /// </summary>
-        byte[] RenderLabel(RenderLabelRequest request);
-
         #endregion
 
         #region 打印历史

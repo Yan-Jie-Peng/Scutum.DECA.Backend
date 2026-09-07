@@ -10,7 +10,6 @@ using Scutum.Data.Dtos;
 using Scutum.Data.Models;
 using Scutum.Exceptions;
 using Scutum.IService;
-using Scutum.Service.Reporting;
 
 namespace Scutum.Service
 {
@@ -420,49 +419,6 @@ namespace Scutum.Service
             }
         }
 
-        public byte[] RenderLabel(RenderLabelRequest request)
-        {
-            if (request == null)
-                throw new BusinessException("请求参数不能为空");
-            if (request.PrintTemplateId <= 0)
-                throw new BusinessException("打印模板无效，请检查");
-            if (request.OrderId <= 0)
-                throw new BusinessException("单据无效，请检查");
-
-            // 本期仅支持完工入库单标签，固定 1 张
-            if (request.OrderType != (int)OrderType.ProdCpltOrder)
-                throw new BusinessException("当前仅支持完工入库单标签打印");
-
-            var labelCount = 1;
-
-            var template = _DbContext.PrintTemplate.AsNoTracking()
-                .FirstOrDefault(a => a.PrintTemplateId == request.PrintTemplateId);
-            if (template == null)
-                throw new BusinessException("打印模板不存在，请检查");
-            if (!string.Equals(template.DataSourceName, "ProdCpltOrder", StringComparison.OrdinalIgnoreCase))
-                throw new BusinessException("打印模板数据源不匹配，请选择完工入库单标签模板");
-
-            var templateDto = GetPrintTemplateById(request.PrintTemplateId);
-            if (templateDto.TemplateFile == null || templateDto.TemplateFile.Length == 0)
-                throw new BusinessException("打印模板文件不存在，请先在 HMI 设计并上传模板");
-
-            var printRow = BuildProdCpltOrderPrintRow(request.OrderId, request.CurrentUserName);
-            var table = LabelReportPdfHelper.BuildPrintTable(printRow, labelCount);
-            try
-            {
-                return LabelReportPdfHelper.ExportToPdf(templateDto.TemplateFile, table);
-            }
-            catch (Exception ex)
-            {
-                // TypeInitializationException 等异常的真正原因在最内层 InnerException
-                var root = ex;
-                while (root.InnerException != null)
-                    root = root.InnerException;
-                var detail = root.Message ?? ex.Message ?? "未知错误";
-                throw new BusinessException("标签渲染失败：" + detail, ex);
-            }
-        }
-
         #endregion
 
         #region 打印历史
@@ -693,62 +649,6 @@ namespace Scutum.Service
             };
         }
 
-        private ProdCpltOrderLabelPrintRow BuildProdCpltOrderPrintRow(int prodCpltOrderId, string currentUserName)
-        {
-            var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
-                        join b in _DbContext.MfgOrder.Include(m => m.Dept).AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
-                        join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
-                        join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
-                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
-                        from cu in cuGrp.DefaultIfEmpty()
-                        where a.ProdCpltOrderId == prodCpltOrderId && !a.IsDelete
-                        select new { a, b, c, d, CreatedByName = cu != null ? cu.UserName : "" };
-
-            var row = query.FirstOrDefault();
-            if (row == null)
-                throw new BusinessException("成品完工单不存在");
-            if (row.a.ReviewedBy == null || row.a.ReviewedAt == null)
-                throw new BusinessException("仅已审核入库的完工单可打印标签");
-
-            var userName = (currentUserName ?? string.Empty).Trim();
-            if (string.IsNullOrEmpty(userName))
-                userName = GetCurrentUserName();
-
-            return new ProdCpltOrderLabelPrintRow
-            {
-                ProdCpltOrderId = row.a.ProdCpltOrderId,
-                OrderNo = row.a.OrderNo ?? "",
-                OrderDate = row.a.OrderDate.ToDateTime(TimeOnly.MinValue),
-                MfgOrderNo = row.b.MfgOrderNo ?? "",
-                ProductCode = row.c.InventoryCode ?? "",
-                ProductName = row.c.InventoryName ?? "",
-                ProductModelNo = row.c.InventoryModelNo ?? "",
-                AreaCode = row.d.AreaCode ?? "",
-                AreaName = row.d.AreaName ?? "",
-                DeptCode = row.b.Dept != null ? (row.b.Dept.DeptCode ?? "") : "",
-                DeptName = row.b.Dept != null ? (row.b.Dept.DeptName ?? "") : "",
-                StorageZoneCode = row.a.StorageZone == null ? "" : (row.a.StorageZone.StorageZoneCode ?? ""),
-                StorageZoneName = row.a.StorageZone == null ? "" : (row.a.StorageZone.StorageZoneName ?? ""),
-                StorageCellName = row.a.StorageCell == null ? "" : (row.a.StorageCell.StorageCellName ?? ""),
-                Qty = row.a.Qty,
-                Memo = row.a.Memo ?? "",
-                CreatedByName = row.CreatedByName ?? "",
-                ErpStockInOrderNo = row.a.ErpStockInOrderNo ?? "",
-                ErpInspOrderNo = "",
-                CurrentUserName = userName,
-            };
-        }
-
-        private string GetCurrentUserName()
-        {
-            var userId = GetCurrentUserId();
-            return _DbContext.User.AsNoTracking()
-                       .Where(u => u.UserId == userId)
-                       .Select(u => u.UserName)
-                       .FirstOrDefault()
-                   ?? "";
-        }
-
         private static string TruncateDynamicFields(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -796,32 +696,5 @@ namespace Scutum.Service
 
         #endregion
 
-    }
-
-    /// <summary>
-    /// 完工入库单标签打印行（字段名对齐 HMI ProdCpltOrderDto）
-    /// </summary>
-    internal class ProdCpltOrderLabelPrintRow
-    {
-        public int ProdCpltOrderId { get; set; }
-        public string OrderNo { get; set; }
-        public DateTime OrderDate { get; set; }
-        public string MfgOrderNo { get; set; }
-        public string ProductCode { get; set; }
-        public string ProductName { get; set; }
-        public string ProductModelNo { get; set; }
-        public string AreaCode { get; set; }
-        public string AreaName { get; set; }
-        public string DeptCode { get; set; }
-        public string DeptName { get; set; }
-        public string StorageZoneCode { get; set; }
-        public string StorageZoneName { get; set; }
-        public string StorageCellName { get; set; }
-        public decimal Qty { get; set; }
-        public string Memo { get; set; }
-        public string CreatedByName { get; set; }
-        public string ErpStockInOrderNo { get; set; }
-        public string ErpInspOrderNo { get; set; }
-        public string CurrentUserName { get; set; }
     }
 }

@@ -50,10 +50,5 @@
     <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.3.0" />
     <PackageVersion Include="System.Linq.Dynamic.Core" Version="1.7.1" />
     <PackageVersion Include="System.Management" Version="8.0.0" />
-    <PackageVersion Include="System.Drawing.Common" Version="8.0.0" />
-    <!-- DevExpress XtraReport 在 net8 上需要显式带上该兼容程序集 -->
-    <PackageVersion Include="System.Security.Permissions" Version="8.0.0" />
-    <!-- DevExpress Reporting（本地 Offline Packages，见 nuget.config） -->
-    <PackageVersion Include="DevExpress.Reporting.Core" Version="21.2.15" />
   </ItemGroup>
 </Project>

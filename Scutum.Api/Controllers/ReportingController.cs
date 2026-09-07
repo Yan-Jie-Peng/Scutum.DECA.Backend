@@ -113,16 +113,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        /// <summary>
-        /// 按模板与单据渲染标签 PDF（Base64）
-        /// </summary>
-        [HttpPost]
-        public ExecResult<string> RenderLabel(RenderLabelRequest request)
-        {
-            var pdf = _Service.RenderLabel(request);
-            return ExecResult.Success(Convert.ToBase64String(pdf ?? Array.Empty<byte>()));
-        }
-
         #endregion
 
         #region 打印历史

@@ -37,13 +37,10 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AutoMapper" />
-    <PackageReference Include="DevExpress.Reporting.Core" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="SSH.NET" />
-    <PackageReference Include="System.Drawing.Common" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="System.Linq.Dynamic.Core" />
-    <PackageReference Include="System.Security.Permissions" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />

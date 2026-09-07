@@ -2481,11 +2481,19 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             IsDelete = a.IsDelete,
                             DeptCode = b.Dept.DeptCode,
-                            DeptName = b.Dept.DeptName
+                            DeptName = b.Dept.DeptName,
+                            ErpStockInOrderNo = a.ErpStockInOrderNo
                         };
 
             var model = query.FirstOrDefault();
             if (model == null) throw new BusinessException("成品完工单不存在");
+
+            var inspOrder = _DbContext.InspOrder.Where(m => m.SourceType == "ProdCpltOrder" && m.SourceId == id).FirstOrDefault();
+            if (inspOrder != null)
+            {
+                model.ErpInspOrderNo = inspOrder.ErpInspOrderNo;
+            }
+
             return model;
         }
 

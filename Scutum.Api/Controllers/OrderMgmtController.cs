@@ -426,6 +426,18 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 根据工单查询自动采集的产量
+        /// </summary>
+        /// <param name="ids"></param>
+        /// <returns></returns>
+        [HttpPost]
+        public ExecResult<List<WorkOrderAutoCpltDto>> GetWorkOrderAutoCpltQty(List<int> ids)
+        {
+            var result = _Service.GetWorkOrderAutoCpltQty(ids);
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region WorkCpltOrder

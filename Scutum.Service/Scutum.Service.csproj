@@ -46,6 +46,7 @@
     <ProjectReference Include="..\Scutum.Core\Scutum.Core.csproj" />
     <ProjectReference Include="..\Scutum.Data.Dtos\Scutum.Data.Dtos.csproj" />
     <ProjectReference Include="..\Scutum.Data.Models\Scutum.Data.Models.csproj" />
+    <ProjectReference Include="..\Scutum.Erp\Scutum.Erp.csproj" />
     <ProjectReference Include="..\Scutum.Events\Scutum.Events.csproj" />
     <ProjectReference Include="..\Scutum.Exceptions\Scutum.Exceptions.csproj" />
     <ProjectReference Include="..\Scutum.IIoT\Scutum.IIoT.csproj" />

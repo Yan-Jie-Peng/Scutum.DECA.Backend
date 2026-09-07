@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using System.Net.Http;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
+using Scutum.Erp;
+using Scutum.Erp.Models;
 using Scutum.Exceptions;
 using Scutum.IService;
 
@@ -17,11 +21,19 @@ namespace Scutum.Service
     {
         private readonly ScutumContext _DbContext;
         private readonly IHttpContextAccessor _HttpContext;
+        private readonly IDigiwinGatewayClient _Erp;
+        private readonly DigiwinTiptopOptions _ErpOptions;
 
-        public OrderMgmtService(ScutumContext context, IHttpContextAccessor httpContext)
+        public OrderMgmtService(
+            ScutumContext context,
+            IHttpContextAccessor httpContext,
+            IDigiwinGatewayClient erp,
+            DigiwinTiptopOptions erpOptions)
         {
             _DbContext = context;
             _HttpContext = httpContext;
+            _Erp = erp;
+            _ErpOptions = erpOptions;
         }
 
         public List<Core.EnumEntry<Core.WorkOrderType, int>> GetWorkOrderTypeList()
@@ -1874,6 +1886,61 @@ namespace Scutum.Service
             }
         }
 
+        public List<WorkOrderAutoCpltDto> GetWorkOrderAutoCpltQty(List<int> ids)
+        {
+            try
+            {
+                List<WorkOrderAutoCpltDto> result = new List<WorkOrderAutoCpltDto>();
+                var endDateTime = DateTime.Now;
+                foreach (var id in ids)
+                {
+                    WorkOrderAutoCpltDto dto = new WorkOrderAutoCpltDto() { CurrentDateTime = endDateTime };
+                    var activeRcdStatus = RcdStatus.Active.ToInt32();
+                    var latestActiveAsgmt = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                        .Where(e => e.RcdStatus == activeRcdStatus && e.WorkOrderId == id)
+                        .OrderByDescending(x => x.RcdTimestamp)
+                        .ThenByDescending(x => x.Id)
+                        .FirstOrDefault();
+                    if (latestActiveAsgmt != null)
+                    {
+                        //对比工单最后一次启动时间，与工单最后一次报工时间，最近的时间即为当前统计的开始时间
+                        var resumeStatus = WorkOrderOpType.Resume.ToInt32();
+                        var startStatus = WorkOrderOpType.Start.ToInt32();
+                        var latestProductStatus = _DbContext.WorkOrderOpRcd.Where(m => m.OpType == resumeStatus || m.OpType == startStatus).OrderByDescending(m => m.OpDateTime).FirstOrDefault();
+                        if (latestProductStatus != null)
+                        {
+                            dto.LastestProductDateTime = latestProductStatus.OpDateTime;
+                            var startDateTime = latestProductStatus.OpDateTime;
+                            var latestWorkCpltOrder = _DbContext.WorkCpltOrder.Where(m => m.WorkOrderId == id).OrderByDescending(m => m.CreatedAt).FirstOrDefault();
+                            if (latestWorkCpltOrder != null)
+                            {
+                                dto.LastestCpltDateTime = latestWorkCpltOrder.CreatedAt;
+                                if (latestWorkCpltOrder.CreatedAt > startDateTime)
+                                {
+                                    startDateTime = latestWorkCpltOrder.CreatedAt;
+                                }
+                            }
+                            var workUnit = _DbContext.WorkUnit.Where(m => m.WorkCenterId == latestActiveAsgmt.WorkCenterId).Include(m => m.EqUnitAsgmt).FirstOrDefault();
+                            if (workUnit != null && workUnit.EqUnitAsgmt != null && workUnit.EqUnitAsgmt.Count > 0)
+                            {
+                                var eqUnitAsgmt = workUnit.EqUnitAsgmt.Where(m => m.IsHost).FirstOrDefault();
+                                if (eqUnitAsgmt != null)
+                                {
+                                    var eq = _DbContext.Eq.Find(eqUnitAsgmt.EqId);
+                                    //var eqCycleCountTag = _DbContext.DigitalEntityParamItem.Include(a => a.Param).Where(a => a.DigitalEntityId == eq.DigitalEntityId && a.Param.ParamCode == "EquipmentStatus").ToList();
+                                }
+                            }
+                        }
+                    }
+                    result.Add(dto);
+                }
+                return result;
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
         #endregion
 
         #region WorkCpltOrder
@@ -2257,24 +2324,101 @@ namespace Scutum.Service
                 if (FqcOrder == null) throw new BusinessException("未找到当前完工单对应FQC记录，不允许入库");
                 if (FqcOrder.InspOrderStatus != (int)InspOrderStatus.Review) throw new BusinessException("FQC尚未完成，不允许入库");
 
-                //逻辑补充
-                //第一步：先调用ERP-FQC接口，如果接口返回成功，并成功返回了FQC单据号，将ERP的FQC单据号保存到FqcOrder的ErpInspOrderNo上
-                var ErpInspOrderNo = DateTime.Now.ToString("yyyyMMddHHmmss");
-                //第二步：调用ERP-完工入库接口，如果接口返回成功，并返回了入库单号，将ERP的入库单号保存到ProdCpltOrder的ErpStockInOrderNo上
-                var ErpStockInOrderNo = DateTime.Now.AddSeconds(10).ToString("yyyyMMddHHmmss");
+                var empNo = _ErpOptions.User;
+                if (string.IsNullOrWhiteSpace(empNo))
+                    throw new BusinessException("未配置鼎捷 ERP 账号（DigiwinTiptopUser），无法推送审核");
 
-                FqcOrder.ErpInspOrderNo = ErpInspOrderNo;
-                _DbContext.SaveChanges();
+                var mfgOrderNo = ProdCpltOrder.MfgOrder?.MfgOrderNo;
+                if (string.IsNullOrWhiteSpace(mfgOrderNo))
+                    throw new BusinessException("完工单未关联有效制造订单号，无法推送 ERP");
+
+                var storageZoneCode = ProdCpltOrder.StorageZone?.StorageZoneCode;
+                if (string.IsNullOrWhiteSpace(storageZoneCode))
+                    throw new BusinessException("完工单未指定成品库区，无法推送 ERP");
+
+                var deptCode = ProdCpltOrder.MfgOrder.Dept.DeptCode;
+                if (string.IsNullOrWhiteSpace(deptCode))
+                    throw new BusinessException("完工单未指定部门，无法推送 ERP");
+
+                // 第一步：已有 ERP FQC 单号则跳过；否则调 CreateFQCData 并落库
+                var erpInspOrderNo = FqcOrder.ErpInspOrderNo;
+                if (string.IsNullOrWhiteSpace(erpInspOrderNo))
+                {
+                    var inspAt = FqcOrder.GeneratedAt;
+                    var fqcResult = CallDigiwin(() => _Erp.CreateFqcDataAsync(new CreateFqcDataRequest
+                    {
+                        FQCNO = "HWBA",
+                        MfgOrderNo = mfgOrderNo,
+                        InspectType = "N",
+                        NG_Flag = "N",
+                        InspectDate = inspAt.ToString("yyyy/MM/dd"),
+                        InspectTime = inspAt.ToString("HH:mm"),
+                        InspectSampleQTY = FormatErpQty(FqcOrder.QualifiedQty),
+                        OKQTY = FormatErpQty(FqcOrder.QualifiedQty),
+                        InspectResult = FqcOrder.InspResult.ToString(CultureInfo.InvariantCulture),
+                        InspectEmpNO = empNo,
+                        OtherReason = "",
+                        InspectHour = "0",
+                        ConfirmEmpNO = ""
+                    }));
+                    if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
+                        throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");
+
+                    erpInspOrderNo = fqcResult.ReturnValue;
+                    FqcOrder.ErpInspOrderNo = erpInspOrderNo;
+                    _DbContext.SaveChanges();
+                }
+
+                // 第二步：调完工入库，成功后写入库单号并审核
+                var stockinRequest = new CreateWoStockinRequest
+                {
+                    InStockType = "HWAA",
+                    InStockDate = DateTime.Now.ToString("yyyy/MM/dd"),
+                    dept = deptCode,
+                    EmpNO = empNo,
+                    Remark = string.IsNullOrWhiteSpace(ProdCpltOrder.Memo) ? "成品入库" : ProdCpltOrder.Memo
+                };
+                stockinRequest.Details.Add(new WoStockinDetail
+                {
+                    SEQ = "1",
+                    FQCNO = erpInspOrderNo,
+                    MfgOrderNo = mfgOrderNo,
+                    StorageZoneCode = storageZoneCode,
+                    BatchNo = FqcOrder.BatchNo ?? "",
+                    sfv06 = "",
+                    QTY = FormatErpQty(ProdCpltOrder.Qty),
+                    ProductID = "",
+                    Remark = ""
+                });
+
+                var stockinResult = CallDigiwin(() => _Erp.CreateWoStockinAsync(stockinRequest));
+                if (!stockinResult.Success || string.IsNullOrWhiteSpace(stockinResult.ReturnValue))
+                    throw new BusinessException($"推送 ERP-完工入库失败：[{stockinResult.Code}] {stockinResult.Description}");
 
                 ProdCpltOrder.OrderStatus = (int)ProdCpltOrderStatus.Review;
                 ProdCpltOrder.ReviewedBy = userId;
                 ProdCpltOrder.ReviewedAt = DateTime.Now;
-                ProdCpltOrder.ErpStockInOrderNo = ErpStockInOrderNo;
+                ProdCpltOrder.ErpStockInOrderNo = stockinResult.ReturnValue;
                 _DbContext.SaveChanges();
             }
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        private static string FormatErpQty(decimal qty) =>
+            qty.ToString("0.####", CultureInfo.InvariantCulture);
+
+        private static DigiwinCallResult<string> CallDigiwin(Func<Task<DigiwinCallResult<string>>> call)
+        {
+            try
+            {
+                return call().GetAwaiter().GetResult();
+            }
+            catch (DigiwinGatewayException ex)
+            {
+                throw new BusinessException(ex.Message, ex);
             }
         }
 

@@ -94,6 +94,7 @@ namespace Scutum.IService
         WorkOrderDto GetWorkOrderByID(int id);
 
         QueryResult<WorkOrderDto> GetWorkOrderList(QueryCondition queryCondition);
+        List<WorkOrderAutoCpltDto> GetWorkOrderAutoCpltQty(List<int> ids);
 
         #endregion
 

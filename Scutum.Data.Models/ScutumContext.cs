@@ -4838,6 +4838,10 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.UserName)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.HasOne(d => d.Dept).WithMany(p => p.User)
+                .HasForeignKey(d => d.DeptId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_user_ref_dept");
         });
 
         modelBuilder.Entity<UserRole>(entity =>

@@ -47,6 +47,18 @@ namespace Scutum.Service
             }
         }
 
+        public List<Core.EnumEntry<Core.StorageType, int>> GetStorageTypeList()
+        {
+            try
+            {
+                return Core.EnumHelper.ConvertEnumToEntryList<Core.StorageType, int>();
+            }
+            catch
+            {
+                throw;
+            }
+        }
+
         #region Enterprise
 
         public void SetEnterprise(EnterpriseDto entity)
@@ -2003,6 +2015,7 @@ namespace Scutum.Service
                         StorageZoneName = entity.StorageZoneName,
                         HasStorageUnit = entity.HasStorageUnit,
                         Memo = entity.Memo ?? "",
+                        StorageType = entity.StorageType
                     };
                     _DbContext.StorageZone.Add(model);
                     _DbContext.SaveChanges();
@@ -2061,6 +2074,7 @@ namespace Scutum.Service
                     model.StorageZoneCode = entity.StorageZoneCode;
                     model.StorageZoneName = entity.StorageZoneName;
                     model.Memo = entity.Memo;
+                    model.StorageType = entity.StorageType;
                     _DbContext.SaveChanges();
 
                     if (model.HasStorageUnit == true)
@@ -2179,6 +2193,7 @@ namespace Scutum.Service
                                 StorageZoneName = a.StorageZoneName,
                                 HasStorageUnit = a.HasStorageUnit,
                                 Memo = a.Memo,
+                                StorageType = a.StorageType
                             };
 
                 var model = query.FirstOrDefault();
@@ -2207,6 +2222,7 @@ namespace Scutum.Service
                                 StorageZoneName = a.StorageZoneName,
                                 HasStorageUnit = a.HasStorageUnit,
                                 Memo = a.Memo,
+                                StorageType = a.StorageType
                             };
 
                 return query.ToQueryResultByCondition(queryCondition);

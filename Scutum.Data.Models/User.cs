@@ -28,6 +28,8 @@ public partial class User
 
     public string Memo { get; set; }
 
+    public int? DeptId { get; set; }
+
     public virtual ICollection<AlarmMsgToUser> AlarmMsgToUser { get; set; } = new List<AlarmMsgToUser>();
 
     public virtual ICollection<Answer> Answer { get; set; } = new List<Answer>();
@@ -47,7 +49,7 @@ public partial class User
     public virtual ICollection<ControlPlan> ControlPlanReleasedByNavigation { get; set; } = new List<ControlPlan>();
 
     public virtual ICollection<ControlPlan> ControlPlanReviewedByNavigation { get; set; } = new List<ControlPlan>();
-
+    public virtual Department Dept { get; set; }
     public virtual ICollection<Employee> Employee { get; set; } = new List<Employee>();
 
     public virtual ICollection<EqInspOrder> EqInspOrderCreatedByNavigation { get; set; } = new List<EqInspOrder>();

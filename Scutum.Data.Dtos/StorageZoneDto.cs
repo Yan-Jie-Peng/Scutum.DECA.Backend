@@ -47,7 +47,7 @@ public partial class StorageZoneDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
-
+    public int StorageType { get; set; }
     /// <summary>
     /// 所属区域
     /// </summary>

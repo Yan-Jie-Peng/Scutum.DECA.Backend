@@ -57,5 +57,11 @@ namespace Scutum.Data.Dtos
         /// 备注
         /// </summary>
         public string Memo { get; set; }
+
+        public int? DeptId { get; set; }
+
+        public string DeptCode { get; set; }
+
+        public string DeptName { get; set; }
     }
 }

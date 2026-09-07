@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -20,4 +20,5 @@ public partial class Department
     public virtual ICollection<DeptEmp> DeptEmp { get; set; } = new List<DeptEmp>();
 
     public virtual ICollection<MfgOrder> MfgOrder { get; set; } = new List<MfgOrder>();
+    public virtual ICollection<User> User { get; set; } = new List<User>();
 }

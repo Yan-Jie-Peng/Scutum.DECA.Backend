@@ -45,13 +45,22 @@ namespace Scutum.Service
             if (entity.UserCode.ToUpper().Contains("ADMIN"))
                 throw new BusinessException("账号包含了敏感字符");
 
-            // 账号名称重复性检查
-            if (_DbContext.User.Any(p => p.UserName == entity.UserName && p.IsDelete == false))
-                throw new BusinessException("此账号已存在");
-
-            // 账号编码重复性检查
-            if (_DbContext.User.Any(p => p.UserCode == entity.UserCode && p.IsDelete == false))
-                throw new BusinessException("此用户编码已存在");
+            var user = _DbContext.User.FirstOrDefault(p => p.UserCode == entity.UserCode);
+            if (user != null)
+            {
+                if (user.IsDelete)
+                {
+                    throw new BusinessException("该账号已被禁用");
+                }
+                else if (!user.IsEnable)
+                {
+                    throw new BusinessException("该账号已存在，尚未启用");
+                }
+                else
+                {
+                    throw new BusinessException("该账号已存在");
+                }
+            }
 
             var model = new User()
             {
@@ -65,6 +74,7 @@ namespace Scutum.Service
                 IsEnable = true,
                 IsDelete = false,
                 Memo = entity.Memo ?? "",
+                DeptId = entity.DeptId
             };
             _DbContext.User.Add(model);
             _DbContext.SaveChanges();
@@ -82,9 +92,22 @@ namespace Scutum.Service
             if (entity.UserCode.ToUpper() == "ADMIN")
                 throw new BusinessException("Admin为内置账号，无法修改");
 
-            // 校验用户编码是否重复
-            if (_DbContext.User.Any(u => u.UserCode == entity.UserCode && u.UserId != entity.UserId))
-                throw new BusinessException("编码已存在.");
+            var user = _DbContext.User.FirstOrDefault(p => p.UserCode == entity.UserCode && p.UserId != entity.UserId);
+            if (user != null)
+            {
+                if (user.IsDelete)
+                {
+                    throw new BusinessException("该账号已被禁用");
+                }
+                else if (!user.IsEnable)
+                {
+                    throw new BusinessException("该账号已存在，尚未启用");
+                }
+                else
+                {
+                    throw new BusinessException("该账号已存在");
+                }
+            }
 
             model.UserCode = entity.UserCode;
             model.UserName = entity.UserName;
@@ -92,6 +115,7 @@ namespace Scutum.Service
             model.MobilePhone = entity.MobilePhone;
             model.EMail = entity.EMail;
             model.Memo = entity.Memo;
+            model.DeptId = entity.DeptId;
 
             _DbContext.SaveChanges();
         }
@@ -149,6 +173,9 @@ namespace Scutum.Service
                             IsEnable = a.IsEnable,
                             IsDelete = a.IsDelete,
                             Memo = a.Memo,
+                            DeptId = a.DeptId,
+                            DeptCode = a.Dept != null ? a.Dept.DeptCode : "",
+                            DeptName = a.Dept != null ? a.Dept.DeptName : ""
                         };
 
             return query.FirstOrDefault()
@@ -171,6 +198,9 @@ namespace Scutum.Service
                             IsEnable = a.IsEnable,
                             IsDelete = a.IsDelete,
                             Memo = a.Memo,
+                            DeptId = a.DeptId,
+                            DeptCode = a.Dept != null ? a.Dept.DeptCode : "",
+                            DeptName = a.Dept != null ? a.Dept.DeptName : ""
                         };
 
             return query.FirstOrDefault()
@@ -192,6 +222,9 @@ namespace Scutum.Service
                             IsEnable = a.IsEnable,
                             IsDelete = a.IsDelete,
                             Memo = a.Memo,
+                            DeptId = a.DeptId,
+                            DeptCode = a.Dept != null ? a.Dept.DeptCode : "",
+                            DeptName = a.Dept != null ? a.Dept.DeptName : ""
                         };
 
             return query.ToQueryResultByCondition(queryCondition);
@@ -2130,20 +2163,20 @@ namespace Scutum.Service
             var questionIds = list.Select(q => q.QuestionId).ToList();
 
             var questionAttachments = (from aa in _DbContext.Attachment.AsNoTracking()
-                                      where aa.SourceType == "Question" && questionIds.Contains(aa.SourceId)
-                                      select new AttachmentDto
-                                      {
-                                          AttachmentId = aa.AttachmentId,
-                                          SourceType = aa.SourceType,
-                                          SourceId = aa.SourceId,
-                                          ServerPath = aa.ServerPath,
-                                          FileType = aa.FileType,
-                                          FileName = aa.FileName,
-                                          FileMD5 = aa.FileMD5,
-                                          ServerFileName = aa.ServerFileName,
-                                          UploadDateTime = aa.UploadDateTime,
-                                          Memo = aa.Memo,
-                                      }).ToList()
+                                       where aa.SourceType == "Question" && questionIds.Contains(aa.SourceId)
+                                       select new AttachmentDto
+                                       {
+                                           AttachmentId = aa.AttachmentId,
+                                           SourceType = aa.SourceType,
+                                           SourceId = aa.SourceId,
+                                           ServerPath = aa.ServerPath,
+                                           FileType = aa.FileType,
+                                           FileName = aa.FileName,
+                                           FileMD5 = aa.FileMD5,
+                                           ServerFileName = aa.ServerFileName,
+                                           UploadDateTime = aa.UploadDateTime,
+                                           Memo = aa.Memo,
+                                       }).ToList()
                 .GroupBy(a => a.SourceId)
                 .ToDictionary(g => g.Key, g => (ICollection<AttachmentDto>)g.ToList());
 

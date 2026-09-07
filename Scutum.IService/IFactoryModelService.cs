@@ -15,6 +15,8 @@ namespace Scutum.IService
     {
         List<Core.EnumEntry<Core.PhysicalModelType, int>> GetPhysicalModelTypeList();
 
+        List<Core.EnumEntry<Core.StorageType, int>> GetStorageTypeList();
+
         #region Enterprise
 
         void SetEnterprise(EnterpriseDto entity);

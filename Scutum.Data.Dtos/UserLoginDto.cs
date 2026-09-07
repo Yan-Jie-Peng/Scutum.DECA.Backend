@@ -68,5 +68,11 @@ namespace Scutum.Data.Dtos
         /// 员工Id
         /// </summary>
         public int StaffId { get; set; }
+
+        public int DeptId { get; set; }
+
+        public string DeptCode { get; set; }
+
+        public string DeptName { get; set; }
     }
 }

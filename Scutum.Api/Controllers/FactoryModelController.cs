@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -35,6 +35,13 @@ namespace Scutum.Api.Controllers
         public ExecResult<List<Core.EnumEntry<Core.PhysicalModelType, int>>> GetPhysicalModelTypeList()
         {
             var result = _Service.GetPhysicalModelTypeList();
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult<List<Core.EnumEntry<Core.StorageType, int>>> GetStorageTypeList()
+        {
+            var result = _Service.GetStorageTypeList();
             return ExecResult.Success(result);
         }
 

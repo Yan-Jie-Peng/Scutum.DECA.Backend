@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -18,6 +18,7 @@ public partial class StorageZone
     public bool IsDisable { get; set; }
 
     public string Memo { get; set; }
+    public int StorageType { get; set; }
 
     public virtual Area Area { get; set; }
 

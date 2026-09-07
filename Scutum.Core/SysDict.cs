@@ -510,6 +510,14 @@ namespace Scutum.Core
         Multiple = 1020
     }
 
+    public enum StorageType
+    {
+        [Display(Name = "仓库")]
+        Warehouse = 1,
+        [Display(Name = "货架")]
+        ToolRack = 2
+    }
+
     #endregion
 
     #region 设备管理

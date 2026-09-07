@@ -1894,7 +1894,7 @@ namespace Scutum.Service
                 var endDateTime = DateTime.Now;
                 foreach (var id in ids)
                 {
-                    WorkOrderAutoCpltDto dto = new WorkOrderAutoCpltDto() { CurrentDateTime = endDateTime };
+                    WorkOrderAutoCpltDto dto = new WorkOrderAutoCpltDto() { WorkOrderId = id, CurrentDateTime = endDateTime };
                     var activeRcdStatus = RcdStatus.Active.ToInt32();
                     var latestActiveAsgmt = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                         .Where(e => e.RcdStatus == activeRcdStatus && e.WorkOrderId == id)
@@ -1926,8 +1926,48 @@ namespace Scutum.Service
                                 var eqUnitAsgmt = workUnit.EqUnitAsgmt.Where(m => m.IsHost).FirstOrDefault();
                                 if (eqUnitAsgmt != null)
                                 {
-                                    var eq = _DbContext.Eq.Find(eqUnitAsgmt.EqId);
-                                    //var eqCycleCountTag = _DbContext.DigitalEntityParamItem.Include(a => a.Param).Where(a => a.DigitalEntityId == eq.DigitalEntityId && a.Param.ParamCode == "EquipmentStatus").ToList();
+                                    var setupRecord = _DbContext.ToolingSetupRecord.Where(m => m.WorkUnitId == workUnit.WorkUnitId).OrderByDescending(m => m.BeginAt).FirstOrDefault();
+                                    if (setupRecord != null && setupRecord.EndAt != null)
+                                    {
+                                        var tooling = _DbContext.Tooling.Find(setupRecord.ToolingId);
+                                        var mold = _DbContext.InjectionMold.Where(m => m.ToolingId == tooling.ToolingId).FirstOrDefault();
+                                        if (mold != null && mold.UsefulCavityQty > 0)
+                                        {
+                                            var eq = _DbContext.Eq.Find(eqUnitAsgmt.EqId);
+                                            var eqCycleCountTag = _DbContext.DigitalEntityParamItem.Include(a => a.Param).Where(a => a.DigitalEntityId == eq.DigitalEntityId && a.Param.ParamCode == "CycleCount").FirstOrDefault();
+                                            if (eqCycleCountTag != null)
+                                            {
+                                                var datas = (from a in _DbContext.ts_tag_orig.AsNoTracking()
+                                                             where a.timestamp > startDateTime && a.timestamp <= endDateTime && a.tagid == eqCycleCountTag.TagId
+                                                             orderby a.timestamp
+                                                             select new
+                                                             {
+                                                                 a.tagid,
+                                                                 a.tagvalue,
+                                                                 a.timestamp
+                                                             }).ToList();
+                                                var diffs = new List<decimal>();
+                                                if (datas.Count > 1)
+                                                {
+                                                    var minus = datas[0].tagvalue;
+                                                    for (int i = 1; i < datas.Count; i++)
+                                                    {
+                                                        var current = datas[i].tagvalue;
+                                                        try
+                                                        {
+                                                            diffs.Add(Convert.ToDecimal(datas[i].tagvalue) - Convert.ToDecimal(minus));
+                                                            minus = datas[i].tagvalue;
+                                                        }
+                                                        catch (Exception ex)
+                                                        {
+                                                            continue;
+                                                        }
+                                                    }
+                                                }
+                                                dto.CurrentCpltQty = Convert.ToInt32(mold.UsefulCavityQty * Math.Round(diffs.Where(m => m > 0).Sum(), 2));
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

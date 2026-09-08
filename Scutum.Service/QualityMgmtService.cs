@@ -3070,7 +3070,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     var waitQty = (from a in _DbContext.MfgOrder
                                    join b in _DbContext.ProdCpltOrder on a.MfgOrderId equals b.MfgOrderId
                                    join c in _DbContext.InspOrder on b.ProdCpltOrderId equals c.SourceId
-                                   where c.SourceType == "ProdCpltOrder" && b.OrderStatus != reviewStatus
+                                   where c.SourceType == "ProdCpltOrder" && b.OrderStatus != reviewStatus && a.MfgOrderNo == mfgOrderNo
                                    select c.QualifiedQty).Sum();
                     return (erpAvailableQty - waitQty).ToString();
                 }

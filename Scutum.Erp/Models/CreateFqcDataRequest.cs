@@ -44,4 +44,6 @@ public sealed class CreateFqcDataRequest
 
     /// <summary>确认人工号（无则空串）。</summary>
     public string? ConfirmEmpNO { get; set; }
+
+    public int CheckStatus { get; set; }
 }

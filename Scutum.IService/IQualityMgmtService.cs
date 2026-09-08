@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 
@@ -174,6 +176,7 @@ namespace Scutum.IService
 
         List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
 
+        string GetErpAvailableQty(string mfgOrderNo);
         #endregion
     }
 }

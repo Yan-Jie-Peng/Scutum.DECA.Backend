@@ -419,6 +419,13 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        [HttpPost]
+        public ExecResult<string> GetErpAvailableQty(string mfgOrderNo)
+        {
+            var result = _Service.GetErpAvailableQty(mfgOrderNo);
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region ERP FQC

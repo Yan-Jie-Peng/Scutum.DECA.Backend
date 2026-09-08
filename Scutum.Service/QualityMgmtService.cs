@@ -1,10 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Builder.Extensions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
+using Scutum.Erp;
+using Scutum.Erp.Models;
 using Scutum.Exceptions;
 using Scutum.IService;
 
@@ -17,11 +24,16 @@ namespace Scutum.Service
     {
         private readonly ScutumContext _DbContext;
         private readonly ISystemMgmtService _SystemMgmtService;
+        private readonly IDigiwinGatewayClient _Erp;
+        private readonly DigiwinTiptopOptions _ErpOptions;
 
-        public QualityMgmtService(ScutumContext context, ISystemMgmtService systemMgmtService)
+        public QualityMgmtService(ScutumContext context, ISystemMgmtService systemMgmtService, IDigiwinGatewayClient erp,
+            DigiwinTiptopOptions erpOptions)
         {
             _DbContext = context;
             _SystemMgmtService = systemMgmtService;
+            _Erp = erp;
+            _ErpOptions = erpOptions;
         }
 
         private void EnsureOpUserExists(int userId)
@@ -3018,6 +3030,57 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
+        public string GetErpAvailableQty(string mfgOrderNo)
+        {
+            try
+            {
+                var empNo = _ErpOptions.User;
+                if (string.IsNullOrWhiteSpace(empNo))
+                    throw new BusinessException("未配置鼎捷 ERP 账号（DigiwinTiptopUser），无法推送审核");
+
+                if (string.IsNullOrWhiteSpace(mfgOrderNo))
+                    throw new BusinessException("完工单未关联有效制造订单号，无法推送 ERP");
+
+                var inspAt = DateTime.Now;
+                var fqcResult = CallDigiwin(() => _Erp.CreateFqcDataAsync(new CreateFqcDataRequest
+                {
+                    FQCNO = "HWBA",
+                    MfgOrderNo = mfgOrderNo,
+                    InspectType = "N",
+                    NG_Flag = "N",
+                    InspectDate = inspAt.ToString("yyyy/MM/dd"),
+                    InspectTime = inspAt.ToString("HH:mm"),
+                    InspectSampleQTY = FormatErpQty(1),
+                    OKQTY = FormatErpQty(1),
+                    InspectResult = "1",
+                    InspectEmpNO = empNo,
+                    OtherReason = "",
+                    InspectHour = "0",
+                    ConfirmEmpNO = "",
+                    CheckStatus = 2
+                }));
+                if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
+                    throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");
+
+                return fqcResult.ReturnValue;
+            }
+            catch (Exception ex)
+            {
+                return "";
+            }
+        }
+        private static string FormatErpQty(decimal qty) => qty.ToString("0.####", CultureInfo.InvariantCulture);
+        private static DigiwinCallResult<string> CallDigiwin(Func<Task<DigiwinCallResult<string>>> call)
+        {
+            try
+            {
+                return call().GetAwaiter().GetResult();
+            }
+            catch (DigiwinGatewayException ex)
+            {
+                throw new BusinessException(ex.Message, ex);
+            }
+        }
         #endregion
     }
 }

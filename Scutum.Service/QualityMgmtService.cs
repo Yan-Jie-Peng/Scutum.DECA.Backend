@@ -3062,7 +3062,22 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
                     throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");
 
-                return fqcResult.ReturnValue;
+                decimal erpAvailableQty = 0m;
+                if (decimal.TryParse(fqcResult.ReturnValue, out erpAvailableQty))
+                {
+                    var reviewStatus = (int)ProdCpltOrderStatus.Review;
+                    //查询这个订单还有多少在途的FQC数量
+                    var waitQty = (from a in _DbContext.MfgOrder
+                                   join b in _DbContext.ProdCpltOrder on a.MfgOrderId equals b.MfgOrderId
+                                   join c in _DbContext.InspOrder on b.ProdCpltOrderId equals c.SourceId
+                                   where c.SourceType == "ProdCpltOrder" && b.OrderStatus != reviewStatus
+                                   select c.QualifiedQty).Sum();
+                    return (erpAvailableQty - waitQty).ToString();
+                }
+                else
+                {
+                    return fqcResult.ReturnValue;
+                }
             }
             catch (Exception ex)
             {

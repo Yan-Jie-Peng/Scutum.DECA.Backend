@@ -3057,7 +3057,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     OtherReason = "",
                     InspectHour = "0",
                     ConfirmEmpNO = "",
-                    CheckStatus = 2
+                    CheckStatus = "2"
                 }));
                 if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
                     throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");

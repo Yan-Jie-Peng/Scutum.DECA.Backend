@@ -2400,7 +2400,7 @@ namespace Scutum.Service
                         OtherReason = "",
                         InspectHour = "0",
                         ConfirmEmpNO = "",
-                        CheckStatus = 1
+                        CheckStatus = "1"
                     }));
                     if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
                         throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");

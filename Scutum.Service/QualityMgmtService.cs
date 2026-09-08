@@ -2112,6 +2112,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         {
                             dto.SourceOrderNo = workOrder.WorkOrderNo;
                             dto.MfgOrderNo = workOrder.MfgOrder.MfgOrderNo;
+                            dto.WorkOrderQty = workOrder.Qty;
                             var workCenterAsgmt = _DbContext.WorkOrderCenterAsgmt
                                 .Include(m => m.WorkCenter)
                                 .Include(m => m.WorkCenter.Area)

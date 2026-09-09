@@ -87,4 +87,9 @@ public partial class ToolingStockRecordDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+    public int AreaId { get; set; }
+
+    public string AreaCode { get; set; }
+
+    public string AreaName { get; set; }
 }

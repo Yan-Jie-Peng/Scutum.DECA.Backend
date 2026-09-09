@@ -18,6 +18,16 @@ public partial class ToolingCurrentStockDto
     /// </summary>
     public int ToolingId { get; set; }
 
+    public string ToolingCode { get; set; }
+
+    public string ToolingName { get; set; }
+
+    public int AreaId { get; set; }
+
+    public string AreaCode { get; set; }
+
+    public string AreaName { get; set; }
+
     /// <summary>
     /// 存储区域Id
     /// </summary>

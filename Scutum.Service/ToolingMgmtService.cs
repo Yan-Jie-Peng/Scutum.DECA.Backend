@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Dynamic.Core;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Scutum.Core;
 using Scutum.Data.Dtos;
@@ -14,10 +15,12 @@ namespace Scutum.Service
     public class ToolingMgmtService : IToolingMgmtService
     {
         private readonly ScutumContext _DbContext;
+        private readonly IHttpContextAccessor _httpContext;
 
-        public ToolingMgmtService(ScutumContext context)
+        public ToolingMgmtService(ScutumContext context, IHttpContextAccessor httpContext)
         {
             _DbContext = context;
+            _httpContext = httpContext;
         }
 
         #region 枚举
@@ -907,7 +910,7 @@ namespace Scutum.Service
             else
             {
                 var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId
-                 && a.StorageZoneId == entity.StorageZoneId
+                && a.StorageZoneId == entity.StorageZoneId
                 && a.StorageUnitId == entity.StorageUnitId
                 && a.StorageCellId == entity.StorageCellId);
                 if (currentStock != null)
@@ -931,7 +934,7 @@ namespace Scutum.Service
                             join c in _DbContext.StorageCell.AsNoTracking() on a.StorageCellId equals c.StorageCellId
                             join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
                             join e in _DbContext.StorageUnit.AsNoTracking() on a.StorageUnitId equals e.StorageUnitId
-                            join f in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals f.StorageZoneId
+                            join f in _DbContext.StorageZone.Include(m => m.Area).AsNoTracking() on a.StorageZoneId equals f.StorageZoneId
                             where a.ToolingStockRecordId == id
                             select new ToolingStockRecordDto
                             {
@@ -950,7 +953,10 @@ namespace Scutum.Service
                                 OperatedBy = a.OperatedBy,
                                 OperatedByName = d.UserName,
                                 OperatedAt = a.OperatedAt,
-                                Memo = a.Memo
+                                Memo = a.Memo,
+                                AreaId = f.Area.AreaId,
+                                AreaCode = f.Area.AreaCode,
+                                AreaName = f.Area.AreaName
                             };
 
                 var model = query.FirstOrDefault();
@@ -974,7 +980,7 @@ namespace Scutum.Service
                             join c in _DbContext.StorageCell.AsNoTracking() on a.StorageCellId equals c.StorageCellId
                             join d in _DbContext.User.AsNoTracking() on a.OperatedBy equals d.UserId
                             join e in _DbContext.StorageUnit.AsNoTracking() on a.StorageUnitId equals e.StorageUnitId
-                            join f in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals f.StorageZoneId
+                            join f in _DbContext.StorageZone.Include(m => m.Area).AsNoTracking() on a.StorageZoneId equals f.StorageZoneId
                             select new ToolingStockRecordDto
                             {
                                 ToolingStockRecordId = a.ToolingStockRecordId,
@@ -992,8 +998,21 @@ namespace Scutum.Service
                                 OperatedBy = a.OperatedBy,
                                 OperatedByName = d.UserName,
                                 OperatedAt = a.OperatedAt,
-                                Memo = a.Memo
+                                Memo = a.Memo,
+                                AreaId = f.Area.AreaId,
+                                AreaCode = f.Area.AreaCode,
+                                AreaName = f.Area.AreaName
                             };
+
+                if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _httpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 return query.ToQueryResultByCondition(queryCondition);
             }
@@ -1011,11 +1030,13 @@ namespace Scutum.Service
                             join b in _DbContext.Tooling.AsNoTracking() on a.ToolingId equals b.ToolingId
                             join c in _DbContext.StorageCell.AsNoTracking() on a.StorageCellId equals c.StorageCellId
                             join d in _DbContext.StorageUnit.AsNoTracking() on a.StorageUnitId equals d.StorageUnitId
-                            join e in _DbContext.StorageZone.AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
+                            join e in _DbContext.StorageZone.Include(m => m.Area).AsNoTracking() on a.StorageZoneId equals e.StorageZoneId
                             select new ToolingCurrentStockDto
                             {
                                 ToolingCurrentStockId = a.ToolingCurrentStockId,
                                 ToolingId = a.ToolingId,
+                                ToolingCode = b.ToolingCode,
+                                ToolingName = b.ToolingName,
                                 StorageZoneId = a.StorageZoneId,
                                 StorageZoneCode = e.StorageZoneCode,
                                 StorageZoneName = e.StorageZoneName,
@@ -1024,7 +1045,20 @@ namespace Scutum.Service
                                 StorageCellId = a.StorageCellId,
                                 StorageCellName = c.StorageCellName,
                                 Qty = a.Qty,
+                                AreaId = e.Area.AreaId,
+                                AreaCode = e.Area.AreaCode,
+                                AreaName = e.Area.AreaName
                             };
+
+                if (_httpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+                {
+                    var value = _httpContext.HttpContext.Request.Headers["Area"].ToString();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                        query = query.Where(m => areaIds.Contains(m.AreaId));
+                    }
+                }
 
                 return query.ToQueryResultByCondition(queryCondition);
             }

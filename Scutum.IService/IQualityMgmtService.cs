@@ -154,6 +154,11 @@ namespace Scutum.IService
         int CreateInspOrder(InspOrderDto entity);
         int GenerateInspOrder(InspOrderDto entity);
 
+        /// <summary>
+        /// 按运行中工单与首件检审核时间槽位，推送待检巡检单。返回本次新生成数量。
+        /// </summary>
+        int PushPatrolInspOrders();
+
         void UpdateInspOrder(InspOrderDto entity);
 
         void DeleteInspOrderById(int id);

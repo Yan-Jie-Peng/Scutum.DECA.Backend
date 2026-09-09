@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder.Extensions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -26,14 +27,16 @@ namespace Scutum.Service
         private readonly ISystemMgmtService _SystemMgmtService;
         private readonly IDigiwinGatewayClient _Erp;
         private readonly DigiwinTiptopOptions _ErpOptions;
+        private readonly ILogger<QualityMgmtService> _Logger;
 
         public QualityMgmtService(ScutumContext context, ISystemMgmtService systemMgmtService, IDigiwinGatewayClient erp,
-            DigiwinTiptopOptions erpOptions)
+            DigiwinTiptopOptions erpOptions, ILogger<QualityMgmtService> logger)
         {
             _DbContext = context;
             _SystemMgmtService = systemMgmtService;
             _Erp = erp;
             _ErpOptions = erpOptions;
+            _Logger = logger;
         }
 
         private void EnsureOpUserExists(int userId)
@@ -2463,6 +2466,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     sip = _DbContext.Sip.AsNoTracking().FirstOrDefault(x => x.SipId == entity.SipId);
                     if (sip == null) throw new BusinessException("质检规程不存在");
                 }
+                if (entity.ControlPlanStage <= 0 && sip == null)
+                    throw new BusinessException("控制计划阶段不能为空");
                 if (string.IsNullOrEmpty(entity.InspOrderNo))
                 {
                     entity.InspOrderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
@@ -2497,7 +2502,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     _DbContext.SaveChanges();
 
                     var inspOrderDetails = new List<InspOrderDetail>();
-                    foreach (var detail in entity.InspOrderDetail)
+                    foreach (var detail in entity.InspOrderDetail ?? Enumerable.Empty<InspOrderDetailDto>())
                     {
                         inspOrderDetails.Add(new InspOrderDetail()
                         {
@@ -2522,6 +2527,97 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             {
                 throw ex;
             }
+        }
+
+        public int PushPatrolInspOrders()
+        {
+            const int intervalHours = 2;
+            var now = DateTime.Now;
+            var pushed = 0;
+
+            var runningWorkOrders = _DbContext.WorkOrder.AsNoTracking()
+                .Where(w => w.WorkOrderStatus == (int)WorkOrderStatus.InProcess)
+                .Select(w => new { w.WorkOrderId, w.ProductId })
+                .ToList();
+            if (runningWorkOrders.Count == 0)
+                return 0;
+
+            var workOrderIds = runningWorkOrders.Select(w => w.WorkOrderId).ToList();
+            var firstArticleType = (int)InspType.FirstArticleInspection;
+            var patrolType = (int)InspType.PatrolInspection;
+            var waitStatus = (int)InspOrderStatus.Wait;
+            var reviewStatus = (int)InspOrderStatus.Review;
+            var qualified = (int)InspOrderResult.Qualified;
+
+            var latestFirstArticles = _DbContext.InspOrder.AsNoTracking()
+                .Where(o => o.SourceType == InspOrderSourceWorkOrder
+                    && workOrderIds.Contains(o.SourceId)
+                    && o.InspType == firstArticleType)
+                .AsEnumerable()
+                .GroupBy(o => o.SourceId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.InspOrderId).First());
+
+            var patrolStats = _DbContext.InspOrder.AsNoTracking()
+                .Where(o => o.SourceType == InspOrderSourceWorkOrder
+                    && workOrderIds.Contains(o.SourceId)
+                    && o.InspType == patrolType)
+                .Select(o => new { o.SourceId, o.InspOrderStatus })
+                .AsEnumerable()
+                .GroupBy(o => o.SourceId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => (Count: g.Count(), HasWait: g.Any(x => x.InspOrderStatus == waitStatus)));
+
+            foreach (var wo in runningWorkOrders)
+            {
+                try
+                {
+                    if (!latestFirstArticles.TryGetValue(wo.WorkOrderId, out var firstArticle))
+                        continue;
+                    if (firstArticle.InspOrderStatus != reviewStatus
+                        || firstArticle.InspResult != qualified
+                        || !firstArticle.ReviewedAt.HasValue
+                        || !firstArticle.ReviewedBy.HasValue
+                        || firstArticle.ReviewedBy.Value <= 0)
+                        continue;
+
+                    patrolStats.TryGetValue(wo.WorkOrderId, out var stats);
+                    if (stats.HasWait)
+                        continue;
+
+                    var nextDue = firstArticle.ReviewedAt.Value.AddHours((stats.Count + 1) * intervalHours);
+                    if (now < nextDue)
+                        continue;
+
+                    var opUserId = firstArticle.ReviewedBy.Value;
+                    GenerateInspOrder(new InspOrderDto
+                    {
+                        InspOrderDate = DateOnly.FromDateTime(now),
+                        SourceType = InspOrderSourceWorkOrder,
+                        SourceId = wo.WorkOrderId,
+                        ControlPlanStage = (int)ControlPlanStage.IPQC,
+                        InspType = patrolType,
+                        InventoryId = wo.ProductId,
+                        SipId = null,
+                        Qty = 0,
+                        QualifiedQty = 0,
+                        BatchNo = "",
+                        Memo = "系统定时推送",
+                        GeneratedAt = now,
+                        GeneratedBy = opUserId,
+                        CreatedBy = opUserId,
+                        InspOrderDetail = new List<InspOrderDetailDto>()
+                    });
+                    pushed++;
+                    patrolStats[wo.WorkOrderId] = (stats.Count + 1, true);
+                }
+                catch (Exception ex)
+                {
+                    _Logger.LogError(ex, "PushPatrolInspOrders failed for WorkOrderId={WorkOrderId}", wo.WorkOrderId);
+                }
+            }
+
+            return pushed;
         }
 
         public void UpdateInspOrder(InspOrderDto entity)

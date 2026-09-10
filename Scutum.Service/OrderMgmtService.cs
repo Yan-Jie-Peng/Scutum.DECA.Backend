@@ -1927,7 +1927,7 @@ namespace Scutum.Service
                                 if (eqUnitAsgmt != null)
                                 {
                                     var setupRecord = _DbContext.ToolingSetupRecord.Where(m => m.WorkUnitId == workUnit.WorkUnitId).OrderByDescending(m => m.BeginAt).FirstOrDefault();
-                                    if (setupRecord != null && setupRecord.ToolingSetupType != (int)ToolingSetupType.Setup)
+                                    if (setupRecord != null && setupRecord.ToolingSetupType == (int)ToolingSetupType.Setup)
                                     {
                                         var tooling = _DbContext.Tooling.Find(setupRecord.ToolingId);
                                         var mold = _DbContext.InjectionMold.Where(m => m.ToolingId == tooling.ToolingId).FirstOrDefault();

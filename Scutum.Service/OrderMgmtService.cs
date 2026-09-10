@@ -1896,7 +1896,7 @@ namespace Scutum.Service
                 {
                     WorkOrderAutoCpltDto dto = new WorkOrderAutoCpltDto() { WorkOrderId = id, CurrentDateTime = endDateTime };
                     var activeRcdStatus = RcdStatus.Active.ToInt32();
-                    var latestActiveAsgmt = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                    var latestActiveAsgmt = _DbContext.WorkOrderCenterAsgmt.Include(m => m.WorkCenter).AsNoTracking()
                         .Where(e => e.RcdStatus == activeRcdStatus && e.WorkOrderId == id)
                         .OrderByDescending(x => x.RcdTimestamp)
                         .ThenByDescending(x => x.Id)
@@ -1927,7 +1927,7 @@ namespace Scutum.Service
                                 if (eqUnitAsgmt != null)
                                 {
                                     var setupRecord = _DbContext.ToolingSetupRecord.Where(m => m.WorkUnitId == workUnit.WorkUnitId).OrderByDescending(m => m.BeginAt).FirstOrDefault();
-                                    if (setupRecord != null && setupRecord.EndAt != null)
+                                    if (setupRecord != null && setupRecord.ToolingSetupType != (int)ToolingSetupType.Setup)
                                     {
                                         var tooling = _DbContext.Tooling.Find(setupRecord.ToolingId);
                                         var mold = _DbContext.InjectionMold.Where(m => m.ToolingId == tooling.ToolingId).FirstOrDefault();
@@ -1966,11 +1966,43 @@ namespace Scutum.Service
                                                 }
                                                 dto.CurrentCpltQty = Convert.ToInt32(mold.UsefulCavityQty * Math.Round(diffs.Where(m => m > 0).Sum(), 2));
                                             }
+                                            else
+                                            {
+                                                throw new Exception("设备 [" + eq.EqName + "] 未绑定合模参数");
+                                            }
+                                        }
+                                        else
+                                        {
+                                            if (mold == null)
+                                            {
+                                                throw new Exception("工具 [" + tooling.ToolingName + "] 不是模具");
+                                            }
+                                            else
+                                            {
+                                                throw new Exception("模具 [" + tooling.ToolingName + "] 未设置可用穴数");
+                                            }
                                         }
                                     }
+                                    else
+                                    {
+                                        throw new Exception("生产中心 [" + latestActiveAsgmt.WorkCenter.WorkCenterName + "] 未上模");
+                                    }
+                                }
+                                else
+                                {
+                                    throw new Exception("生产中心 [" + latestActiveAsgmt.WorkCenter.WorkCenterName + "] -工作单元 [" + workUnit.WorkUnitName + "] 未设置主机");
                                 }
                             }
+                            else
+                            {
+                                throw new Exception("生产中心 [" + latestActiveAsgmt.WorkCenter.WorkCenterName + "] 未设置工作单元");
+                            }
                         }
+                    }
+                    else
+                    {
+                        var workOrder = _DbContext.WorkOrder.Find(id);
+                        throw new Exception("工单 [" + workOrder.WorkOrderNo + "] 处于非生产状态");
                     }
                     result.Add(dto);
                 }

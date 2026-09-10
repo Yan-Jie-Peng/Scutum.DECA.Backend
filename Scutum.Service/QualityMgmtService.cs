@@ -2605,8 +2605,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         BatchNo = "",
                         Memo = "系统定时推送",
                         GeneratedAt = now,
-                        GeneratedBy = opUserId,
-                        CreatedBy = opUserId,
+                        GeneratedBy = Convert.ToInt32(opUserId),
                         InspOrderDetail = new List<InspOrderDetailDto>()
                     });
                     pushed++;

@@ -63,8 +63,11 @@ public sealed class DigiwinGatewayClient : IDigiwinGatewayClient
             throw new DigiwinGatewayException($"{actionName} 请求报文组装失败：{ex.Message}", ex);
         }
 
+        // DisableFormatting 已是单行；再剥 \r，防止字段值等路径带入 ^M（CR）
+        var soapRequest = envelope.ToString(SaveOptions.DisableFormatting).Replace("\r", string.Empty);
+
         string soapText;
-        using (var content = new StringContent(envelope.ToString(SaveOptions.DisableFormatting), Encoding.UTF8, "text/xml"))
+        using (var content = new StringContent(soapRequest, Encoding.UTF8, "text/xml"))
         {
             try
             {

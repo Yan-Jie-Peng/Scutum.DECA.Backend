@@ -1906,7 +1906,7 @@ namespace Scutum.Service
                         //对比工单最后一次启动时间，与工单最后一次报工时间，最近的时间即为当前统计的开始时间
                         var resumeStatus = WorkOrderOpType.Resume.ToInt32();
                         var startStatus = WorkOrderOpType.Start.ToInt32();
-                        var latestProductStatus = _DbContext.WorkOrderOpRcd.Where(m => m.OpType == resumeStatus || m.OpType == startStatus).OrderByDescending(m => m.OpDateTime).FirstOrDefault();
+                        var latestProductStatus = _DbContext.WorkOrderOpRcd.Where(m => m.WorkOrderId == id && (m.OpType == resumeStatus || m.OpType == startStatus)).OrderByDescending(m => m.OpDateTime).FirstOrDefault();
                         if (latestProductStatus != null)
                         {
                             dto.LastestProductDateTime = latestProductStatus.OpDateTime;
@@ -1946,6 +1946,7 @@ namespace Scutum.Service
                                                                  a.tagvalue,
                                                                  a.timestamp
                                                              }).ToList();
+
                                                 var diffs = new List<decimal>();
                                                 if (datas.Count > 1)
                                                 {

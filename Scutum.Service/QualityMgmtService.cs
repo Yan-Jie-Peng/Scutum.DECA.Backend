@@ -2531,6 +2531,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
         public int PushPatrolInspOrders()
         {
+            CleanupStalePatrolInspOrders();
+
             const int intervalHours = 2;
             var now = DateTime.Now;
             var pushed = 0;
@@ -2577,8 +2579,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (firstArticle.InspOrderStatus != reviewStatus
                         || firstArticle.InspResult != qualified
                         || !firstArticle.ReviewedAt.HasValue
-                        || !firstArticle.ReviewedBy.HasValue
-                        || firstArticle.ReviewedBy.Value <= 0)
+                        || firstArticle.CreatedBy <= 0)
                         continue;
 
                     patrolStats.TryGetValue(wo.WorkOrderId, out var stats);
@@ -2589,7 +2590,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (now < nextDue)
                         continue;
 
-                    var opUserId = firstArticle.ReviewedBy.Value;
+                    var opUserId = firstArticle.CreatedBy;
                     GenerateInspOrder(new InspOrderDto
                     {
                         InspOrderDate = DateOnly.FromDateTime(now),
@@ -2618,6 +2619,52 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
 
             return pushed;
+        }
+
+        /// <summary>
+        /// 工单已完工或已关闭时，删除其上仍为待检的巡检单。
+        /// </summary>
+        private int CleanupStalePatrolInspOrders()
+        {
+            var finishedStatuses = new[]
+            {
+                (int)WorkOrderStatus.Completed,
+                (int)WorkOrderStatus.Closed
+            };
+            var waitStatus = (int)InspOrderStatus.Wait;
+            var patrolType = (int)InspType.PatrolInspection;
+
+            var staleOrders = (
+                from o in _DbContext.InspOrder
+                join w in _DbContext.WorkOrder on o.SourceId equals w.WorkOrderId
+                where o.SourceType == InspOrderSourceWorkOrder
+                    && o.InspType == patrolType
+                    && o.InspOrderStatus == waitStatus
+                    && finishedStatuses.Contains(w.WorkOrderStatus)
+                select o
+            ).ToList();
+
+            if (staleOrders.Count == 0)
+                return 0;
+
+            var ids = staleOrders.Select(o => o.InspOrderId).ToList();
+            using (var ts = _DbContext.Database.BeginTransaction())
+            {
+                _DbContext.InspOrderDefectDetail.RemoveRange(
+                    _DbContext.InspOrderDefectDetail.Where(x => ids.Contains(x.InspOrderId)));
+                _DbContext.SaveChanges();
+                _DbContext.InspOrderDetail.RemoveRange(
+                    _DbContext.InspOrderDetail.Where(x => ids.Contains(x.InspOrderId)));
+                _DbContext.SaveChanges();
+                _DbContext.InspOrder.RemoveRange(staleOrders);
+                _DbContext.SaveChanges();
+                ts.Commit();
+            }
+
+            _Logger.LogInformation(
+                "CleanupStalePatrolInspOrders removed {Count} pending patrol insp order(s) for completed/closed work orders",
+                ids.Count);
+            return ids.Count;
         }
 
         public void UpdateInspOrder(InspOrderDto entity)

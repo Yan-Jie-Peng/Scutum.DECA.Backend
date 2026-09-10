@@ -7,7 +7,8 @@ using Scutum.IService;
 namespace Scutum.Api.Tasks
 {
     /// <summary>
-    /// 巡检单定时推送：运行中工单在首件检合格审核后按 2 小时槽位生成待检巡检单。
+    /// 巡检单定时推送：运行中工单在首件检合格审核后按 2 小时槽位生成待检巡检单；
+    /// 并清理已完工/已关闭工单上仍待检的巡检单。
     /// </summary>
     [DisallowConcurrentExecution]
     public class PatrolInspPushTask : IJob

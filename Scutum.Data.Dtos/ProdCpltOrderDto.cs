@@ -26,6 +26,11 @@ public class ProdCpltOrderDto
     public string ErpInspOrderNo { get; set; }
 
     /// <summary>
+    /// 产品批次
+    /// </summary>
+    public string BatchNo { get; set; }
+
+    /// <summary>
     /// 产品 ID
     /// </summary>
     public int ProductId { get; set; }

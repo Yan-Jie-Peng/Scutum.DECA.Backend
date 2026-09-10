@@ -22,6 +22,12 @@ public partial class ProdCpltOrder
 
     public int AreaId { get; set; }
     public string ErpStockInOrderNo { get; set; }
+
+    /// <summary>
+    /// 产品批次
+    /// </summary>
+    public string BatchNo { get; set; }
+
     /// <summary>
     /// 成品存储区
     /// </summary>

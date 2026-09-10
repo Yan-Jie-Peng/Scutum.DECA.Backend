@@ -560,11 +560,11 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
-        [HttpGet]
-        public ExecResult CheckProdCpltOrder(int id, int userId)
+        [HttpPost]
+        public ExecResult<string> CheckProdCpltOrder(List<int> ids, int userId)
         {
-            _Service.CheckProdCpltOrder(id, userId);
-            return ExecResult.Success();
+            var erpStockInOrderNo = _Service.CheckProdCpltOrder(ids, userId);
+            return ExecResult.Success(erpStockInOrderNo);
         }
 
         [HttpGet]

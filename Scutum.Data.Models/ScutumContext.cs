@@ -3553,6 +3553,10 @@ public partial class ScutumContext : DbContext
 .IsRequired()
 .HasMaxLength(50)
 .HasComment("");
+            entity.Property(e => e.BatchNo)
+                .IsRequired()
+                .HasMaxLength(50)
+                .HasComment("产品批次");
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);

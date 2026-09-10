@@ -126,7 +126,7 @@ namespace Scutum.IService
 
         bool VerifyFQCPassed(int id);
 
-        void CheckProdCpltOrder(int id, int userId);
+        string CheckProdCpltOrder(List<int> ids, int userId);
 
         void UnCheckProdCpltOrder(int id, int userId);
 

@@ -2265,6 +2265,7 @@ namespace Scutum.Service
                         CreatedBy = createdBy,
                         CreatedAt = entity.CreatedAt != default ? entity.CreatedAt : DateTime.Now,
                         Memo = entity.Memo,
+                        BatchNo = entity.BatchNo ?? "",
                         IsDelete = false,
                         ErpStockInOrderNo = ""
                     };
@@ -2298,6 +2299,7 @@ namespace Scutum.Service
                     model.OrderDate = entity.OrderDate;
                     model.Qty = entity.Qty;
                     model.Memo = entity.Memo;
+                    model.BatchNo = entity.BatchNo ?? "";
                     _DbContext.SaveChanges();
                     ts.Commit();
                     return model.ProdCpltOrderId;
@@ -2352,50 +2354,90 @@ namespace Scutum.Service
             }
         }
 
-        public void CheckProdCpltOrder(int id, int userId)
+        public string CheckProdCpltOrder(List<int> ids, int userId)
         {
-            try
+            if (ids == null || ids.Count == 0)
+                throw new BusinessException("请选择待审核的成品完工单");
+
+            var distinctIds = ids.Distinct().ToList();
+
+            var empNo = _ErpOptions.User;
+            if (string.IsNullOrWhiteSpace(empNo))
+                throw new BusinessException("未配置鼎捷 ERP 账号（DigiwinTiptopUser），无法推送审核");
+
+            var orderMap = _DbContext.ProdCpltOrder
+                .Include(m => m.MfgOrder).ThenInclude(m => m.Dept)
+                .Include(m => m.StorageZone)
+                .Where(m => distinctIds.Contains(m.ProdCpltOrderId))
+                .ToDictionary(m => m.ProdCpltOrderId);
+
+            if (orderMap.Count != distinctIds.Count)
             {
-                var ProdCpltOrder = _DbContext.ProdCpltOrder.Find(id);
-                if (ProdCpltOrder == null) throw new BusinessException("成品完工单不存在");
-                if (ProdCpltOrder.ReviewedAt != null) throw new BusinessException("当前成品完工单已审核");
+                var missing = distinctIds.Where(id => !orderMap.ContainsKey(id));
+                throw new BusinessException($"成品完工单不存在：{string.Join(",", missing)}");
+            }
 
-                var FqcOrder = _DbContext.InspOrder.Where(m => m.SourceType == "ProdCpltOrder" && m.SourceId == id).FirstOrDefault();
-                if (FqcOrder == null) throw new BusinessException("未找到当前完工单对应FQC记录，不允许入库");
-                if (FqcOrder.InspOrderStatus != (int)InspOrderStatus.Review) throw new BusinessException("FQC尚未完成，不允许入库");
+            // 保持入参顺序
+            var orders = distinctIds.Select(id => orderMap[id]).ToList();
 
-                var empNo = _ErpOptions.User;
-                if (string.IsNullOrWhiteSpace(empNo))
-                    throw new BusinessException("未配置鼎捷 ERP 账号（DigiwinTiptopUser），无法推送审核");
+            var fqcOrders = _DbContext.InspOrder
+                .Where(m => m.SourceType == "ProdCpltOrder" && distinctIds.Contains(m.SourceId))
+                .ToList();
 
-                var mfgOrderNo = ProdCpltOrder.MfgOrder?.MfgOrderNo;
-                if (string.IsNullOrWhiteSpace(mfgOrderNo))
-                    throw new BusinessException("完工单未关联有效制造订单号，无法推送 ERP");
+            string deptCode = null;
+            var fqcByOrderId = new Dictionary<int, InspOrder>();
 
-                var storageZoneCode = ProdCpltOrder.StorageZone?.StorageZoneCode;
-                if (string.IsNullOrWhiteSpace(storageZoneCode))
-                    throw new BusinessException("完工单未指定成品库区，无法推送 ERP");
+            foreach (var order in orders)
+            {
+                var orderLabel = string.IsNullOrWhiteSpace(order.OrderNo) ? order.ProdCpltOrderId.ToString() : order.OrderNo;
+                if (order.ReviewedAt != null)
+                    throw new BusinessException($"成品完工单【{orderLabel}】已审核");
 
-                var deptCode = ProdCpltOrder.MfgOrder.Dept.DeptCode;
-                if (string.IsNullOrWhiteSpace(deptCode))
-                    throw new BusinessException("完工单未指定部门，无法推送 ERP");
+                var fqcOrder = fqcOrders.FirstOrDefault(m => m.SourceId == order.ProdCpltOrderId);
+                if (fqcOrder == null)
+                    throw new BusinessException($"成品完工单【{orderLabel}】未找到对应FQC记录，不允许入库");
+                if (fqcOrder.InspOrderStatus != (int)InspOrderStatus.Review)
+                    throw new BusinessException($"成品完工单【{orderLabel}】FQC尚未完成，不允许入库");
 
-                // 第一步：已有 ERP FQC 单号则跳过；否则调 CreateFQCData 并落库
-                var erpInspOrderNo = FqcOrder.ErpInspOrderNo;
+                if (string.IsNullOrWhiteSpace(order.MfgOrder?.MfgOrderNo))
+                    throw new BusinessException($"成品完工单【{orderLabel}】未关联有效制造订单号，无法推送 ERP");
+
+                if (string.IsNullOrWhiteSpace(order.StorageZone?.StorageZoneCode))
+                    throw new BusinessException($"成品完工单【{orderLabel}】未指定成品库区，无法推送 ERP");
+
+                var thisDept = order.MfgOrder?.Dept?.DeptCode;
+                if (string.IsNullOrWhiteSpace(thisDept))
+                    throw new BusinessException($"成品完工单【{orderLabel}】未指定部门，无法推送 ERP");
+
+                if (deptCode == null)
+                    deptCode = thisDept;
+                else if (!string.Equals(deptCode, thisDept, StringComparison.Ordinal))
+                    throw new BusinessException("所选成品完工单部门不一致，不允许合并入库");
+
+                fqcByOrderId[order.ProdCpltOrderId] = fqcOrder;
+            }
+
+            // 第一步：逐单推送 ERP FQC（已有单号则跳过）
+            var erpInspByOrderId = new Dictionary<int, string>();
+            foreach (var order in orders)
+            {
+                var orderLabel = string.IsNullOrWhiteSpace(order.OrderNo) ? order.ProdCpltOrderId.ToString() : order.OrderNo;
+                var fqcOrder = fqcByOrderId[order.ProdCpltOrderId];
+                var erpInspOrderNo = fqcOrder.ErpInspOrderNo;
                 if (string.IsNullOrWhiteSpace(erpInspOrderNo))
                 {
-                    var inspAt = FqcOrder.GeneratedAt;
+                    var inspAt = fqcOrder.GeneratedAt;
                     var fqcResult = CallDigiwin(() => _Erp.CreateFqcDataAsync(new CreateFqcDataRequest
                     {
                         FQCNO = "HWBA",
-                        MfgOrderNo = mfgOrderNo,
+                        MfgOrderNo = order.MfgOrder.MfgOrderNo,
                         InspectType = "N",
                         NG_Flag = "N",
                         InspectDate = inspAt.ToString("yyyy/MM/dd"),
                         InspectTime = inspAt.ToString("HH:mm"),
-                        InspectSampleQTY = FormatErpQty(FqcOrder.QualifiedQty),
-                        OKQTY = FormatErpQty(FqcOrder.QualifiedQty),
-                        InspectResult = FqcOrder.InspResult.ToString(CultureInfo.InvariantCulture),
+                        InspectSampleQTY = FormatErpQty(fqcOrder.QualifiedQty),
+                        OKQTY = FormatErpQty(fqcOrder.QualifiedQty),
+                        InspectResult = fqcOrder.InspResult.ToString(CultureInfo.InvariantCulture),
                         InspectEmpNO = empNo,
                         OtherReason = "",
                         InspectHour = "0",
@@ -2403,49 +2445,63 @@ namespace Scutum.Service
                         CheckStatus = "1"
                     }));
                     if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
-                        throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");
+                        throw new BusinessException($"成品完工单【{orderLabel}】推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");
 
                     erpInspOrderNo = fqcResult.ReturnValue;
-                    FqcOrder.ErpInspOrderNo = erpInspOrderNo;
+                    fqcOrder.ErpInspOrderNo = erpInspOrderNo;
                     _DbContext.SaveChanges();
                 }
 
-                // 第二步：调完工入库，成功后写入库单号并审核
-                var stockinRequest = new CreateWoStockinRequest
-                {
-                    InStockType = "HWAA",
-                    InStockDate = DateTime.Now.ToString("yyyy/MM/dd"),
-                    dept = deptCode,
-                    EmpNO = empNo,
-                    Remark = string.IsNullOrWhiteSpace(ProdCpltOrder.Memo) ? "成品入库" : ProdCpltOrder.Memo
-                };
+                erpInspByOrderId[order.ProdCpltOrderId] = erpInspOrderNo;
+            }
+
+            // 第二步：多明细一次推送完工入库
+            var remark = orders.Count == 1 && !string.IsNullOrWhiteSpace(orders[0].Memo)
+                ? orders[0].Memo
+                : "成品入库";
+
+            var stockinRequest = new CreateWoStockinRequest
+            {
+                InStockType = "HWAA",
+                InStockDate = DateTime.Now.ToString("yyyy/MM/dd"),
+                dept = deptCode,
+                EmpNO = empNo,
+                Remark = remark
+            };
+
+            for (var i = 0; i < orders.Count; i++)
+            {
+                var order = orders[i];
                 stockinRequest.Details.Add(new WoStockinDetail
                 {
-                    SEQ = "1",
-                    FQCNO = erpInspOrderNo,
-                    MfgOrderNo = mfgOrderNo,
-                    StorageZoneCode = storageZoneCode,
-                    BatchNo = FqcOrder.BatchNo ?? "",
+                    SEQ = (i + 1).ToString(CultureInfo.InvariantCulture),
+                    FQCNO = erpInspByOrderId[order.ProdCpltOrderId],
+                    MfgOrderNo = order.MfgOrder.MfgOrderNo,
+                    StorageZoneCode = order.StorageZone.StorageZoneCode,
+                    BatchNo = order.BatchNo ?? "",
                     sfv06 = "",
-                    QTY = FormatErpQty(ProdCpltOrder.Qty),
+                    QTY = FormatErpQty(order.Qty),
                     ProductID = "",
                     Remark = ""
                 });
-
-                var stockinResult = CallDigiwin(() => _Erp.CreateWoStockinAsync(stockinRequest));
-                if (!stockinResult.Success || string.IsNullOrWhiteSpace(stockinResult.ReturnValue))
-                    throw new BusinessException($"推送 ERP-完工入库失败：[{stockinResult.Code}] {stockinResult.Description}");
-
-                ProdCpltOrder.OrderStatus = (int)ProdCpltOrderStatus.Review;
-                ProdCpltOrder.ReviewedBy = userId;
-                ProdCpltOrder.ReviewedAt = DateTime.Now;
-                ProdCpltOrder.ErpStockInOrderNo = stockinResult.ReturnValue;
-                _DbContext.SaveChanges();
             }
-            catch (Exception)
+
+            var stockinResult = CallDigiwin(() => _Erp.CreateWoStockinAsync(stockinRequest));
+            if (!stockinResult.Success || string.IsNullOrWhiteSpace(stockinResult.ReturnValue))
+                throw new BusinessException($"推送 ERP-完工入库失败：[{stockinResult.Code}] {stockinResult.Description}");
+
+            var now = DateTime.Now;
+            var erpStockInOrderNo = stockinResult.ReturnValue;
+            foreach (var order in orders)
             {
-                throw;
+                order.OrderStatus = (int)ProdCpltOrderStatus.Review;
+                order.ReviewedBy = userId;
+                order.ReviewedAt = now;
+                order.ErpStockInOrderNo = erpStockInOrderNo;
             }
+            _DbContext.SaveChanges();
+
+            return erpStockInOrderNo;
         }
 
         private static string FormatErpQty(decimal qty) =>
@@ -2520,6 +2576,7 @@ namespace Scutum.Service
                             ReviewedByName = ru != null ? ru.UserName : "",
                             ReviewedAt = a.ReviewedAt,
                             Memo = a.Memo,
+                            BatchNo = a.BatchNo,
                             IsDelete = a.IsDelete,
                             DeptCode = b.Dept.DeptCode,
                             DeptName = b.Dept.DeptName,
@@ -2577,6 +2634,7 @@ namespace Scutum.Service
                             ReviewedByName = ru != null ? ru.UserName : "",
                             ReviewedAt = a.ReviewedAt,
                             Memo = a.Memo,
+                            BatchNo = a.BatchNo,
                             FqcOrderResult = x.InspResult,
                             FqcOrderStatus = x.InspOrderStatus
                         };

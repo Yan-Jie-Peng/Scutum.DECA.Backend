@@ -2537,7 +2537,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
             var runningWorkOrders = _DbContext.WorkOrder.AsNoTracking()
                 .Where(w => w.WorkOrderStatus == (int)WorkOrderStatus.InProcess)
-                .Select(w => new { w.WorkOrderId, w.ProductId })
+                .Select(w => new { w.WorkOrderId, w.ProductId, w.WorkOrderNo })
                 .ToList();
             if (runningWorkOrders.Count == 0)
                 return 0;

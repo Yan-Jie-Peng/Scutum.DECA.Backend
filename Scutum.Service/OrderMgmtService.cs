@@ -2669,7 +2669,9 @@ namespace Scutum.Service
                             Memo = a.Memo,
                             BatchNo = a.BatchNo,
                             FqcOrderResult = x.InspResult,
-                            FqcOrderStatus = x.InspOrderStatus
+                            FqcOrderStatus = x.InspOrderStatus,
+                            ErpInspOrderNo = x.ErpInspOrderNo,
+                            ErpStockInOrderNo = a.ErpStockInOrderNo
                         };
 
             if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))

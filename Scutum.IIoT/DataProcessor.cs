@@ -209,22 +209,22 @@ namespace Scutum.IIoT
                 // 5) 与当前时间差（秒）：LastUpdateTime 为 Unix 毫秒。
                 //    可用 (nowMs() - [A.LastUpdateTime]) / 1000.0
                 //    或简写 ageSeconds([A.LastUpdateTime]) 表示「当前时间 − 点上次更新时间」的秒数
-                // 同时支持 [对象]（无属性时默认 RealtimeValue）
+                // 6) 路径可省略前缀，缺省继承当前计算点的 Channel/Device/TagTopic：
+                //    [Tag] / [Device.Tag] / [Channel.Device.Tag] / [Channel.Device.Topic.Tag]
+                //    末段为 RealtimeValue|LastUpdateTime 时视为属性，否则默认 RealtimeValue
                 if (!string.IsNullOrEmpty(tagItem.CalcExpression))
                 {
                     // 表达式是否错误
                     bool hasError = false;
-                    // NCalc 参数名不适合直接使用“对象.属性”，先做别名映射
-                    var placeholderMap = new Dictionary<string, (string ObjectName, string PropertyName)>(StringComparer.Ordinal);
-                    string normalizedExpression = tagItem.CalcExpression;
+                    // NCalc 参数名不适合直接使用路径，先做别名映射 → (FullTagName, PropertyName)
+                    var placeholderMap = new Dictionary<string, (string FullTagName, string PropertyName)>(StringComparer.Ordinal);
 
-                    // 解析表达式中的 [对象] / [对象.属性] 变量
-                    var pattern = @"\[\s*([^\[\]\.\s]+)\s*(?:\.\s*([^\[\]\.\s]+)\s*)?\]";
-                    var matches = Regex.Matches(tagItem.CalcExpression, pattern);
+                    // 解析 [路径] / [路径.属性]，路径段数 1~4
+                    var pattern = @"\[\s*((?:[^\[\]\.\s]+\s*\.\s*)*[^\[\]\.\s]+)\s*\]";
 
                     int placeholderIndex = 0;
                     var fullVariableToPlaceholder = new Dictionary<string, string>(StringComparer.Ordinal);
-                    normalizedExpression = Regex.Replace(tagItem.CalcExpression, pattern, m =>
+                    string normalizedExpression = Regex.Replace(tagItem.CalcExpression, pattern, m =>
                     {
                         if (!m.Success || m.Groups.Count < 2) return m.Value;
                         var fullVariable = m.Groups[0].Value;
@@ -232,11 +232,15 @@ namespace Scutum.IIoT
                         {
                             existingPlaceholder = $"_p{placeholderIndex++}";
                             fullVariableToPlaceholder[fullVariable] = existingPlaceholder;
-                            var objectName = m.Groups[1].Value;
-                            var propertyName = (m.Groups.Count >= 3 && m.Groups[2].Success && !string.IsNullOrWhiteSpace(m.Groups[2].Value))
-                                ? m.Groups[2].Value
-                                : "RealtimeValue";
-                            placeholderMap[existingPlaceholder] = (objectName, propertyName);
+                            if (!TryResolveCalcVariable(m.Groups[1].Value, tagItem, out var fullTagName, out var propertyName))
+                            {
+                                // 解析失败时仍占位，求值时按错误处理
+                                placeholderMap[existingPlaceholder] = (string.Empty, string.Empty);
+                            }
+                            else
+                            {
+                                placeholderMap[existingPlaceholder] = (fullTagName, propertyName);
+                            }
                         }
                         return existingPlaceholder;
                     });
@@ -262,19 +266,18 @@ namespace Scutum.IIoT
                     };
                     expr.EvaluateParameter += (string name, ParameterEventArgs args) =>
                     {
-                        if (!placeholderMap.TryGetValue(name, out var variableInfo))
+                        if (!placeholderMap.TryGetValue(name, out var variableInfo) ||
+                            string.IsNullOrEmpty(variableInfo.FullTagName) ||
+                            string.IsNullOrEmpty(variableInfo.PropertyName))
                         {
                             args.Result = 0;
                             hasError = true;
-                            DataAcqLogger.Logger.Debug($"参数未映射: {name}，表达式: {tagItem.CalcExpression}");
+                            DataAcqLogger.Logger.Debug($"参数未映射或路径无效: {name}，表达式: {tagItem.CalcExpression}");
                             return;
                         }
 
-                        string objectName = variableInfo.ObjectName;
+                        string fullTagName = variableInfo.FullTagName;
                         string propertyName = variableInfo.PropertyName;
-
-                        // 组合全名
-                        var fullTagName = string.IsNullOrEmpty(tagItem.TagTopic) ?  $"{tagItem.ChannelName}.{tagItem.DeviceName}.{objectName}" : $"{tagItem.ChannelName}.{tagItem.DeviceName}.{tagItem.TagTopic}.{objectName}";
 
                         _tagByFullName.TryGetValue(fullTagName, out var realTag);
 
@@ -284,7 +287,7 @@ namespace Scutum.IIoT
                         {
                             hasError = true;
                             args.Result = 0;
-                            DataAcqLogger.Logger.Debug($"属性不存在或获取失败: {propertyName}，对象: {objectName}");
+                            DataAcqLogger.Logger.Debug($"属性不存在或获取失败: {propertyName}，点: {fullTagName}");
                             return;
                         }
 
@@ -336,6 +339,78 @@ namespace Scutum.IIoT
             }
         }
 
+        /// <summary>
+        /// 解析计算表达式中的路径：末段若为已知属性则拆出；路径缺省段继承当前计算点。
+        /// </summary>
+        private static bool TryResolveCalcVariable(string inner, TagDto calcTag, out string fullTagName, out string propertyName)
+        {
+            fullTagName = string.Empty;
+            propertyName = "RealtimeValue";
+
+            if (string.IsNullOrWhiteSpace(inner) || calcTag == null)
+                return false;
+
+            var parts = inner.Split('.', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 0)
+                return false;
+
+            if (IsKnownTagProperty(parts[^1]))
+            {
+                propertyName = parts[^1];
+                parts = parts[..^1];
+            }
+
+            if (parts.Length is < 1 or > 4)
+                return false;
+
+            string channel;
+            string device;
+            string? topic;
+            string tagName;
+
+            switch (parts.Length)
+            {
+                case 1:
+                    channel = calcTag.ChannelName;
+                    device = calcTag.DeviceName;
+                    topic = calcTag.TagTopic;
+                    tagName = parts[0];
+                    break;
+                case 2:
+                    channel = calcTag.ChannelName;
+                    device = parts[0];
+                    topic = calcTag.TagTopic;
+                    tagName = parts[1];
+                    break;
+                case 3:
+                    channel = parts[0];
+                    device = parts[1];
+                    topic = null;
+                    tagName = parts[2];
+                    break;
+                default: // 4
+                    channel = parts[0];
+                    device = parts[1];
+                    topic = parts[2];
+                    tagName = parts[3];
+                    break;
+            }
+
+            if (string.IsNullOrEmpty(channel) || string.IsNullOrEmpty(device) || string.IsNullOrEmpty(tagName))
+                return false;
+
+            fullTagName = string.IsNullOrEmpty(topic)
+                ? $"{channel}.{device}.{tagName}"
+                : $"{channel}.{device}.{topic}.{tagName}";
+            return true;
+        }
+
+        private static bool IsKnownTagProperty(string name)
+        {
+            return string.Equals(name, "RealtimeValue", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(name, "LastUpdateTime", StringComparison.OrdinalIgnoreCase);
+        }
+
         // 统一的获取属性值方法
         private object GetTagPropertyValue(TagDto tag, string propertyName, out bool hasError)
         {
@@ -359,12 +434,14 @@ namespace Scutum.IIoT
                 switch (propertyName.ToLower())
                 {
                     case "realtimevalue":
-                        if (tag.RealtimeValue == null)
+                        // RealtimeValue 为 null 时回退 DefaultValue；默认值也没有则失败
+                        var valueSource = tag.RealtimeValue ?? tag.DefaultValue;
+                        if (valueSource == null)
                         {
                             hasError = true;
                             return 0;
                         }
-                        var raw = tag.RealtimeValue.Trim();
+                        var raw = valueSource.Trim();
                         // 全空：仍可作为空字符串参与比较，例如 if([X.RealtimeValue]=='',1,0)
                         if (raw.Length == 0)
                         {

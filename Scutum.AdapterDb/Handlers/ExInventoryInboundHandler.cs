@@ -86,15 +86,15 @@ public class ExInventoryInboundHandler : AdapterInboundHandlerBase<ExInventory>
             existing.StockUnitId = unitId;
             existing.StartDate = startDate;
             existing.EndDate = endDate;
-            existing.HasBatch = row.HasBatch;
-            existing.HasSN = row.HasSN;
-            existing.HasGtin = row.HasGtin;
-            existing.HasShelfLife = row.HasShelfLife;
-            existing.ShelfLifeDays = row.ShelfLifeDays;
-            existing.IsSelf = row.IsSelf;
-            existing.IsPurchase = row.IsPurchase;
-            existing.IsOutsourcing = row.IsOutsourcing;
-            existing.IsSale = row.IsSale;
+            //existing.HasBatch = row.HasBatch;
+            //existing.HasSN = row.HasSN;
+            //existing.HasGtin = row.HasGtin;
+            //existing.HasShelfLife = row.HasShelfLife;
+            //existing.ShelfLifeDays = row.ShelfLifeDays;
+            //existing.IsSelf = row.IsSelf;
+            //existing.IsPurchase = row.IsPurchase;
+            //existing.IsOutsourcing = row.IsOutsourcing;
+            //existing.IsSale = row.IsSale;
             existing.Memo = row.Memo ?? string.Empty;
         }
 

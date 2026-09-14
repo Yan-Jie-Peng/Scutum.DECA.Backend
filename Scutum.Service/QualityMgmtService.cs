@@ -2472,8 +2472,6 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     entity.InspOrderNo = _SystemMgmtService.GetOrderNo((int)OrderType.InspOrder);
                 }
-                var createdBy = entity.CreatedBy ?? 0;
-                EnsureOpUserExists(createdBy);
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {

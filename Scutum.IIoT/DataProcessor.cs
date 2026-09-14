@@ -422,27 +422,25 @@ namespace Scutum.IIoT
                 return 0;
             }
 
-            // 原始点未正确取到值时不参与计算，避免用陈旧或占位值算出「Good」结果
-            if (string.Equals(tag.Status, "Bad", StringComparison.OrdinalIgnoreCase))
-            {
-                hasError = true;
-                return 0;
-            }
-
             try
             {
                 switch (propertyName.ToLower())
                 {
                     case "realtimevalue":
-                        // RealtimeValue 为 null 时回退 DefaultValue；默认值也没有则失败
-                        var valueSource = tag.RealtimeValue ?? tag.DefaultValue;
+                        // RealtimeValue 为 null/空，或点位 Status 为 Bad 时，回退 DefaultValue；默认值也没有则失败
+                        var isBad = string.Equals(tag.Status, "Bad", StringComparison.OrdinalIgnoreCase);
+                        var realtime = tag.RealtimeValue;
+                        var needDefault = isBad
+                            || realtime == null
+                            || realtime.Trim().Length == 0;
+                        var valueSource = needDefault ? tag.DefaultValue : realtime;
                         if (valueSource == null)
                         {
                             hasError = true;
                             return 0;
                         }
                         var raw = valueSource.Trim();
-                        // 全空：仍可作为空字符串参与比较，例如 if([X.RealtimeValue]=='',1,0)
+                        // 默认值也为全空：仍可作为空字符串参与比较，例如 if([X.RealtimeValue]=='',1,0)
                         if (raw.Length == 0)
                         {
                             return string.Empty;

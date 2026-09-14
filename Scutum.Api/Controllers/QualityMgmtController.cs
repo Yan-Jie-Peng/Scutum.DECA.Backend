@@ -432,6 +432,10 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        [HttpPost]
+        public ExecResult<QueryResult<InspOrderDefectDetailDto>> GetInspOrderDefectDetails(QueryCondition queryCondition) =>
+    ExecResult.Success(_Service.GetInspOrderDefectDetails(queryCondition));
+
         #endregion
 
         #region ERP FQC

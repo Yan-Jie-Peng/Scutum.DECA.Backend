@@ -2262,7 +2262,10 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.WarringValue)
                 .HasPrecision(18, 6)
                 .HasComment("报警值");
-
+            entity.Property(e => e.Memo)
+    .IsRequired()
+    .HasMaxLength(500)
+    .HasComment("");
             entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorDef)
                 .HasForeignKey(d => d.IndicatorId)
                 .OnDelete(DeleteBehavior.Restrict)

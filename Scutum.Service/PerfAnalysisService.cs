@@ -152,7 +152,8 @@ namespace Scutum.Service
                 CriticalValue = entity.CriticalValue,
                 NormalizeRule = entity.NormalizeRule ?? string.Empty,
                 CreatedAt = entity.CreatedAt == default ? DateTime.Now : entity.CreatedAt,
-                CreatedBy = entity.CreatedBy
+                CreatedBy = entity.CreatedBy,
+                Memo = entity.Memo ?? ""
             });
             _DbContext.SaveChanges();
         }
@@ -174,6 +175,7 @@ namespace Scutum.Service
             model.WarringValue = entity.WarringValue;
             model.CriticalValue = entity.CriticalValue;
             model.NormalizeRule = entity.NormalizeRule ?? string.Empty;
+            model.Memo = entity.Memo ?? "";
             _DbContext.SaveChanges();
         }
 
@@ -258,7 +260,8 @@ namespace Scutum.Service
                        NormalizeRule = a.NormalizeRule,
                        CreatedAt = a.CreatedAt,
                        CreatedBy = a.CreatedBy,
-                       CreatedByName = user != null ? user.UserName : string.Empty
+                       CreatedByName = user != null ? user.UserName : string.Empty,
+                       Memo = a.Memo
                    };
         }
 

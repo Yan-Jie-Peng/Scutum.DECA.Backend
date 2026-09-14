@@ -76,6 +76,7 @@ public partial class IndicatorDefDto
     public int CreatedBy { get; set; }
 
     public string CreatedByName { get; set; }
+    public string Memo { get; set; }
 }
 
 /// <summary>

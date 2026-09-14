@@ -3490,6 +3490,75 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 throw new BusinessException(ex.Message, ex);
             }
         }
+
+        public QueryResult<InspOrderDefectDetailDto> GetInspOrderDefectDetails(QueryCondition queryCondition)
+        {
+            var InspOrderStatusReview = (int)InspOrderStatus.Review;
+            var query_IPQC = from a in _DbContext.InspOrderDefectDetail
+                             .Include(m => m.Defect)
+                             .Include(m => m.InspOrder)
+                             .Include(m => m.InspOrder.Sip)
+                             .Include(m => m.InspOrder.Sip.Inventory)
+                             .Include(m => m.InspOrder.CreatedByNavigation)
+                             join b in _DbContext.WorkOrder
+                             .Include(m => m.MfgOrder)
+                             .Include(m => m.MfgOrder.Area)
+                             on a.InspOrder.SourceId equals b.WorkOrderId
+                             where a.InspOrder.InspOrderStatus == InspOrderStatusReview && a.InspOrder.SourceType == "WorkOrder"
+                             select new InspOrderDefectDetailDto()
+                             {
+                                 ControlPlanStage = a.InspOrder.ControlPlanStage,
+                                 InspType = a.InspOrder.InspType,
+                                 CreateAt = a.InspOrder.CreatedAt,
+                                 CreateByName = a.InspOrder.CreatedByNavigation == null ? "" : a.InspOrder.CreatedByNavigation.UserName,
+                                 DefectId = a.DefectId,
+                                 DefectCode = a.Defect.DefectCode,
+                                 DefectName = a.Defect.DefectName,
+                                 InspOrderDate = a.InspOrder.InspOrderDate,
+                                 InspOrderId = a.InspOrderId,
+                                 InspOrderDefectDetailId = a.InspOrderDefectDetailId,
+                                 InventoryId = a.InspOrder.Sip.InventoryId,
+                                 InventoryCode = a.InspOrder.Sip.Inventory.InventoryCode,
+                                 InventoryName = a.InspOrder.Sip.Inventory.InventoryName,
+                                 Quantity = a.Quantity,
+                                 AreaId = b.MfgOrder.Area.AreaId,
+                                 AreaCode = b.MfgOrder.Area.AreaCode,
+                                 AreaName = b.MfgOrder.Area.AreaName
+                             };
+            var query_FQC = from a in _DbContext.InspOrderDefectDetail
+                 .Include(m => m.Defect)
+                 .Include(m => m.InspOrder)
+                 .Include(m => m.InspOrder.Sip)
+                 .Include(m => m.InspOrder.Sip.Inventory)
+                 .Include(m => m.InspOrder.CreatedByNavigation)
+                            join b in _DbContext.ProdCpltOrder
+                            .Include(m => m.MfgOrder)
+                            .Include(m => m.MfgOrder.Area)
+                            on a.InspOrder.SourceId equals b.ProdCpltOrderId
+                            where a.InspOrder.InspOrderStatus == InspOrderStatusReview && a.InspOrder.SourceType == "ProdCpltOrder"
+                            select new InspOrderDefectDetailDto()
+                            {
+                                ControlPlanStage = a.InspOrder.ControlPlanStage,
+                                InspType = a.InspOrder.InspType,
+                                CreateAt = a.InspOrder.CreatedAt,
+                                CreateByName = a.InspOrder.CreatedByNavigation == null ? "" : a.InspOrder.CreatedByNavigation.UserName,
+                                DefectId = a.DefectId,
+                                DefectCode = a.Defect.DefectCode,
+                                DefectName = a.Defect.DefectName,
+                                InspOrderDate = a.InspOrder.InspOrderDate,
+                                InspOrderId = a.InspOrderId,
+                                InspOrderDefectDetailId = a.InspOrderDefectDetailId,
+                                InventoryId = a.InspOrder.Sip.InventoryId,
+                                InventoryCode = a.InspOrder.Sip.Inventory.InventoryCode,
+                                InventoryName = a.InspOrder.Sip.Inventory.InventoryName,
+                                Quantity = a.Quantity,
+                                AreaId = b.MfgOrder.Area.AreaId,
+                                AreaCode = b.MfgOrder.Area.AreaCode,
+                                AreaName = b.MfgOrder.Area.AreaName
+                            };
+            var query = query_IPQC.Union(query_FQC);
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+        }
         #endregion
     }
 }

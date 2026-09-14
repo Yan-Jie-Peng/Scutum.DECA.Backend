@@ -187,6 +187,8 @@ namespace Scutum.IService
         List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
 
         string GetErpAvailableQty(string mfgOrderNo);
+
+        QueryResult<InspOrderDefectDetailDto> GetInspOrderDefectDetails(QueryCondition queryCondition);
         #endregion
     }
 }

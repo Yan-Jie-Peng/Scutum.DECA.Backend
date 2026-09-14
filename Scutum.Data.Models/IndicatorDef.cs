@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -60,6 +60,7 @@ public partial class IndicatorDef
     public DateTime CreatedAt { get; set; }
 
     public int CreatedBy { get; set; }
+    public string Memo { get; set; }
 
     public virtual Indicator Indicator { get; set; }
 }

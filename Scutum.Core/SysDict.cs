@@ -200,8 +200,10 @@ namespace Scutum.Core
         WorkOrder = 1020,
         //[Display(Name = "报工单")]
         //WorkCpltOrder = 1021,
-        [Display(Name = "质检单")]
+        [Display(Name = "过程检")]
         InspOrder = 1040,
+        [Display(Name = "最终检")]
+        FinalInspOrder = 1048,
         [Display(Name = "设备点检单")]
         EqInspOrder = 1051,
         [Display(Name = "设备保养单")]

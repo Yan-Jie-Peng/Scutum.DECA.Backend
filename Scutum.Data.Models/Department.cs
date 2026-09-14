@@ -15,6 +15,8 @@ public partial class Department
 
     public string Memo { get; set; }
 
+    public string ErpInnerUser { get; set; }
+
     public virtual ICollection<DeptArea> DeptArea { get; set; } = new List<DeptArea>();
 
     public virtual ICollection<DeptEmp> DeptEmp { get; set; } = new List<DeptEmp>();

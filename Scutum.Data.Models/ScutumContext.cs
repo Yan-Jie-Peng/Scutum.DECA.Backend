@@ -1049,6 +1049,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.ErpInnerUser)
+    .IsRequired()
+    .HasMaxLength(25);
         });
 
         modelBuilder.Entity<DeptArea>(entity =>

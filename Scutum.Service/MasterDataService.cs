@@ -1491,7 +1491,8 @@ namespace Scutum.Service
                 DeptCode = entity.DeptCode,
                 DeptName = entity.DeptName,
                 ParentId = entity.ParentId,
-                Memo = entity.Memo ?? ""
+                Memo = entity.Memo ?? "",
+                ErpInnerUser = entity.ErpInnerUser ?? ""
             };
             _DbContext.Department.Add(model);
             _DbContext.SaveChanges();
@@ -1522,6 +1523,7 @@ namespace Scutum.Service
             model.DeptName = entity.DeptName;
             model.ParentId = entity.ParentId;
             model.Memo = entity.Memo ?? "";
+            model.ErpInnerUser = entity.ErpInnerUser ?? "";
 
             SyncDeptAreaList(model.DeptId, entity.DeptArea);
             SyncDeptEmpList(model.DeptId, entity.DeptEmp);
@@ -1597,6 +1599,7 @@ namespace Scutum.Service
                        ParentId = a.ParentId,
                        ParentName = parent != null ? parent.DeptName : "",
                        Memo = a.Memo,
+                       ErpInnerUser = a.ErpInnerUser
                    };
         }
 

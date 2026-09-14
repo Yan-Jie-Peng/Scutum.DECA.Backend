@@ -2471,7 +2471,7 @@ namespace Scutum.Service
                         InspectSampleQTY = FormatErpQty(fqcOrder.QualifiedQty),
                         OKQTY = FormatErpQty(fqcOrder.QualifiedQty),
                         InspectResult = fqcOrder.InspResult.ToString(CultureInfo.InvariantCulture),
-                        InspectEmpNO = empNo,
+                        InspectEmpNO = order.MfgOrder?.Dept?.ErpInnerUser,
                         OtherReason = "",
                         InspectHour = "0",
                         ConfirmEmpNO = "",
@@ -2498,7 +2498,7 @@ namespace Scutum.Service
                 InStockType = "HWAA",
                 InStockDate = DateTime.Now.ToString("yyyy/MM/dd"),
                 dept = deptCode,
-                EmpNO = empNo,
+                EmpNO = orders[0].MfgOrder?.Dept?.ErpInnerUser,
                 Remark = remark
             };
 

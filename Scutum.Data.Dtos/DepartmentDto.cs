@@ -38,6 +38,11 @@ public partial class DepartmentDto
     public string Memo { get; set; }
 
     /// <summary>
+    /// ERP内置账号
+    /// </summary>
+    public string ErpInnerUser { get; set; }
+
+    /// <summary>
     /// 关联车间
     /// </summary>
     public IList<DeptAreaDto> DeptArea { get; set; } = new List<DeptAreaDto>();

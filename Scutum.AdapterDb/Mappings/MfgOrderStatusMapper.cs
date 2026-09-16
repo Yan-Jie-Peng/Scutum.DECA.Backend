@@ -59,21 +59,23 @@ public static class MfgOrderStatusMapper
     {
         switch (erpStatus)
         {
-            case (int)ErpOrderStatus.Created:
-            case (int)ErpOrderStatus.Released:
-            case (int)ErpOrderStatus.Prepared:
-            case (int)ErpOrderStatus.Issued:
+            case (int)ErpOrderStatus.Created://创建
+            case (int)ErpOrderStatus.Released://已发布
+            case (int)ErpOrderStatus.Prepared://已备料
+            case (int)ErpOrderStatus.Issued://已发料
                 order.MfgOrderStatus = (int)MfgOrderStatus.Created;
                 break;
-            case (int)ErpOrderStatus.Closed:
+            case (int)ErpOrderStatus.Closed://结案
                 order.MfgOrderStatus = (int)MfgOrderStatus.Closed;
                 break;
             // 5/6/7：不修改 MfgOrderStatus（新建默认 0，调用方应先保证初值或在此后依赖 Created）
-            case (int)ErpOrderStatus.InProcess:
-            case (int)ErpOrderStatus.Completed:
-            case (int)ErpOrderStatus.Stocked:
+            case (int)ErpOrderStatus.InProcess://进行中
+            case (int)ErpOrderStatus.Completed://完工
+            case (int)ErpOrderStatus.Stocked://入库
                 if (order.MfgOrderStatus == 0)
                     order.MfgOrderStatus = (int)MfgOrderStatus.Created;
+                break;
+            default:
                 break;
         }
     }

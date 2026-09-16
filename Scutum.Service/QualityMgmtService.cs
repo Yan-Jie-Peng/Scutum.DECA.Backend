@@ -3363,7 +3363,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     {
                         throw new BusinessException("质检单未指定SIP");
                     }
-                    if (order.InspType != (int)InspType.FirstArticleInspection)
+                    if (!(order.InspType == (int)InspType.FirstArticleInspection || order.InspType == (int)InspType.PatrolInspection))
                     {
                         var UnQualifiedQty = order.Qty - order.QualifiedQty;
                         if (UnQualifiedQty > 0)

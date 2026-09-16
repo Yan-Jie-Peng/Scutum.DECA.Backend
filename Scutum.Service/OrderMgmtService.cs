@@ -2489,9 +2489,6 @@ namespace Scutum.Service
             }
 
             // 第二步：多明细一次推送完工入库
-            var remark = orders.Count == 1 && !string.IsNullOrWhiteSpace(orders[0].Memo)
-                ? orders[0].Memo
-                : "成品入库";
 
             var stockinRequest = new CreateWoStockinRequest
             {
@@ -2499,7 +2496,7 @@ namespace Scutum.Service
                 InStockDate = DateTime.Now.ToString("yyyy/MM/dd"),
                 dept = deptCode,
                 EmpNO = orders[0].MfgOrder?.Dept?.ErpInnerUser,
-                Remark = remark
+                Remark = "MES成品入库"
             };
 
             for (var i = 0; i < orders.Count; i++)
@@ -2512,10 +2509,10 @@ namespace Scutum.Service
                     MfgOrderNo = order.MfgOrder.MfgOrderNo,
                     StorageZoneCode = order.StorageZone.StorageZoneCode,
                     BatchNo = order.BatchNo ?? "",
-                    sfv06 = "",
+                    sfv06 = order.StorageCell == null ? "" : order.StorageCell.StorageCellName,
                     QTY = FormatErpQty(order.Qty),
                     ProductID = "",
-                    Remark = ""
+                    Remark = order.Memo
                 });
             }
 

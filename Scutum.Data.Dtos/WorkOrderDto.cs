@@ -259,4 +259,6 @@ public partial class WorkOrderDto
     /// 记录时间戳
     /// </summary>
     public DateTime RcdTimestamp { get; set; }
+
+    public InspOrderDto FirstArticleInspOrder { get; set; }
 }

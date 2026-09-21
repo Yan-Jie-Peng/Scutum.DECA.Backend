@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.Data.Models;
 using Scutum.Erp;
 using Scutum.Erp.Models;
 using Scutum.IService;
@@ -430,6 +431,13 @@ namespace Scutum.Api.Controllers
         {
             var result = _Service.GetErpAvailableQty(mfgOrderNo);
             return ExecResult.Success(result);
+        }
+
+        [HttpPost]
+        public ExecResult SaveInspOrderDefect(int inspOrderId, decimal UnQualifiedQty, List<InspOrderDefectDetailDto> defectDetails)
+        {
+            _Service.SaveInspOrderDefect(inspOrderId, UnQualifiedQty, defectDetails);
+            return ExecResult.Success();
         }
 
         [HttpPost]

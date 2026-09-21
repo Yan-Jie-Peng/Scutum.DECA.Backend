@@ -170,7 +170,7 @@ namespace Scutum.IService
 
         void UnReviewInspOrder(int id, int userId);
 
-        void JudgeInspOrder(int id, int userId,int result);
+        void JudgeInspOrder(int id, int userId, int result);
 
         void UnJudgeInspOrder(int id, int userId);
 
@@ -189,6 +189,8 @@ namespace Scutum.IService
         string GetErpAvailableQty(string mfgOrderNo);
 
         QueryResult<InspOrderDefectDetailDto> GetInspOrderDefectDetails(QueryCondition queryCondition);
+
+        void SaveInspOrderDefect(int inspOrderId, decimal UnQualifiedQty, List<InspOrderDefectDetailDto> defectDetails);
         #endregion
     }
 }

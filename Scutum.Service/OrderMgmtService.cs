@@ -1202,6 +1202,7 @@ namespace Scutum.Service
             try
             {
                 var activeRcdStatus = RcdStatus.Active.ToInt32();
+                var inspOrderStatus = InspOrderStatus.Review.ToInt32();
                 var latestActiveAsgmtIds = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                     .Where(e => e.RcdStatus == activeRcdStatus)
                     .ToList()
@@ -1282,6 +1283,37 @@ namespace Scutum.Service
                                 ClosedBy = a.ClosedBy,
                                 ClosedByName = clo != null ? clo.UserName : "",
                                 ClosedAt = a.ClosedAt,
+
+                                FirstArticleInspOrder = _DbContext.InspOrder.
+                                Where(m => m.SourceId == a.WorkOrderId && m.SourceType == "WorkOrder" && m.InspOrderStatus == inspOrderStatus).
+                                OrderByDescending(m => m.ReviewedAt).
+                                Select(m => new InspOrderDto
+                                {
+                                    InspOrderId = m.InspOrderId,
+                                    InspOrderDate = m.InspOrderDate,
+                                    InspOrderNo = m.InspOrderNo,
+                                    InspOrderStatus = m.InspOrderStatus,
+                                    SourceType = m.SourceType,
+                                    SourceId = m.SourceId,
+                                    ControlPlanStage = m.ControlPlanStage,
+                                    InventoryId = m.InventoryId,
+                                    BatchNo = m.BatchNo,
+                                    SipId = m.SipId,
+                                    InspType = m.InspType,
+                                    Qty = m.Qty,
+                                    QualifiedQty = m.QualifiedQty,
+                                    Memo = m.Memo,
+                                    CreatedBy = m.CreatedBy,
+                                    CreatedAt = m.CreatedAt,
+                                    ReviewedBy = m.ReviewedBy,
+                                    ReviewedAt = m.ReviewedAt,
+                                    GeneratedBy = m.GeneratedBy,
+                                    GeneratedAt = m.GeneratedAt,
+                                    JudgedBy = m.JudgedBy,
+                                    JudgedAt = m.JudgedAt,
+                                    InspResult = m.InspResult
+                                }).
+                                FirstOrDefault()
                             };
 
                 if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Site"))
@@ -2665,6 +2697,8 @@ namespace Scutum.Service
                             ReviewedAt = a.ReviewedAt,
                             Memo = a.Memo,
                             BatchNo = a.BatchNo,
+                            FqcOrderId = x.InspOrderId,
+                            FqcUnQualifiedQty = x.Qty - x.QualifiedQty,
                             FqcOrderResult = x.InspResult,
                             FqcOrderStatus = x.InspOrderStatus,
                             ErpInspOrderNo = x.ErpInspOrderNo,

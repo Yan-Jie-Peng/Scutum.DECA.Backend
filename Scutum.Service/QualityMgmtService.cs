@@ -3559,6 +3559,37 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             var query = query_IPQC.Union(query_FQC);
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
+
+        public void SaveInspOrderDefect(int inspOrderId, decimal UnQualifiedQty, List<InspOrderDefectDetailDto> defectDetails)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var inspOrder = _DbContext.InspOrder.Find(inspOrderId);
+                    inspOrder.Qty = inspOrder.QualifiedQty + UnQualifiedQty;
+                    _DbContext.SaveChanges();
+                    _DbContext.InspOrderDefectDetail.RemoveRange(_DbContext.InspOrderDefectDetail.Where(m => m.InspOrderId == inspOrder.InspOrderId));
+                    _DbContext.SaveChanges();
+                    foreach (var defectDetail in defectDetails)
+                    {
+                        _DbContext.InspOrderDefectDetail.Add(new InspOrderDefectDetail()
+                        {
+                            InspOrderDefectDetailId = 0,
+                            InspOrderId = inspOrder.InspOrderId,
+                            DefectId = defectDetail.DefectId,
+                            Quantity = defectDetail.Quantity
+                        });
+                        _DbContext.SaveChanges();
+                    }
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
         #endregion
     }
 }

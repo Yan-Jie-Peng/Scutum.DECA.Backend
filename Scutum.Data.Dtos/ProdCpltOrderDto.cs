@@ -129,6 +129,7 @@ public class ProdCpltOrderDto
     /// </summary>
     public string Memo { get; set; }
 
+    public int FqcOrderId { get; set; }
     /// <summary>
     /// FQC质检单状态
     /// </summary>
@@ -137,6 +138,8 @@ public class ProdCpltOrderDto
     /// FQC质检单结果
     /// </summary>
     public int FqcOrderResult { get; set; }
+
+    public decimal FqcUnQualifiedQty { get; set; }
 
     public bool IsDelete { get; set; }
 }

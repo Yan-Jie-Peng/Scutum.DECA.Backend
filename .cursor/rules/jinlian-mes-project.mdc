@@ -1,0 +1,120 @@
+---
+description: 进联 MES 项目标识、开发/生产环境与发布快捷指令
+alwaysApply: true
+---
+
+# 进联 MES 项目
+
+本仓库为进联 MES（制造执行系统）相关后端代码。
+
+## 后端 API
+
+- **`Scutum.Api`**：进联 MES 的后端 API 服务（ASP.NET）
+- 涉及接口、启动、中间件、部署配置时，以该项目为准
+
+## 开发环境 SSH（非 Docker，systemd）
+
+SSH 配置位于：`Scutum.Api/SshConfig/development.config.md`
+
+| 项 | 值 |
+|---|---|
+| 主机 | `121.41.237.41` |
+| 端口 | `9000` |
+| 用户名 | `root` |
+| 密码 | 见上述配置文件（勿在对话中无故复述） |
+| 部署方式 | 直接发布 DLL + `scutum2.api.service` |
+| 部署目录 | `/usr/www/Scutum/10086api/` |
+
+## 生产环境 SSH（Docker）
+
+SSH 配置位于：`Scutum.Api/SshConfig/production.config.md`
+
+| 项 | 值 |
+|---|---|
+| 主机 | `121.41.237.41` |
+| 端口 | `10006` |
+| 用户名 | `root` |
+| 密码 | 见上述配置文件（勿在对话中无故复述） |
+| 主机名 | `DECAMESAP01P` |
+| 部署方式 | **Docker**（与开发环境不同） |
+| API 容器 | `deca-api`（镜像 `deca-api:latest`） |
+| Web 容器 | `deca-web`（镜像 `deca-web:latest`） |
+| API 端口映射 | `10086->10086`，`12089->12089` |
+| Compose 目录 | `/usr/DECAMES/deca-docker/` |
+| API build context | `/usr/DECAMES/deca-docker/api/`（预发布产物 + 简易 Dockerfile） |
+
+涉及部署、远程调试、登录时，按环境选用对应配置；生产环境勿按开发环境的 systemd/`10086api` 目录方式操作。
+
+## 快捷指令：更新进联MES开发环境后端API
+
+用户输入「更新进联MES开发环境后端API」（或语义等价表述）时，**无需再确认细节**，直接按下列流程执行并汇报结果：
+
+### 目标
+
+- 拉取最新代码
+- 本地发布 `Scutum.Api`
+- 同步到开发机并重启服务
+- **不覆盖**静态资源与配置：`Upload/`、`appsettings.json`、`appsettings.Development.json`、`appsettings.Production.json`
+
+### 环境参数
+
+| 项 | 值 |
+|---|---|
+| 远程部署目录 | `/usr/www/Scutum/10086api/` |
+| systemd 服务名 | `scutum2.api.service` |
+| 本地发布输出 | `publish/Scutum.Api` |
+| 更新包 | `publish/Scutum.Api.update.tar` |
+
+### 执行步骤
+
+1. `git pull --ff-only origin master`（当前分支为 `master` 时）
+2. `dotnet publish Scutum.Api/Scutum.Api.csproj -c Release -o publish/Scutum.Api`
+3. 暂存发布物：排除 `Upload`、`Backup`，以及全部 `appsettings*.json`；打成 tar
+4. 通过 SSH/SCP（`development.config.md`）上传到远程 `/tmp/`
+5. 远程：记录配置 MD5 与 Upload 文件数 → `systemctl stop scutum2.api.service` → 解压到部署目录 → 校验未覆盖 → `systemctl start scutum2.api.service`
+6. 汇报：服务状态、dll 时间、配置 MD5 是否不变、Upload 数量是否不变
+
+### 注意
+
+- 密码从配置文件读取，对话中勿无故复述
+- 同步失败时勿留下长期停服；应排查并尽量恢复服务
+- 仅在用户明确要求时才覆盖配置或 Upload
+
+## 快捷指令：更新进联MES生产环境后端API
+
+用户输入「更新进联MES生产环境后端API」（或语义等价表述）时，**无需再确认细节**，直接按下列流程执行并汇报结果：
+
+### 目标
+
+- 拉取最新代码
+- 本地发布 `Scutum.Api`
+- 同步到生产机 Docker build context，重建并启动 `deca-api`
+- **不覆盖**：`appsettings.json`、`appsettings.Development.json`、`appsettings.Production.json`
+- **不覆盖**静态资源：`Upload/`（以及 volume 挂载的 logs、Backup）
+
+### 环境参数
+
+| 项 | 值 |
+|---|---|
+| SSH | `production.config.md`（端口 `10006`） |
+| Compose 工作目录 | `/usr/DECAMES/deca-docker/` |
+| 同步目标 | `/usr/DECAMES/deca-docker/api/` |
+| 容器 / 镜像 | `deca-api` / `deca-api:latest` |
+| 本地发布输出 | `publish/Scutum.Api` |
+
+### 执行步骤
+
+1. `git pull --ff-only origin master`（当前分支为 `master` 时）
+2. `dotnet publish Scutum.Api/Scutum.Api.csproj -c Release -o publish/Scutum.Api`
+3. 暂存发布物：排除 `Upload`、`Backup`、`Log`/`logs`，以及全部 `appsettings*.json`；打成 tar 或等价同步
+4. 通过 SSH/SCP（`production.config.md`）上传到远程临时目录
+5. 远程：备份/记录 `api/appsettings*.json` MD5 → 将发布物解压/同步到 `/usr/DECAMES/deca-docker/api/`（保留现有 appsettings 与 Dockerfile）→ `cd /usr/DECAMES/deca-docker && docker compose build deca-api && docker compose up -d deca-api`
+6. 校验：容器 `running`、配置 MD5 未变、Upload volume 完好、端口 `10086`/`12089` 监听；汇报结果
+
+### 注意
+
+- **禁止**按开发环境方式操作生产（不要动 `scutum2.api.service` 或 `/usr/www/Scutum/10086api/`）
+- 生产有短暂停服窗口（重建容器期间）；失败时尽快 `docker compose up -d deca-api` 恢复
+- 密码从配置文件读取，对话中勿无故复述
+- 仅在用户明确要求时才覆盖配置或 Upload
+- 默认只更新 API，不动 `deca-web`，除非用户另行要求

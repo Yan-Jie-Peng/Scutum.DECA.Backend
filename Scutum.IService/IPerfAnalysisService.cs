@@ -76,5 +76,10 @@ namespace Scutum.IService
         void RebuildWorkCenterAgg(DateOnly fromDate, DateOnly toDate);
 
         #endregion
+
+        QueryResult<FactEqDto> GetFactEqList(QueryCondition queryCondition);
+        QueryResult<FactLaborDto> GetFactLaborList(QueryCondition queryCondition);
+        QueryResult<FactProdDto> GetFactProdList(QueryCondition queryCondition);
+        QueryResult<FactQualityDto> GetFactQualityList(QueryCondition queryCondition);
     }
 }

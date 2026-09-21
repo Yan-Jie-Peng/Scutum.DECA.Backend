@@ -123,6 +123,15 @@ namespace Scutum.Api
                 RequestPath = "/Pad",
                 ContentTypeProvider = updatePackContentTypes
             });
+            var tvUpdatePackPath = Path.Combine(basePath, "Upload", "TV");
+            if (!Directory.Exists(tvUpdatePackPath))
+                Directory.CreateDirectory(tvUpdatePackPath);
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(tvUpdatePackPath),
+                RequestPath = "/TV",
+                ContentTypeProvider = updatePackContentTypes
+            });
             // 配置静态资源映射-APP 图片
             var appCardPath = Path.Combine(basePath, "Upload", "AppCard");
             if (!Directory.Exists(appCardPath))

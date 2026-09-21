@@ -1540,5 +1540,64 @@ namespace Scutum.Service
         private static decimal Round6(decimal v) => Math.Round(v, 6, MidpointRounding.AwayFromZero);
 
         #endregion
+
+        #region Fact
+        public QueryResult<FactEqDto> GetFactEqList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var query = from a in _DbContext.FactEq
+                            join b in _DbContext.Site on a.SiteId equals b.SiteId
+                            join c in _DbContext.Area on a.AreaId equals c.AreaId
+                            join d in _DbContext.WorkCenter on a.WorkCenterId equals d.WorkCenterId
+                            join e in _DbContext.WorkShift on a.WorkShiftId equals e.WorkShiftId
+                            join f in _DbContext.Eq on a.EqId equals f.EqId
+                            join g in _DbContext.WorkUnit on a.WorkUnitId equals g.WorkUnitId
+                            select new FactEqDto()
+                            {
+                                Id = a.Id,
+                                SiteId = b.SiteId,
+                                SiteName = b.SiteName,
+                                AreaId = c.AreaId,
+                                AreaName = c.AreaName,
+                                WorkCenterId = a.WorkCenterId,
+                                WorkCenterName = d.WorkCenterName,
+                                EqId = a.EqId,
+                                EqName = f.EqName,
+                                WorkShiftId = a.WorkShiftId,
+                                WorkShiftName = e.WorkShiftName,
+                                WorkUnitId = a.WorkUnitId,
+                                WorkUnitName = g.WorkUnitName,
+                                EngineeringHours = a.EngineeringHours,
+                                FailureCount = a.FailureCount,
+                                NonScheduledTimeHours = a.NonScheduledTimeHours,
+                                ProductiveHours = a.ProductiveHours,
+                                RepairCount = a.RepairCount,
+                                ScheduledDowntimeHours = a.ScheduledDowntimeHours,
+                                StandbyHours = a.StandbyHours,
+                                StatsDate = a.StatsDate,
+                                TotalHours = a.TotalHours,
+                                UnscheduledDowntimeHours = a.UnscheduledDowntimeHours
+                            };
+                return query.ToQueryResultByCondition(queryCondition);
+            }
+            catch (Exception ex) { throw ex; }
+        }
+
+        public QueryResult<FactLaborDto> GetFactLaborList(QueryCondition queryCondition)
+        {
+            throw new NotImplementedException();
+        }
+
+        public QueryResult<FactProdDto> GetFactProdList(QueryCondition queryCondition)
+        {
+            throw new NotImplementedException();
+        }
+
+        public QueryResult<FactQualityDto> GetFactQualityList(QueryCondition queryCondition)
+        {
+            throw new NotImplementedException();
+        }
+        #endregion
     }
 }

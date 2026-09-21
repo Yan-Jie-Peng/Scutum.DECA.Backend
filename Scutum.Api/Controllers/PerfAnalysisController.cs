@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.AspNetCore.Mvc;
 using Scutum.Core;
@@ -151,6 +151,34 @@ namespace Scutum.Api.Controllers
         {
             _Service.RebuildWorkCenterAgg(DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
             return ExecResult.Success();
+        }
+
+        #endregion
+
+        #region Fact
+
+        [HttpPost]
+        public ExecResult<QueryResult<FactEqDto>> GetFactEqList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetFactEqList(queryCondition));
+        }
+
+        [HttpPost]
+        public ExecResult<QueryResult<FactLaborDto>> GetFactLaborList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetFactLaborList(queryCondition));
+        }
+
+        [HttpPost]
+        public ExecResult<QueryResult<FactQualityDto>> GetFactQualityList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetFactQualityList(queryCondition));
+        }
+
+        [HttpPost]
+        public ExecResult<QueryResult<FactProdDto>> GetFactProdList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetFactProdList(queryCondition));
         }
 
         #endregion

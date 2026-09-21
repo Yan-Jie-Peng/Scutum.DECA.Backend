@@ -2718,6 +2718,67 @@ namespace Scutum.Service
             return query.ToQueryResultByCondition(queryCondition);
         }
 
+        public QueryResult<ProdCpltOrderDto> GetProdCpltOrderListWithErp(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.ProdCpltOrder.Include(m => m.StorageZone).Include(m => m.StorageCell).AsNoTracking()
+                        join x in _DbContext.InspOrder.AsNoTracking() on a.ProdCpltOrderId equals x.SourceId
+                        join b in _DbContext.MfgOrder.AsNoTracking() on a.MfgOrderId equals b.MfgOrderId
+                        join c in _DbContext.Inventory.AsNoTracking() on a.ProductId equals c.InventoryId
+                        join d in _DbContext.Area.AsNoTracking() on a.AreaId equals d.AreaId
+                        join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuGrp
+                        from cu in cuGrp.DefaultIfEmpty()
+                        join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruGrp
+                        from ru in ruGrp.DefaultIfEmpty()
+                        where x.SourceType == "ProdCpltOrder" && !a.IsDelete
+                        select new ProdCpltOrderDto
+                        {
+                            ProdCpltOrderId = a.ProdCpltOrderId,
+                            MfgOrderId = a.MfgOrderId,
+                            MfgOrderNo = b.MfgOrderNo,
+                            ProductId = a.ProductId,
+                            ProductCode = c.InventoryCode,
+                            ProductName = c.InventoryName,
+                            AreaId = a.AreaId,
+                            AreaCode = d.AreaCode,
+                            AreaName = d.AreaName,
+                            StorageZoneId = a.StorageZoneId,
+                            StorageZoneCode = a.StorageZone == null ? "" : a.StorageZone.StorageZoneCode,
+                            StorageZoneName = a.StorageZone == null ? "" : a.StorageZone.StorageZoneName,
+                            OrderDate = a.OrderDate,
+                            OrderStatus = a.OrderStatus,
+                            OrderNo = a.OrderNo,
+                            StorageCellId = a.StorageCellId,
+                            StorageCellName = a.StorageCell == null ? "" : a.StorageCell.StorageCellName,
+                            Qty = a.Qty,
+                            CreatedBy = a.CreatedBy,
+                            CreatedByName = cu != null ? cu.UserName : "",
+                            CreatedAt = a.CreatedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedByName = ru != null ? ru.UserName : "",
+                            ReviewedAt = a.ReviewedAt,
+                            Memo = a.Memo,
+                            BatchNo = a.BatchNo,
+                            FqcOrderId = x.InspOrderId,
+                            FqcUnQualifiedQty = x.Qty - x.QualifiedQty,
+                            FqcOrderResult = x.InspResult,
+                            FqcOrderStatus = x.InspOrderStatus,
+                            ErpInspOrderNo = x.ErpInspOrderNo,
+                            ErpStockInOrderNo = a.ErpStockInOrderNo
+                        };
+
+            if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Area"))
+            {
+                var value = _HttpContext.HttpContext.Request.Headers["Area"].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    List<int> areaIds = Array.ConvertAll(value.Split(','), s => Convert.ToInt32(s)).ToList();
+                    query = query.Where(m => areaIds.Contains(m.AreaId));
+                }
+            }
+
+            return query.ToQueryResultByCondition(queryCondition);
+        }
+
         #endregion
 
         #region 生产报表

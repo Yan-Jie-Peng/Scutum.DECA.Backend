@@ -434,6 +434,13 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
+        public ExecResult<string> GetErpAvailableQtyWithInTransit(string mfgOrderNo)
+        {
+            var result = _Service.GetErpAvailableQtyWithInTransit(mfgOrderNo);
+            return ExecResult.Success(result);
+        }
+
+        [HttpPost]
         public ExecResult SaveInspOrderDefect(int inspOrderId, decimal UnQualifiedQty, List<InspOrderDefectDetailDto> defectDetails)
         {
             _Service.SaveInspOrderDefect(inspOrderId, UnQualifiedQty, defectDetails);

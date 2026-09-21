@@ -188,6 +188,8 @@ namespace Scutum.IService
 
         string GetErpAvailableQty(string mfgOrderNo);
 
+        string GetErpAvailableQtyWithInTransit(string mfgOrderNo);
+
         QueryResult<InspOrderDefectDetailDto> GetInspOrderDefectDetails(QueryCondition queryCondition);
 
         void SaveInspOrderDefect(int inspOrderId, decimal UnQualifiedQty, List<InspOrderDefectDetailDto> defectDetails);

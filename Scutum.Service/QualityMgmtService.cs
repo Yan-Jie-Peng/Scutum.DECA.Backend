@@ -3478,6 +3478,62 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 return "";
             }
         }
+
+        public string GetErpAvailableQtyWithInTransit(string mfgOrderNo)
+        {
+            try
+            {
+                var empNo = _ErpOptions.User;
+                if (string.IsNullOrWhiteSpace(empNo))
+                    throw new BusinessException("未配置鼎捷 ERP 账号（DigiwinTiptopUser），无法推送审核");
+
+                if (string.IsNullOrWhiteSpace(mfgOrderNo))
+                    throw new BusinessException("完工单未关联有效制造订单号，无法推送 ERP");
+
+                var inspAt = DateTime.Now;
+                var fqcResult = CallDigiwin(() => _Erp.CreateFqcDataAsync(new CreateFqcDataRequest
+                {
+                    FQCNO = "HWBA",
+                    MfgOrderNo = mfgOrderNo,
+                    InspectType = "N",
+                    NG_Flag = "N",
+                    InspectDate = inspAt.ToString("yyyy/MM/dd"),
+                    InspectTime = inspAt.ToString("HH:mm"),
+                    InspectSampleQTY = FormatErpQty(1),
+                    OKQTY = FormatErpQty(1),
+                    InspectResult = "1",
+                    InspectEmpNO = empNo,
+                    OtherReason = "",
+                    InspectHour = "0",
+                    ConfirmEmpNO = "",
+                    CheckStatus = "2"
+                }));
+                if (!fqcResult.Success || string.IsNullOrWhiteSpace(fqcResult.ReturnValue))
+                    throw new BusinessException($"推送 ERP-FQC 失败：[{fqcResult.Code}] {fqcResult.Description}");
+
+                decimal erpAvailableQty = 0m;
+                if (decimal.TryParse(fqcResult.ReturnValue, out erpAvailableQty))
+                {
+                    var reviewStatus = (int)ProdCpltOrderStatus.Review;
+                    //查询这个订单还有多少在途的FQC数量
+                    var waitQty = (from a in _DbContext.MfgOrder
+                                   join b in _DbContext.ProdCpltOrder on a.MfgOrderId equals b.MfgOrderId
+                                   join c in _DbContext.InspOrder on b.ProdCpltOrderId equals c.SourceId
+                                   where c.SourceType == "ProdCpltOrder" && b.OrderStatus != reviewStatus && a.MfgOrderNo == mfgOrderNo
+                                   select c.QualifiedQty).Sum();
+                    //return (erpAvailableQty - waitQty).ToString();
+                    return "ERP可用量：" + erpAvailableQty + ", MES在途量：" + waitQty;
+                }
+                else
+                {
+                    return "ERP可用量：" + fqcResult.ReturnValue;
+                }
+            }
+            catch (Exception ex)
+            {
+                return "";
+            }
+        }
         private static string FormatErpQty(decimal qty) => qty.ToString("0.####", CultureInfo.InvariantCulture);
         private static DigiwinCallResult<string> CallDigiwin(Func<Task<DigiwinCallResult<string>>> call)
         {

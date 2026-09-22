@@ -134,8 +134,6 @@ namespace Scutum.IService
 
         QueryResult<ProdCpltOrderDto> GetProdCpltOrderList(QueryCondition queryCondition);
 
-        QueryResult<ProdCpltOrderDto> GetProdCpltOrderListWithErp(QueryCondition queryCondition);
-
         #endregion
 
         #region DownTime

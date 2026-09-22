@@ -853,24 +853,28 @@ namespace Scutum.Core
         //OQC = 4000
     }
 
-    /// <summary>
-    /// 检测项类型
-    /// </summary>
-    public enum InspItemType
-    {
-        [Display(Name = "尺寸")]
-        Size = 1000,
-        [Display(Name = "功能")]
-        Function = 1100,
-        [Display(Name = "性能")]
-        Performance = 1200,
-        [Display(Name = "外观")]
-        Appearance = 1300,
-        [Display(Name = "包装")]
-        Package = 1400,
-        [Display(Name = "其他")]
-        Other = 9900
-    }
+    ///// <summary>
+    ///// 检测项类型
+    ///// </summary>
+    //public enum InspItemType
+    //{
+    //    [Display(Name = "尺寸")]
+    //    Size = 1000,
+    //    [Display(Name = "功能")]
+    //    Function = 1100,
+    //    [Display(Name = "性能")]
+    //    Performance = 1200,
+    //    [Display(Name = "外观")]
+    //    Appearance = 1300,
+    //    [Display(Name = "包装")]
+    //    Package = 1400,
+    //    [Display(Name = "组装")]
+    //    Assembly = 1500,
+    //    [Display(Name = "测试")]
+    //    Test = 1600,
+    //    [Display(Name = "其他")]
+    //    Other = 9900
+    //}
 
     /// <summary>
     /// 检测项值类型

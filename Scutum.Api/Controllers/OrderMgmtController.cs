@@ -586,12 +586,6 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(_Service.GetProdCpltOrderList(queryCondition));
         }
 
-        [HttpPost]
-        public ExecResult<QueryResult<ProdCpltOrderDto>> GetProdCpltOrderListWithErp(QueryCondition queryCondition)
-        {
-            return ExecResult.Success(_Service.GetProdCpltOrderListWithErp(queryCondition));
-        }
-
         #endregion
 
         #region DownTime

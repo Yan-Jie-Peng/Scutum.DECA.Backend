@@ -155,7 +155,8 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
     public virtual DbSet<InjectionMoldCavity> InjectionMoldCavity { get; set; }
-
+    public virtual DbSet<InspItemType> InspItemType { get; set; }
+    public virtual DbSet<InspWhiteSetting> InspWhiteSetting { get; set; }
     public virtual DbSet<InspOrder> InspOrder { get; set; }
     public virtual DbSet<InspOrderDefectDetail> InspOrderDefectDetail { get; set; }
     public virtual DbSet<InspOrderDetail> InspOrderDetail { get; set; }
@@ -2419,6 +2420,34 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_iodd_ref_insporder");
         });
+
+        modelBuilder.Entity<InspWhiteSetting>(entity =>
+        {
+            entity.HasKey(e => e.InspWhiteSettingId).HasName("pk_inspwhitesetting");
+
+            entity.Property(e => e.InspWhiteSettingId).HasDefaultValueSql("\"nextval\"('\"InspWhiteSetting_InspWhiteSettingId_seq\"'::\"regclass\")");
+            entity.Property(e => e.MinQty).HasPrecision(18, 6);
+            entity.Property(e => e.ProductStartWith)
+    .IsRequired()
+    .HasMaxLength(50)
+    .HasComment("");
+            entity.Property(e => e.Memo)
+    .IsRequired()
+    .HasMaxLength(200)
+    .HasComment("");
+        });
+
+        modelBuilder.Entity<InspItemType>(entity =>
+        {
+            entity.HasKey(e => e.InspItemTypeId).HasName("pk_inspitemtype");
+
+            entity.Property(e => e.InspItemTypeId).HasDefaultValueSql("\"nextval\"('\"InspItemType_InspItemTypeId_seq\"'::\"regclass\")");
+            entity.Property(e => e.InspItemTypeName)
+    .IsRequired()
+    .HasMaxLength(50)
+    .HasComment("");
+        });
+
         modelBuilder.Entity<InspOrderDetail>(entity =>
         {
             entity.HasKey(e => e.InspOrderDetailId).HasName("InspOrderDetail_pkey");

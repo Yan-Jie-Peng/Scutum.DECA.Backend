@@ -148,6 +148,8 @@ public class InspOrderDto
     /// </summary>
     public DateTime? ReviewedAt { get; set; }
 
+    public string MachineNo { get; set; }
+
     /// <summary>
     /// 检验明细
     /// </summary>

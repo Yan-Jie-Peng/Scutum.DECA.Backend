@@ -31,10 +31,6 @@ namespace Scutum.Api.Controllers
 
         #region 枚举
 
-        /// <summary>检测项目类型</summary>
-        [HttpPost]
-        public ExecResult<List<EnumEntry<InspItemType, int>>> GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
-
         /// <summary>检测值类型（计数型/计量型）</summary>
         [HttpPost]
         public ExecResult<List<EnumEntry<InspValueType, int>>> GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());
@@ -135,6 +131,38 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<QueryResult<DefectDto>> GetDefectList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetDefectList(queryCondition));
+
+        #endregion
+
+        #region 项目类型
+
+        [HttpPost]
+        public ExecResult CreateInspItemType(InspItemTypeDto entity)
+        {
+            _Service.CreateInspItemType(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UpdateInspItemType(InspItemTypeDto entity)
+        {
+            _Service.UpdateInspItemType(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteInspItemTypeById(int id)
+        {
+            _Service.DeleteInspItemTypeById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult<InspItemTypeDto> GetInspItemTypeById(int id) => ExecResult.Success(_Service.GetInspItemTypeById(id));
+
+        [HttpPost]
+        public ExecResult<QueryResult<InspItemTypeDto>> GetInspItemTypeList(QueryCondition queryCondition) =>
+            ExecResult.Success(_Service.GetInspItemTypeList(queryCondition));
 
         #endregion
 
@@ -355,6 +383,38 @@ namespace Scutum.Api.Controllers
 
         #endregion
 
+        #region 质检白名单设置
+
+        [HttpPost]
+        public ExecResult CreateInspWhiteSetting(InspWhiteSettingDto entity)
+        {
+            _Service.CreateInspWhiteSetting(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UpdateInspWhiteSetting(InspWhiteSettingDto entity)
+        {
+            _Service.UpdateInspWhiteSetting(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteInspWhiteSettingById(int id)
+        {
+            _Service.DeleteInspWhiteSettingById(id);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult<InspWhiteSettingDto> GetInspWhiteSettingById(int id) => ExecResult.Success(_Service.GetInspWhiteSettingById(id));
+
+        [HttpPost]
+        public ExecResult<QueryResult<InspWhiteSettingDto>> GetInspWhiteSettingList(QueryCondition queryCondition) =>
+            ExecResult.Success(_Service.GetInspWhiteSettingList(queryCondition));
+
+        #endregion
+
         #region 质检单 InspOrder
 
         [HttpPost]
@@ -381,22 +441,22 @@ namespace Scutum.Api.Controllers
         public ExecResult<FirstArticleInspOrderDto> GetFirstArticleInspOrderById(int id) => ExecResult.Success(_Service.GetFirstArticleInspOrderById(id));
 
         [HttpPost]
-        public ExecResult<List<FirstArticleInspOrderDto>> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
-            ExecResult.Success(_Service.GetFirstArticleInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
+        public ExecResult<List<FirstArticleInspOrderDto>> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult) =>
+            ExecResult.Success(_Service.GetFirstArticleInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, inventoryCode, batchNo, inspResult));
 
         [HttpGet]
         public ExecResult<PatrolInspOrderDto> GetPatrolInspOrderById(int id) => ExecResult.Success(_Service.GetPatrolInspOrderById(id));
 
         [HttpPost]
-        public ExecResult<List<PatrolInspOrderDto>> GetPatrolInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
-            ExecResult.Success(_Service.GetPatrolInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
+        public ExecResult<List<PatrolInspOrderDto>> GetPatrolInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult) =>
+            ExecResult.Success(_Service.GetPatrolInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, inventoryCode, batchNo, inspResult));
 
         [HttpGet]
         public ExecResult<FinalInspOrderDto> GetFinalInspOrderById(int id) => ExecResult.Success(_Service.GetFinalInspOrderById(id));
 
         [HttpPost]
-        public ExecResult<List<FinalInspOrderDto>> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult) =>
-            ExecResult.Success(_Service.GetFinalInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, batchNo, inspResult));
+        public ExecResult<List<FinalInspOrderDto>> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult) =>
+            ExecResult.Success(_Service.GetFinalInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, inventoryCode, batchNo, inspResult));
 
         [HttpGet]
         public ExecResult ReviewInspOrder(int id, int userId)

@@ -78,6 +78,8 @@ public partial class InspOrder
 
     public int? JudgedBy { get; set; }
 
+    public string MachineNo { get; set; }
+
     public DateTime? JudgedAt { get; set; }
 
     public virtual User CreatedByNavigation { get; set; }

@@ -48,8 +48,14 @@ namespace Scutum.Service
 
         #region 枚举
 
-        public List<EnumEntry<InspItemType, int>> GetInspItemTypeList() =>
-            EnumHelper.ConvertEnumToEntryList<InspItemType, int>();
+        public List<InspItemTypeDto> GetInspItemTypeList()
+        {
+            return _DbContext.InspItemType.Select(m => new InspItemTypeDto
+            {
+                InspItemTypeId = m.InspItemTypeId,
+                InspItemTypeName = m.InspItemTypeName
+            }).ToList();
+        }
 
         public List<EnumEntry<InspValueType, int>> GetInspValueTypeList() =>
             EnumHelper.ConvertEnumToEntryList<InspValueType, int>();
@@ -223,6 +229,89 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     DefectCode = x.DefectCode,
                     DefectName = x.DefectName,
                     Memo = x.Memo
+                });
+
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+        }
+
+        #endregion
+
+        #region 项目类型
+
+        public void CreateInspItemType(InspItemTypeDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("数据不能为空");
+                if (string.IsNullOrWhiteSpace(entity.InspItemTypeName)) throw new BusinessException("项目类型名称不能为空");
+
+                var model = new InspItemType
+                {
+                    InspItemTypeName = entity.InspItemTypeName
+                };
+                _DbContext.InspItemType.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UpdateInspItemType(InspItemTypeDto entity)
+        {
+            try
+            {
+                if (entity == null || entity.InspItemTypeId <= 0) throw new BusinessException("数据无效");
+                var model = _DbContext.InspItemType.Find(entity.InspItemTypeId);
+                if (model == null) throw new BusinessException("项目类型不存在");
+                if (string.IsNullOrWhiteSpace(entity.InspItemTypeName)) throw new BusinessException("项目类型名称不能为空");
+                if (_DbContext.InspItemType.Any(x => x.InspItemTypeName == entity.InspItemTypeName && x.InspItemTypeId != entity.InspItemTypeId))
+                    throw new BusinessException("项目类型名称不能重复");
+                model.InspItemTypeName = entity.InspItemTypeName;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void DeleteInspItemTypeById(int id)
+        {
+            try
+            {
+                var model = _DbContext.InspItemType.Find(id);
+                if (model == null) throw new BusinessException("项目类型不存在");
+                if (_DbContext.SipInspItem.Any(x => x.InspItemType == id))
+                    throw new BusinessException("项目类型已被SIP使用，不能删除");
+                _DbContext.InspItemType.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public InspItemTypeDto GetInspItemTypeById(int id)
+        {
+            var model = _DbContext.InspItemType.AsNoTracking().FirstOrDefault(x => x.InspItemTypeId == id);
+            if (model == null) return null;
+            return new InspItemTypeDto
+            {
+                InspItemTypeId = model.InspItemTypeId,
+                InspItemTypeName = model.InspItemTypeName,
+            };
+        }
+
+        public QueryResult<InspItemTypeDto> GetInspItemTypeList(QueryCondition queryCondition)
+        {
+            var query = _DbContext.InspItemType.AsNoTracking()
+                .Select(x => new InspItemTypeDto
+                {
+                    InspItemTypeId = x.InspItemTypeId,
+                    InspItemTypeName = x.InspItemTypeName,
                 });
 
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
@@ -1915,6 +2004,112 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
         #endregion
 
+        #region InspWhiteSetting
+
+        public void CreateInspWhiteSetting(InspWhiteSettingDto entity)
+        {
+            try
+            {
+                if (entity == null) throw new BusinessException("数据对象不能为空");
+                if (entity.ControlPlanStage == 0) throw new BusinessException("控制阶段不能为空");
+                if (entity.InspType == 0) throw new BusinessException("检验类型不能为空");
+                if (string.IsNullOrWhiteSpace(entity.ProductStartWith)) throw new BusinessException("产品编码起始字符串不能为空");
+                if (entity.MinQty <= 0) throw new BusinessException("工单数量必须大于0");
+
+                var model = new InspWhiteSetting
+                {
+                    InspWhiteSettingId = 0,
+                    ControlPlanStage = entity.ControlPlanStage,
+                    InspType = entity.InspType,
+                    ProductStartWith = entity.ProductStartWith,
+                    MinQty = entity.MinQty,
+                    Memo = entity.Memo ?? ""
+                };
+                _DbContext.InspWhiteSetting.Add(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void UpdateInspWhiteSetting(InspWhiteSettingDto entity)
+        {
+            try
+            {
+                if (entity == null || entity.InspWhiteSettingId <= 0) throw new BusinessException("数据无效");
+                var model = _DbContext.InspWhiteSetting.Find(entity.InspWhiteSettingId);
+                if (model == null) throw new BusinessException("数据不存在");
+                if (entity == null) throw new BusinessException("数据对象不能为空");
+                if (entity.ControlPlanStage == 0) throw new BusinessException("控制阶段不能为空");
+                if (entity.InspType == 0) throw new BusinessException("检验类型不能为空");
+                if (string.IsNullOrWhiteSpace(entity.ProductStartWith)) throw new BusinessException("产品编码起始字符串不能为空");
+                if (entity.MinQty <= 0) throw new BusinessException("工单数量必须大于0");
+
+                model.ControlPlanStage = entity.ControlPlanStage;
+                model.InspType = entity.InspType;
+                model.ProductStartWith = entity.ProductStartWith;
+                model.MinQty = entity.MinQty;
+                model.Memo = entity.Memo;
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void DeleteInspWhiteSettingById(int id)
+        {
+            try
+            {
+                if (id <= 0) throw new BusinessException("数据无效");
+                var model = _DbContext.InspWhiteSetting.Find(id);
+                if (model == null) throw new BusinessException("数据不存在");
+                _DbContext.InspWhiteSetting.Remove(model);
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public InspWhiteSettingDto GetInspWhiteSettingById(int id)
+        {
+            var model = _DbContext.InspWhiteSetting.AsNoTracking().FirstOrDefault(x => x.InspWhiteSettingId == id);
+            if (model == null) return null;
+
+            return new InspWhiteSettingDto
+            {
+                InspWhiteSettingId = model.InspWhiteSettingId,
+                ControlPlanStage = model.ControlPlanStage,
+                InspType = model.InspType,
+                ProductStartWith = model.ProductStartWith,
+                MinQty = model.MinQty,
+                Memo = model.Memo
+            };
+        }
+
+        public QueryResult<InspWhiteSettingDto> GetInspWhiteSettingList(QueryCondition queryCondition)
+        {
+            var query = _DbContext.InspWhiteSetting.AsNoTracking()
+                .Select(x => new InspWhiteSettingDto
+                {
+                    InspWhiteSettingId = x.InspWhiteSettingId,
+                    ControlPlanStage = x.ControlPlanStage,
+                    InspType = x.InspType,
+                    ProductStartWith = x.ProductStartWith,
+                    MinQty = x.MinQty,
+                    Memo = x.Memo
+                });
+
+            return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
+        }
+
+        #endregion
+
         #region 质检单 InspOrder
 
         private const string InspOrderSourceWorkOrder = "WorkOrder";
@@ -2102,7 +2297,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            GeneratedByName = gu != null ? gu.UserName : null,
                            JudgedBy = a.JudgedBy,
                            JudgedAt = a.JudgedAt,
-                           JudgedByName = ju != null ? ju.UserName : null
+                           JudgedByName = ju != null ? ju.UserName : null,
+                           MachineNo = a.MachineNo
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2196,7 +2392,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            GeneratedByName = gu != null ? gu.UserName : null,
                            JudgedBy = a.JudgedBy,
                            JudgedAt = a.JudgedAt,
-                           JudgedByName = ju != null ? ju.UserName : null
+                           JudgedByName = ju != null ? ju.UserName : null,
+                           MachineNo = a.MachineNo
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2291,6 +2488,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            JudgedBy = a.JudgedBy,
                            JudgedAt = a.JudgedAt,
                            JudgedByName = ju != null ? ju.UserName : null,
+                           MachineNo = a.MachineNo,
                            InspOrderDefectDetail = (from x in _DbContext.InspOrderDefectDetail.Include(m => m.Defect)
                                                     where x.InspOrderId == a.InspOrderId
                                                     select new InspOrderDefectDetailDto()
@@ -2401,7 +2599,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         CreatedBy = entity.CreatedBy,
                         GeneratedAt = entity.GeneratedAt,
                         GeneratedBy = entity.GeneratedBy,
-                        ErpInspOrderNo = ""
+                        ErpInspOrderNo = "",
+                        MachineNo = entity.MachineNo
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -2494,7 +2693,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         Memo = entity.Memo ?? "",
                         GeneratedAt = entity.GeneratedAt,
                         GeneratedBy = entity.GeneratedBy,
-                        ErpInspOrderNo = ""
+                        ErpInspOrderNo = "",
+                        MachineNo = entity.MachineNo
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -2702,6 +2902,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     order.Memo = entity.Memo;
                     order.CreatedBy = entity.CreatedBy;
                     order.CreatedAt = entity.CreatedAt;
+                    order.MachineNo = entity.MachineNo;
 
                     foreach (var old in order.InspOrderDetail.ToList())
                     {
@@ -2823,7 +3024,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
-        public List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult)
+        public List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult)
         {
             if (orderStatus == null)
             {
@@ -2886,7 +3087,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedBy = a.JudgedBy,
                             JudgedAt = a.JudgedAt,
                             JudgedByName = ju != null ? ju.UserName : null,
-                            InspResult = a.InspResult
+                            InspResult = a.InspResult,
+                            MachineNo = a.MachineNo
                         };
             if (inspResult != null)
             {
@@ -2903,6 +3105,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             if (inventoryId != null && inventoryId > 0)
             {
                 query = query.Where(m => m.InventoryId == inventoryId);
+            }
+            if (!string.IsNullOrEmpty(inventoryCode))
+            {
+                query = query.Where(m => m.InventoryCode.Contains(inventoryCode));
             }
 
             var list = query.ToList();
@@ -2982,7 +3188,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             return list;
         }
 
-        public List<PatrolInspOrderDto> GetPatrolInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult)
+        public List<PatrolInspOrderDto> GetPatrolInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult)
         {
             if (orderStatus == null)
             {
@@ -3045,7 +3251,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedBy = a.JudgedBy,
                             JudgedAt = a.JudgedAt,
                             JudgedByName = ju != null ? ju.UserName : null,
-                            InspResult = a.InspResult
+                            InspResult = a.InspResult,
+                            MachineNo = a.MachineNo
                         };
             if (inspResult != null)
             {
@@ -3062,6 +3269,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             if (inventoryId != null && inventoryId > 0)
             {
                 query = query.Where(m => m.InventoryId == inventoryId);
+            }
+            if (!string.IsNullOrEmpty(inventoryCode))
+            {
+                query = query.Where(m => m.InventoryCode.Contains(inventoryCode));
             }
 
             var list = query.ToList();
@@ -3141,7 +3352,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             return list;
         }
 
-        public List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult)
+        public List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult)
         {
             if (orderStatus == null)
             {
@@ -3203,7 +3414,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedBy = a.JudgedBy,
                             JudgedAt = a.JudgedAt,
                             JudgedByName = ju != null ? ju.UserName : null,
-                            InspResult = a.InspResult
+                            InspResult = a.InspResult,
+                            MachineNo = a.MachineNo
                         };
             if (inspResult != null)
             {
@@ -3220,6 +3432,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             if (inventoryId != null && inventoryId > 0)
             {
                 query = query.Where(m => m.InventoryId == inventoryId);
+            }
+            if (!string.IsNullOrEmpty(inventoryCode))
+            {
+                query = query.Where(m => m.InventoryCode.Contains(inventoryCode));
             }
 
             var list = query.ToList();

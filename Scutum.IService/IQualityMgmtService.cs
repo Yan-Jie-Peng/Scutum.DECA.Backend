@@ -14,8 +14,6 @@ namespace Scutum.IService
     {
         #region 枚举
 
-        List<EnumEntry<InspItemType, int>> GetInspItemTypeList();
-
         List<EnumEntry<InspValueType, int>> GetInspValueTypeList();
 
         List<EnumEntry<DefectSeverity, int>> GetDefectSeverityList();
@@ -61,6 +59,34 @@ namespace Scutum.IService
         DefectDto GetDefectById(int id);
 
         QueryResult<DefectDto> GetDefectList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region 项目类型
+
+        void CreateInspItemType(InspItemTypeDto entity);
+
+        void UpdateInspItemType(InspItemTypeDto entity);
+
+        void DeleteInspItemTypeById(int id);
+
+        InspItemTypeDto GetInspItemTypeById(int id);
+
+        QueryResult<InspItemTypeDto> GetInspItemTypeList(QueryCondition queryCondition);
+
+        #endregion
+
+        #region 质检白名单
+
+        void CreateInspWhiteSetting(InspWhiteSettingDto entity);
+
+        void UpdateInspWhiteSetting(InspWhiteSettingDto entity);
+
+        void DeleteInspWhiteSettingById(int id);
+
+        InspWhiteSettingDto GetInspWhiteSettingById(int id);
+
+        QueryResult<InspWhiteSettingDto> GetInspWhiteSettingList(QueryCondition queryCondition);
 
         #endregion
 
@@ -176,15 +202,15 @@ namespace Scutum.IService
 
         FirstArticleInspOrderDto GetFirstArticleInspOrderById(int id);
 
-        List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
+        List<FirstArticleInspOrderDto> GetFirstArticleInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult);
 
         PatrolInspOrderDto GetPatrolInspOrderById(int id);
 
-        List<PatrolInspOrderDto> GetPatrolInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
+        List<PatrolInspOrderDto> GetPatrolInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult);
 
         FinalInspOrderDto GetFinalInspOrderById(int id);
 
-        List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string batchNo, int? inspResult);
+        List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult);
 
         string GetErpAvailableQty(string mfgOrderNo);
 

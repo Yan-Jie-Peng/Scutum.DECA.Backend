@@ -47,8 +47,8 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<List<EnumEntry<EqMaintCycleType, int>>> GetEqMaintCycleTypeList() => ExecResult.Success(_Service.GetEqMaintCycleTypeList());
 
-        [HttpPost]
-        public ExecResult<List<EnumEntry<InspItemType, int>>> GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
+        //[HttpPost]
+        //public ExecResult<List<EnumEntry<InspItemType, int>>> GetInspItemTypeList() => ExecResult.Success(_Service.GetInspItemTypeList());
 
         [HttpPost]
         public ExecResult<List<EnumEntry<InspValueType, int>>> GetInspValueTypeList() => ExecResult.Success(_Service.GetInspValueTypeList());

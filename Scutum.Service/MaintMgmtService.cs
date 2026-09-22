@@ -72,8 +72,8 @@ namespace Scutum.Service
         public List<Core.EnumEntry<Core.EqMaintCycleType, int>> GetEqMaintCycleTypeList() =>
             Core.EnumHelper.ConvertEnumToEntryList<Core.EqMaintCycleType, int>();
 
-        public List<Core.EnumEntry<Core.InspItemType, int>> GetInspItemTypeList() =>
-            Core.EnumHelper.ConvertEnumToEntryList<Core.InspItemType, int>();
+        //public List<Core.EnumEntry<Core.InspItemType, int>> GetInspItemTypeList() =>
+        //    Core.EnumHelper.ConvertEnumToEntryList<Core.InspItemType, int>();
 
         public List<Core.EnumEntry<Core.InspValueType, int>> GetInspValueTypeList() =>
             Core.EnumHelper.ConvertEnumToEntryList<Core.InspValueType, int>();

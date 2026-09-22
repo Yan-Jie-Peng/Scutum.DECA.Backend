@@ -2600,7 +2600,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         GeneratedAt = entity.GeneratedAt,
                         GeneratedBy = entity.GeneratedBy,
                         ErpInspOrderNo = "",
-                        MachineNo = entity.MachineNo
+                        MachineNo = entity.MachineNo ?? ""
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -2694,7 +2694,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         GeneratedAt = entity.GeneratedAt,
                         GeneratedBy = entity.GeneratedBy,
                         ErpInspOrderNo = "",
-                        MachineNo = entity.MachineNo
+                        MachineNo = entity.MachineNo ?? ""
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();

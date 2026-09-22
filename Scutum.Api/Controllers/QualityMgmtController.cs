@@ -473,6 +473,13 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpGet]
+        public ExecResult JudgeUnQualified(int id, int userId, string memo)
+        {
+            _Service.JudgeUnQualified(id, userId, memo);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
         public ExecResult JudgeInspOrder(int id, int userId, int result)
         {
             _Service.JudgeInspOrder(id, userId, result);

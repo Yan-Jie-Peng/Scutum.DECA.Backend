@@ -3718,6 +3718,35 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
+        public void JudgeUnQualified(int id, int userId, string memo)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.InspOrder.Find(id);
+                    if (order == null) throw new BusinessException("质检单不存在");
+                    if (order.InspOrderStatus != (int)InspOrderStatus.Wait)
+                        throw new BusinessException("只有待检状态中的质检单才能直接判定");
+
+                    order.InspOrderStatus = (int)InspOrderStatus.Judge;
+                    order.InspResult = InspOrderResult.Unqualified.ToInt32();
+                    order.CreatedAt = DateTime.Now;
+                    order.CreatedBy = userId;
+                    order.JudgedAt = DateTime.Now;
+                    order.JudgedBy = userId;
+                    order.Memo = memo ?? "";
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public void UnJudgeInspOrder(int id, int userId)
         {
             try

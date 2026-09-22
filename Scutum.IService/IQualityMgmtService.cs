@@ -198,6 +198,8 @@ namespace Scutum.IService
 
         void JudgeInspOrder(int id, int userId, int result);
 
+        void JudgeUnQualified(int id, int userId, string memo);
+
         void UnJudgeInspOrder(int id, int userId);
 
         FirstArticleInspOrderDto GetFirstArticleInspOrderById(int id);

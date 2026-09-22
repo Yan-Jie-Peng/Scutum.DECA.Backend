@@ -2361,6 +2361,8 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.Memo)
                 .IsRequired()
                 .HasMaxLength(500);
+            entity.Property(e => e.MachineNo)
+                .HasMaxLength(50);
             entity.Property(e => e.Qty)
                 .HasPrecision(18, 6)
                 .HasComment("检测数量");

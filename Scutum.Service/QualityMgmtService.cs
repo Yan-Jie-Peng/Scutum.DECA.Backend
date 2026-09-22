@@ -2733,6 +2733,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
             const int intervalHours = 2;
             var now = DateTime.Now;
+            RefreshWaitPatrolGeneratedAtForCurrentShift(now);
             var pushed = 0;
 
             var runningWorkOrders = _DbContext.WorkOrder.AsNoTracking()
@@ -2746,6 +2747,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             var firstArticleType = (int)InspType.FirstArticleInspection;
             var patrolType = (int)InspType.PatrolInspection;
             var waitStatus = (int)InspOrderStatus.Wait;
+            var judgeStatus = (int)InspOrderStatus.Judge;
             var reviewStatus = (int)InspOrderStatus.Review;
             var qualified = (int)InspOrderResult.Qualified;
 
@@ -2761,12 +2763,27 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 .Where(o => o.SourceType == InspOrderSourceWorkOrder
                     && workOrderIds.Contains(o.SourceId)
                     && o.InspType == patrolType)
-                .Select(o => new { o.SourceId, o.InspOrderStatus })
+                .Select(o => new { o.SourceId, o.InspOrderStatus, o.GeneratedAt })
                 .AsEnumerable()
                 .GroupBy(o => o.SourceId)
                 .ToDictionary(
                     g => g.Key,
-                    g => (Count: g.Count(), HasWait: g.Any(x => x.InspOrderStatus == waitStatus)));
+                    g => (
+                        Count: g.Count(),
+                        HasWait: g.Any(x => x.InspOrderStatus == waitStatus),
+                        LastGeneratedAt: g.Max(x => (DateTime?)x.GeneratedAt)));
+
+            var activeAsgmt = (int)RcdStatus.Active;
+            var workCenterCodeByWorkOrder = (
+                from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                join wc in _DbContext.WorkCenter.AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId
+                where workOrderIds.Contains(asgmt.WorkOrderId) && asgmt.RcdStatus == activeAsgmt
+                select new { asgmt.WorkOrderId, asgmt.RcdTimestamp, wc.WorkCenterCode }
+            ).AsEnumerable()
+                .GroupBy(x => x.WorkOrderId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(x => x.RcdTimestamp).First().WorkCenterCode ?? "");
 
             foreach (var wo in runningWorkOrders)
             {
@@ -2774,9 +2791,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 {
                     if (!latestFirstArticles.TryGetValue(wo.WorkOrderId, out var firstArticle))
                         continue;
-                    if (firstArticle.InspOrderStatus != reviewStatus
+                    // 首件检已判定合格即可推送（含后续已审核）
+                    if ((firstArticle.InspOrderStatus != judgeStatus && firstArticle.InspOrderStatus != reviewStatus)
                         || firstArticle.InspResult != qualified
-                        || !firstArticle.ReviewedAt.HasValue
+                        || !firstArticle.JudgedAt.HasValue
                         || firstArticle.CreatedBy <= 0)
                         continue;
 
@@ -2784,10 +2802,13 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (stats.HasWait)
                         continue;
 
-                    var nextDue = firstArticle.ReviewedAt.Value.AddHours((stats.Count + 1) * intervalHours);
+                    // 首张：判定时间 + 2h；后续：上一张推送时间 + 2h
+                    var anchor = stats.LastGeneratedAt ?? firstArticle.JudgedAt.Value;
+                    var nextDue = anchor.AddHours(intervalHours);
                     if (now < nextDue)
                         continue;
 
+                    workCenterCodeByWorkOrder.TryGetValue(wo.WorkOrderId, out var machineNo);
                     var opUserId = firstArticle.CreatedBy;
                     GenerateInspOrder(new InspOrderDto
                     {
@@ -2804,10 +2825,11 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         Memo = "系统定时推送",
                         GeneratedAt = now,
                         GeneratedBy = Convert.ToInt32(opUserId),
+                        MachineNo = machineNo ?? "",
                         InspOrderDetail = new List<InspOrderDetailDto>()
                     });
                     pushed++;
-                    patrolStats[wo.WorkOrderId] = (stats.Count + 1, true);
+                    patrolStats[wo.WorkOrderId] = (stats.Count + 1, true, now);
                 }
                 catch (Exception ex)
                 {
@@ -2862,6 +2884,88 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 "CleanupStalePatrolInspOrders removed {Count} pending patrol insp order(s) for completed/closed work orders",
                 ids.Count);
             return ids.Count;
+        }
+
+        /// <summary>
+        /// 当前时刻已进入所属班次（now &gt; 班次开始）时，若运行中工单上仍有
+        /// 推送时间早于本班次开始的待检巡检单，则将其 GeneratedAt 刷新为当前时间，
+        /// 避免跨班后仍按上一班推送时间参与间隔计算。
+        /// </summary>
+        private int RefreshWaitPatrolGeneratedAtForCurrentShift(DateTime now)
+        {
+            if (!TryGetCurrentShiftStart(now, out var shiftStart))
+                return 0;
+            if (now <= shiftStart)
+                return 0;
+
+            var waitStatus = (int)InspOrderStatus.Wait;
+            var patrolType = (int)InspType.PatrolInspection;
+            var inProcess = (int)WorkOrderStatus.InProcess;
+
+            var staleWaitOrders = (
+                from o in _DbContext.InspOrder
+                join w in _DbContext.WorkOrder on o.SourceId equals w.WorkOrderId
+                where o.SourceType == InspOrderSourceWorkOrder
+                    && o.InspType == patrolType
+                    && o.InspOrderStatus == waitStatus
+                    && w.WorkOrderStatus == inProcess
+                    && o.GeneratedAt < shiftStart
+                select o
+            ).ToList();
+
+            if (staleWaitOrders.Count == 0)
+                return 0;
+
+            foreach (var order in staleWaitOrders)
+            {
+                order.GeneratedAt = now;
+            }
+            _DbContext.SaveChanges();
+
+            _Logger.LogInformation(
+                "RefreshWaitPatrolGeneratedAtForCurrentShift updated {Count} wait patrol(s) to {Now} (shiftStart={ShiftStart})",
+                staleWaitOrders.Count, now, shiftStart);
+            return staleWaitOrders.Count;
+        }
+
+        /// <summary>
+        /// 解析 now 所属班次窗口的开始时间（覆盖跨天班：检查昨天与今天）。
+        /// </summary>
+        private bool TryGetCurrentShiftStart(DateTime now, out DateTime shiftStart)
+        {
+            shiftStart = default;
+            var shifts = _DbContext.WorkShift.AsNoTracking().ToList();
+            if (shifts.Count == 0)
+                return false;
+
+            var today = DateOnly.FromDateTime(now);
+            foreach (var day in new[] { today, today.AddDays(-1) })
+            {
+                foreach (var shift in shifts)
+                {
+                    var (ws, we) = GetShiftWindowLocal(day, shift);
+                    if (now >= ws && now < we)
+                    {
+                        shiftStart = ws;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static (DateTime Start, DateTime End) GetShiftWindowLocal(DateOnly day, WorkShift workShift)
+        {
+            if (workShift.IsCrossDay == 1)
+            {
+                return (
+                    day.ToDateTime(workShift.StartTime),
+                    day.AddDays(1).ToDateTime(workShift.EndTime));
+            }
+
+            return (
+                day.ToDateTime(workShift.StartTime),
+                day.ToDateTime(workShift.EndTime));
         }
 
         public void UpdateInspOrder(InspOrderDto entity)

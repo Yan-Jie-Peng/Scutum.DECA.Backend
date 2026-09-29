@@ -81,7 +81,7 @@ public partial class FactEq
     public decimal TotalHours { get; set; }
 
     /// <summary>
-    /// 班次内故障次数（EqRepairReq）
+    /// 班次内故障次数（与 UnscheduledDowntime 状态段次数对齐）
     /// </summary>
     public int FailureCount { get; set; }
 

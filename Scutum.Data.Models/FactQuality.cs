@@ -36,22 +36,22 @@ public partial class FactQuality
     public int WorkCenterId { get; set; }
 
     /// <summary>
-    /// 首件检查总笔数
+    /// 首件检总笔数（InspOrder，InspType=1000）
     /// </summary>
     public decimal FaiTotalCount { get; set; }
 
     /// <summary>
-    /// 首件检查合格笔数
+    /// 首件检合格笔数（InspResult=1）
     /// </summary>
     public decimal FaiQualifiedCount { get; set; }
 
     /// <summary>
-    /// 过程检查总笔数
+    /// 巡检总笔数（InspOrder，InspType=1100）
     /// </summary>
     public decimal ProcessTotalCount { get; set; }
 
     /// <summary>
-    /// 过程检查合格笔数
+    /// 巡检合格笔数（InspResult=1）
     /// </summary>
     public decimal ProcessQualifiedCount { get; set; }
 }

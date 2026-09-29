@@ -1231,7 +1231,7 @@ namespace Scutum.Core
     }
 
     /// <summary>
-    /// 空间粒度：SITE/AREA/WORKCENTER/WORKUNIT
+    /// 空间粒度：SITE/AREA/WORKCENTER（Cube 上卷最细到 WorkCenter；WorkUnit 保留枚举兼容，不再写入）
     /// </summary>
     public enum SpaceGranularity
     {

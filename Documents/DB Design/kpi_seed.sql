@@ -21,8 +21,8 @@ ALTER TABLE "FactProd"
 ALTER TABLE "FactProd"
     ADD COLUMN IF NOT EXISTS "OnTimeRunHours" numeric(18, 6) NOT NULL DEFAULT 0;
 COMMENT ON COLUMN "FactProd"."StdWorkHours" IS '标准作业小时 Qty*StandardTime/3600';
-COMMENT ON COLUMN "FactProd"."ClosedOrderCount" IS '班次内结案工单笔数';
-COMMENT ON COLUMN "FactProd"."OrderCount" IS '统计日工单笔数（挂在当日第一班）';
+COMMENT ON COLUMN "FactProd"."ClosedOrderCount" IS '班次内完工/关闭工单笔数（Completed+Closed；Cube上卷按工单去重）';
+COMMENT ON COLUMN "FactProd"."OrderCount" IS '班次内有过运行的工单笔数（OpRcd运行区间∩班次；无OpRcd不计；Cube上卷按工单去重）';
 COMMENT ON COLUMN "FactProd"."PlanWindowHours" IS '计划期间与班次窗交集工时';
 COMMENT ON COLUMN "FactProd"."OnTimeRunHours" IS '计划期间内实际工时（OpRcd∩计划窗∩班次窗）';
 
@@ -48,10 +48,10 @@ COMMENT ON COLUMN "FactQuality"."WorkShiftId" IS '班次';
 COMMENT ON COLUMN "FactQuality"."SiteId" IS '工厂';
 COMMENT ON COLUMN "FactQuality"."AreaId" IS '车间';
 COMMENT ON COLUMN "FactQuality"."WorkCenterId" IS '工作中心';
-COMMENT ON COLUMN "FactQuality"."FaiTotalCount" IS '首件检查总笔数';
-COMMENT ON COLUMN "FactQuality"."FaiQualifiedCount" IS '首件检查合格笔数';
-COMMENT ON COLUMN "FactQuality"."ProcessTotalCount" IS '过程检查总笔数';
-COMMENT ON COLUMN "FactQuality"."ProcessQualifiedCount" IS '过程检查合格笔数';
+COMMENT ON COLUMN "FactQuality"."FaiTotalCount" IS '首件检总笔数（InspOrder/InspType=1000，已判定或已审核）';
+COMMENT ON COLUMN "FactQuality"."FaiQualifiedCount" IS '首件检合格笔数（InspResult=1）';
+COMMENT ON COLUMN "FactQuality"."ProcessTotalCount" IS '巡检总笔数（InspOrder/InspType=1100，已判定或已审核）';
+COMMENT ON COLUMN "FactQuality"."ProcessQualifiedCount" IS '巡检合格笔数（InspResult=1）';
 
 CREATE INDEX IF NOT EXISTS "IX_FactQuality_SpaceGran" ON "FactQuality" ("SiteId", "AreaId", "WorkCenterId");
 CREATE INDEX IF NOT EXISTS "IX_FactQuality_TimeGran" ON "FactQuality" ("StatsDate", "WorkShiftId");
@@ -64,8 +64,8 @@ FROM (VALUES
     (3000, 'ProdOnTimeRate', '生产准时率', TRUE, '计划期间内实际工时/计划期间内总工时'),
     (3000, 'Ope', '生产综合效率', TRUE, '标准作业时间/总投入时间'),
     (3000, 'Pph', '每小时产出件数', TRUE, '产线产品总数/工作小时'),
-    (3000, 'Fapr', '首件合格率', TRUE, '首件检查合格笔数/首件检查总笔数'),
-    (3000, 'Ppr', '过程合格率', TRUE, '工序合格笔数/工序总笔数'),
+    (3000, 'Fapr', '首件合格率', TRUE, '首件检合格笔数/首件检总笔数'),
+    (3000, 'Ppr', '巡检合格率', TRUE, '巡检合格笔数/巡检总笔数'),
     (2000, 'AvailabilityRate', '时间开动率', FALSE, '(TotalHours-UnscheduledDowntimeHours)/TotalHours'),
     (2000, 'PerformanceRate', '性能开动率', FALSE, 'StdWorkHours/RunHours'),
     (2000, 'Oee', '稼动率', TRUE, '时间开动率*性能开动率*合格品率'),
@@ -91,11 +91,11 @@ JOIN (VALUES
     ('Pph', 'FactProd.QualifiedQty / FactProd.RunHours', 'QualifiedQty/RunHours'),
     ('Fapr', 'FactQuality.FaiQualifiedCount / FactQuality.FaiTotalCount * 100', 'FaiQualifiedCount/FaiTotalCount*100'),
     ('Ppr', 'FactQuality.ProcessQualifiedCount / FactQuality.ProcessTotalCount * 100', 'ProcessQualifiedCount/ProcessTotalCount*100'),
-    ('AvailabilityRate', '(FactEq.TotalHours - FactEq.UnscheduledDowntimeHours) / FactEq.TotalHours * 100', '(TotalHours-UnscheduledDowntime)/TotalHours*100'),
+    ('AvailabilityRate', '(FactEq.TotalHours - FactEq.UnscheduledDowntimeHours - FactEq.NonScheduledTimeHours) / FactEq.TotalHours * 100', '(TotalHours-Unscheduled-NonScheduled)/TotalHours*100'),
     ('PerformanceRate', 'FactProd.StdWorkHours / FactProd.RunHours * 100', 'StdWorkHours/RunHours*100'),
-    ('Oee', '(FactEq.TotalHours - FactEq.UnscheduledDowntimeHours) / FactEq.TotalHours * FactProd.StdWorkHours / FactProd.RunHours * FactProd.QualifiedQty / (FactProd.QualifiedQty + FactProd.UnqualifiedQty) * 100', 'A*P*Q*100'),
+    ('Oee', '(FactEq.TotalHours - FactEq.UnscheduledDowntimeHours - FactEq.NonScheduledTimeHours) / FactEq.TotalHours * FactProd.StdWorkHours / FactProd.RunHours * FactProd.QualifiedQty / (FactProd.QualifiedQty + FactProd.UnqualifiedQty) * 100', 'A*P*Q*100'),
     ('Mtbf', 'FactEq.ProductiveHours / FactEq.FailureCount', 'ProductiveHours/FailureCount'),
-    ('Mttr', 'FactEq.UnscheduledDowntimeHours / FactEq.RepairCount', 'UnscheduledDowntimeHours/RepairCount')
+    ('Mttr', 'FactEq.UnscheduledDowntimeHours / FactEq.FailureCount', 'UnscheduledDowntimeHours/FailureCount')
 ) AS d("IndicatorCode", "IndicatorExpr", "IndicatorCaliber")
     ON i."IndicatorCode" = d."IndicatorCode"
 WHERE NOT EXISTS (

@@ -240,9 +240,7 @@ namespace Scutum.Service
                         from unit in unitGrp.DefaultIfEmpty()
                         join op in _DbContext.RoutingOperation.AsNoTracking() on wo.OperationId equals op.OperationId into opGrp
                         from op in opGrp.DefaultIfEmpty()
-                        join asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
-                            on new { wo.WorkOrderId, RcdStatus = activeStatus }
-                            equals new { asgmt.WorkOrderId, asgmt.RcdStatus } into asgmtGrp
+                        join asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on new { wo.WorkOrderId, RcdStatus = activeStatus } equals new { asgmt.WorkOrderId, asgmt.RcdStatus } into asgmtGrp
                         from asgmt in asgmtGrp.DefaultIfEmpty()
                         join wc in _DbContext.WorkCenter.Include(m => m.Area).AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId into wcGrp
                         from wc in wcGrp.DefaultIfEmpty()
@@ -278,16 +276,13 @@ namespace Scutum.Service
                             MfgOrderQty = mo.Qty,
                             MfgOrderPlanStartAt = mo.PlanStartAt,
                             MfgOrderPlanEndAt = mo.PlanEndAt,
-                            StdHours = op != null && op.StandardTime > 0
-                                ? op.StandardTime * wo.Qty / 3600m
-                                : 0m,
+                            StdHours = op != null ? (op.LaborTime + op.StandardTime) * wo.Qty / 3600m : 0m,
                             GoodQty = _DbContext.WorkCpltOrder
                                 .Where(c => c.WorkOrderId == wo.WorkOrderId && c.ProductId == wo.ProductId)
                                 .Sum(c => (decimal?)c.Qty) ?? 0m,
                             OutputQty = (_DbContext.WorkCpltOrder
                                     .Where(c => c.WorkOrderId == wo.WorkOrderId && c.ProductId == wo.ProductId)
-                                    .Sum(c => (decimal?)c.Qty) ?? 0m)
-                                + (_DbContext.WorkCpltOrder
+                                    .Sum(c => (decimal?)c.Qty) ?? 0m) + (_DbContext.WorkCpltOrder
                                     .Where(c => c.WorkOrderId == wo.WorkOrderId && c.ProductId == wo.ProductId)
                                     .Sum(c => (decimal?)c.BadQty) ?? 0m)
                         };
@@ -311,7 +306,7 @@ namespace Scutum.Service
                                     select new
                                     {
                                         wo.WorkOrderId,
-                                        StandardTime = op != null ? op.StandardTime : 0m
+                                        StandardTime = op != null ? (op.StandardTime + op.LaborTime) : 0m
                                     }).ToDictionary(a => a.WorkOrderId, a => a.StandardTime);
 
             var opRcds = _DbContext.WorkOrderOpRcd.AsNoTracking()

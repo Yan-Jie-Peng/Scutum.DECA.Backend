@@ -303,22 +303,41 @@ namespace Scutum.Service
             if (query.DimWorkGroup.HasValue)
                 q = q.Where(a => a.DimWorkGroup == query.DimWorkGroup.Value);
 
+            List<IndicatorCubeDto> list;
             if (query.BeginDate.HasValue || query.EndDate.HasValue)
             {
                 var begin = query.BeginDate.HasValue ? DateOnly.FromDateTime(query.BeginDate.Value) : DateOnly.MinValue;
                 var end = query.EndDate.HasValue ? DateOnly.FromDateTime(query.EndDate.Value) : DateOnly.MaxValue;
+                var weekKeys = BuildIsoWeekKeys(begin, end);
+                var monthKeys = BuildYearMonthKeys(begin, end);
+                // SQL 先按日或年粗筛，再按周/月键精筛
                 q = q.Where(a =>
                     (a.DimDay != null && a.DimDay >= begin && a.DimDay <= end) ||
                     (a.DimDay == null && a.DimYear >= begin.Year && a.DimYear <= end.Year));
+                list = q.OrderBy(a => a.IndicatorId)
+                    .ThenBy(a => a.TimeGranularity)
+                    .ThenBy(a => a.SpaceGranularity)
+                    .ThenBy(a => a.DimYear)
+                    .ThenBy(a => a.DimMonth)
+                    .ThenBy(a => a.DimDay)
+                    .ToList()
+                    .Where(a =>
+                        (a.DimDay != null && a.DimDay >= begin && a.DimDay <= end)
+                        || (a.DimDay == null && a.DimWeek != null && weekKeys.Contains((a.DimYear, a.DimWeek.Value)))
+                        || (a.DimDay == null && a.DimWeek == null && a.DimMonth != null && monthKeys.Contains((a.DimYear, a.DimMonth.Value)))
+                        || (a.DimDay == null && a.DimWeek == null && a.DimMonth == null && a.DimYear >= begin.Year && a.DimYear <= end.Year))
+                    .ToList();
             }
-
-            var list = q.OrderBy(a => a.IndicatorId)
-                .ThenBy(a => a.TimeGranularity)
-                .ThenBy(a => a.SpaceGranularity)
-                .ThenBy(a => a.DimYear)
-                .ThenBy(a => a.DimMonth)
-                .ThenBy(a => a.DimDay)
-                .ToList();
+            else
+            {
+                list = q.OrderBy(a => a.IndicatorId)
+                    .ThenBy(a => a.TimeGranularity)
+                    .ThenBy(a => a.SpaceGranularity)
+                    .ThenBy(a => a.DimYear)
+                    .ThenBy(a => a.DimMonth)
+                    .ThenBy(a => a.DimDay)
+                    .ToList();
+            }
 
             FillGranularityNames(list);
             AttachDefThresholds(list);
@@ -406,11 +425,22 @@ namespace Scutum.Service
             if (toDate < fromDate)
                 throw new BusinessException("结束日期不能早于开始日期。");
 
-            AggregateFactEq(fromDate, toDate);
-            AggregateFactProd(fromDate, toDate);
-            AggregateFactLabor(fromDate, toDate);
-            AggregateFactQuality(fromDate, toDate);
-            AggregateWorkCenterAgg(fromDate, toDate);
+            // 先删后写必须在同一事务内，避免中途失败导致 Fact* 空窗
+            using var tx = _DbContext.Database.BeginTransaction();
+            try
+            {
+                AggregateFactEq(fromDate, toDate);
+                AggregateFactProd(fromDate, toDate);
+                AggregateFactLabor(fromDate, toDate);
+                AggregateFactQuality(fromDate, toDate);
+                AggregateWorkCenterAgg(fromDate, toDate);
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
         }
 
         public void AggregateIndicatorCube(DateOnly fromDate, DateOnly toDate)
@@ -418,9 +448,25 @@ namespace Scutum.Service
             if (toDate < fromDate)
                 throw new BusinessException("结束日期不能早于开始日期。");
 
-            var fromStats = ToStatsDate(fromDate);
-            var toStats = ToStatsDate(toDate);
+            // 短窗口（定时任务昨天~今天）不重算年：否则会把 Fact/工单事件拖到年初，
+            // BuildProdOrderEvents = 天×班次×工单 扫全年，跑不完就永远不落库。
+            var spanDays = toDate.DayNumber - fromDate.DayNumber;
+            var includeYear = spanDays >= 90 || fromDate <= new DateOnly(fromDate.Year, 1, 1);
+
+            // 周/月按完整周期扩 Fact；仅在显式重算年时才扩到年初
+            var factFrom = MinDate(StartOfIsoWeek(fromDate), new DateOnly(fromDate.Year, fromDate.Month, 1));
+            if (includeYear)
+                factFrom = MinDate(factFrom, new DateOnly(fromDate.Year, 1, 1));
+            var factTo = toDate;
+            var fromStats = ToStatsDate(factFrom);
+            var toStats = ToStatsDate(factTo);
             var now = DateTime.Now;
+
+            var weekKeys = BuildIsoWeekKeys(fromDate, toDate);
+            var monthKeys = BuildYearMonthKeys(fromDate, toDate);
+            var yearKeys = includeYear
+                ? Enumerable.Range(fromDate.Year, toDate.Year - fromDate.Year + 1).ToHashSet()
+                : new HashSet<int>();
 
             var defs = (from d in _DbContext.IndicatorDef.AsNoTracking()
                         join ind in _DbContext.Indicator.AsNoTracking() on d.IndicatorId equals ind.IndicatorId
@@ -436,17 +482,19 @@ namespace Scutum.Service
             var factQualities = _DbContext.FactQuality.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats).ToList();
 
-            var timeGrans = new[]
+            var timeGranList = new List<TimeGranularity>
             {
                 TimeGranularity.WorkShift,
                 TimeGranularity.Day,
                 TimeGranularity.Week,
-                TimeGranularity.Month,
-                TimeGranularity.Year
+                TimeGranularity.Month
             };
+            if (includeYear)
+                timeGranList.Add(TimeGranularity.Year);
+            var timeGrans = timeGranList.ToArray();
+            // 空间维最细到 WorkCenter；单机类 KPI 归并到设备所属 WorkCenter
             var spaceGrans = new[]
             {
-                SpaceGranularity.WorkUnit,
                 SpaceGranularity.WorkCenter,
                 SpaceGranularity.Area,
                 SpaceGranularity.Site
@@ -459,12 +507,19 @@ namespace Scutum.Service
                             && a.DimDay >= fromDate
                             && a.DimDay <= toDate)
                 .ToList();
-            // 也清理无 DimDay 但落在年月范围内的粗粒度（Month/Year/Week）
+            // 粗粒度只删「与请求区间相交」的周/月/年，避免误删同年其它完整周期
+            var yearList = includeYear
+                ? yearKeys.ToList()
+                : monthKeys.Select(a => a.Year).Union(weekKeys.Select(a => a.Year)).Distinct().ToList();
             var oldCoarse = _DbContext.IndicatorCube
                 .Where(a => indicatorIds.Contains(a.IndicatorId)
                             && a.DimDay == null
-                            && a.DimYear >= fromDate.Year
-                            && a.DimYear <= toDate.Year)
+                            && yearList.Contains(a.DimYear))
+                .AsEnumerable()
+                .Where(a =>
+                    (a.DimWeek != null && weekKeys.Contains((a.DimYear, a.DimWeek.Value)))
+                    || (a.DimWeek == null && a.DimMonth != null && monthKeys.Contains((a.DimYear, a.DimMonth.Value)))
+                    || (includeYear && a.DimWeek == null && a.DimMonth == null && yearKeys.Contains(a.DimYear)))
                 .ToList();
             _DbContext.IndicatorCube.RemoveRange(oldCubes);
             _DbContext.IndicatorCube.RemoveRange(oldCoarse);
@@ -473,6 +528,17 @@ namespace Scutum.Service
             var calcAt = DateTime.Now;
             var toInsert = new List<IndicatorCube>();
 
+            // 先解析字段：仅 ProdAchv 等需要工单去重事件时才扫 OpRcd
+            var parsedDefs = new List<(
+                IndicatorDef Def,
+                int IndicatorType,
+                HashSet<string> Fields,
+                bool NeedProd,
+                bool NeedEq,
+                bool NeedLabor,
+                bool NeedQuality,
+                bool NeedOrderEvents)>();
+            var anyOrderEvents = false;
             foreach (var item in defs)
             {
                 HashSet<string> fields;
@@ -489,36 +555,60 @@ namespace Scutum.Service
                 var needEq = fields.Any(f => f.StartsWith("FactEq.", StringComparison.OrdinalIgnoreCase));
                 var needLabor = fields.Any(f => f.StartsWith("FactLabor.", StringComparison.OrdinalIgnoreCase));
                 var needQuality = fields.Any(f => f.StartsWith("FactQuality.", StringComparison.OrdinalIgnoreCase));
+                var needOrderEvents = fields.Contains("FactProd.OrderCount") || fields.Contains("FactProd.ClosedOrderCount");
+                if (needOrderEvents)
+                    anyOrderEvents = true;
+                parsedDefs.Add((item.Def, item.Ind.IndicatorType, fields, needProd, needEq, needLabor, needQuality, needOrderEvents));
+            }
 
+            var prodOrderEvents = new List<ProdOrderEvent>();
+            if (anyOrderEvents)
+            {
+                var shiftsForEvents = _DbContext.WorkShift.AsNoTracking().ToList();
+                if (shiftsForEvents.Count > 0)
+                    prodOrderEvents = BuildProdOrderEvents(LoadFactProdContext(factFrom, factTo), shiftsForEvents, factFrom, factTo);
+            }
+
+            // 相同 Fact 组合 + 粒度只建一次分组，避免 指标×时间×空间 重复扫事件
+            var groupCache = new Dictionary<(bool NeedProd, bool NeedEq, bool NeedLabor, bool NeedQuality, bool NeedOrderEvents, TimeGranularity Time, SpaceGranularity Space, int IndicatorType), List<CubeGroup>>();
+
+            foreach (var parsed in parsedDefs)
+            {
                 foreach (var timeGran in timeGrans)
                 {
                     foreach (var spaceGran in spaceGrans)
                     {
-                        // Labor 事实无 WorkUnit/WorkCenter 细粒度，跳过更细空间维
-                        if (needLabor && !needEq && !needProd && !needQuality
-                            && (spaceGran == SpaceGranularity.WorkUnit || spaceGran == SpaceGranularity.WorkCenter))
-                            continue;
-                        // 质量事实无 WorkUnit
-                        if (needQuality && spaceGran == SpaceGranularity.WorkUnit)
+                        // Labor 事实无 WorkCenter 细粒度，跳过
+                        if (parsed.NeedLabor && !parsed.NeedEq && !parsed.NeedProd && !parsed.NeedQuality
+                            && spaceGran == SpaceGranularity.WorkCenter)
                             continue;
 
-                        var groups = BuildFactGroups(
-                            factProds, factEqs, factLabors, factQualities,
-                            needProd, needEq, needLabor, needQuality,
-                            timeGran, spaceGran,
-                            item.Ind.IndicatorType);
+                        var cacheKey = (parsed.NeedProd, parsed.NeedEq, parsed.NeedLabor, parsed.NeedQuality, parsed.NeedOrderEvents, timeGran, spaceGran, parsed.IndicatorType);
+                        if (!groupCache.TryGetValue(cacheKey, out var groups))
+                        {
+                            groups = BuildFactGroups(
+                                factProds, factEqs, factLabors, factQualities,
+                                parsed.NeedOrderEvents ? prodOrderEvents : new List<ProdOrderEvent>(),
+                                parsed.NeedProd, parsed.NeedEq, parsed.NeedLabor, parsed.NeedQuality,
+                                timeGran, spaceGran,
+                                parsed.IndicatorType);
+                            groupCache[cacheKey] = groups;
+                        }
 
                         foreach (var g in groups)
                         {
+                            if (!ShouldWriteCubeGroup(timeGran, g, fromDate, toDate, weekKeys, monthKeys, yearKeys))
+                                continue;
+
                             var values = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-                            foreach (var field in fields)
+                            foreach (var field in parsed.Fields)
                                 values[field] = g.Measures.TryGetValue(field, out var v) ? v : 0m;
 
-                            var value = IndicatorExprEngine.Evaluate(item.Def.IndicatorExpr, values);
+                            var value = IndicatorExprEngine.Evaluate(parsed.Def.IndicatorExpr, values);
                             toInsert.Add(new IndicatorCube
                             {
-                                IndicatorId = item.Def.IndicatorId,
-                                IndicatorVersion = item.Def.IndicatorVersion,
+                                IndicatorId = parsed.Def.IndicatorId,
+                                IndicatorVersion = parsed.Def.IndicatorVersion,
                                 TimeGranularity = (int)timeGran,
                                 DimYear = g.DimYear,
                                 DimMonth = g.DimMonth,
@@ -563,7 +653,9 @@ namespace Scutum.Service
             if (shifts.Count == 0)
                 return;
 
+            // 与 FactProd 一致：仅主单元，避免一机多单元时状态工时被放大
             var eqSpaces = (from asgmt in _DbContext.EqUnitAsgmt.AsNoTracking()
+                            where asgmt.IsHost
                             join wu in _DbContext.WorkUnit.AsNoTracking() on asgmt.WorkUnitId equals wu.WorkUnitId
                             join wc in _DbContext.WorkCenter.AsNoTracking() on wu.WorkCenterId equals wc.WorkCenterId
                             join area in _DbContext.Area.AsNoTracking() on wc.AreaId equals area.AreaId
@@ -587,12 +679,7 @@ namespace Scutum.Service
                             && a.PeriodEndDt >= statusFrom)
                 .ToList();
 
-            var repairReqs = _DbContext.EqRepairReq.AsNoTracking()
-                .Where(a => eqIds.Contains(a.EqId)
-                            && a.CreatedAt >= statusFrom
-                            && a.CreatedAt <= statusTo)
-                .Select(a => new { a.EqId, a.CreatedAt })
-                .ToList();
+            // RepairCount：班次内完工维修单；FailureCount：班次内故障状态段次数（与停机工时同源）
             var repairOrders = (
                 from o in _DbContext.EqRepairOrder.AsNoTracking()
                 join r in _DbContext.EqRepairReq.AsNoTracking() on o.EqRepairReqId equals r.EqRepairReqId
@@ -603,12 +690,17 @@ namespace Scutum.Service
                 select new { r.EqId, CompletedAt = o.CompletedAt.Value }
             ).ToList();
 
+            var nowLocal = GetNowLocal();
             var rows = new List<FactEq>();
             for (var day = fromDate; day <= toDate; day = day.AddDays(1))
             {
                 foreach (var shift in shifts)
                 {
                     var (ws, we) = GetShiftWindowLocal(day, shift);
+                    // 未开始的班次不落库（如今天夜班尚未到）
+                    if (ws > nowLocal)
+                        continue;
+
                     var planHours = (decimal)(we - ws).TotalHours;
                     var statsDate = ToStatsDate(day);
 
@@ -620,6 +712,7 @@ namespace Scutum.Service
                             a.PeriodEndDt > ws).ToList();
 
                         decimal run = 0, fail = 0, idle = 0, setup = 0, planDt = 0, other = 0;
+                        var failureBouts = 0;
                         foreach (var seg in segments)
                         {
                             var begin = seg.PeriodBeginDt < ws ? ws : seg.PeriodBeginDt;
@@ -643,12 +736,24 @@ namespace Scutum.Service
                                     break;
                                 case EqStatus.UnscheduledDowntime:
                                     fail += hours;
+                                    failureBouts++;
                                     break;
                                 case EqStatus.NonScheduledTime:
                                 default:
                                     other += hours;
                                     break;
                             }
+                        }
+
+                        // 仅对「已过去」的班次区间补空洞，避免进行中班次把未来时段算成 NonScheduled
+                        var elapsedEnd = we <= nowLocal ? we : nowLocal;
+                        if (elapsedEnd > ws)
+                        {
+                            var expectedHours = (decimal)(elapsedEnd - ws).TotalHours;
+                            var covered = run + fail + idle + setup + planDt + other;
+                            var gap = expectedHours - covered;
+                            if (gap > 0.0000005m)
+                                other += gap;
                         }
 
                         rows.Add(new FactEq
@@ -667,7 +772,7 @@ namespace Scutum.Service
                             ScheduledDowntimeHours = Round6(planDt),
                             NonScheduledTimeHours = Round6(other),
                             TotalHours = Round6(planHours),
-                            FailureCount = repairReqs.Count(a => a.EqId == space.EqId && a.CreatedAt >= ws && a.CreatedAt < we),
+                            FailureCount = failureBouts,
                             RepairCount = repairOrders.Count(a => a.EqId == space.EqId && a.CompletedAt >= ws && a.CompletedAt < we)
                         });
                     }
@@ -693,88 +798,9 @@ namespace Scutum.Service
             if (shifts.Count == 0)
                 return;
 
-            var eqSpaces = (from asgmt in _DbContext.EqUnitAsgmt.AsNoTracking()
-                            where asgmt.IsHost
-                            join wu in _DbContext.WorkUnit.AsNoTracking() on asgmt.WorkUnitId equals wu.WorkUnitId
-                            join wc in _DbContext.WorkCenter.AsNoTracking() on wu.WorkCenterId equals wc.WorkCenterId
-                            join area in _DbContext.Area.AsNoTracking() on wc.AreaId equals area.AreaId
-                            join eq in _DbContext.Eq.AsNoTracking() on asgmt.EqId equals eq.EqId
-                            where eq.IsEnable
-                            select new
-                            {
-                                asgmt.EqId,
-                                wu.WorkUnitId,
-                                wu.WorkCenterId,
-                                area.AreaId,
-                                area.SiteId
-                            }).ToList();
-            if (eqSpaces.Count == 0)
+            var ctx = LoadFactProdContext(fromDate, toDate);
+            if (ctx.WcSpaces.Count == 0)
                 return;
-
-            // 同一 WorkCenter 多主设备时，报工只挂到 EqId 最小的一台，避免上卷重复
-            var primaryHostByWc = eqSpaces
-                .GroupBy(a => a.WorkCenterId)
-                .ToDictionary(g => g.Key, g => g.OrderBy(x => x.EqId).First().EqId);
-
-            var activeStatus = (int)RcdStatus.Active;
-            var inProcess = (int)WorkOrderStatus.InProcess;
-            var closedStatus = (int)WorkOrderStatus.Closed;
-            var rangeStart = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
-            var rangeEnd = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);
-            var workOrders = (from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
-                              where asgmt.RcdStatus == activeStatus
-                              join wo in _DbContext.WorkOrder.AsNoTracking() on asgmt.WorkOrderId equals wo.WorkOrderId
-                              where wo.WorkOrderStatus == inProcess
-                                    || (wo.WorkOrderDate >= fromDate && wo.WorkOrderDate <= toDate)
-                                    || (wo.ClosedAt != null && wo.ClosedAt >= rangeStart && wo.ClosedAt <= rangeEnd)
-                                    || (wo.PlanStartAt <= rangeEnd && wo.PlanEndAt >= rangeStart)
-                              select new
-                              {
-                                  asgmt.WorkCenterId,
-                                  wo.WorkOrderId,
-                                  wo.Qty,
-                                  wo.WorkOrderDate,
-                                  wo.WorkOrderStatus,
-                                  wo.PlanStartAt,
-                                  wo.PlanEndAt,
-                                  wo.ClosedAt,
-                                  wo.OperationId,
-                                  asgmt.RcdTimestamp
-                              }).ToList();
-
-            var woIds = workOrders.Select(a => a.WorkOrderId).Distinct().ToList();
-            var standardTimeByOp = _DbContext.RoutingOperation.AsNoTracking()
-                .Select(a => new { a.OperationId, a.StandardTime })
-                .ToList()
-                .ToDictionary(a => a.OperationId, a => a.StandardTime);
-
-            var cpltOrders = (from c in _DbContext.WorkCpltOrder.AsNoTracking()
-                              where c.WorkCpltOrderDate >= fromDate && c.WorkCpltOrderDate <= toDate
-                              join wo in _DbContext.WorkOrder.AsNoTracking() on c.WorkOrderId equals wo.WorkOrderId into woGrp
-                              from wo in woGrp.DefaultIfEmpty()
-                              select new
-                              {
-                                  c.WorkCenterId,
-                                  c.WorkOrderId,
-                                  c.Qty,
-                                  c.BadQty,
-                                  c.CreatedAt,
-                                  OperationId = wo != null ? wo.OperationId : null
-                              }).ToList();
-
-            var opRcdByWo = woIds.Count == 0
-                ? new Dictionary<int, List<(int OpType, DateTime OpDateTime)>>()
-                : _DbContext.WorkOrderOpRcd.AsNoTracking()
-                    .Where(a => woIds.Contains(a.WorkOrderId))
-                    .OrderBy(a => a.OpDateTime)
-                    .Select(a => new { a.WorkOrderId, a.OpType, a.OpDateTime })
-                    .ToList()
-                    .GroupBy(a => a.WorkOrderId)
-                    .ToDictionary(
-                        g => g.Key,
-                        g => g.Select(x => (x.OpType, x.OpDateTime)).ToList());
-
-            var firstShiftId = shifts.OrderBy(a => a.IsCrossDay).ThenBy(a => a.StartTime).First().WorkShiftId;
 
             var factEqLookup = _DbContext.FactEq.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
@@ -783,16 +809,21 @@ namespace Scutum.Service
                     a => (a.StatsDate, a.WorkShiftId, a.EqId),
                     a => a.ProductiveHours);
 
+            var nowLocal = GetNowLocal();
             var rows = new List<FactProd>();
             for (var day = fromDate; day <= toDate; day = day.AddDays(1))
             {
                 foreach (var shift in shifts)
                 {
                     var (ws, we) = GetShiftWindowLocal(day, shift);
+                    // 未开始的班次不落库（如今天夜班尚未到）
+                    if (ws > nowLocal)
+                        continue;
+
                     var planHours = (decimal)(we - ws).TotalHours;
                     var statsDate = ToStatsDate(day);
 
-                    foreach (var space in eqSpaces)
+                    foreach (var space in ctx.WcSpaces)
                     {
                         decimal outputQty = 0;
                         decimal badQty = 0;
@@ -801,69 +832,60 @@ namespace Scutum.Service
                         decimal orderCount = 0;
                         decimal planWindowHours = 0;
                         decimal onTimeRunHours = 0;
-                        var isPrimary = primaryHostByWc.TryGetValue(space.WorkCenterId, out var primaryEqId)
-                                        && primaryEqId == space.EqId;
-                        if (isPrimary)
+                        var hasOpRcd = false;
+
+                        foreach (var c in ctx.CpltOrders)
                         {
-                            foreach (var c in cpltOrders)
-                            {
-                                if (c.WorkCenterId != space.WorkCenterId)
-                                    continue;
-                                if (c.CreatedAt < ws || c.CreatedAt >= we)
-                                    continue;
-                                outputQty += c.Qty;
-                                badQty += c.BadQty;
-                                if (c.OperationId.HasValue
-                                    && standardTimeByOp.TryGetValue(c.OperationId.Value, out var stdSec)
-                                    && stdSec > 0)
-                                    stdWorkHours += c.Qty * stdSec / 3600m;
-                            }
-
-                            var wcOrders = workOrders.Where(a => a.WorkCenterId == space.WorkCenterId).ToList();
-                            var hasOpRcd = false;
-                            foreach (var order in wcOrders)
-                            {
-                                planWindowHours += IntersectHours(ws, we, order.PlanStartAt, order.PlanEndAt);
-                                if (order.WorkOrderDate == day && shift.WorkShiftId == firstShiftId)
-                                    orderCount += 1;
-                                if (order.WorkOrderStatus == closedStatus
-                                    && order.ClosedAt.HasValue
-                                    && order.ClosedAt.Value >= ws
-                                    && order.ClosedAt.Value < we)
-                                    closedOrderCount += 1;
-
-                                if (opRcdByWo.TryGetValue(order.WorkOrderId, out var ops) && ops.Count > 0)
-                                {
-                                    hasOpRcd = true;
-                                    foreach (var (runStart, runEnd) in BuildRunIntervals(ops, we))
-                                    {
-                                        var start = runStart > order.PlanStartAt ? runStart : order.PlanStartAt;
-                                        var end = runEnd < order.PlanEndAt ? runEnd : order.PlanEndAt;
-                                        onTimeRunHours += IntersectHours(ws, we, start, end);
-                                    }
-                                }
-                            }
-
-                            if (!hasOpRcd)
-                                onTimeRunHours = 0m;
+                            if (c.WorkCenterId != space.WorkCenterId)
+                                continue;
+                            if (c.CreatedAt < ws || c.CreatedAt >= we)
+                                continue;
+                            outputQty += c.Qty;
+                            badQty += c.BadQty;
+                            if (c.OperationId.HasValue
+                                && ctx.StandardTimeByOp.TryGetValue(c.OperationId.Value, out var stdSec)
+                                && stdSec > 0)
+                                stdWorkHours += c.Qty * stdSec / 3600m;
                         }
 
-                        var wo = workOrders
-                            .Where(a => a.WorkCenterId == space.WorkCenterId)
-                            .OrderByDescending(a => a.WorkOrderStatus == inProcess)
-                            .ThenByDescending(a => a.RcdTimestamp)
-                            .FirstOrDefault();
+                        foreach (var order in ctx.WorkOrders.Where(a => a.WorkCenterId == space.WorkCenterId))
+                        {
+                            planWindowHours += IntersectHours(ws, we, order.PlanStartAt, order.PlanEndAt);
 
-                        factEqLookup.TryGetValue((statsDate, shift.WorkShiftId, space.EqId), out var runHours);
+                            if (TryGetFinishAt(order, ctx, out var finishAt)
+                                && finishAt >= ws
+                                && finishAt < we)
+                                closedOrderCount += 1;
 
-                        if (isPrimary && onTimeRunHours == 0 && planWindowHours > 0 && runHours > 0
-                            && !workOrders.Any(a => a.WorkCenterId == space.WorkCenterId && opRcdByWo.ContainsKey(a.WorkOrderId)))
+                            if (!ctx.OpRcdByWo.TryGetValue(order.WorkOrderId, out var ops) || ops.Count == 0)
+                                continue;
+
+                            hasOpRcd = true;
+                            var ranInShift = false;
+                            foreach (var (runStart, runEnd) in BuildRunIntervals(ops, we))
+                            {
+                                if (IntersectHours(ws, we, runStart, runEnd) > 0)
+                                    ranInShift = true;
+
+                                var start = runStart > order.PlanStartAt ? runStart : order.PlanStartAt;
+                                var end = runEnd < order.PlanEndAt ? runEnd : order.PlanEndAt;
+                                onTimeRunHours += IntersectHours(ws, we, start, end);
+                            }
+
+                            if (ranInShift)
+                                orderCount += 1;
+                        }
+
+                        if (!hasOpRcd)
+                            onTimeRunHours = 0m;
+
+                        decimal runHours = 0;
+                        if (space.EqId > 0)
+                            factEqLookup.TryGetValue((statsDate, shift.WorkShiftId, space.EqId), out runHours);
+
+                        if (onTimeRunHours == 0 && planWindowHours > 0 && runHours > 0
+                            && !ctx.WorkOrders.Any(a => a.WorkCenterId == space.WorkCenterId && ctx.OpRcdByWo.ContainsKey(a.WorkOrderId)))
                             onTimeRunHours = Math.Min(runHours, planWindowHours);
-
-                        decimal stdQty = 0;
-                        if (runHours > 0 && wo?.OperationId != null
-                            && standardTimeByOp.TryGetValue(wo.OperationId.Value, out var woStd) && woStd > 0)
-                            stdQty = runHours * 3600m / woStd;
 
                         rows.Add(new FactProd
                         {
@@ -872,11 +894,11 @@ namespace Scutum.Service
                             SiteId = space.SiteId,
                             AreaId = space.AreaId,
                             WorkCenterId = space.WorkCenterId,
-                            WorkUnitId = space.WorkUnitId,
-                            WorkOrderId = wo?.WorkOrderId ?? 0,
-                            EqId = space.EqId,
-                            PlanQty = wo?.Qty ?? 0,
-                            StdQty = Round6(stdQty),
+                            WorkUnitId = 0,
+                            WorkOrderId = 0,
+                            EqId = 0,
+                            PlanQty = 0,
+                            StdQty = 0,
                             RealQty = Round6(outputQty + badQty),
                             OutputQty = Round6(outputQty),
                             ReworkQty = 0,
@@ -942,6 +964,7 @@ namespace Scutum.Service
                     .Where(a => startIds.Contains(a.StartRecordId))
                     .ToList();
 
+            var nowLocal = GetNowLocal();
             var rows = new List<FactLabor>();
             foreach (var sch in schedules)
             {
@@ -949,6 +972,10 @@ namespace Scutum.Service
                     continue;
 
                 var (ws, we) = GetShiftWindowLocal(sch.ScheduleDate, shift);
+                // 未开始的班次不落库（如今天夜班尚未到）
+                if (ws > nowLocal)
+                    continue;
+
                 var planHours = (decimal)(we - ws).TotalHours;
 
                 var start = startRecords
@@ -1012,40 +1039,31 @@ namespace Scutum.Service
             if (wcSpaces.Count == 0)
                 return;
 
-            var reviewStatus = (int)InspOrderStatus.Review;
-            var ipqc = (int)SipType.IPQC;
+            // 单据：已判定/已审核；类型：首件检/巡检；合格：InspResult==Qualified(1)
+            var statusJudge = (int)InspOrderStatus.Judge;
+            var statusReview = (int)InspOrderStatus.Review;
             var firstArticle = (int)InspType.FirstArticleInspection;
-            var qualified = (int)InspItemResult.Qualified;
+            var patrol = (int)InspType.PatrolInspection;
+            var qualified = (int)InspOrderResult.Qualified;
             var inspectionFrom = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
             var inspectionTo = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);
 
-            var orders = (from o in _DbContext.InspOrder.AsNoTracking()
-                          join sip in _DbContext.Sip.AsNoTracking() on o.SipId equals sip.SipId
-                          where o.InspOrderStatus == reviewStatus
-                                && sip.SipType == ipqc
-                                && o.ReviewedAt != null
-                                && o.ReviewedAt >= inspectionFrom
-                                && o.ReviewedAt <= inspectionTo
-                          select new
-                          {
-                              o.InspOrderId,
-                              o.SourceType,
-                              o.SourceId,
-                              o.Qty,
-                              o.QualifiedQty,
-                              ReviewedAt = o.ReviewedAt.Value,
-                              sip.InspType
-                          }).ToList();
-
-            var orderIds = orders.Select(a => a.InspOrderId).ToList();
-            var details = orderIds.Count == 0
-                ? new List<InspOrderDetail>()
-                : _DbContext.InspOrderDetail.AsNoTracking()
-                    .Where(a => orderIds.Contains(a.InspOrderId))
-                    .ToList();
-            var detailsByOrder = details
-                .GroupBy(a => a.InspOrderId)
-                .ToDictionary(g => g.Key, g => g.ToList());
+            var orders = _DbContext.InspOrder.AsNoTracking()
+                .Where(o => (o.InspOrderStatus == statusJudge || o.InspOrderStatus == statusReview)
+                            && (o.InspType == firstArticle || o.InspType == patrol)
+                            && ((o.ReviewedAt ?? o.JudgedAt) != null)
+                            && (o.ReviewedAt ?? o.JudgedAt) >= inspectionFrom
+                            && (o.ReviewedAt ?? o.JudgedAt) <= inspectionTo)
+                .Select(o => new
+                {
+                    o.InspOrderId,
+                    o.SourceType,
+                    o.SourceId,
+                    o.InspType,
+                    o.InspResult,
+                    EventAt = (o.ReviewedAt ?? o.JudgedAt).Value
+                })
+                .ToList();
 
             var woIds = orders.Where(a => a.SourceType == "WorkOrder").Select(a => a.SourceId).Distinct().ToList();
             var mfgIds = orders.Where(a => a.SourceType == "MfgOrder").Select(a => a.SourceId).Distinct().ToList();
@@ -1101,7 +1119,7 @@ namespace Scutum.Service
                     foreach (var shift in shifts)
                     {
                         var (ws, we) = GetShiftWindowLocal(day, shift);
-                        if (order.ReviewedAt >= ws && order.ReviewedAt < we)
+                        if (order.EventAt >= ws && order.EventAt < we)
                         {
                             hitShift = shift;
                             hitDay = day;
@@ -1114,19 +1132,9 @@ namespace Scutum.Service
                 if (hitShift == null)
                     continue;
 
-                decimal total;
-                decimal pass;
-                if (detailsByOrder.TryGetValue(order.InspOrderId, out var itemDetails) && itemDetails.Count > 0)
-                {
-                    var groups = itemDetails.GroupBy(a => a.InspSn).ToList();
-                    total = groups.Count;
-                    pass = groups.Count(g => g.All(x => x.InspResult == qualified));
-                }
-                else
-                {
-                    total = 1;
-                    pass = order.Qty > 0 && order.QualifiedQty >= order.Qty ? 1 : 0;
-                }
+                // 按 InspOrder 计 1 笔；InspResult==1 合格，其余均不合格
+                const decimal total = 1m;
+                var pass = order.InspResult == qualified ? 1m : 0m;
 
                 var key = (ToStatsDate(hitDay), hitShift.WorkShiftId, workCenterId);
                 if (!acc.TryGetValue(key, out var row))
@@ -1149,6 +1157,7 @@ namespace Scutum.Service
                 }
                 else
                 {
+                    // 巡检 → Process*
                     row.ProcessTotalCount += total;
                     row.ProcessQualifiedCount += pass;
                 }
@@ -1179,6 +1188,20 @@ namespace Scutum.Service
                 _DbContext.WorkCenterAgg.Where(a => a.StatsDate >= fromDate && a.StatsDate <= toDate));
             _DbContext.SaveChanges();
 
+            var shifts = _DbContext.WorkShift.AsNoTracking().ToList();
+            var prodOrderEvents = shifts.Count == 0
+                ? new List<ProdOrderEvent>()
+                : BuildProdOrderEvents(LoadFactProdContext(fromDate, toDate), shifts, fromDate, toDate);
+
+            var orderCountByWcDay = prodOrderEvents
+                .Where(a => a.RanInShift)
+                .GroupBy(a => (a.WorkCenterId, a.StatsDate))
+                .ToDictionary(g => g.Key, g => (decimal)g.Select(x => x.WorkOrderId).Distinct().Count());
+            var closedCountByWcDay = prodOrderEvents
+                .Where(a => a.ClosedInShift)
+                .GroupBy(a => (a.WorkCenterId, a.StatsDate))
+                .ToDictionary(g => g.Key, g => (decimal)g.Select(x => x.WorkOrderId).Distinct().Count());
+
             var prodByWc = _DbContext.FactProd.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
                 .ToList()
@@ -1192,8 +1215,8 @@ namespace Scutum.Service
                     PlanHours = g.Sum(x => x.PlanHours),
                     RunHours = g.Sum(x => x.RunHours),
                     StdWorkHours = g.Sum(x => x.StdWorkHours),
-                    OrderCount = g.Sum(x => x.OrderCount),
-                    ClosedOrderCount = g.Sum(x => x.ClosedOrderCount)
+                    OrderCount = orderCountByWcDay.TryGetValue(g.Key, out var oc) ? oc : 0m,
+                    ClosedOrderCount = closedCountByWcDay.TryGetValue(g.Key, out var cc) ? cc : 0m
                 });
             var eqByWc = _DbContext.FactEq.AsNoTracking()
                 .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats)
@@ -1203,6 +1226,7 @@ namespace Scutum.Service
                 {
                     TotalHours = g.Sum(x => x.TotalHours),
                     FailureHours = g.Sum(x => x.UnscheduledDowntimeHours),
+                    NonScheduledHours = g.Sum(x => x.NonScheduledTimeHours),
                     ProductiveHours = g.Sum(x => x.ProductiveHours),
                     FailureCount = g.Sum(x => x.FailureCount),
                     RepairCount = g.Sum(x => x.RepairCount)
@@ -1216,11 +1240,15 @@ namespace Scutum.Service
                 eqByWc.TryGetValue(key, out var eq);
                 var planHours = prod?.PlanHours ?? eq?.TotalHours ?? 0m;
                 var failureHours = eq?.FailureHours ?? 0m;
+                var nonScheduledHours = eq?.NonScheduledHours ?? 0m;
                 var realQty = prod?.RealQty ?? 0m;
                 var goodQty = prod?.GoodQty ?? 0m;
                 var stdWorkHours = prod?.StdWorkHours ?? 0m;
                 var runHours = prod?.RunHours ?? eq?.ProductiveHours ?? 0m;
-                var availableHours = planHours - failureHours;
+                // 非计划停机 + 无覆盖/外部不可用 均不计入开动时间，避免缺数时开动率虚高
+                var availableHours = planHours - failureHours - nonScheduledHours;
+                if (availableHours < 0m)
+                    availableHours = 0m;
                 var realCtHours = SafeDiv(availableHours, realQty);
                 var targetCtMin = SafeDiv(stdWorkHours * 60m, realQty);
                 var availability = SafeDiv(availableHours, planHours);
@@ -1246,7 +1274,8 @@ namespace Scutum.Service
                     AttainmentRate = Round6(SafeDiv(prod?.ClosedOrderCount ?? 0m, prod?.OrderCount ?? 0m)),
                     Uph = Round6(SafeDiv(realQty, planHours)),
                     Mtbf = Round6(SafeDiv(eq?.ProductiveHours ?? 0m, eq?.FailureCount ?? 0)),
-                    Mttr = Round6(SafeDiv(failureHours, eq?.RepairCount ?? 0) * 60m)
+                    // 与故障工时同源：平均每段故障时长（分钟）；RepairCount 仍保留完工单口径在 FactEq
+                    Mttr = Round6(SafeDiv(failureHours, eq?.FailureCount ?? 0) * 60m)
                 });
             }
 
@@ -1282,6 +1311,7 @@ namespace Scutum.Service
             List<FactEq> factEqs,
             List<FactLabor> factLabors,
             List<FactQuality> factQualities,
+            List<ProdOrderEvent> prodOrderEvents,
             bool needProd,
             bool needEq,
             bool needLabor,
@@ -1290,7 +1320,7 @@ namespace Scutum.Service
             SpaceGranularity spaceGran,
             int indicatorType)
         {
-            // 统一展平为中间行，再按维度分组 SUM
+            // 统一展平为中间行，再按维度分组 SUM（OrderCount/ClosedOrderCount 另行按工单去重）
             var rows = new List<(
                 int StatsDate, int WorkShiftId,
                 int SiteId, int AreaId, int WorkCenterId, int WorkUnitId,
@@ -1314,8 +1344,6 @@ namespace Scutum.Service
                             ["FactProd.PlanHours"] = a.PlanHours,
                             ["FactProd.RunHours"] = a.RunHours,
                             ["FactProd.StdWorkHours"] = a.StdWorkHours,
-                            ["FactProd.ClosedOrderCount"] = a.ClosedOrderCount,
-                            ["FactProd.OrderCount"] = a.OrderCount,
                             ["FactProd.PlanWindowHours"] = a.PlanWindowHours,
                             ["FactProd.OnTimeRunHours"] = a.OnTimeRunHours
                         }));
@@ -1373,100 +1401,471 @@ namespace Scutum.Service
                 }
             }
 
-            if (rows.Count == 0)
+            if (rows.Count == 0 && !(needProd && prodOrderEvents.Count > 0))
                 return new List<CubeGroup>();
 
-            var keepMachine = indicatorType == (int)IndicatorType.Machine && spaceGran == SpaceGranularity.WorkUnit;
             var keepWorkGroup = indicatorType == (int)IndicatorType.Labor && spaceGran == SpaceGranularity.Area;
 
-            return rows
-                .GroupBy(r =>
+            CubeDimKey ToDimKey(
+                int statsDate, int workShiftId,
+                int siteId, int areaId, int workCenterId, int workUnitId,
+                int eqId, int workGroupId)
+            {
+                var day = FromStatsDate(statsDate);
+                int dimYear = day.Year;
+                int? dimMonth = null, dimWeek = null, dimWorkShift = null;
+                DateOnly? dimDay = null;
+
+                switch (timeGran)
                 {
-                    var day = FromStatsDate(r.StatsDate);
-                    int dimYear = day.Year;
-                    int? dimMonth = null, dimWeek = null, dimWorkShift = null;
-                    DateOnly? dimDay = null;
+                    case TimeGranularity.WorkShift:
+                        dimMonth = day.Month;
+                        dimWeek = ISOWeek.GetWeekOfYear(day.ToDateTime(TimeOnly.MinValue));
+                        dimDay = day;
+                        dimWorkShift = workShiftId;
+                        break;
+                    case TimeGranularity.Day:
+                        dimMonth = day.Month;
+                        dimWeek = ISOWeek.GetWeekOfYear(day.ToDateTime(TimeOnly.MinValue));
+                        dimDay = day;
+                        break;
+                    case TimeGranularity.Week:
+                        dimWeek = ISOWeek.GetWeekOfYear(day.ToDateTime(TimeOnly.MinValue));
+                        dimYear = ISOWeek.GetYear(day.ToDateTime(TimeOnly.MinValue));
+                        break;
+                    case TimeGranularity.Month:
+                        dimMonth = day.Month;
+                        break;
+                    case TimeGranularity.Year:
+                        break;
+                }
 
-                    switch (timeGran)
-                    {
-                        case TimeGranularity.WorkShift:
-                            dimMonth = day.Month;
-                            dimWeek = ISOWeek.GetWeekOfYear(day.ToDateTime(TimeOnly.MinValue));
-                            dimDay = day;
-                            dimWorkShift = r.WorkShiftId;
-                            break;
-                        case TimeGranularity.Day:
-                            dimMonth = day.Month;
-                            dimWeek = ISOWeek.GetWeekOfYear(day.ToDateTime(TimeOnly.MinValue));
-                            dimDay = day;
-                            break;
-                        case TimeGranularity.Week:
-                            dimWeek = ISOWeek.GetWeekOfYear(day.ToDateTime(TimeOnly.MinValue));
-                            dimYear = ISOWeek.GetYear(day.ToDateTime(TimeOnly.MinValue));
-                            break;
-                        case TimeGranularity.Month:
-                            dimMonth = day.Month;
-                            break;
-                        case TimeGranularity.Year:
-                            break;
-                    }
-
-                    int dimSite = r.SiteId;
-                    int? dimArea = null, dimWorkCenter = null, dimWorkUnit = null;
-                    switch (spaceGran)
-                    {
-                        case SpaceGranularity.WorkUnit:
-                            dimArea = r.AreaId;
-                            dimWorkCenter = r.WorkCenterId;
-                            dimWorkUnit = r.WorkUnitId;
-                            break;
-                        case SpaceGranularity.WorkCenter:
-                            dimArea = r.AreaId;
-                            dimWorkCenter = r.WorkCenterId;
-                            break;
-                        case SpaceGranularity.Area:
-                            dimArea = r.AreaId;
-                            break;
-                        case SpaceGranularity.Site:
-                            break;
-                    }
-
-                    int? dimMachine = keepMachine ? r.EqId : null;
-                    int? dimWorkGroup = keepWorkGroup && r.WorkGroupId != 0 ? r.WorkGroupId : null;
-
-                    return (dimYear, dimMonth, dimWeek, dimDay, dimWorkShift,
-                        dimSite, dimArea, dimWorkCenter, dimWorkUnit,
-                        dimMachine, dimWorkGroup);
-                })
-                .Select(g =>
+                int dimSite = siteId;
+                int? dimArea = null, dimWorkCenter = null;
+                switch (spaceGran)
                 {
-                    var measures = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var row in g)
+                    case SpaceGranularity.WorkCenter:
+                        dimArea = areaId;
+                        dimWorkCenter = workCenterId;
+                        break;
+                    case SpaceGranularity.Area:
+                        dimArea = areaId;
+                        break;
+                    case SpaceGranularity.Site:
+                        break;
+                }
+
+                // 不上卷 WorkUnit / 单机；设备度量按所属 WorkCenter 归并
+                int? dimWorkGroup = keepWorkGroup && workGroupId != 0 ? workGroupId : null;
+
+                return new CubeDimKey(
+                    dimYear, dimMonth, dimWeek, dimDay, dimWorkShift,
+                    dimSite, dimArea, dimWorkCenter, dimWorkUnit: null,
+                    dimMachine: null, dimWorkGroup);
+            }
+
+            var groups = rows
+                .GroupBy(r => ToDimKey(
+                    r.StatsDate, r.WorkShiftId,
+                    r.SiteId, r.AreaId, r.WorkCenterId, r.WorkUnitId,
+                    r.EqId, r.WorkGroupId))
+                .ToDictionary(
+                    g => g.Key,
+                    g =>
                     {
-                        foreach (var kv in row.Measures)
+                        var measures = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var row in g)
                         {
-                            measures.TryGetValue(kv.Key, out var cur);
-                            measures[kv.Key] = cur + kv.Value;
+                            foreach (var kv in row.Measures)
+                            {
+                                measures.TryGetValue(kv.Key, out var cur);
+                                measures[kv.Key] = cur + kv.Value;
+                            }
                         }
+
+                        return measures;
+                    });
+
+            if (needProd && prodOrderEvents.Count > 0)
+            {
+                var ranByKey = prodOrderEvents
+                    .Where(a => a.RanInShift)
+                    .GroupBy(a => ToDimKey(
+                        a.StatsDate, a.WorkShiftId,
+                        a.SiteId, a.AreaId, a.WorkCenterId, a.WorkUnitId,
+                        a.EqId, 0))
+                    .ToDictionary(
+                        g => g.Key,
+                        g => (decimal)g.Select(x => x.WorkOrderId).Distinct().Count());
+                var closedByKey = prodOrderEvents
+                    .Where(a => a.ClosedInShift)
+                    .GroupBy(a => ToDimKey(
+                        a.StatsDate, a.WorkShiftId,
+                        a.SiteId, a.AreaId, a.WorkCenterId, a.WorkUnitId,
+                        a.EqId, 0))
+                    .ToDictionary(
+                        g => g.Key,
+                        g => (decimal)g.Select(x => x.WorkOrderId).Distinct().Count());
+
+                foreach (var key in ranByKey.Keys.Union(closedByKey.Keys))
+                {
+                    if (!groups.TryGetValue(key, out var measures))
+                    {
+                        measures = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+                        groups[key] = measures;
                     }
 
-                    return new CubeGroup
-                    {
-                        DimYear = g.Key.dimYear,
-                        DimMonth = g.Key.dimMonth,
-                        DimWeek = g.Key.dimWeek,
-                        DimDay = g.Key.dimDay,
-                        DimWorkShift = g.Key.dimWorkShift,
-                        DimSite = g.Key.dimSite,
-                        DimArea = g.Key.dimArea,
-                        DimWorkCenter = g.Key.dimWorkCenter,
-                        DimWorkUnit = g.Key.dimWorkUnit,
-                        DimMachine = g.Key.dimMachine,
-                        DimWorkGroup = g.Key.dimWorkGroup,
-                        Measures = measures
-                    };
-                })
+                    measures["FactProd.OrderCount"] = ranByKey.TryGetValue(key, out var oc) ? oc : 0m;
+                    measures["FactProd.ClosedOrderCount"] = closedByKey.TryGetValue(key, out var cc) ? cc : 0m;
+                }
+
+                // 有产量事实但无事件的组，显式补 0，避免沿用旧 SUM 口径
+                foreach (var measures in groups.Values)
+                {
+                    if (!measures.ContainsKey("FactProd.OrderCount"))
+                        measures["FactProd.OrderCount"] = 0m;
+                    if (!measures.ContainsKey("FactProd.ClosedOrderCount"))
+                        measures["FactProd.ClosedOrderCount"] = 0m;
+                }
+            }
+
+            return groups.Select(kv => new CubeGroup
+            {
+                DimYear = kv.Key.DimYear,
+                DimMonth = kv.Key.DimMonth,
+                DimWeek = kv.Key.DimWeek,
+                DimDay = kv.Key.DimDay,
+                DimWorkShift = kv.Key.DimWorkShift,
+                DimSite = kv.Key.DimSite,
+                DimArea = kv.Key.DimArea,
+                DimWorkCenter = kv.Key.DimWorkCenter,
+                DimWorkUnit = kv.Key.DimWorkUnit,
+                DimMachine = kv.Key.DimMachine,
+                DimWorkGroup = kv.Key.DimWorkGroup,
+                Measures = kv.Value
+            }).ToList();
+        }
+
+        private readonly struct CubeDimKey
+        {
+            public int DimYear { get; }
+            public int? DimMonth { get; }
+            public int? DimWeek { get; }
+            public DateOnly? DimDay { get; }
+            public int? DimWorkShift { get; }
+            public int DimSite { get; }
+            public int? DimArea { get; }
+            public int? DimWorkCenter { get; }
+            public int? DimWorkUnit { get; }
+            public int? DimMachine { get; }
+            public int? DimWorkGroup { get; }
+
+            public CubeDimKey(
+                int dimYear, int? dimMonth, int? dimWeek, DateOnly? dimDay, int? dimWorkShift,
+                int dimSite, int? dimArea, int? dimWorkCenter, int? dimWorkUnit,
+                int? dimMachine, int? dimWorkGroup)
+            {
+                DimYear = dimYear;
+                DimMonth = dimMonth;
+                DimWeek = dimWeek;
+                DimDay = dimDay;
+                DimWorkShift = dimWorkShift;
+                DimSite = dimSite;
+                DimArea = dimArea;
+                DimWorkCenter = dimWorkCenter;
+                DimWorkUnit = dimWorkUnit;
+                DimMachine = dimMachine;
+                DimWorkGroup = dimWorkGroup;
+            }
+        }
+
+        private sealed class WcFactSpace
+        {
+            public int WorkCenterId { get; set; }
+            public int SiteId { get; set; }
+            public int AreaId { get; set; }
+            public int WorkUnitId { get; set; }
+            public int EqId { get; set; }
+        }
+
+        private sealed class FactProdWoRow
+        {
+            public int WorkCenterId { get; set; }
+            public int WorkOrderId { get; set; }
+            public int WorkOrderStatus { get; set; }
+            public DateTime PlanStartAt { get; set; }
+            public DateTime PlanEndAt { get; set; }
+            public DateTime? ClosedAt { get; set; }
+            public int? OperationId { get; set; }
+            public DateTime RcdTimestamp { get; set; }
+        }
+
+        private sealed class FactProdCpltRow
+        {
+            public int WorkCenterId { get; set; }
+            public decimal Qty { get; set; }
+            public decimal BadQty { get; set; }
+            public DateTime CreatedAt { get; set; }
+            public int? OperationId { get; set; }
+        }
+
+        private sealed class FactProdLoadContext
+        {
+            public List<WcFactSpace> WcSpaces { get; set; } = new();
+            public List<FactProdWoRow> WorkOrders { get; set; } = new();
+            public List<FactProdCpltRow> CpltOrders { get; set; } = new();
+            public Dictionary<int, List<(int OpType, DateTime OpDateTime)>> OpRcdByWo { get; set; } = new();
+            public Dictionary<int, decimal> StandardTimeByOp { get; set; } = new();
+            public int CompletedStatus { get; set; }
+            public int ClosedStatus { get; set; }
+        }
+
+        private sealed class ProdOrderEvent
+        {
+            public int StatsDate { get; set; }
+            public int WorkShiftId { get; set; }
+            public int SiteId { get; set; }
+            public int AreaId { get; set; }
+            public int WorkCenterId { get; set; }
+            public int WorkUnitId { get; set; }
+            public int EqId { get; set; }
+            public int WorkOrderId { get; set; }
+            public bool RanInShift { get; set; }
+            public bool ClosedInShift { get; set; }
+        }
+
+        private FactProdLoadContext LoadFactProdContext(DateOnly fromDate, DateOnly toDate)
+        {
+            var activeStatus = (int)RcdStatus.Active;
+            var inProcess = (int)WorkOrderStatus.InProcess;
+            var completedStatus = (int)WorkOrderStatus.Completed;
+            var closedStatus = (int)WorkOrderStatus.Closed;
+            var rangeStart = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
+            var rangeEnd = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);
+
+            var opWoIds = _DbContext.WorkOrderOpRcd.AsNoTracking()
+                .Where(a => a.OpDateTime >= rangeStart && a.OpDateTime <= rangeEnd)
+                .Select(a => a.WorkOrderId)
+                .Distinct()
                 .ToList();
+
+            var workOrders = (from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                              where asgmt.RcdStatus == activeStatus
+                              join wo in _DbContext.WorkOrder.AsNoTracking() on asgmt.WorkOrderId equals wo.WorkOrderId
+                              where wo.WorkOrderStatus == inProcess
+                                    || (wo.WorkOrderDate >= fromDate && wo.WorkOrderDate <= toDate)
+                                    || (wo.ClosedAt != null && wo.ClosedAt >= rangeStart && wo.ClosedAt <= rangeEnd)
+                                    || (wo.PlanStartAt <= rangeEnd && wo.PlanEndAt >= rangeStart)
+                                    || opWoIds.Contains(wo.WorkOrderId)
+                              select new FactProdWoRow
+                              {
+                                  WorkCenterId = asgmt.WorkCenterId,
+                                  WorkOrderId = wo.WorkOrderId,
+                                  WorkOrderStatus = wo.WorkOrderStatus,
+                                  PlanStartAt = wo.PlanStartAt,
+                                  PlanEndAt = wo.PlanEndAt,
+                                  ClosedAt = wo.ClosedAt,
+                                  OperationId = wo.OperationId,
+                                  RcdTimestamp = asgmt.RcdTimestamp
+                              }).ToList()
+                .GroupBy(a => (a.WorkCenterId, a.WorkOrderId))
+                .Select(g => g.OrderByDescending(x => x.RcdTimestamp).First())
+                .ToList();
+
+            var woIds = workOrders.Select(a => a.WorkOrderId).Distinct().ToList();
+            var standardTimeByOp = _DbContext.RoutingOperation.AsNoTracking()
+                .Select(a => new { a.OperationId, a.StandardTime })
+                .ToList()
+                .ToDictionary(a => a.OperationId, a => a.StandardTime);
+
+            var cpltOrders = (from c in _DbContext.WorkCpltOrder.AsNoTracking()
+                              where c.WorkCpltOrderDate >= fromDate && c.WorkCpltOrderDate <= toDate
+                              join wo in _DbContext.WorkOrder.AsNoTracking() on c.WorkOrderId equals wo.WorkOrderId into woGrp
+                              from wo in woGrp.DefaultIfEmpty()
+                              select new FactProdCpltRow
+                              {
+                                  WorkCenterId = c.WorkCenterId,
+                                  Qty = c.Qty,
+                                  BadQty = c.BadQty,
+                                  CreatedAt = c.CreatedAt,
+                                  OperationId = wo != null ? wo.OperationId : null
+                              }).ToList();
+
+            var opRcdByWo = woIds.Count == 0
+                ? new Dictionary<int, List<(int OpType, DateTime OpDateTime)>>()
+                : _DbContext.WorkOrderOpRcd.AsNoTracking()
+                    .Where(a => woIds.Contains(a.WorkOrderId))
+                    .OrderBy(a => a.OpDateTime)
+                    .Select(a => new { a.WorkOrderId, a.OpType, a.OpDateTime })
+                    .ToList()
+                    .GroupBy(a => a.WorkOrderId)
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.Select(x => (x.OpType, x.OpDateTime)).ToList());
+
+            var eqCandidates = (from asgmt in _DbContext.EqUnitAsgmt.AsNoTracking()
+                                join wu in _DbContext.WorkUnit.AsNoTracking() on asgmt.WorkUnitId equals wu.WorkUnitId
+                                join eq in _DbContext.Eq.AsNoTracking() on asgmt.EqId equals eq.EqId
+                                where eq.IsEnable
+                                select new
+                                {
+                                    asgmt.EqId,
+                                    asgmt.IsHost,
+                                    wu.WorkUnitId,
+                                    wu.WorkCenterId
+                                }).ToList();
+
+            var preferredEqByWc = eqCandidates
+                .GroupBy(a => a.WorkCenterId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(x => x.IsHost).ThenBy(x => x.EqId).First());
+
+            var wcDims = (from wc in _DbContext.WorkCenter.AsNoTracking()
+                          join area in _DbContext.Area.AsNoTracking() on wc.AreaId equals area.AreaId
+                          select new { wc.WorkCenterId, area.AreaId, area.SiteId })
+                .ToList()
+                .ToDictionary(a => a.WorkCenterId);
+
+            var wcIds = new HashSet<int>(preferredEqByWc.Keys);
+            foreach (var id in workOrders.Select(a => a.WorkCenterId))
+                wcIds.Add(id);
+            foreach (var id in cpltOrders.Select(a => a.WorkCenterId))
+                wcIds.Add(id);
+
+            var wcSpaces = new List<WcFactSpace>();
+            foreach (var wcId in wcIds)
+            {
+                if (!wcDims.TryGetValue(wcId, out var dim))
+                    continue;
+
+                preferredEqByWc.TryGetValue(wcId, out var eq);
+                wcSpaces.Add(new WcFactSpace
+                {
+                    WorkCenterId = wcId,
+                    SiteId = dim.SiteId,
+                    AreaId = dim.AreaId,
+                    WorkUnitId = eq?.WorkUnitId ?? 0,
+                    EqId = eq?.EqId ?? 0
+                });
+            }
+
+            return new FactProdLoadContext
+            {
+                WcSpaces = wcSpaces,
+                WorkOrders = workOrders,
+                CpltOrders = cpltOrders,
+                OpRcdByWo = opRcdByWo,
+                StandardTimeByOp = standardTimeByOp,
+                CompletedStatus = completedStatus,
+                ClosedStatus = closedStatus
+            };
+        }
+
+        private static List<ProdOrderEvent> BuildProdOrderEvents(
+            FactProdLoadContext ctx,
+            List<WorkShift> shifts,
+            DateOnly fromDate,
+            DateOnly toDate)
+        {
+            var spaceByWc = ctx.WcSpaces.ToDictionary(a => a.WorkCenterId);
+            var events = new List<ProdOrderEvent>();
+            var nowLocal = GetNowLocal();
+
+            for (var day = fromDate; day <= toDate; day = day.AddDays(1))
+            {
+                foreach (var shift in shifts)
+                {
+                    var (ws, we) = GetShiftWindowLocal(day, shift);
+                    // 未开始的班次不计入（与 Fact 落库规则一致）
+                    if (ws > nowLocal)
+                        continue;
+
+                    var statsDate = ToStatsDate(day);
+
+                    foreach (var order in ctx.WorkOrders)
+                    {
+                        if (!spaceByWc.TryGetValue(order.WorkCenterId, out var space))
+                            continue;
+
+                        var closedInShift = TryGetFinishAt(order, ctx, out var finishAt)
+                            && finishAt >= ws
+                            && finishAt < we;
+
+                        var ranInShift = false;
+                        if (ctx.OpRcdByWo.TryGetValue(order.WorkOrderId, out var ops) && ops.Count > 0)
+                        {
+                            foreach (var (runStart, runEnd) in BuildRunIntervals(ops, we))
+                            {
+                                if (IntersectHours(ws, we, runStart, runEnd) > 0)
+                                {
+                                    ranInShift = true;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!ranInShift && !closedInShift)
+                            continue;
+
+                        events.Add(new ProdOrderEvent
+                        {
+                            StatsDate = statsDate,
+                            WorkShiftId = shift.WorkShiftId,
+                            SiteId = space.SiteId,
+                            AreaId = space.AreaId,
+                            WorkCenterId = space.WorkCenterId,
+                            WorkUnitId = 0,
+                            EqId = 0,
+                            WorkOrderId = order.WorkOrderId,
+                            RanInShift = ranInShift,
+                            ClosedInShift = closedInShift
+                        });
+                    }
+                }
+            }
+
+            return events;
+        }
+
+        private static bool TryGetFinishAt(
+            FactProdWoRow order,
+            FactProdLoadContext ctx,
+            out DateTime finishAt)
+        {
+            finishAt = default;
+            if (order.WorkOrderStatus == ctx.ClosedStatus)
+            {
+                if (!order.ClosedAt.HasValue)
+                    return false;
+                finishAt = order.ClosedAt.Value;
+                return true;
+            }
+
+            if (order.WorkOrderStatus != ctx.CompletedStatus)
+                return false;
+
+            // 已完工：优先 ClosedAt（若有），否则取最后一次 Complete 操作时间
+            if (order.ClosedAt.HasValue)
+            {
+                finishAt = order.ClosedAt.Value;
+                return true;
+            }
+
+            if (!ctx.OpRcdByWo.TryGetValue(order.WorkOrderId, out var ops) || ops.Count == 0)
+                return false;
+
+            DateTime? completeAt = null;
+            foreach (var op in ops)
+            {
+                if (op.OpType == (int)WorkOrderOpType.Complete)
+                    completeAt = op.OpDateTime;
+            }
+
+            if (!completeAt.HasValue)
+                return false;
+            finishAt = completeAt.Value;
+            return true;
         }
 
         private static IEnumerable<DateOnly> EachDay(DateOnly fromDate, DateOnly toDate)
@@ -1527,6 +1926,16 @@ namespace Scutum.Service
                 day.ToDateTime(workShift.EndTime));
         }
 
+        private static DateTime GetNowLocal()
+        {
+            var nowLocal = DateTime.Now;
+            if (nowLocal.Kind == DateTimeKind.Utc)
+                return nowLocal.ToLocalTime();
+            if (nowLocal.Kind == DateTimeKind.Unspecified)
+                return DateTime.SpecifyKind(nowLocal, DateTimeKind.Local);
+            return nowLocal;
+        }
+
         private static int ToStatsDate(DateOnly day) => day.Year * 10000 + day.Month * 100 + day.Day;
 
         private static DateOnly FromStatsDate(int statsDate)
@@ -1538,6 +1947,74 @@ namespace Scutum.Service
         }
 
         private static decimal Round6(decimal v) => Math.Round(v, 6, MidpointRounding.AwayFromZero);
+
+        private static DateOnly MinDate(DateOnly a, DateOnly b) => a < b ? a : b;
+
+        private static DateOnly MinDate(DateOnly a, DateOnly b, DateOnly c)
+        {
+            var m = a < b ? a : b;
+            return m < c ? m : c;
+        }
+
+        /// <summary>ISO 周一起点（周一）。</summary>
+        private static DateOnly StartOfIsoWeek(DateOnly day)
+        {
+            var diff = ((int)day.DayOfWeek + 6) % 7; // Monday=0 ... Sunday=6
+            return day.AddDays(-diff);
+        }
+
+        private static HashSet<(int Year, int Week)> BuildIsoWeekKeys(DateOnly fromDate, DateOnly toDate)
+        {
+            var keys = new HashSet<(int Year, int Week)>();
+            for (var d = StartOfIsoWeek(fromDate); d <= toDate; d = d.AddDays(7))
+            {
+                var dt = d.ToDateTime(TimeOnly.MinValue);
+                keys.Add((ISOWeek.GetYear(dt), ISOWeek.GetWeekOfYear(dt)));
+            }
+
+            var toDt = toDate.ToDateTime(TimeOnly.MinValue);
+            keys.Add((ISOWeek.GetYear(toDt), ISOWeek.GetWeekOfYear(toDt)));
+            return keys;
+        }
+
+        private static HashSet<(int Year, int Month)> BuildYearMonthKeys(DateOnly fromDate, DateOnly toDate)
+        {
+            var keys = new HashSet<(int Year, int Month)>();
+            var cursor = new DateOnly(fromDate.Year, fromDate.Month, 1);
+            var end = new DateOnly(toDate.Year, toDate.Month, 1);
+            while (cursor <= end)
+            {
+                keys.Add((cursor.Year, cursor.Month));
+                cursor = cursor.AddMonths(1);
+            }
+
+            return keys;
+        }
+
+        private static bool ShouldWriteCubeGroup(
+            TimeGranularity timeGran,
+            CubeGroup g,
+            DateOnly fromDate,
+            DateOnly toDate,
+            HashSet<(int Year, int Week)> weekKeys,
+            HashSet<(int Year, int Month)> monthKeys,
+            HashSet<int> yearKeys)
+        {
+            switch (timeGran)
+            {
+                case TimeGranularity.WorkShift:
+                case TimeGranularity.Day:
+                    return g.DimDay != null && g.DimDay >= fromDate && g.DimDay <= toDate;
+                case TimeGranularity.Week:
+                    return g.DimWeek != null && weekKeys.Contains((g.DimYear, g.DimWeek.Value));
+                case TimeGranularity.Month:
+                    return g.DimMonth != null && monthKeys.Contains((g.DimYear, g.DimMonth.Value));
+                case TimeGranularity.Year:
+                    return yearKeys.Contains(g.DimYear);
+                default:
+                    return false;
+            }
+        }
 
         #endregion
 

@@ -43,33 +43,33 @@ public partial class FactProdDto
     public string WorkCenterName { get; set; }
 
     /// <summary>
-    /// 工作单元
+    /// 工作单元（WC 粒度下恒为 0）
     /// </summary>
     public int WorkUnitId { get; set; }
 
     public string WorkUnitName { get; set; }
 
     /// <summary>
-    /// 工单
+    /// 工单（WC 粒度下恒为 0，不按工单挂靠）
     /// </summary>
     public int WorkOrderId { get; set; }
 
     public string WorkOrderNo { get; set; }
 
     /// <summary>
-    /// 设备
+    /// 设备（WC 粒度下恒为 0；RunHours 聚合时临时匹配主设备/第一台）
     /// </summary>
     public int EqId { get; set; }
 
     public string EqName { get; set; }
 
     /// <summary>
-    /// 计划数量
+    /// 计划数量（暂置 0）
     /// </summary>
     public decimal PlanQty { get; set; }
 
     /// <summary>
-    /// 理论数量
+    /// 理论数量（暂置 0）
     /// </summary>
     public decimal StdQty { get; set; }
 
@@ -119,12 +119,12 @@ public partial class FactProdDto
     public decimal StdWorkHours { get; set; }
 
     /// <summary>
-    /// 班次内结案工单笔数
+    /// 班次内完工/关闭工单笔数（Completed+Closed；Cube 上卷按工单去重）
     /// </summary>
     public decimal ClosedOrderCount { get; set; }
 
     /// <summary>
-    /// 统计日工单笔数（挂在当日第一班）
+    /// 班次内有过运行的工单笔数（OpRcd 运行区间∩班次；无 OpRcd 不计；Cube 上卷按工单去重）
     /// </summary>
     public decimal OrderCount { get; set; }
 

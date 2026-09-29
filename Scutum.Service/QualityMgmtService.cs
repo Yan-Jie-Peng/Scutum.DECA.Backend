@@ -2659,6 +2659,12 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
                 ValidateInspOrderSource(entity.SourceType, entity.SourceId);
 
+                if (_DbContext.InspOrder.Any(m => m.SourceType == entity.SourceType && m.SourceId == entity.SourceId
+                && m.ControlPlanStage == entity.ControlPlanStage && m.InspType == entity.InspType && m.InspOrderStatus == (int)InspOrderStatus.Wait))
+                {
+                    throw new BusinessException("当前工单仍有待检的首件申请未处理");
+                }
+
                 Sip sip = null;
                 if (entity.SipId != null)
                 {

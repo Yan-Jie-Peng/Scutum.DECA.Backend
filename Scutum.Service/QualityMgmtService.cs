@@ -3198,7 +3198,22 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedAt = a.JudgedAt,
                             JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult,
-                            MachineNo = a.MachineNo
+                            MachineNo = a.MachineNo,
+                            InspOrderDetail = (from m in _DbContext.InspOrderDetail.Include(m => m.SipInspItem)
+                                               where m.InspOrderId == a.InspOrderId
+                                               select new Data.Dtos.InspOrderDetailDto()
+                                               {
+                                                   InspOrderId = m.InspOrderId,
+                                                   InspOrderDetailId = m.InspOrderDetailId,
+                                                   SipInspItemId = m.SipInspItemId,
+                                                   InspItemValue = m.InspItemValue,
+                                                   InspItemName = m.SipInspItem.InspItemName,
+                                                   InspItemType = m.SipInspItem.InspItemType,
+                                                   InventorySn = m.InventorySn,
+                                                   InspSn = m.SipInspItem.InspItemSn,
+                                                   ValueType = m.SipInspItem.ValueType,
+                                                   InspResult = m.InspResult
+                                               }).ToList()
                         };
             if (inspResult != null)
             {
@@ -3362,7 +3377,22 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedAt = a.JudgedAt,
                             JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult,
-                            MachineNo = a.MachineNo
+                            MachineNo = a.MachineNo,
+                            InspOrderDetail = (from m in _DbContext.InspOrderDetail.Include(m => m.SipInspItem)
+                                               where m.InspOrderId == a.InspOrderId
+                                               select new Data.Dtos.InspOrderDetailDto()
+                                               {
+                                                   InspOrderId = m.InspOrderId,
+                                                   InspOrderDetailId = m.InspOrderDetailId,
+                                                   SipInspItemId = m.SipInspItemId,
+                                                   InspItemValue = m.InspItemValue,
+                                                   InspItemName = m.SipInspItem.InspItemName,
+                                                   InspItemType = m.SipInspItem.InspItemType,
+                                                   InventorySn = m.InventorySn,
+                                                   InspSn = m.SipInspItem.InspItemSn,
+                                                   ValueType = m.SipInspItem.ValueType,
+                                                   InspResult = m.InspResult
+                                               }).ToList()
                         };
             if (inspResult != null)
             {
@@ -3525,7 +3555,22 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedAt = a.JudgedAt,
                             JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult,
-                            MachineNo = a.MachineNo
+                            MachineNo = a.MachineNo,
+                            InspOrderDetail = (from m in _DbContext.InspOrderDetail.Include(m => m.SipInspItem)
+                                               where m.InspOrderId == a.InspOrderId
+                                               select new Data.Dtos.InspOrderDetailDto()
+                                               {
+                                                   InspOrderId = m.InspOrderId,
+                                                   InspOrderDetailId = m.InspOrderDetailId,
+                                                   SipInspItemId = m.SipInspItemId,
+                                                   InspItemValue = m.InspItemValue,
+                                                   InspItemName = m.SipInspItem.InspItemName,
+                                                   InspItemType = m.SipInspItem.InspItemType,
+                                                   InventorySn = m.InventorySn,
+                                                   InspSn = m.SipInspItem.InspItemSn,
+                                                   ValueType = m.SipInspItem.ValueType,
+                                                   InspResult = m.InspResult
+                                               }).ToList()
                         };
             if (inspResult != null)
             {

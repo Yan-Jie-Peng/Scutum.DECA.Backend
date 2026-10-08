@@ -54,4 +54,19 @@ public partial class FactQuality
     /// 巡检合格笔数（InspResult=1）
     /// </summary>
     public decimal ProcessQualifiedCount { get; set; }
+
+    /// <summary>
+    /// 终检总数量（FQC/全检 InspOrder.Qty）
+    /// </summary>
+    public decimal FinalTotalQty { get; set; }
+
+    /// <summary>
+    /// 终检合格数量（FQC/全检 InspOrder.QualifiedQty）
+    /// </summary>
+    public decimal FinalQualifiedQty { get; set; }
+
+    /// <summary>
+    /// 终检缺陷数量（FQC/全检 InspOrderDefectDetail.Quantity 合计）
+    /// </summary>
+    public decimal FinalDefectQty { get; set; }
 }

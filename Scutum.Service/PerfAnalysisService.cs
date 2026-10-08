@@ -1040,10 +1040,13 @@ namespace Scutum.Service
                 return;
 
             // 单据：已判定/已审核；类型：首件检/巡检；合格：InspResult==Qualified(1)
+            // FQC 终检：ControlPlanStage=FQC + InspType=FullInspection，按 Qty/QualifiedQty/缺陷明细数量汇总
             var statusJudge = (int)InspOrderStatus.Judge;
             var statusReview = (int)InspOrderStatus.Review;
             var firstArticle = (int)InspType.FirstArticleInspection;
             var patrol = (int)InspType.PatrolInspection;
+            var fqcStage = (int)SipType.FQC;
+            var fullInspection = (int)InspType.FullInspection;
             var qualified = (int)InspOrderResult.Qualified;
             var inspectionFrom = fromDate.ToDateTime(TimeOnly.MinValue).AddDays(-1);
             var inspectionTo = toDate.ToDateTime(TimeOnly.MaxValue).AddDays(1);
@@ -1061,6 +1064,24 @@ namespace Scutum.Service
                     o.SourceId,
                     o.InspType,
                     o.InspResult,
+                    EventAt = (o.ReviewedAt ?? o.JudgedAt).Value
+                })
+                .ToList();
+
+            var fqcOrders = _DbContext.InspOrder.AsNoTracking()
+                .Where(o => (o.InspOrderStatus == statusJudge || o.InspOrderStatus == statusReview)
+                            && o.ControlPlanStage == fqcStage
+                            && o.InspType == fullInspection
+                            && ((o.ReviewedAt ?? o.JudgedAt) != null)
+                            && (o.ReviewedAt ?? o.JudgedAt) >= inspectionFrom
+                            && (o.ReviewedAt ?? o.JudgedAt) <= inspectionTo)
+                .Select(o => new
+                {
+                    o.InspOrderId,
+                    o.SourceType,
+                    o.SourceId,
+                    o.Qty,
+                    o.QualifiedQty,
                     EventAt = (o.ReviewedAt ?? o.JudgedAt).Value
                 })
                 .ToList();
@@ -1091,7 +1112,87 @@ namespace Scutum.Service
                     .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.RcdTimestamp).First().WorkCenterId);
             }
 
+            // FQC：ProdCpltOrder → MfgOrder → WorkOrder → WorkOrderCenterAsgmt（取最新有效工作中心）
+            var pcoIds = fqcOrders.Where(a => a.SourceType == "ProdCpltOrder").Select(a => a.SourceId).Distinct().ToList();
+            var pcoWc = new Dictionary<int, int>();
+            if (pcoIds.Count > 0)
+            {
+                var pcoMfg = _DbContext.ProdCpltOrder.AsNoTracking()
+                    .Where(a => pcoIds.Contains(a.ProdCpltOrderId))
+                    .Select(a => new { a.ProdCpltOrderId, a.MfgOrderId })
+                    .ToList();
+                var pcoMfgIds = pcoMfg.Select(a => a.MfgOrderId).Distinct().ToList();
+                var pcoMfgWc = new Dictionary<int, int>();
+                if (pcoMfgIds.Count > 0)
+                {
+                    var child = (from wo in _DbContext.WorkOrder.AsNoTracking()
+                                 where pcoMfgIds.Contains(wo.MfgOrderId)
+                                 join asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                                     on wo.WorkOrderId equals asgmt.WorkOrderId
+                                 where asgmt.RcdStatus == activeStatus
+                                 select new { wo.MfgOrderId, asgmt.WorkCenterId, asgmt.RcdTimestamp })
+                        .ToList();
+                    pcoMfgWc = child
+                        .GroupBy(a => a.MfgOrderId)
+                        .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.RcdTimestamp).First().WorkCenterId);
+                }
+                foreach (var p in pcoMfg)
+                {
+                    if (pcoMfgWc.TryGetValue(p.MfgOrderId, out var wcId))
+                        pcoWc[p.ProdCpltOrderId] = wcId;
+                }
+            }
+
+            var fqcOrderIds = fqcOrders.Select(a => a.InspOrderId).ToList();
+            var defectByOrder = fqcOrderIds.Count == 0
+                ? new Dictionary<int, decimal>()
+                : _DbContext.InspOrderDefectDetail.AsNoTracking()
+                    .Where(d => fqcOrderIds.Contains(d.InspOrderId))
+                    .GroupBy(d => d.InspOrderId)
+                    .Select(g => new { InspOrderId = g.Key, Qty = g.Sum(x => x.Quantity) })
+                    .ToList()
+                    .ToDictionary(a => a.InspOrderId, a => a.Qty);
+
             var acc = new Dictionary<(int StatsDate, int WorkShiftId, int WorkCenterId), FactQuality>();
+
+            bool TryResolveShift(DateTime eventAt, out WorkShift hitShift, out DateOnly hitDay)
+            {
+                hitShift = null;
+                hitDay = default;
+                foreach (var day in EachDay(fromDate, toDate))
+                {
+                    foreach (var shift in shifts)
+                    {
+                        var (ws, we) = GetShiftWindowLocal(day, shift);
+                        if (eventAt >= ws && eventAt < we)
+                        {
+                            hitShift = shift;
+                            hitDay = day;
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            FactQuality GetOrCreateRow(int statsDate, WorkShift shift, int workCenterId, int siteId, int areaId)
+            {
+                var key = (statsDate, shift.WorkShiftId, workCenterId);
+                if (!acc.TryGetValue(key, out var row))
+                {
+                    row = new FactQuality
+                    {
+                        StatsDate = statsDate,
+                        WorkShiftId = shift.WorkShiftId,
+                        SiteId = siteId,
+                        AreaId = areaId,
+                        WorkCenterId = workCenterId
+                    };
+                    acc[key] = row;
+                }
+                return row;
+            }
+
             foreach (var order in orders)
             {
                 int workCenterId;
@@ -1112,43 +1213,14 @@ namespace Scutum.Service
                 if (space == null)
                     continue;
 
-                WorkShift hitShift = null;
-                DateOnly hitDay = default;
-                foreach (var day in EachDay(fromDate, toDate))
-                {
-                    foreach (var shift in shifts)
-                    {
-                        var (ws, we) = GetShiftWindowLocal(day, shift);
-                        if (order.EventAt >= ws && order.EventAt < we)
-                        {
-                            hitShift = shift;
-                            hitDay = day;
-                            break;
-                        }
-                    }
-                    if (hitShift != null)
-                        break;
-                }
-                if (hitShift == null)
+                if (!TryResolveShift(order.EventAt, out var hitShift, out var hitDay))
                     continue;
 
                 // 按 InspOrder 计 1 笔；InspResult==1 合格，其余均不合格
                 const decimal total = 1m;
                 var pass = order.InspResult == qualified ? 1m : 0m;
 
-                var key = (ToStatsDate(hitDay), hitShift.WorkShiftId, workCenterId);
-                if (!acc.TryGetValue(key, out var row))
-                {
-                    row = new FactQuality
-                    {
-                        StatsDate = key.Item1,
-                        WorkShiftId = hitShift.WorkShiftId,
-                        SiteId = space.SiteId,
-                        AreaId = space.AreaId,
-                        WorkCenterId = workCenterId
-                    };
-                    acc[key] = row;
-                }
+                var row = GetOrCreateRow(ToStatsDate(hitDay), hitShift, workCenterId, space.SiteId, space.AreaId);
 
                 if (order.InspType == firstArticle)
                 {
@@ -1163,6 +1235,27 @@ namespace Scutum.Service
                 }
             }
 
+            foreach (var order in fqcOrders)
+            {
+                if (order.SourceType != "ProdCpltOrder")
+                    continue;
+                if (!pcoWc.TryGetValue(order.SourceId, out var workCenterId))
+                    continue;
+
+                var space = wcSpaces.FirstOrDefault(a => a.WorkCenterId == workCenterId);
+                if (space == null)
+                    continue;
+
+                if (!TryResolveShift(order.EventAt, out var hitShift, out var hitDay))
+                    continue;
+
+                var row = GetOrCreateRow(ToStatsDate(hitDay), hitShift, workCenterId, space.SiteId, space.AreaId);
+                row.FinalTotalQty += order.Qty;
+                row.FinalQualifiedQty += order.QualifiedQty;
+                if (defectByOrder.TryGetValue(order.InspOrderId, out var defectQty))
+                    row.FinalDefectQty += defectQty;
+            }
+
             if (acc.Count > 0)
             {
                 _DbContext.FactQuality.AddRange(acc.Values.Select(a =>
@@ -1171,6 +1264,9 @@ namespace Scutum.Service
                     a.FaiQualifiedCount = Round6(a.FaiQualifiedCount);
                     a.ProcessTotalCount = Round6(a.ProcessTotalCount);
                     a.ProcessQualifiedCount = Round6(a.ProcessQualifiedCount);
+                    a.FinalTotalQty = Round6(a.FinalTotalQty);
+                    a.FinalQualifiedQty = Round6(a.FinalQualifiedQty);
+                    a.FinalDefectQty = Round6(a.FinalDefectQty);
                     return a;
                 }));
                 _DbContext.SaveChanges();

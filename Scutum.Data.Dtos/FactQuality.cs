@@ -62,4 +62,19 @@ public partial class FactQualityDto
     /// 过程检查合格笔数
     /// </summary>
     public decimal ProcessQualifiedCount { get; set; }
+
+    /// <summary>
+    /// 终检总数量
+    /// </summary>
+    public decimal FinalTotalQty { get; set; }
+
+    /// <summary>
+    /// 终检合格数量
+    /// </summary>
+    public decimal FinalQualifiedQty { get; set; }
+
+    /// <summary>
+    /// 终检缺陷数量
+    /// </summary>
+    public decimal FinalDefectQty { get; set; }
 }

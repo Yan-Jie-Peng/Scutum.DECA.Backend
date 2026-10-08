@@ -2151,6 +2151,17 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.ProcessTotalCount)
                 .HasPrecision(18, 6)
                 .HasComment("过程检查总笔数");
+
+            entity.Property(e => e.FinalTotalQty)
+                .HasPrecision(18, 6)
+                .HasComment("终检总数量（FQC/全检 InspOrder.Qty）");
+            entity.Property(e => e.FinalQualifiedQty)
+                .HasPrecision(18, 6)
+                .HasComment("终检合格数量（FQC/全检 InspOrder.QualifiedQty）");
+            entity.Property(e => e.FinalDefectQty)
+                .HasPrecision(18, 6)
+                .HasComment("终检缺陷数量（FQC/全检 InspOrderDefectDetail.Quantity 合计）");
+
             entity.Property(e => e.SiteId).HasComment("工厂");
             entity.Property(e => e.StatsDate).HasComment("统计日期");
             entity.Property(e => e.WorkCenterId).HasComment("工作中心");

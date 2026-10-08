@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS "FactQuality" (
     "FaiQualifiedCount" numeric(18, 6) NOT NULL DEFAULT 0,
     "ProcessTotalCount" numeric(18, 6) NOT NULL DEFAULT 0,
     "ProcessQualifiedCount" numeric(18, 6) NOT NULL DEFAULT 0,
+    "FinalTotalQty" numeric(18, 6) NOT NULL DEFAULT 0,
+    "FinalQualifiedQty" numeric(18, 6) NOT NULL DEFAULT 0,
+    "FinalDefectQty" numeric(18, 6) NOT NULL DEFAULT 0,
     CONSTRAINT "PK_FACTQUALITY" PRIMARY KEY ("Id")
 );
 
@@ -52,6 +55,9 @@ COMMENT ON COLUMN "FactQuality"."FaiTotalCount" IS '首件检总笔数（InspOrd
 COMMENT ON COLUMN "FactQuality"."FaiQualifiedCount" IS '首件检合格笔数（InspResult=1）';
 COMMENT ON COLUMN "FactQuality"."ProcessTotalCount" IS '巡检总笔数（InspOrder/InspType=1100，已判定或已审核）';
 COMMENT ON COLUMN "FactQuality"."ProcessQualifiedCount" IS '巡检合格笔数（InspResult=1）';
+COMMENT ON COLUMN "FactQuality"."FinalTotalQty" IS '终检总数量（FQC/全检 InspOrder.Qty）';
+COMMENT ON COLUMN "FactQuality"."FinalQualifiedQty" IS '终检合格数量（FQC/全检 InspOrder.QualifiedQty）';
+COMMENT ON COLUMN "FactQuality"."FinalDefectQty" IS '终检缺陷数量（FQC/全检 InspOrderDefectDetail.Quantity 合计）';
 
 CREATE INDEX IF NOT EXISTS "IX_FactQuality_SpaceGran" ON "FactQuality" ("SiteId", "AreaId", "WorkCenterId");
 CREATE INDEX IF NOT EXISTS "IX_FactQuality_TimeGran" ON "FactQuality" ("StatsDate", "WorkShiftId");

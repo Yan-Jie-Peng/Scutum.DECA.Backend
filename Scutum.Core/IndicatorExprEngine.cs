@@ -25,7 +25,8 @@ namespace Scutum.Core
             "FactLabor.PlanHeadCount", "FactLabor.ActualHeadCount",
             "FactLabor.PlanManHours", "FactLabor.ActualManHours", "FactLabor.OvertimeHours",
             "FactQuality.FaiTotalCount", "FactQuality.FaiQualifiedCount",
-            "FactQuality.ProcessTotalCount", "FactQuality.ProcessQualifiedCount"
+            "FactQuality.ProcessTotalCount", "FactQuality.ProcessQualifiedCount",
+            "FactQuality.FinalTotalQty", "FactQuality.FinalQualifiedQty", "FactQuality.FinalDefectQty"
         };
 
         private static readonly Regex TokenRegex = new(

@@ -2263,6 +2263,8 @@ namespace Scutum.Service
                     {
                         foreach (var item in entity.StorageCell)
                         {
+                            if (_DbContext.StorageCell.Any(m => m.StorageCellName == item.StorageCellName))
+                                throw new BusinessException("存储单元格名称不能重复！");
                             var storageCell = new StorageCell()
                             {
                                 StorageCellId = 0,
@@ -2328,6 +2330,8 @@ namespace Scutum.Service
                     {
                         foreach (var item in entity.StorageCell)
                         {
+                            if (_DbContext.StorageCell.Any(m => m.StorageCellName == item.StorageCellName && m.StorageCellId != item.StorageCellId))
+                                throw new BusinessException("存储单元格名称不能重复！");
                             var storageCell = model.StorageCell.FirstOrDefault(m => m.StorageCellId == item.StorageCellId);
                             if (storageCell == null)
                             {

@@ -97,7 +97,7 @@ namespace Scutum.Service
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
 
-                SyncToolingStorageZones(model.ToolingTypeId, entity);
+                //SyncToolingStorageZones(model.ToolingTypeId, entity);
 
                 ts.Commit();
             }
@@ -853,9 +853,9 @@ namespace Scutum.Service
             if (storageCell.StorageUnitId != entity.StorageUnitId)
                 throw new BusinessException("货位不属于指定存储单元");
 
-            if (!_DbContext.ToolingStorageZone.Any(x =>
-                    x.ToolingTypeId == tooling.ToolingTypeId && x.StorageZoneId == entity.StorageZoneId))
-                throw new BusinessException("该库区不允许存放此类型工装");
+            //if (!_DbContext.ToolingStorageZone.Any(x =>
+            //        x.ToolingTypeId == tooling.ToolingTypeId && x.StorageZoneId == entity.StorageZoneId))
+            //    throw new BusinessException("该库区不允许存放此类型工装");
 
             var operatedAt = entity.OperatedAt == default ? DateTime.Now : entity.OperatedAt;
 
@@ -886,8 +886,9 @@ namespace Scutum.Service
             {
                 if (_DbContext.ToolingCurrentStock.Any(a => a.ToolingId == entity.ToolingId && a.StorageCellId != entity.StorageCellId))
                 {
-                    _DbContext.ToolingCurrentStock.RemoveRange(_DbContext.ToolingCurrentStock.Where(a => a.ToolingId == entity.ToolingId && a.StorageCellId != entity.StorageCellId));
-                    _DbContext.SaveChanges();
+                    throw new BusinessException("入库失败，该工具尚未出库");
+                    //_DbContext.ToolingCurrentStock.RemoveRange(_DbContext.ToolingCurrentStock.Where(a => a.ToolingId == entity.ToolingId && a.StorageCellId != entity.StorageCellId));
+                    //_DbContext.SaveChanges();
                 }
                 var currentStock = _DbContext.ToolingCurrentStock.FirstOrDefault(a => a.ToolingId == entity.ToolingId
                 && a.StorageZoneId == entity.StorageZoneId

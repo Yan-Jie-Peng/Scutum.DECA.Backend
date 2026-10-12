@@ -116,6 +116,8 @@ namespace Scutum.IService
 
         void UpdateSip(SipDto entity);
 
+        void UpdateSipDetail(SipDto entity);
+
         void DeleteSipById(int id);
 
         void ReviewSip(int id, int userId);

@@ -856,6 +856,56 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
+        public void UpdateSipDetail(SipDto entity)
+        {
+            try
+            {
+                if (entity == null || entity.SipId <= 0) throw new BusinessException("数据无效");
+                var sip = _DbContext.Sip
+                    .Include(x => x.SipInspItem)
+                    .FirstOrDefault(x => x.SipId == entity.SipId);
+                if (sip == null) throw new BusinessException("质检规程不存在");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    foreach (var old in sip.SipInspItem.ToList())
+                    {
+                        if (entity.SipInspItem == null || !entity.SipInspItem.Any(x => x.SipInspItemId == old.SipInspItemId && old.SipInspItemId > 0))
+                            _DbContext.SipInspItem.Remove(old);
+                    }
+                    _DbContext.SaveChanges();
+
+                    if (entity.SipInspItem != null)
+                    {
+                        foreach (var item in entity.SipInspItem)
+                        {
+                            if (item == null) continue;
+                            var existing = item.SipInspItemId > 0
+                                ? sip.SipInspItem.FirstOrDefault(x => x.SipInspItemId == item.SipInspItemId)
+                                : null;
+                            if (existing == null)
+                            {
+                                var model = MapSipInspItem(item, sip.SipId);
+                                model.SipInspItemId = 0;
+                                _DbContext.SipInspItem.Add(model);
+                            }
+                            else
+                            {
+                                ApplySipInspItem(existing, item);
+                            }
+                        }
+                    }
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public void DeleteSipById(int id)
         {
             try

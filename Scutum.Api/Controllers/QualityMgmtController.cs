@@ -228,6 +228,13 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        [HttpPost]
+        public ExecResult UpdateSipDetail(SipDto entity)
+        {
+            _Service.UpdateSipDetail(entity);
+            return ExecResult.Success();
+        }
+
         [HttpGet]
         public ExecResult DeleteSipById(int id)
         {

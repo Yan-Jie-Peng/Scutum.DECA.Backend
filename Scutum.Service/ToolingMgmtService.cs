@@ -884,7 +884,7 @@ namespace Scutum.Service
 
             if (bizType == ToolingStockBizType.Inbound)
             {
-                if (_DbContext.ToolingCurrentStock.Any(a => a.ToolingId == entity.ToolingId && a.StorageCellId != entity.StorageCellId))
+                if (_DbContext.ToolingCurrentStock.Any(a => a.ToolingId == entity.ToolingId && a.Qty > 0 && a.StorageCellId != entity.StorageCellId))
                 {
                     throw new BusinessException("入库失败，该工具尚未出库");
                     //_DbContext.ToolingCurrentStock.RemoveRange(_DbContext.ToolingCurrentStock.Where(a => a.ToolingId == entity.ToolingId && a.StorageCellId != entity.StorageCellId));

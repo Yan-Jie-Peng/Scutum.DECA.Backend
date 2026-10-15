@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -245,9 +246,14 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 if (entity == null) throw new BusinessException("数据不能为空");
                 if (string.IsNullOrWhiteSpace(entity.InspItemTypeName)) throw new BusinessException("项目类型名称不能为空");
 
+                if (_DbContext.InspItemType.Any(m => m.InspItemTypeName == entity.InspItemTypeName.Trim()))
+                {
+                    throw new BusinessException("项目类型名称已存在");
+                }
+
                 var model = new InspItemType
                 {
-                    InspItemTypeName = entity.InspItemTypeName
+                    InspItemTypeName = entity.InspItemTypeName.Trim()
                 };
                 _DbContext.InspItemType.Add(model);
                 _DbContext.SaveChanges();
@@ -266,9 +272,9 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 var model = _DbContext.InspItemType.Find(entity.InspItemTypeId);
                 if (model == null) throw new BusinessException("项目类型不存在");
                 if (string.IsNullOrWhiteSpace(entity.InspItemTypeName)) throw new BusinessException("项目类型名称不能为空");
-                if (_DbContext.InspItemType.Any(x => x.InspItemTypeName == entity.InspItemTypeName && x.InspItemTypeId != entity.InspItemTypeId))
+                if (_DbContext.InspItemType.Any(x => x.InspItemTypeName == entity.InspItemTypeName.Trim() && x.InspItemTypeId != entity.InspItemTypeId))
                     throw new BusinessException("项目类型名称不能重复");
-                model.InspItemTypeName = entity.InspItemTypeName;
+                model.InspItemTypeName = entity.InspItemTypeName.Trim();
                 _DbContext.SaveChanges();
             }
             catch (Exception ex)
@@ -2348,7 +2354,21 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            JudgedBy = a.JudgedBy,
                            JudgedAt = a.JudgedAt,
                            JudgedByName = ju != null ? ju.UserName : null,
-                           MachineNo = a.MachineNo
+                           MachineNo = a.MachineNo,
+                           InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
+                                             where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
+                                             select new AttachmentDto
+                                             {
+                                                 AttachmentId = aa.AttachmentId,
+                                                 ServerPath = aa.ServerPath,
+                                                 SourceType = aa.SourceType,
+                                                 SourceId = aa.SourceId,
+                                                 FileName = aa.FileName,
+                                                 FileType = aa.FileType,
+                                                 ServerFileName = aa.ServerFileName,
+                                                 UploadDateTime = aa.UploadDateTime,
+                                                 Memo = aa.Memo
+                                             }).ToList()
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2443,7 +2463,21 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            JudgedBy = a.JudgedBy,
                            JudgedAt = a.JudgedAt,
                            JudgedByName = ju != null ? ju.UserName : null,
-                           MachineNo = a.MachineNo
+                           MachineNo = a.MachineNo,
+                           InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
+                                             where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
+                                             select new AttachmentDto
+                                             {
+                                                 AttachmentId = aa.AttachmentId,
+                                                 ServerPath = aa.ServerPath,
+                                                 SourceType = aa.SourceType,
+                                                 SourceId = aa.SourceId,
+                                                 FileName = aa.FileName,
+                                                 FileType = aa.FileType,
+                                                 ServerFileName = aa.ServerFileName,
+                                                 UploadDateTime = aa.UploadDateTime,
+                                                 Memo = aa.Memo
+                                             }).ToList()
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2549,7 +2583,21 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                                                         DefectCode = x.Defect.DefectCode,
                                                         DefectName = x.Defect.DefectName,
                                                         Quantity = x.Quantity,
-                                                    }).ToList()
+                                                    }).ToList(),
+                           InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
+                                             where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
+                                             select new AttachmentDto
+                                             {
+                                                 AttachmentId = aa.AttachmentId,
+                                                 ServerPath = aa.ServerPath,
+                                                 SourceType = aa.SourceType,
+                                                 SourceId = aa.SourceId,
+                                                 FileName = aa.FileName,
+                                                 FileType = aa.FileType,
+                                                 ServerFileName = aa.ServerFileName,
+                                                 UploadDateTime = aa.UploadDateTime,
+                                                 Memo = aa.Memo
+                                             }).ToList()
                        }).FirstOrDefault();
             if (dto == null) return null;
 
@@ -2688,6 +2736,31 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     {
                         _DbContext.InspOrderDefectDetail.AddRange(inspOrderDefectDetails);
                         _DbContext.SaveChanges();
+                    }
+
+                    if (entity.InspOrderImage != null && entity.InspOrderImage.Count > 0)
+                    {
+                        foreach (var item in entity.InspOrderImage)
+                        {
+                            if (!string.IsNullOrEmpty(item.ServerPath))
+                            {
+                                _DbContext.Attachment.Add(new Attachment()
+                                {
+                                    AttachmentId = 0,
+                                    SourceType = "InspOrder",
+                                    SourceId = order.InspOrderId,
+                                    ServerPath = item.ServerPath,
+                                    FileType = Path.GetExtension(item.ServerPath),
+                                    FileName = Path.GetFileNameWithoutExtension(item.ServerPath),
+                                    FileMD5 = "",
+                                    ServerFileName = Path.GetFileNameWithoutExtension(item.ServerPath),
+                                    UploadDateTime = DateTime.Now,
+                                    Memo = item.Memo ?? "",
+                                });
+
+                                _DbContext.SaveChanges();
+                            }
+                        }
                     }
 
                     ts.Commit();
@@ -3133,6 +3206,33 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     }
 
                     _DbContext.SaveChanges();
+
+                    _DbContext.Attachment.RemoveRange(_DbContext.Attachment.Where(m => m.SourceType == "InspOrder" && m.SourceId == order.InspOrderId));
+                    _DbContext.SaveChanges();
+                    if (entity.InspOrderImage != null && entity.InspOrderImage.Count > 0)
+                    {
+                        foreach (var item in entity.InspOrderImage)
+                        {
+                            if (!string.IsNullOrEmpty(item.ServerPath))
+                            {
+                                _DbContext.Attachment.Add(new Attachment()
+                                {
+                                    AttachmentId = 0,
+                                    SourceType = "InspOrder",
+                                    SourceId = order.InspOrderId,
+                                    ServerPath = item.ServerPath,
+                                    FileType = Path.GetExtension(item.ServerPath),
+                                    FileName = Path.GetFileNameWithoutExtension(item.ServerPath),
+                                    FileMD5 = "",
+                                    ServerFileName = Path.GetFileNameWithoutExtension(item.ServerPath),
+                                    UploadDateTime = DateTime.Now,
+                                    Memo = item.Memo ?? "",
+                                });
+
+                                _DbContext.SaveChanges();
+                            }
+                        }
+                    }
                     ts.Commit();
                 }
             }
@@ -3264,7 +3364,21 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                                                    InspSn = m.SipInspItem.InspItemSn,
                                                    ValueType = m.SipInspItem.ValueType,
                                                    InspResult = m.InspResult
-                                               }).ToList()
+                                               }).ToList(),
+                            InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
+                                              where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
+                                              select new AttachmentDto
+                                              {
+                                                  AttachmentId = aa.AttachmentId,
+                                                  ServerPath = aa.ServerPath,
+                                                  SourceType = aa.SourceType,
+                                                  SourceId = aa.SourceId,
+                                                  FileName = aa.FileName,
+                                                  FileType = aa.FileType,
+                                                  ServerFileName = aa.ServerFileName,
+                                                  UploadDateTime = aa.UploadDateTime,
+                                                  Memo = aa.Memo
+                                              }).ToList()
                         };
             if (inspResult != null)
             {
@@ -3443,7 +3557,21 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                                                    InspSn = m.SipInspItem.InspItemSn,
                                                    ValueType = m.SipInspItem.ValueType,
                                                    InspResult = m.InspResult
-                                               }).ToList()
+                                               }).ToList(),
+                            InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
+                                              where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
+                                              select new AttachmentDto
+                                              {
+                                                  AttachmentId = aa.AttachmentId,
+                                                  ServerPath = aa.ServerPath,
+                                                  SourceType = aa.SourceType,
+                                                  SourceId = aa.SourceId,
+                                                  FileName = aa.FileName,
+                                                  FileType = aa.FileType,
+                                                  ServerFileName = aa.ServerFileName,
+                                                  UploadDateTime = aa.UploadDateTime,
+                                                  Memo = aa.Memo
+                                              }).ToList()
                         };
             if (inspResult != null)
             {
@@ -3621,7 +3749,21 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                                                    InspSn = m.SipInspItem.InspItemSn,
                                                    ValueType = m.SipInspItem.ValueType,
                                                    InspResult = m.InspResult
-                                               }).ToList()
+                                               }).ToList(),
+                            InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
+                                              where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
+                                              select new AttachmentDto
+                                              {
+                                                  AttachmentId = aa.AttachmentId,
+                                                  ServerPath = aa.ServerPath,
+                                                  SourceType = aa.SourceType,
+                                                  SourceId = aa.SourceId,
+                                                  FileName = aa.FileName,
+                                                  FileType = aa.FileType,
+                                                  ServerFileName = aa.ServerFileName,
+                                                  UploadDateTime = aa.UploadDateTime,
+                                                  Memo = aa.Memo
+                                              }).ToList()
                         };
             if (inspResult != null)
             {

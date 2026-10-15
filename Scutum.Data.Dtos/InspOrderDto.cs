@@ -155,6 +155,7 @@ public class InspOrderDto
     /// </summary>
     public List<InspOrderDetailDto> InspOrderDetail { get; set; } = new List<InspOrderDetailDto>();
     public List<InspOrderDefectDetailDto> InspOrderDefectDetail { get; set; } = new List<InspOrderDefectDetailDto>();
+    public List<AttachmentDto> InspOrderImage { get; set; } = new List<AttachmentDto>();
 }
 public class FirstArticleInspOrderDto : InspOrderDto
 {

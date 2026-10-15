@@ -2974,6 +2974,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
             foreach (var order in staleWaitOrders)
             {
+                order.InspOrderDate = DateOnly.FromDateTime(now);
                 order.GeneratedAt = now;
             }
             _DbContext.SaveChanges();

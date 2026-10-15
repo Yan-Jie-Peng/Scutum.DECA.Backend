@@ -349,6 +349,7 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkCenter> WorkCenter { get; set; }
 
     public virtual DbSet<WorkCenterAgg> WorkCenterAgg { get; set; }
+
     public virtual DbSet<WorkCenterDowntimeRcd> WorkCenterDowntimeRcd { get; set; }
 
     public virtual DbSet<WorkCpltOrder> WorkCpltOrder { get; set; }
@@ -360,6 +361,8 @@ public partial class ScutumContext : DbContext
     public virtual DbSet<WorkOrder> WorkOrder { get; set; }
 
     public virtual DbSet<WorkOrderCenterAsgmt> WorkOrderCenterAsgmt { get; set; }
+
+    public virtual DbSet<WorkOrderNonFai> WorkOrderNonFai { get; set; }
 
     public virtual DbSet<WorkOrderOpRcd> WorkOrderOpRcd { get; set; }
 
@@ -5194,6 +5197,29 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.WorkOrderId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_woca_ref_wo");
+        });
+
+        modelBuilder.Entity<WorkOrderNonFai>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("pk_workordernonfai");
+
+            entity.ToTable(tb => tb.HasComment("首件免检工单"));
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"WorkOrderNonFai_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.CreateAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.Memo)
+                .IsRequired()
+                .HasMaxLength(100);
+
+            entity.HasOne(d => d.CreateByNavigation).WithMany(p => p.WorkOrderNonFai)
+                .HasForeignKey(d => d.CreateBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_nonfai_ref_user");
+
+            entity.HasOne(d => d.WorkOrder).WithMany(p => p.WorkOrderNonFai)
+                .HasForeignKey(d => d.WorkOrderId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_nonfai_ref_wo");
         });
 
         modelBuilder.Entity<WorkOrderOpRcd>(entity =>

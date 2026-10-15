@@ -223,6 +223,10 @@ namespace Scutum.IService
         QueryResult<InspOrderDefectDetailDto> GetInspOrderDefectDetails(QueryCondition queryCondition);
 
         void SaveInspOrderDefect(int inspOrderId, decimal UnQualifiedQty, List<InspOrderDefectDetailDto> defectDetails);
+
+        void SetNonInspOrder(int workOrderId, int userId, string memo);
+
+        void CancelNonInspOrder(int workOrderId);
         #endregion
     }
 }

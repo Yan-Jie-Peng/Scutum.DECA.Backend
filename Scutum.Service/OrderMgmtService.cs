@@ -1178,6 +1178,14 @@ namespace Scutum.Service
                                 ClosedBy = a.ClosedBy,
                                 ClosedByName = clo != null ? clo.UserName : "",
                                 ClosedAt = a.ClosedAt,
+                                WorkOrderNonFai = _DbContext.WorkOrderNonFai.Where(m => m.WorkOrderId == a.WorkOrderId).Select(m => new WorkOrderNonFaiDto()
+                                {
+                                    Id = m.Id,
+                                    WorkOrderId = m.WorkOrderId,
+                                    CreateAt = m.CreateAt,
+                                    CreateBy = m.CreateBy,
+                                    Memo = m.Memo
+                                }).FirstOrDefault()
                             };
 
                 var model = query.FirstOrDefault();
@@ -1202,7 +1210,6 @@ namespace Scutum.Service
             try
             {
                 var activeRcdStatus = RcdStatus.Active.ToInt32();
-                var inspOrderStatus = InspOrderStatus.Review.ToInt32();
                 var latestActiveAsgmtIds = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                     .Where(e => e.RcdStatus == activeRcdStatus)
                     .ToList()
@@ -1285,7 +1292,7 @@ namespace Scutum.Service
                                 ClosedAt = a.ClosedAt,
 
                                 FirstArticleInspOrder = _DbContext.InspOrder.
-                                Where(m => m.SourceId == a.WorkOrderId && m.SourceType == "WorkOrder" && m.InspOrderStatus == inspOrderStatus).
+                                Where(m => m.SourceId == a.WorkOrderId && m.SourceType == "WorkOrder").
                                 OrderByDescending(m => m.ReviewedAt).
                                 Select(m => new InspOrderDto
                                 {
@@ -1313,7 +1320,15 @@ namespace Scutum.Service
                                     JudgedAt = m.JudgedAt,
                                     InspResult = m.InspResult
                                 }).
-                                FirstOrDefault()
+                                FirstOrDefault(),
+                                WorkOrderNonFai = _DbContext.WorkOrderNonFai.Where(m => m.WorkOrderId == a.WorkOrderId).Select(m => new WorkOrderNonFaiDto()
+                                {
+                                    Id = m.Id,
+                                    WorkOrderId = m.WorkOrderId,
+                                    CreateAt = m.CreateAt,
+                                    CreateBy = m.CreateBy,
+                                    Memo = m.Memo
+                                }).FirstOrDefault()
                             };
 
                 if (_HttpContext.HttpContext.Request.Headers.Keys.Contains("Site"))

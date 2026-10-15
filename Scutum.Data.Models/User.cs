@@ -173,4 +173,6 @@ public partial class User
     public virtual ICollection<WorkOrder> WorkOrderReviewedByNavigation { get; set; } = new List<WorkOrder>();
 
     public virtual ICollection<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; } = new List<WorkOrderUserAsgmt>();
+
+    public virtual ICollection<WorkOrderNonFai> WorkOrderNonFai { get; set; } = new List<WorkOrderNonFai>();
 }

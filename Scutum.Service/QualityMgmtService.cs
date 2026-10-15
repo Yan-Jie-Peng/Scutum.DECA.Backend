@@ -4239,6 +4239,42 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 throw ex;
             }
         }
+
+
+        public void SetNonInspOrder(int workOrderId, int userId, string memo)
+        {
+            try
+            {
+                if (!_DbContext.WorkOrderNonFai.Any(m => m.WorkOrderId == workOrderId))
+                {
+                    _DbContext.WorkOrderNonFai.Add(new WorkOrderNonFai()
+                    {
+                        WorkOrderId = workOrderId,
+                        CreateBy = userId,
+                        CreateAt = DateTime.Now,
+                        Memo = memo ?? ""
+                    });
+                    _DbContext.SaveChanges();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
+        public void CancelNonInspOrder(int workOrderId)
+        {
+            try
+            {
+                _DbContext.WorkOrderNonFai.RemoveRange(_DbContext.WorkOrderNonFai.Where(m => m.WorkOrderId == workOrderId));
+                _DbContext.SaveChanges();
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
         #endregion
     }
 }

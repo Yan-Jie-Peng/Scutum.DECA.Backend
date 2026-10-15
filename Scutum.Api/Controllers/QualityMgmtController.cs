@@ -525,6 +525,32 @@ namespace Scutum.Api.Controllers
         public ExecResult<QueryResult<InspOrderDefectDetailDto>> GetInspOrderDefectDetails(QueryCondition queryCondition) =>
     ExecResult.Success(_Service.GetInspOrderDefectDetails(queryCondition));
 
+        /// <summary>
+        /// 设置工单免首检
+        /// </summary>
+        /// <param name="workOrderId"></param>
+        /// <param name="userId"></param>
+        /// <param name="memo"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult SetNonInspOrder(int workOrderId, int userId, string memo)
+        {
+            _Service.SetNonInspOrder(workOrderId, userId, memo);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 取消工单免首检
+        /// </summary>
+        /// <param name="workOrderId"></param>
+        /// <returns></returns>
+        [HttpGet]
+        public ExecResult CancelNonInspOrder(int workOrderId)
+        {
+            _Service.CancelNonInspOrder(workOrderId);
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region ERP FQC

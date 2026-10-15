@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -70,4 +70,6 @@ public partial class WorkOrder
     public virtual ICollection<WorkOrderToolingAsgmt> WorkOrderToolingAsgmt { get; set; } = new List<WorkOrderToolingAsgmt>();
 
     public virtual ICollection<WorkOrderUserAsgmt> WorkOrderUserAsgmt { get; set; } = new List<WorkOrderUserAsgmt>();
+
+    public virtual ICollection<WorkOrderNonFai> WorkOrderNonFai { get; set; } = new List<WorkOrderNonFai>();
 }

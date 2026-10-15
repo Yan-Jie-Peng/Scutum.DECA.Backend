@@ -261,4 +261,6 @@ public partial class WorkOrderDto
     public DateTime RcdTimestamp { get; set; }
 
     public InspOrderDto FirstArticleInspOrder { get; set; }
+
+    public WorkOrderNonFaiDto WorkOrderNonFai { get; set; }
 }

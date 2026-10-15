@@ -2278,6 +2278,10 @@ public partial class ScutumContext : DbContext
     .IsRequired()
     .HasMaxLength(500)
     .HasComment("");
+            entity.Property(e => e.Description)
+.IsRequired()
+.HasMaxLength(500)
+.HasComment("");
             entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorDef)
                 .HasForeignKey(d => d.IndicatorId)
                 .OnDelete(DeleteBehavior.Restrict)

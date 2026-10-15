@@ -61,6 +61,7 @@ public partial class IndicatorDef
 
     public int CreatedBy { get; set; }
     public string Memo { get; set; }
+    public string Description { get; set; }
 
     public virtual Indicator Indicator { get; set; }
 }

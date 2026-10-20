@@ -4275,6 +4275,276 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 throw ex;
             }
         }
+
+        public List<SpcSipInspItemOptionDto> GetSpcSipInspItems(int inventoryId, int inspType)
+        {
+            if (inventoryId <= 0)
+                throw new BusinessException("产品不可为空");
+            if (inspType != (int)InspType.FirstArticleInspection && inspType != (int)InspType.PatrolInspection)
+                throw new BusinessException("检验类型仅支持首件检或巡检");
+
+            var releaseStatus = (int)SipStatus.Release;
+            var sipTypeIpqc = (int)SipType.IPQC;
+            var sips = _DbContext.Sip.AsNoTracking()
+                .Where(s => s.InventoryId == inventoryId
+                            && s.SipType == sipTypeIpqc
+                            && s.InspType == inspType
+                            && s.SipStatus == releaseStatus)
+                .Select(s => new { s.SipId, s.SipVersion })
+                .ToList();
+            if (sips.Count == 0)
+                return new List<SpcSipInspItemOptionDto>();
+
+            var latestSipId = sips
+                .OrderByDescending(s => ParseSipVersionKey(s.SipVersion))
+                .ThenByDescending(s => s.SipId)
+                .Select(s => s.SipId)
+                .First();
+            var latestVersion = sips.First(s => s.SipId == latestSipId).SipVersion;
+            var numeric = (int)InspValueType.Numeric;
+
+            return _DbContext.SipInspItem.AsNoTracking()
+                .Where(i => i.SipId == latestSipId && i.ValueType == numeric)
+                .OrderBy(i => i.InspItemSn)
+                .Select(i => new SpcSipInspItemOptionDto
+                {
+                    SipInspItemId = i.SipInspItemId,
+                    SipId = i.SipId,
+                    SipVersion = latestVersion,
+                    InspItemName = i.InspItemName,
+                    LslValue = i.LslValue,
+                    UslValue = i.UslValue,
+                    UnitSymbol = i.UnitSymbol,
+                    ValuePrecision = i.ValuePrecision
+                })
+                .ToList();
+        }
+
+        public SpcAnalysisReportDto GetSpcAnalysisReport(DateOnly startDate, DateOnly endDate, int? areaId, int inventoryId, int inspType, int sipInspItemId)
+        {
+            if (inventoryId <= 0)
+                throw new BusinessException("产品不可为空");
+            if (sipInspItemId <= 0)
+                throw new BusinessException("检验项目不可为空");
+            if (inspType != (int)InspType.FirstArticleInspection && inspType != (int)InspType.PatrolInspection)
+                throw new BusinessException("检验类型仅支持首件检或巡检");
+            if (endDate < startDate)
+                throw new BusinessException("结束日期不可早于开始日期");
+
+            var item = _DbContext.SipInspItem.AsNoTracking()
+                .Where(i => i.SipInspItemId == sipInspItemId)
+                .Select(i => new
+                {
+                    i.SipInspItemId,
+                    i.SipId,
+                    i.InspItemName,
+                    i.LslValue,
+                    i.UslValue,
+                    i.UnitSymbol,
+                    i.ValueType
+                })
+                .FirstOrDefault();
+            if (item == null)
+                throw new BusinessException("检验项目不存在");
+            if (item.ValueType != (int)InspValueType.Numeric)
+                throw new BusinessException("仅支持数值型检验项目");
+
+            var sip = _DbContext.Sip.AsNoTracking()
+                .Where(s => s.SipId == item.SipId)
+                .Select(s => new { s.SipId, s.SipVersion, s.InventoryId, s.InspType })
+                .FirstOrDefault();
+            if (sip == null)
+                throw new BusinessException("SIP 不存在");
+
+            decimal? lsl = TryParseDecimal(item.LslValue);
+            decimal? usl = TryParseDecimal(item.UslValue);
+            var itemName = item.InspItemName ?? "";
+
+            // 跨 SIP 版本：同产品+IPQC+类型下同名项目的 Id 均纳入取样
+            var sipTypeIpqc = (int)SipType.IPQC;
+            var matchingItemIds = (from i in _DbContext.SipInspItem.AsNoTracking()
+                                   join s in _DbContext.Sip.AsNoTracking() on i.SipId equals s.SipId
+                                   where s.InventoryId == inventoryId
+                                         && s.SipType == sipTypeIpqc
+                                         && s.InspType == inspType
+                                         && i.InspItemName == itemName
+                                         && i.ValueType == (int)InspValueType.Numeric
+                                   select i.SipInspItemId).Distinct().ToList();
+            if (!matchingItemIds.Contains(sipInspItemId))
+                matchingItemIds.Add(sipInspItemId);
+
+            var controlPlanStage = (int)SipType.IPQC;
+            var allowedStatuses = new[] { (int)InspOrderStatus.Judge, (int)InspOrderStatus.Review };
+            var activeAsgmt = (int)RcdStatus.Active;
+
+            var orderRows = (from o in _DbContext.InspOrder.AsNoTracking()
+                             where o.ControlPlanStage == controlPlanStage
+                                   && o.InspType == inspType
+                                   && o.InventoryId == inventoryId
+                                   && o.InspOrderDate >= startDate
+                                   && o.InspOrderDate <= endDate
+                                   && allowedStatuses.Contains(o.InspOrderStatus)
+                             select new
+                             {
+                                 o.InspOrderId,
+                                 o.InspOrderDate,
+                                 o.SourceType,
+                                 o.SourceId,
+                                 o.JudgedAt,
+                                 o.ReviewedAt,
+                                 o.CreatedAt
+                             }).ToList();
+
+            if (areaId != null && areaId > 0)
+            {
+                var workOrderIds = orderRows
+                    .Where(o => o.SourceType == "WorkOrder")
+                    .Select(o => o.SourceId)
+                    .Distinct()
+                    .ToList();
+                var areaMap = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                    .Include(m => m.WorkCenter)
+                    .Where(m => workOrderIds.Contains(m.WorkOrderId) && m.RcdStatus == activeAsgmt)
+                    .Select(m => new { m.WorkOrderId, m.WorkCenter.AreaId })
+                    .ToList()
+                    .GroupBy(m => m.WorkOrderId)
+                    .ToDictionary(g => g.Key, g => g.First().AreaId);
+
+                orderRows = orderRows.Where(o =>
+                    o.SourceType == "WorkOrder"
+                    && areaMap.TryGetValue(o.SourceId, out var aid)
+                    && aid == areaId.Value).ToList();
+            }
+
+            var orderIds = orderRows.Select(o => o.InspOrderId).ToList();
+            var details = _DbContext.InspOrderDetail.AsNoTracking()
+                .Where(d => orderIds.Contains(d.InspOrderId) && matchingItemIds.Contains(d.SipInspItemId))
+                .Select(d => new { d.InspOrderId, d.InspItemValue })
+                .ToList();
+
+            var orderLookup = orderRows.ToDictionary(o => o.InspOrderId);
+            var samplePoints = new List<Scutum.Core.Spc.SpcSamplePoint>();
+            foreach (var grp in details.GroupBy(d => d.InspOrderId))
+            {
+                var nums = new List<decimal>();
+                foreach (var d in grp)
+                {
+                    if (TryParseDecimal(d.InspItemValue) is decimal v)
+                        nums.Add(v);
+                }
+                if (nums.Count == 0)
+                    continue;
+                var ord = orderLookup[grp.Key];
+                var time = ord.JudgedAt ?? ord.ReviewedAt ?? ord.CreatedAt;
+                samplePoints.Add(new Scutum.Core.Spc.SpcSamplePoint
+                {
+                    InspOrderId = grp.Key,
+                    Value = nums.Average(),
+                    Time = time
+                });
+            }
+
+            samplePoints = samplePoints
+                .OrderBy(p => p.Time ?? DateTime.MinValue)
+                .ThenBy(p => p.InspOrderId)
+                .ToList();
+
+            var analyzed = Scutum.Core.Spc.SpcCalculator.Analyze(samplePoints, lsl, usl);
+            return MapSpcReport(analyzed, item.SipInspItemId, item.InspItemName, item.UnitSymbol, sip.SipId, sip.SipVersion);
+        }
+
+        private static SpcAnalysisReportDto MapSpcReport(
+            Scutum.Core.Spc.SpcAnalysisResult analyzed,
+            int sipInspItemId,
+            string inspItemName,
+            string unitSymbol,
+            int sipId,
+            string sipVersion)
+        {
+            return new SpcAnalysisReportDto
+            {
+                Summary = new SpcSummaryDto
+                {
+                    TotalCount = analyzed.TotalCount,
+                    QualifiedCount = analyzed.QualifiedCount,
+                    UnqualifiedCount = analyzed.UnqualifiedCount,
+                    DefectRate = analyzed.DefectRate,
+                    Lsl = analyzed.Lsl,
+                    Usl = analyzed.Usl,
+                    SpecificationRange = analyzed.SpecificationRangeText
+                },
+                XBarChart = new SpcControlChartDto
+                {
+                    Ucl = analyzed.XBarChart?.Ucl,
+                    Cl = analyzed.XBarChart?.Cl,
+                    Lcl = analyzed.XBarChart?.Lcl,
+                    Points = (analyzed.XBarChart?.Points ?? new List<Scutum.Core.Spc.SpcChartPoint>())
+                        .Select(p => new SpcChartPointDto
+                        {
+                            Index = p.Index,
+                            InspOrderId = p.InspOrderId,
+                            Value = p.Value,
+                            Time = p.Time
+                        }).ToList()
+                },
+                RChart = new SpcControlChartDto
+                {
+                    Ucl = analyzed.RChart?.Ucl,
+                    Cl = analyzed.RChart?.Cl,
+                    Lcl = analyzed.RChart?.Lcl,
+                    Points = (analyzed.RChart?.Points ?? new List<Scutum.Core.Spc.SpcChartPoint>())
+                        .Select(p => new SpcChartPointDto
+                        {
+                            Index = p.Index,
+                            InspOrderId = p.InspOrderId,
+                            Value = p.Value,
+                            Time = p.Time
+                        }).ToList()
+                },
+                Histogram = new SpcHistogramDto
+                {
+                    Lsl = analyzed.Histogram?.Lsl,
+                    Usl = analyzed.Histogram?.Usl,
+                    Bins = (analyzed.Histogram?.Bins ?? new List<Scutum.Core.Spc.SpcHistogramBin>())
+                        .Select(b => new SpcHistogramBinDto
+                        {
+                            From = b.From,
+                            To = b.To,
+                            Center = b.Center,
+                            Count = b.Count
+                        }).ToList(),
+                    NormalCurve = (analyzed.Histogram?.NormalCurve ?? new List<Scutum.Core.Spc.SpcCurvePoint>())
+                        .Select(c => new SpcCurvePointDto { X = c.X, Y = c.Y }).ToList()
+                },
+                Capability = new SpcCapabilityDto
+                {
+                    Cp = analyzed.Capability?.Cp,
+                    Cpk = analyzed.Capability?.Cpk,
+                    Pp = analyzed.Capability?.Pp,
+                    Ppk = analyzed.Capability?.Ppk
+                },
+                Meta = new SpcReportMetaDto
+                {
+                    SipId = sipId,
+                    SipVersion = sipVersion,
+                    SipInspItemId = sipInspItemId,
+                    InspItemName = inspItemName,
+                    UnitSymbol = unitSymbol
+                }
+            };
+        }
+
+        private static decimal? TryParseDecimal(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw))
+                return null;
+            if (decimal.TryParse(raw.Trim(), System.Globalization.NumberStyles.Any,
+                    System.Globalization.CultureInfo.InvariantCulture, out var v))
+                return v;
+            if (decimal.TryParse(raw.Trim(), out v))
+                return v;
+            return null;
+        }
         #endregion
     }
 }

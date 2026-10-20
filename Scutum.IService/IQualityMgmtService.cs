@@ -227,6 +227,10 @@ namespace Scutum.IService
         void SetNonInspOrder(int workOrderId, int userId, string memo);
 
         void CancelNonInspOrder(int workOrderId);
+
+        List<SpcSipInspItemOptionDto> GetSpcSipInspItems(int inventoryId, int inspType);
+
+        SpcAnalysisReportDto GetSpcAnalysisReport(DateOnly startDate, DateOnly endDate, int? areaId, int inventoryId, int inspType, int sipInspItemId);
         #endregion
     }
 }

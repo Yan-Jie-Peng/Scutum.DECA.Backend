@@ -465,6 +465,20 @@ namespace Scutum.Api.Controllers
         public ExecResult<List<FinalInspOrderDto>> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult) =>
             ExecResult.Success(_Service.GetFinalInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, inventoryCode, batchNo, inspResult));
 
+        /// <summary>
+        /// SPC：按产品+检验类型取最新已发布 SIP 的数值型项目
+        /// </summary>
+        [HttpGet]
+        public ExecResult<List<SpcSipInspItemOptionDto>> GetSpcSipInspItems(int inventoryId, int inspType) =>
+            ExecResult.Success(_Service.GetSpcSipInspItems(inventoryId, inspType));
+
+        /// <summary>
+        /// SPC 分析报表（I-MR，界面称 X̄-R）
+        /// </summary>
+        [HttpPost]
+        public ExecResult<SpcAnalysisReportDto> GetSpcAnalysisReport(DateOnly startDate, DateOnly endDate, int? areaId, int inventoryId, int inspType, int sipInspItemId) =>
+            ExecResult.Success(_Service.GetSpcAnalysisReport(startDate, endDate, areaId, inventoryId, inspType, sipInspItemId));
+
         [HttpGet]
         public ExecResult ReviewInspOrder(int id, int userId)
         {

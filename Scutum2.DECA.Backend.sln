@@ -25,6 +25,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scutum.AdapterDb", "Scutum.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scutum.Erp", "Scutum.Erp\Scutum.Erp.csproj", "{3552C1BB-B1C3-46EA-8994-AC73DD59A43F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Scutum.Core.Tests", "Scutum.Core.Tests\Scutum.Core.Tests.csproj", "{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -167,6 +169,18 @@ Global
 		{3552C1BB-B1C3-46EA-8994-AC73DD59A43F}.Release|x64.Build.0 = Release|Any CPU
 		{3552C1BB-B1C3-46EA-8994-AC73DD59A43F}.Release|x86.ActiveCfg = Release|Any CPU
 		{3552C1BB-B1C3-46EA-8994-AC73DD59A43F}.Release|x86.Build.0 = Release|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Debug|x64.Build.0 = Debug|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Debug|x86.Build.0 = Debug|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Release|x64.ActiveCfg = Release|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Release|x64.Build.0 = Release|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Release|x86.ActiveCfg = Release|Any CPU
+		{F844A8D4-5095-4875-97F4-0ABDCDD6C14F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

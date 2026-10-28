@@ -181,3 +181,125 @@ public class FinalInspOrderDto : InspOrderDto
     public string AreaName { get; set; }
     public string MfgOrderNo { get; set; }
 }
+
+/// <summary>
+/// 质检单通用分页查询。检验类型：1000 首件检、1100 巡检、1300 FQC（全检）。
+/// </summary>
+public class InspOrderPageQueryDto
+{
+    public int InspType { get; set; }
+
+    public int? AreaId { get; set; }
+
+    public DateOnly? StartDate { get; set; }
+
+    public DateOnly? EndDate { get; set; }
+
+    public string InspOrderNo { get; set; }
+
+    public string MfgOrderNo { get; set; }
+
+    public int? OrderStatus { get; set; }
+
+    public int? InventoryId { get; set; }
+
+    public string InventoryCode { get; set; }
+
+    public string BatchNo { get; set; }
+
+    public int? InspResult { get; set; }
+
+    public int PageIndex { get; set; } = 1;
+
+    public int PageSize { get; set; } = 20;
+}
+
+/// <summary>
+/// 质检单列表行。不含检验明细、缺陷和图片，明细请按单查询。
+/// </summary>
+public class InspOrderListItemDto
+{
+    public int InspOrderId { get; set; }
+    public DateOnly InspOrderDate { get; set; }
+    public string InspOrderNo { get; set; }
+    public int InspType { get; set; }
+    public int InspResult { get; set; }
+    public int InspOrderStatus { get; set; }
+    public string SourceType { get; set; }
+    public int SourceId { get; set; }
+    public string SourceOrderNo { get; set; }
+    public int ControlPlanStage { get; set; }
+    public int InventoryId { get; set; }
+    public string InventoryCode { get; set; }
+    public string InventoryName { get; set; }
+    public string BatchNo { get; set; }
+    public int? SipId { get; set; }
+    public string SipName { get; set; }
+    public string SipVersion { get; set; }
+    public int SipStatus { get; set; }
+    public decimal Qty { get; set; }
+    public decimal QualifiedQty { get; set; }
+    public string Memo { get; set; }
+    public int GeneratedBy { get; set; }
+    public string GeneratedByName { get; set; }
+    public DateTime GeneratedAt { get; set; }
+    public DateTime? JudgedAt { get; set; }
+    public int? JudgedBy { get; set; }
+    public string JudgedByName { get; set; }
+    public int? CreatedBy { get; set; }
+    public string CreatedByName { get; set; }
+    public DateTime? CreatedAt { get; set; }
+    public int? ReviewedBy { get; set; }
+    public string ReviewedByName { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string MachineNo { get; set; }
+    public string Technician { get; set; }
+    public int AreaId { get; set; }
+    public string AreaCode { get; set; }
+    public string AreaName { get; set; }
+    public string MfgOrderNo { get; set; }
+    public decimal WorkOrderQty { get; set; }
+}
+
+/// <summary>
+/// 质检单分页结果。Summary 按查询条件统计各状态，不受当前页所选状态、检验结果影响。
+/// </summary>
+public class InspOrderPageResultDto
+{
+    public int TotalCount { get; set; }
+    public int PageSize { get; set; }
+    public int PageNumber { get; set; }
+    public int PageCount { get; set; }
+    public List<InspOrderListItemDto> Collection { get; set; } = new List<InspOrderListItemDto>();
+    public InspOrderStatusSummaryDto Summary { get; set; }
+}
+
+/// <summary>
+/// 符合查询条件的单据笔数。不合格包含不合格、批退、返工。
+/// </summary>
+public class InspOrderStatusSummaryDto
+{
+    /// <summary>待检笔数，状态 0</summary>
+    public int WaitCount { get; set; }
+
+    /// <summary>检验中笔数，状态 100</summary>
+    public int InspectingCount { get; set; }
+
+    /// <summary>已判定笔数，状态 110</summary>
+    public int JudgedCount { get; set; }
+
+    /// <summary>已审核笔数，状态 200</summary>
+    public int ReviewedCount { get; set; }
+
+    /// <summary>已判定且合格的笔数</summary>
+    public int JudgedQualifiedCount { get; set; }
+
+    /// <summary>已判定且不合格的笔数，含批退、返工</summary>
+    public int JudgedUnqualifiedCount { get; set; }
+
+    /// <summary>已审核且合格的笔数</summary>
+    public int ReviewedQualifiedCount { get; set; }
+
+    /// <summary>已审核且不合格的笔数，含批退、返工</summary>
+    public int ReviewedUnqualifiedCount { get; set; }
+}

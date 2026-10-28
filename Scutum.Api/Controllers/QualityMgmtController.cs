@@ -466,6 +466,15 @@ namespace Scutum.Api.Controllers
             ExecResult.Success(_Service.GetFinalInspOrderList(areaId, startDate, endDate, inspOrderNo, mfgOrderNo, orderStatus, inventoryId, inventoryCode, batchNo, inspResult));
 
         /// <summary>
+        /// 质检单通用分页列表。InspType：1000 首件检、1100 巡检、1300 FQC。
+        /// 只返回表头；检验明细和图片请走对应的按单查询。
+        /// Summary 为当前查询条件下各状态笔数，以及已判定、已审核的合格/不合格笔数。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<InspOrderPageResultDto> GetInspOrderPage(InspOrderPageQueryDto query) =>
+            ExecResult.Success(_Service.GetInspOrderPage(query));
+
+        /// <summary>
         /// SPC：按产品+检验类型取最新已发布 SIP 的数值型项目
         /// </summary>
         [HttpGet]

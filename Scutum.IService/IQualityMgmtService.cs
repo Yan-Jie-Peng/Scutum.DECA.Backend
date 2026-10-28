@@ -216,6 +216,8 @@ namespace Scutum.IService
 
         List<FinalInspOrderDto> GetFinalInspOrderList(int? areaId, DateOnly? startDate, DateOnly? endDate, string inspOrderNo, string mfgOrderNo, int? orderStatus, int? inventoryId, string inventoryCode, string batchNo, int? inspResult);
 
+        InspOrderPageResultDto GetInspOrderPage(InspOrderPageQueryDto query);
+
         string GetErpAvailableQty(string mfgOrderNo);
 
         string GetErpAvailableQtyWithInTransit(string mfgOrderNo);

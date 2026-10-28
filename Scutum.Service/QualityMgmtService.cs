@@ -3832,6 +3832,413 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             return list;
         }
 
+        /// <summary>
+        /// 首件检、巡检、FQC 通用分页。筛选和分页在数据库完成，列表不加载明细与图片。
+        /// </summary>
+        public InspOrderPageResultDto GetInspOrderPage(InspOrderPageQueryDto query)
+        {
+            if (query == null)
+                throw new BusinessException("查询条件不可为空");
+            if (query.OrderStatus == null)
+                throw new BusinessException("单据状态不可为空");
+            if (query.StartDate == null)
+                throw new BusinessException("开始日期不可为空");
+            if (query.EndDate == null)
+                throw new BusinessException("结束日期不可为空");
+            if (query.EndDate.Value < query.StartDate.Value)
+                throw new BusinessException("结束日期不能早于开始日期");
+
+            var pageIndex = query.PageIndex < 1 ? 1 : query.PageIndex;
+            var pageSize = query.PageSize <= 0 ? 20 : query.PageSize;
+            if (pageSize > 100)
+                throw new BusinessException("每页条数不能超过100");
+
+            int controlPlanStage;
+            bool fromWorkOrder;
+            if (query.InspType == (int)InspType.FirstArticleInspection || query.InspType == (int)InspType.PatrolInspection)
+            {
+                controlPlanStage = (int)SipType.IPQC;
+                fromWorkOrder = true;
+            }
+            else if (query.InspType == (int)InspType.FullInspection)
+            {
+                controlPlanStage = (int)SipType.FQC;
+                fromWorkOrder = false;
+            }
+            else
+            {
+                throw new BusinessException("检验类型仅支持首件检、巡检、FQC");
+            }
+
+            var startDate = query.StartDate.Value;
+            var endDate = query.EndDate.Value;
+            var orderStatus = query.OrderStatus.Value;
+            var source = fromWorkOrder
+                ? QueryWorkOrderInspOrderList(controlPlanStage, query.InspType, startDate, endDate, orderStatus)
+                : QueryFinalInspOrderList(controlPlanStage, query.InspType, startDate, endDate, orderStatus);
+            source = ApplyInspOrderListFilters(source, query);
+
+            var total = source.Count();
+            var pageCount = total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
+            var list = total == 0 || (pageIndex - 1L) * pageSize >= total
+                ? new List<InspOrderListItemDto>()
+                : source.OrderByDescending(m => m.InspOrderDate)
+                    .ThenByDescending(m => m.InspOrderId)
+                    .Skip((pageIndex - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+
+            if (orderStatus == (int)InspOrderStatus.Wait)
+                FillLatestSipForWaitOrders(list, controlPlanStage, query.InspType);
+
+            return new InspOrderPageResultDto
+            {
+                TotalCount = total,
+                PageSize = pageSize,
+                PageNumber = pageIndex,
+                PageCount = pageCount,
+                Collection = list,
+                Summary = SummarizeInspOrders(fromWorkOrder, controlPlanStage, query.InspType, startDate, endDate, query)
+            };
+        }
+
+        /// <summary>
+        /// 按状态、结果分组计数。不套用当前页的状态和检验结果，避免页签数量被自己筛没。
+        /// 只有区域、制令单号、物料编码这些条件才关联其他表。
+        /// </summary>
+        private InspOrderStatusSummaryDto SummarizeInspOrders(bool fromWorkOrder, int controlPlanStage, int inspType, DateOnly startDate, DateOnly endDate, InspOrderPageQueryDto query)
+        {
+            var sourceType = fromWorkOrder ? "WorkOrder" : "ProdCpltOrder";
+            var orders = _DbContext.InspOrder.AsNoTracking().Where(a =>
+                a.ControlPlanStage == controlPlanStage
+                && a.InspType == inspType
+                && a.SourceType == sourceType
+                && a.InspOrderDate >= startDate
+                && a.InspOrderDate <= endDate);
+
+            if (!string.IsNullOrEmpty(query.InspOrderNo))
+                orders = orders.Where(a => a.InspOrderNo.Contains(query.InspOrderNo));
+            if (!string.IsNullOrEmpty(query.BatchNo))
+                orders = orders.Where(a => a.BatchNo.Contains(query.BatchNo));
+            if (query.InventoryId != null && query.InventoryId > 0)
+                orders = orders.Where(a => a.InventoryId == query.InventoryId);
+            if (!string.IsNullOrEmpty(query.InventoryCode))
+            {
+                var inventoryCode = query.InventoryCode;
+                orders = orders.Where(a => _DbContext.Inventory.Any(b => b.InventoryId == a.InventoryId && b.InventoryCode.Contains(inventoryCode)));
+            }
+
+            orders = fromWorkOrder
+                ? FilterWorkOrderSummary(orders, query)
+                : FilterFinalSummary(orders, query);
+
+            var buckets = orders
+                .GroupBy(a => new { a.InspOrderStatus, a.InspResult })
+                .Select(g => new { g.Key.InspOrderStatus, g.Key.InspResult, Count = g.Count() })
+                .ToList();
+
+            int CountStatus(int status) => buckets.Where(x => x.InspOrderStatus == status).Sum(x => x.Count);
+            int CountResult(int status, int result) => buckets.Where(x => x.InspOrderStatus == status && x.InspResult == result).Sum(x => x.Count);
+            int CountUnqualified(int status) =>
+                CountResult(status, (int)InspOrderResult.Unqualified)
+                + CountResult(status, (int)InspOrderResult.Return)
+                + CountResult(status, (int)InspOrderResult.Rework);
+
+            var judged = (int)InspOrderStatus.Judge;
+            var reviewed = (int)InspOrderStatus.Review;
+            var qualified = (int)InspOrderResult.Qualified;
+            return new InspOrderStatusSummaryDto
+            {
+                WaitCount = CountStatus((int)InspOrderStatus.Wait),
+                InspectingCount = CountStatus((int)InspOrderStatus.Create),
+                JudgedCount = CountStatus(judged),
+                ReviewedCount = CountStatus(reviewed),
+                JudgedQualifiedCount = CountResult(judged, qualified),
+                JudgedUnqualifiedCount = CountUnqualified(judged),
+                ReviewedQualifiedCount = CountResult(reviewed, qualified),
+                ReviewedUnqualifiedCount = CountUnqualified(reviewed)
+            };
+        }
+
+        private IQueryable<InspOrder> FilterWorkOrderSummary(IQueryable<InspOrder> orders, InspOrderPageQueryDto query)
+        {
+            var filterArea = query.AreaId != null && query.AreaId > 0;
+            var filterMfg = !string.IsNullOrEmpty(query.MfgOrderNo);
+            if (!filterArea && !filterMfg)
+                return orders;
+
+            if (filterMfg)
+            {
+                var mfgOrderNo = query.MfgOrderNo;
+                orders =
+                    from a in orders
+                    join wo in _DbContext.WorkOrder.AsNoTracking() on a.SourceId equals wo.WorkOrderId
+                    join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId
+                    where mo.MfgOrderNo.Contains(mfgOrderNo)
+                    select a;
+            }
+            if (filterArea)
+            {
+                var areaId = query.AreaId.Value;
+                var active = (int)RcdStatus.Active;
+                var asgmtKey =
+                    from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                    where asgmt.RcdStatus == active
+                    group asgmt by asgmt.WorkOrderId into g
+                    select new { WorkOrderId = g.Key, AsgmtId = g.Min(x => x.Id) };
+                orders =
+                    from a in orders
+                    join wo in _DbContext.WorkOrder.AsNoTracking() on a.SourceId equals wo.WorkOrderId
+                    join ak in asgmtKey on wo.WorkOrderId equals ak.WorkOrderId
+                    join assigned in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on ak.AsgmtId equals assigned.Id
+                    join wc in _DbContext.WorkCenter.AsNoTracking() on assigned.WorkCenterId equals wc.WorkCenterId
+                    where wc.AreaId == areaId
+                    select a;
+            }
+            return orders;
+        }
+
+        private IQueryable<InspOrder> FilterFinalSummary(IQueryable<InspOrder> orders, InspOrderPageQueryDto query)
+        {
+            var filterArea = query.AreaId != null && query.AreaId > 0;
+            var filterMfg = !string.IsNullOrEmpty(query.MfgOrderNo);
+            if (!filterArea && !filterMfg)
+                return orders;
+
+            if (filterMfg)
+            {
+                var mfgOrderNo = query.MfgOrderNo;
+                orders =
+                    from a in orders
+                    join pco in _DbContext.ProdCpltOrder.AsNoTracking() on a.SourceId equals pco.ProdCpltOrderId
+                    join mo in _DbContext.MfgOrder.AsNoTracking() on pco.MfgOrderId equals mo.MfgOrderId
+                    where mo.MfgOrderNo.Contains(mfgOrderNo)
+                    select a;
+            }
+            if (filterArea)
+            {
+                var areaId = query.AreaId.Value;
+                orders =
+                    from a in orders
+                    join pco in _DbContext.ProdCpltOrder.AsNoTracking() on a.SourceId equals pco.ProdCpltOrderId
+                    where pco.AreaId == areaId
+                    select a;
+            }
+            return orders;
+        }
+
+        private IQueryable<InspOrderListItemDto> QueryWorkOrderInspOrderList(int controlPlanStage, int inspType, DateOnly startDate, DateOnly endDate, int orderStatus)
+        {
+            var active = (int)RcdStatus.Active;
+            var matchedOrders = _DbContext.InspOrder.AsNoTracking().Where(a =>
+                a.ControlPlanStage == controlPlanStage
+                && a.InspType == inspType
+                && a.SourceType == "WorkOrder"
+                && a.InspOrderDate >= startDate
+                && a.InspOrderDate <= endDate
+                && a.InspOrderStatus == orderStatus);
+            // 每个工单只取一条有效派工，避免列表行被工作中心拆重
+            var asgmtKey =
+                from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
+                where asgmt.RcdStatus == active
+                group asgmt by asgmt.WorkOrderId into g
+                select new { WorkOrderId = g.Key, AsgmtId = g.Min(x => x.Id) };
+
+            return
+                from a in matchedOrders
+                join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                from b in inv.DefaultIfEmpty()
+                join c in _DbContext.Sip.AsNoTracking() on a.SipId equals c.SipId into sip
+                from c in sip.DefaultIfEmpty()
+                join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuTemp
+                from cu in cuTemp.DefaultIfEmpty()
+                join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                from ru in ruTemp.DefaultIfEmpty()
+                join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
+                from gu in guTemp.DefaultIfEmpty()
+                join ju in _DbContext.User.AsNoTracking() on a.JudgedBy equals ju.UserId into juTemp
+                from ju in juTemp.DefaultIfEmpty()
+                join wo in _DbContext.WorkOrder.AsNoTracking() on a.SourceId equals wo.WorkOrderId into woTemp
+                from wo in woTemp.DefaultIfEmpty()
+                join mo in _DbContext.MfgOrder.AsNoTracking() on wo.MfgOrderId equals mo.MfgOrderId into moTemp
+                from mo in moTemp.DefaultIfEmpty()
+                join ak in asgmtKey on wo.WorkOrderId equals ak.WorkOrderId into akTemp
+                from ak in akTemp.DefaultIfEmpty()
+                join assigned in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on ak.AsgmtId equals assigned.Id into assignedTemp
+                from assigned in assignedTemp.DefaultIfEmpty()
+                join wc in _DbContext.WorkCenter.AsNoTracking() on assigned.WorkCenterId equals wc.WorkCenterId into wcTemp
+                from wc in wcTemp.DefaultIfEmpty()
+                join area in _DbContext.Area.AsNoTracking() on wc.AreaId equals area.AreaId into areaTemp
+                from area in areaTemp.DefaultIfEmpty()
+                select new InspOrderListItemDto
+                {
+                    InspOrderId = a.InspOrderId,
+                    InspOrderDate = a.InspOrderDate,
+                    InspOrderNo = a.InspOrderNo,
+                    InspOrderStatus = a.InspOrderStatus,
+                    SourceType = a.SourceType,
+                    SourceId = a.SourceId,
+                    SourceOrderNo = wo == null ? null : wo.WorkOrderNo,
+                    ControlPlanStage = a.ControlPlanStage,
+                    InventoryId = a.InventoryId,
+                    InventoryCode = b == null ? null : b.InventoryCode,
+                    InventoryName = b == null ? null : b.InventoryName,
+                    BatchNo = a.BatchNo,
+                    SipId = a.SipId,
+                    SipName = c == null ? "" : c.SipName,
+                    SipVersion = c == null ? "" : c.SipVersion,
+                    SipStatus = c == null ? 0 : c.SipStatus,
+                    InspType = a.InspType,
+                    Qty = a.Qty,
+                    QualifiedQty = a.QualifiedQty,
+                    Memo = a.Memo,
+                    CreatedBy = a.CreatedBy,
+                    CreatedAt = a.CreatedAt,
+                    CreatedByName = cu != null ? cu.UserName : null,
+                    ReviewedBy = a.ReviewedBy,
+                    ReviewedAt = a.ReviewedAt,
+                    ReviewedByName = ru != null ? ru.UserName : null,
+                    GeneratedBy = a.GeneratedBy,
+                    GeneratedAt = a.GeneratedAt,
+                    GeneratedByName = gu != null ? gu.UserName : null,
+                    JudgedBy = a.JudgedBy,
+                    JudgedAt = a.JudgedAt,
+                    JudgedByName = ju != null ? ju.UserName : null,
+                    InspResult = a.InspResult,
+                    MachineNo = a.MachineNo,
+                    Technician = a.Technician,
+                    AreaId = area == null ? 0 : area.AreaId,
+                    AreaCode = area == null ? null : area.AreaCode,
+                    AreaName = area == null ? null : area.AreaName,
+                    MfgOrderNo = mo == null ? null : mo.MfgOrderNo,
+                    WorkOrderQty = wo == null ? 0 : wo.Qty
+                };
+        }
+
+        private IQueryable<InspOrderListItemDto> QueryFinalInspOrderList(int controlPlanStage, int inspType, DateOnly startDate, DateOnly endDate, int orderStatus)
+        {
+            var matchedOrders = _DbContext.InspOrder.AsNoTracking().Where(a =>
+                a.ControlPlanStage == controlPlanStage
+                && a.InspType == inspType
+                && a.SourceType == "ProdCpltOrder"
+                && a.InspOrderDate >= startDate
+                && a.InspOrderDate <= endDate
+                && a.InspOrderStatus == orderStatus);
+
+            return
+                from a in matchedOrders
+                join b in _DbContext.Inventory.AsNoTracking() on a.InventoryId equals b.InventoryId into inv
+                from b in inv.DefaultIfEmpty()
+                join c in _DbContext.Sip.AsNoTracking() on a.SipId equals c.SipId into sip
+                from c in sip.DefaultIfEmpty()
+                join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuTemp
+                from cu in cuTemp.DefaultIfEmpty()
+                join ru in _DbContext.User.AsNoTracking() on a.ReviewedBy equals ru.UserId into ruTemp
+                from ru in ruTemp.DefaultIfEmpty()
+                join gu in _DbContext.User.AsNoTracking() on a.GeneratedBy equals gu.UserId into guTemp
+                from gu in guTemp.DefaultIfEmpty()
+                join ju in _DbContext.User.AsNoTracking() on a.JudgedBy equals ju.UserId into juTemp
+                from ju in juTemp.DefaultIfEmpty()
+                join pco in _DbContext.ProdCpltOrder.AsNoTracking() on a.SourceId equals pco.ProdCpltOrderId into pcoTemp
+                from pco in pcoTemp.DefaultIfEmpty()
+                join mo in _DbContext.MfgOrder.AsNoTracking() on pco.MfgOrderId equals mo.MfgOrderId into moTemp
+                from mo in moTemp.DefaultIfEmpty()
+                join area in _DbContext.Area.AsNoTracking() on pco.AreaId equals area.AreaId into areaTemp
+                from area in areaTemp.DefaultIfEmpty()
+                select new InspOrderListItemDto
+                {
+                    InspOrderId = a.InspOrderId,
+                    InspOrderDate = a.InspOrderDate,
+                    InspOrderNo = a.InspOrderNo,
+                    InspOrderStatus = a.InspOrderStatus,
+                    SourceType = a.SourceType,
+                    SourceId = a.SourceId,
+                    SourceOrderNo = pco == null ? null : pco.OrderNo,
+                    ControlPlanStage = a.ControlPlanStage,
+                    InventoryId = a.InventoryId,
+                    InventoryCode = b == null ? null : b.InventoryCode,
+                    InventoryName = b == null ? null : b.InventoryName,
+                    BatchNo = a.BatchNo,
+                    SipId = a.SipId,
+                    SipName = c == null ? "" : c.SipName,
+                    SipVersion = c == null ? "" : c.SipVersion,
+                    SipStatus = c == null ? 0 : c.SipStatus,
+                    InspType = a.InspType,
+                    Qty = a.Qty,
+                    QualifiedQty = a.QualifiedQty,
+                    Memo = a.Memo,
+                    CreatedBy = a.CreatedBy,
+                    CreatedAt = a.CreatedAt,
+                    CreatedByName = cu != null ? cu.UserName : null,
+                    ReviewedBy = a.ReviewedBy,
+                    ReviewedAt = a.ReviewedAt,
+                    ReviewedByName = ru != null ? ru.UserName : null,
+                    GeneratedBy = a.GeneratedBy,
+                    GeneratedAt = a.GeneratedAt,
+                    GeneratedByName = gu != null ? gu.UserName : null,
+                    JudgedBy = a.JudgedBy,
+                    JudgedAt = a.JudgedAt,
+                    JudgedByName = ju != null ? ju.UserName : null,
+                    InspResult = a.InspResult,
+                    MachineNo = a.MachineNo,
+                    Technician = a.Technician,
+                    AreaId = area == null ? 0 : area.AreaId,
+                    AreaCode = area == null ? null : area.AreaCode,
+                    AreaName = area == null ? null : area.AreaName,
+                    MfgOrderNo = mo == null ? null : mo.MfgOrderNo,
+                    WorkOrderQty = 0
+                };
+        }
+
+        private static IQueryable<InspOrderListItemDto> ApplyInspOrderListFilters(IQueryable<InspOrderListItemDto> query, InspOrderPageQueryDto condition)
+        {
+            if (condition.InspResult != null)
+                query = query.Where(m => m.InspResult == condition.InspResult);
+            if (!string.IsNullOrEmpty(condition.InspOrderNo))
+                query = query.Where(m => m.InspOrderNo.Contains(condition.InspOrderNo));
+            if (!string.IsNullOrEmpty(condition.BatchNo))
+                query = query.Where(m => m.BatchNo.Contains(condition.BatchNo));
+            if (condition.InventoryId != null && condition.InventoryId > 0)
+                query = query.Where(m => m.InventoryId == condition.InventoryId);
+            if (!string.IsNullOrEmpty(condition.InventoryCode))
+                query = query.Where(m => m.InventoryCode.Contains(condition.InventoryCode));
+            if (condition.AreaId != null && condition.AreaId > 0)
+                query = query.Where(m => m.AreaId == condition.AreaId);
+            if (!string.IsNullOrEmpty(condition.MfgOrderNo))
+                query = query.Where(m => m.MfgOrderNo.Contains(condition.MfgOrderNo));
+            return query;
+        }
+
+        private void FillLatestSipForWaitOrders(List<InspOrderListItemDto> list, int sipType, int inspType)
+        {
+            if (list.Count == 0)
+                return;
+
+            var inventoryIds = list.Select(x => x.InventoryId).Distinct().ToList();
+            var sips = _DbContext.Sip.AsNoTracking()
+                .Where(s => inventoryIds.Contains(s.InventoryId)
+                    && s.SipType == sipType
+                    && s.InspType == inspType
+                    && s.SipStatus != (int)SipStatus.Obsolete)
+                .Select(s => new { s.SipId, s.InventoryId, s.SipName, s.SipVersion, s.SipStatus })
+                .ToList();
+            var latestByInventory = sips
+                .GroupBy(s => s.InventoryId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderByDescending(s => ParseSipVersionKey(s.SipVersion)).ThenByDescending(s => s.SipId).First());
+
+            foreach (var item in list)
+            {
+                if (!latestByInventory.TryGetValue(item.InventoryId, out var sip))
+                    continue;
+                item.SipId = sip.SipId;
+                item.SipName = sip.SipName ?? "";
+                item.SipVersion = sip.SipVersion ?? "";
+                item.SipStatus = sip.SipStatus;
+            }
+        }
+
         public void ReviewInspOrder(int id, int userId)
         {
             try

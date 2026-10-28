@@ -217,8 +217,30 @@ namespace Scutum.IService
 
         #endregion
 
-        #region
+        #region Dictionary 用户字典
+
+        int CreateDictionaryIndex(DictionaryIndexDto entity);
+
+        void UpdateDictionaryIndex(DictionaryIndexDto entity);
+
+        void DeleteDictionaryIndexById(int id);
+
+        DictionaryIndexDto GetDictionaryIndexById(int id);
+
         IList<DictionaryIndexDto> GetDictionaryIndexList();
+
+        QueryResult<DictionaryIndexDto> GetDictionaryIndexQueryList(QueryCondition queryCondition);
+
+        int CreateDictionary(DictionaryDto entity);
+
+        void UpdateDictionary(DictionaryDto entity);
+
+        void DeleteDictionaryById(int id);
+
+        DictionaryDto GetDictionaryById(int id);
+
+        QueryResult<DictionaryDto> GetDictionaryList(QueryCondition queryCondition);
+
         #endregion
 
         #region Question

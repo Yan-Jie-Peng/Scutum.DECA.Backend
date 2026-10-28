@@ -704,12 +704,117 @@ namespace Scutum.Api.Controllers
         #endregion
 
         #region Dictionary 用户字典
+
+        /// <summary>
+        /// 创建字典分类
+        /// </summary>
+        [HttpPost]
+        public ExecResult<int> CreateDictionaryIndex(DictionaryIndexDto entity)
+        {
+            var result = _Service.CreateDictionaryIndex(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 编辑字典分类
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateDictionaryIndex(DictionaryIndexDto entity)
+        {
+            _Service.UpdateDictionaryIndex(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除字典分类（存在关联字典项时禁止删除）
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteDictionaryIndexById(int id)
+        {
+            _Service.DeleteDictionaryIndexById(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询字典分类（含下属字典项）
+        /// </summary>
+        [HttpGet]
+        public ExecResult<DictionaryIndexDto> GetDictionaryIndexById(int id)
+        {
+            var result = _Service.GetDictionaryIndexById(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 查询全部字典分类（含下属字典项）
+        /// </summary>
         [HttpGet]
         public ExecResult<IList<DictionaryIndexDto>> GetDictionaryIndexList()
         {
             var result = _Service.GetDictionaryIndexList();
             return ExecResult.Success(result);
         }
+
+        /// <summary>
+        /// 条件查询字典分类列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<DictionaryIndexDto>> GetDictionaryIndexQueryList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetDictionaryIndexQueryList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 创建字典项
+        /// </summary>
+        [HttpPost]
+        public ExecResult<int> CreateDictionary(DictionaryDto entity)
+        {
+            var result = _Service.CreateDictionary(entity);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 编辑字典项
+        /// </summary>
+        [HttpPost]
+        public ExecResult UpdateDictionary(DictionaryDto entity)
+        {
+            _Service.UpdateDictionary(entity);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 删除字典项
+        /// </summary>
+        [HttpGet]
+        public ExecResult DeleteDictionaryById(int id)
+        {
+            _Service.DeleteDictionaryById(id);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 根据ID查询字典项
+        /// </summary>
+        [HttpGet]
+        public ExecResult<DictionaryDto> GetDictionaryById(int id)
+        {
+            var result = _Service.GetDictionaryById(id);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 条件查询字典项列表
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<DictionaryDto>> GetDictionaryList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetDictionaryList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #region Question

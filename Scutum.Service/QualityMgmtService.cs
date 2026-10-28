@@ -2355,6 +2355,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            JudgedAt = a.JudgedAt,
                            JudgedByName = ju != null ? ju.UserName : null,
                            MachineNo = a.MachineNo,
+                           Technician = a.Technician,
                            InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
                                              where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
                                              select new AttachmentDto
@@ -2464,6 +2465,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            JudgedAt = a.JudgedAt,
                            JudgedByName = ju != null ? ju.UserName : null,
                            MachineNo = a.MachineNo,
+                           Technician = a.Technician,
                            InspOrderImage = (from aa in _DbContext.Attachment.AsNoTracking()
                                              where aa.SourceType == "InspOrder" && aa.SourceId == a.InspOrderId
                                              select new AttachmentDto
@@ -2573,6 +2575,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                            JudgedAt = a.JudgedAt,
                            JudgedByName = ju != null ? ju.UserName : null,
                            MachineNo = a.MachineNo,
+                           Technician = a.Technician,
                            InspOrderDefectDetail = (from x in _DbContext.InspOrderDefectDetail.Include(m => m.Defect)
                                                     where x.InspOrderId == a.InspOrderId
                                                     select new InspOrderDefectDetailDto()
@@ -2698,7 +2701,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         GeneratedAt = entity.GeneratedAt,
                         GeneratedBy = entity.GeneratedBy,
                         ErpInspOrderNo = "",
-                        MachineNo = entity.MachineNo ?? ""
+                        MachineNo = entity.MachineNo ?? "",
+                        Technician = entity.Technician ?? ""
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -2823,7 +2827,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         GeneratedAt = entity.GeneratedAt,
                         GeneratedBy = entity.GeneratedBy,
                         ErpInspOrderNo = "",
-                        MachineNo = entity.MachineNo ?? ""
+                        MachineNo = entity.MachineNo ?? "",
+                        Technician = entity.Technician ?? ""
                     };
                     _DbContext.InspOrder.Add(order);
                     _DbContext.SaveChanges();
@@ -2955,6 +2960,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         GeneratedAt = now,
                         GeneratedBy = Convert.ToInt32(opUserId),
                         MachineNo = machineNo ?? "",
+                        Technician = "",
                         InspOrderDetail = new List<InspOrderDetailDto>()
                     });
                     pushed++;
@@ -3137,6 +3143,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     order.CreatedBy = entity.CreatedBy;
                     order.CreatedAt = entity.CreatedAt;
                     order.MachineNo = entity.MachineNo;
+                    order.Technician = entity.Technician;
 
                     foreach (var old in order.InspOrderDetail.ToList())
                     {
@@ -3350,6 +3357,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult,
                             MachineNo = a.MachineNo,
+                            Technician = a.Technician,
                             InspOrderDetail = (from m in _DbContext.InspOrderDetail.Include(m => m.SipInspItem)
                                                where m.InspOrderId == a.InspOrderId
                                                select new Data.Dtos.InspOrderDetailDto()
@@ -3543,6 +3551,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult,
                             MachineNo = a.MachineNo,
+                            Technician = a.Technician,
                             InspOrderDetail = (from m in _DbContext.InspOrderDetail.Include(m => m.SipInspItem)
                                                where m.InspOrderId == a.InspOrderId
                                                select new Data.Dtos.InspOrderDetailDto()
@@ -3735,6 +3744,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                             JudgedByName = ju != null ? ju.UserName : null,
                             InspResult = a.InspResult,
                             MachineNo = a.MachineNo,
+                            Technician = a.Technician,
                             InspOrderDetail = (from m in _DbContext.InspOrderDetail.Include(m => m.SipInspItem)
                                                where m.InspOrderId == a.InspOrderId
                                                select new Data.Dtos.InspOrderDetailDto()
@@ -3833,13 +3843,11 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (order == null) throw new BusinessException("质检单不存在");
                     if (order.InspOrderStatus != (int)InspOrderStatus.Judge)
                         throw new BusinessException("只有已判定的质检单才能审核");
-                    if (order.SipId == null)
-                    {
-                        throw new BusinessException("质检单未指定SIP");
-                    }
 
-                    EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
-                    //order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
+                    if (order.SipId != null)
+                    {
+                        EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
+                    }
                     order.InspOrderStatus = (int)InspOrderStatus.Review;
                     order.ReviewedAt = DateTime.Now;
                     order.ReviewedBy = userId;
@@ -3947,7 +3955,6 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         }
                     }
                     EnsureInspOrderDetailsComplete(id, Convert.ToInt32(order.SipId));
-                    //order.QualifiedQty = CalcQualifiedQtyFromDetails(id);
                     order.InspOrderStatus = (int)InspOrderStatus.Judge;
                     order.InspResult = result;
                     order.JudgedAt = DateTime.Now;

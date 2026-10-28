@@ -80,6 +80,8 @@ public partial class InspOrder
 
     public string MachineNo { get; set; }
 
+    public string Technician { get; set; }
+
     public DateTime? JudgedAt { get; set; }
 
     public virtual User CreatedByNavigation { get; set; }

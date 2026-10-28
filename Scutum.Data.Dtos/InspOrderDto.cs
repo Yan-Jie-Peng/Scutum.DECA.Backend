@@ -149,6 +149,7 @@ public class InspOrderDto
     public DateTime? ReviewedAt { get; set; }
 
     public string MachineNo { get; set; }
+    public string Technician { get; set; }
 
     /// <summary>
     /// 检验明细

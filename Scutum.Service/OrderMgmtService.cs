@@ -1210,6 +1210,8 @@ namespace Scutum.Service
             try
             {
                 var activeRcdStatus = RcdStatus.Active.ToInt32();
+                var controlPlanStage = (int)SipType.IPQC;
+                var inspType = (int)InspType.FirstArticleInspection;
                 var latestActiveAsgmtIds = _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
                     .Where(e => e.RcdStatus == activeRcdStatus)
                     .ToList()
@@ -1292,7 +1294,7 @@ namespace Scutum.Service
                                 ClosedAt = a.ClosedAt,
 
                                 FirstArticleInspOrder = _DbContext.InspOrder.
-                                Where(m => m.SourceId == a.WorkOrderId && m.SourceType == "WorkOrder").
+                                Where(m => m.ControlPlanStage == controlPlanStage && m.InspType == inspType && m.SourceId == a.WorkOrderId && m.SourceType == "WorkOrder").
                                 OrderByDescending(m => m.ReviewedAt).
                                 Select(m => new InspOrderDto
                                 {

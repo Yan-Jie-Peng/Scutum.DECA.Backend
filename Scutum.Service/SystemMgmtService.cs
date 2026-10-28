@@ -1889,34 +1889,219 @@ namespace Scutum.Service
         }
         #endregion
 
-        #region
+        #region Dictionary 用户字典
+
+        public int CreateDictionaryIndex(DictionaryIndexDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("参数不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryIndexCode))
+                throw new BusinessException("字典分类编码不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryIndexName))
+                throw new BusinessException("字典分类名称不可为空");
+            if (_DbContext.DictionaryIndex.Any(a => a.DictionaryIndexCode == entity.DictionaryIndexCode))
+                throw new BusinessException("字典分类编码已存在.");
+
+            var model = new DictionaryIndex()
+            {
+                DictionaryIndexId = 0,
+                DictionaryIndexCode = entity.DictionaryIndexCode,
+                DictionaryIndexName = entity.DictionaryIndexName
+            };
+            _DbContext.DictionaryIndex.Add(model);
+            _DbContext.SaveChanges();
+            return model.DictionaryIndexId;
+        }
+
+        public void UpdateDictionaryIndex(DictionaryIndexDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("参数不可为空");
+
+            var model = _DbContext.DictionaryIndex.Find(entity.DictionaryIndexId);
+            if (model == null)
+                throw new BusinessException("未找到记录.");
+
+            if (string.IsNullOrWhiteSpace(entity.DictionaryIndexCode))
+                throw new BusinessException("字典分类编码不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryIndexName))
+                throw new BusinessException("字典分类名称不可为空");
+            if (_DbContext.DictionaryIndex.Any(a => a.DictionaryIndexCode == entity.DictionaryIndexCode && a.DictionaryIndexId != model.DictionaryIndexId))
+                throw new BusinessException("字典分类编码已存在.");
+
+            model.DictionaryIndexCode = entity.DictionaryIndexCode;
+            model.DictionaryIndexName = entity.DictionaryIndexName;
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteDictionaryIndexById(int id)
+        {
+            var model = _DbContext.DictionaryIndex.Find(id);
+            if (model == null)
+                throw new BusinessException("未找到记录.");
+
+            if (_DbContext.Dictionary.Any(a => a.DictionaryIndexId == id))
+                throw new BusinessException("存在关联字典项，无法删除.");
+
+            _DbContext.DictionaryIndex.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public DictionaryIndexDto GetDictionaryIndexById(int id)
+        {
+            var model = (from a in _DbContext.DictionaryIndex.AsNoTracking()
+                         where a.DictionaryIndexId == id
+                         select new DictionaryIndexDto()
+                         {
+                             DictionaryIndexId = a.DictionaryIndexId,
+                             DictionaryIndexCode = a.DictionaryIndexCode,
+                             DictionaryIndexName = a.DictionaryIndexName,
+                             Dictionary = (from b in _DbContext.Dictionary.AsNoTracking()
+                                           where b.DictionaryIndexId == a.DictionaryIndexId
+                                           select new DictionaryDto()
+                                           {
+                                               DictionaryId = b.DictionaryId,
+                                               DictionaryIndexId = b.DictionaryIndexId,
+                                               DictionaryCode = b.DictionaryCode,
+                                               DictionaryName = b.DictionaryName
+                                           }).ToList()
+                         }).FirstOrDefault();
+
+            if (model == null)
+                throw new BusinessException("未找到记录.");
+
+            return model;
+        }
+
         public IList<DictionaryIndexDto> GetDictionaryIndexList()
         {
-            try
-            {
-                var query = from a in _DbContext.DictionaryIndex
-                            select new DictionaryIndexDto()
-                            {
-                                DictionaryIndexId = a.DictionaryIndexId,
-                                DictionaryIndexCode = a.DictionaryIndexCode,
-                                DictionaryIndexName = a.DictionaryIndexName,
-                                Dictionary = (from b in _DbContext.Dictionary
-                                              where b.DictionaryIndexId == a.DictionaryIndexId
-                                              select new DictionaryDto()
-                                              {
-                                                  DictionaryId = b.DictionaryId,
-                                                  DictionaryIndexId = b.DictionaryIndexId,
-                                                  DictionaryCode = b.DictionaryCode,
-                                                  DictionaryName = b.DictionaryName
-                                              }).ToList()
-                            };
-                return query.ToList();
-            }
-            catch (Exception ex)
-            {
-                throw ex;
-            }
+            var query = from a in _DbContext.DictionaryIndex.AsNoTracking()
+                        select new DictionaryIndexDto()
+                        {
+                            DictionaryIndexId = a.DictionaryIndexId,
+                            DictionaryIndexCode = a.DictionaryIndexCode,
+                            DictionaryIndexName = a.DictionaryIndexName,
+                            Dictionary = (from b in _DbContext.Dictionary.AsNoTracking()
+                                          where b.DictionaryIndexId == a.DictionaryIndexId
+                                          select new DictionaryDto()
+                                          {
+                                              DictionaryId = b.DictionaryId,
+                                              DictionaryIndexId = b.DictionaryIndexId,
+                                              DictionaryCode = b.DictionaryCode,
+                                              DictionaryName = b.DictionaryName
+                                          }).ToList()
+                        };
+            return query.ToList();
         }
+
+        public QueryResult<DictionaryIndexDto> GetDictionaryIndexQueryList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.DictionaryIndex.AsNoTracking()
+                        select new DictionaryIndexDto()
+                        {
+                            DictionaryIndexId = a.DictionaryIndexId,
+                            DictionaryIndexCode = a.DictionaryIndexCode,
+                            DictionaryIndexName = a.DictionaryIndexName
+                        };
+            return query.ToQueryResultByCondition(queryCondition);
+        }
+
+        public int CreateDictionary(DictionaryDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("参数不可为空");
+            if (!entity.DictionaryIndexId.HasValue || entity.DictionaryIndexId.Value <= 0)
+                throw new BusinessException("字典分类不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryCode))
+                throw new BusinessException("字典编码不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryName))
+                throw new BusinessException("字典名称不可为空");
+            if (!_DbContext.DictionaryIndex.Any(a => a.DictionaryIndexId == entity.DictionaryIndexId))
+                throw new BusinessException("字典分类不存在.");
+            if (_DbContext.Dictionary.Any(a => a.DictionaryIndexId == entity.DictionaryIndexId && a.DictionaryCode == entity.DictionaryCode))
+                throw new BusinessException("同一分类下字典编码已存在.");
+
+            var model = new Dictionary()
+            {
+                DictionaryId = 0,
+                DictionaryIndexId = entity.DictionaryIndexId,
+                DictionaryCode = entity.DictionaryCode,
+                DictionaryName = entity.DictionaryName
+            };
+            _DbContext.Dictionary.Add(model);
+            _DbContext.SaveChanges();
+            return model.DictionaryId;
+        }
+
+        public void UpdateDictionary(DictionaryDto entity)
+        {
+            if (entity == null)
+                throw new BusinessException("参数不可为空");
+
+            var model = _DbContext.Dictionary.Find(entity.DictionaryId);
+            if (model == null)
+                throw new BusinessException("未找到记录.");
+
+            if (!entity.DictionaryIndexId.HasValue || entity.DictionaryIndexId.Value <= 0)
+                throw new BusinessException("字典分类不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryCode))
+                throw new BusinessException("字典编码不可为空");
+            if (string.IsNullOrWhiteSpace(entity.DictionaryName))
+                throw new BusinessException("字典名称不可为空");
+            if (!_DbContext.DictionaryIndex.Any(a => a.DictionaryIndexId == entity.DictionaryIndexId))
+                throw new BusinessException("字典分类不存在.");
+            if (_DbContext.Dictionary.Any(a => a.DictionaryIndexId == entity.DictionaryIndexId
+                && a.DictionaryCode == entity.DictionaryCode
+                && a.DictionaryId != model.DictionaryId))
+                throw new BusinessException("同一分类下字典编码已存在.");
+
+            model.DictionaryIndexId = entity.DictionaryIndexId;
+            model.DictionaryCode = entity.DictionaryCode;
+            model.DictionaryName = entity.DictionaryName;
+            _DbContext.SaveChanges();
+        }
+
+        public void DeleteDictionaryById(int id)
+        {
+            var model = _DbContext.Dictionary.Find(id);
+            if (model == null)
+                throw new BusinessException("未找到记录.");
+
+            _DbContext.Dictionary.Remove(model);
+            _DbContext.SaveChanges();
+        }
+
+        public DictionaryDto GetDictionaryById(int id)
+        {
+            var model = (from a in _DbContext.Dictionary.AsNoTracking()
+                         where a.DictionaryId == id
+                         select new DictionaryDto()
+                         {
+                             DictionaryId = a.DictionaryId,
+                             DictionaryIndexId = a.DictionaryIndexId,
+                             DictionaryCode = a.DictionaryCode,
+                             DictionaryName = a.DictionaryName
+                         }).FirstOrDefault();
+
+            if (model == null)
+                throw new BusinessException("未找到记录.");
+
+            return model;
+        }
+
+        public QueryResult<DictionaryDto> GetDictionaryList(QueryCondition queryCondition)
+        {
+            var query = from a in _DbContext.Dictionary.AsNoTracking()
+                        select new DictionaryDto()
+                        {
+                            DictionaryId = a.DictionaryId,
+                            DictionaryIndexId = a.DictionaryIndexId,
+                            DictionaryCode = a.DictionaryCode,
+                            DictionaryName = a.DictionaryName
+                        };
+            return query.ToQueryResultByCondition(queryCondition);
+        }
+
         #endregion
 
         #region Question

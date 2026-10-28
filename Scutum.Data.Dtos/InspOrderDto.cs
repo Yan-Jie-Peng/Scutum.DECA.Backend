@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 
 namespace Scutum.Data.Dtos;
 
@@ -199,7 +200,11 @@ public class InspOrderPageQueryDto
 
     public string MfgOrderNo { get; set; }
 
-    public int? OrderStatus { get; set; }
+    /// <summary>
+    /// 单据状态，可不传。多个用英文逗号分隔，例如 0,100。也兼容单个数字。
+    /// </summary>
+    [JsonConverter(typeof(CommaSeparatedOrderStatusConverter))]
+    public string OrderStatus { get; set; }
 
     public int? InventoryId { get; set; }
 
@@ -302,4 +307,27 @@ public class InspOrderStatusSummaryDto
 
     /// <summary>已审核且不合格的笔数，含批退、返工</summary>
     public int ReviewedUnqualifiedCount { get; set; }
+}
+
+/// <summary>
+/// 单据状态入参：单个数字，或英文逗号分隔的多个数字。
+/// </summary>
+public sealed class CommaSeparatedOrderStatusConverter : JsonConverter<string>
+{
+    public override string ReadJson(JsonReader reader, Type objectType, string existingValue, bool hasExistingValue, JsonSerializer serializer)
+    {
+        if (reader.TokenType == JsonToken.Null)
+            return null;
+        if (reader.TokenType == JsonToken.String || reader.TokenType == JsonToken.Integer)
+            return reader.Value?.ToString();
+        throw new JsonSerializationException("单据状态须为数字，或多个数字用英文逗号分隔");
+    }
+
+    public override void WriteJson(JsonWriter writer, string value, JsonSerializer serializer)
+    {
+        if (value == null)
+            writer.WriteNull();
+        else
+            writer.WriteValue(value);
+    }
 }

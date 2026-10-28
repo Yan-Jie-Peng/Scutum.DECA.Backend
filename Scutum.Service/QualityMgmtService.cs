@@ -3839,13 +3839,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
         {
             if (query == null)
                 throw new BusinessException("查询条件不可为空");
-            if (query.OrderStatus == null)
-                throw new BusinessException("单据状态不可为空");
-            if (query.StartDate == null)
-                throw new BusinessException("开始日期不可为空");
-            if (query.EndDate == null)
-                throw new BusinessException("结束日期不可为空");
-            if (query.EndDate.Value < query.StartDate.Value)
+            if (query.StartDate != null && query.EndDate != null && query.EndDate.Value < query.StartDate.Value)
                 throw new BusinessException("结束日期不能早于开始日期");
 
             var pageIndex = query.PageIndex < 1 ? 1 : query.PageIndex;
@@ -3870,12 +3864,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 throw new BusinessException("检验类型仅支持首件检、巡检、FQC");
             }
 
-            var startDate = query.StartDate.Value;
-            var endDate = query.EndDate.Value;
-            var orderStatus = query.OrderStatus.Value;
+            var orderStatuses = ParseOrderStatuses(query.OrderStatus);
             var source = fromWorkOrder
-                ? QueryWorkOrderInspOrderList(controlPlanStage, query.InspType, startDate, endDate, orderStatus)
-                : QueryFinalInspOrderList(controlPlanStage, query.InspType, startDate, endDate, orderStatus);
+                ? QueryWorkOrderInspOrderList(controlPlanStage, query.InspType, query.StartDate, query.EndDate, orderStatuses)
+                : QueryFinalInspOrderList(controlPlanStage, query.InspType, query.StartDate, query.EndDate, orderStatuses);
             source = ApplyInspOrderListFilters(source, query);
 
             var total = source.Count();
@@ -3888,7 +3880,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     .Take(pageSize)
                     .ToList();
 
-            if (orderStatus == (int)InspOrderStatus.Wait)
+            if (orderStatuses == null || orderStatuses.Contains((int)InspOrderStatus.Wait))
                 FillLatestSipForWaitOrders(list, controlPlanStage, query.InspType);
 
             return new InspOrderPageResultDto
@@ -3898,7 +3890,7 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 PageNumber = pageIndex,
                 PageCount = pageCount,
                 Collection = list,
-                Summary = SummarizeInspOrders(fromWorkOrder, controlPlanStage, query.InspType, startDate, endDate, query)
+                Summary = SummarizeInspOrders(fromWorkOrder, controlPlanStage, query.InspType, query)
             };
         }
 
@@ -3906,15 +3898,14 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
         /// 按状态、结果分组计数。不套用当前页的状态和检验结果，避免页签数量被自己筛没。
         /// 只有区域、制令单号、物料编码这些条件才关联其他表。
         /// </summary>
-        private InspOrderStatusSummaryDto SummarizeInspOrders(bool fromWorkOrder, int controlPlanStage, int inspType, DateOnly startDate, DateOnly endDate, InspOrderPageQueryDto query)
+        private InspOrderStatusSummaryDto SummarizeInspOrders(bool fromWorkOrder, int controlPlanStage, int inspType, InspOrderPageQueryDto query)
         {
             var sourceType = fromWorkOrder ? "WorkOrder" : "ProdCpltOrder";
             var orders = _DbContext.InspOrder.AsNoTracking().Where(a =>
                 a.ControlPlanStage == controlPlanStage
                 && a.InspType == inspType
-                && a.SourceType == sourceType
-                && a.InspOrderDate >= startDate
-                && a.InspOrderDate <= endDate);
+                && a.SourceType == sourceType);
+            orders = ApplyInspOrderDateStatus(orders, query.StartDate, query.EndDate, null);
 
             if (!string.IsNullOrEmpty(query.InspOrderNo))
                 orders = orders.Where(a => a.InspOrderNo.Contains(query.InspOrderNo));
@@ -4027,16 +4018,14 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             return orders;
         }
 
-        private IQueryable<InspOrderListItemDto> QueryWorkOrderInspOrderList(int controlPlanStage, int inspType, DateOnly startDate, DateOnly endDate, int orderStatus)
+        private IQueryable<InspOrderListItemDto> QueryWorkOrderInspOrderList(int controlPlanStage, int inspType, DateOnly? startDate, DateOnly? endDate, List<int> orderStatuses)
         {
             var active = (int)RcdStatus.Active;
             var matchedOrders = _DbContext.InspOrder.AsNoTracking().Where(a =>
                 a.ControlPlanStage == controlPlanStage
                 && a.InspType == inspType
-                && a.SourceType == "WorkOrder"
-                && a.InspOrderDate >= startDate
-                && a.InspOrderDate <= endDate
-                && a.InspOrderStatus == orderStatus);
+                && a.SourceType == "WorkOrder");
+            matchedOrders = ApplyInspOrderDateStatus(matchedOrders, startDate, endDate, orderStatuses);
             // 每个工单只取一条有效派工，避免列表行被工作中心拆重
             var asgmtKey =
                 from asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking()
@@ -4115,15 +4104,13 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 };
         }
 
-        private IQueryable<InspOrderListItemDto> QueryFinalInspOrderList(int controlPlanStage, int inspType, DateOnly startDate, DateOnly endDate, int orderStatus)
+        private IQueryable<InspOrderListItemDto> QueryFinalInspOrderList(int controlPlanStage, int inspType, DateOnly? startDate, DateOnly? endDate, List<int> orderStatuses)
         {
             var matchedOrders = _DbContext.InspOrder.AsNoTracking().Where(a =>
                 a.ControlPlanStage == controlPlanStage
                 && a.InspType == inspType
-                && a.SourceType == "ProdCpltOrder"
-                && a.InspOrderDate >= startDate
-                && a.InspOrderDate <= endDate
-                && a.InspOrderStatus == orderStatus);
+                && a.SourceType == "ProdCpltOrder");
+            matchedOrders = ApplyInspOrderDateStatus(matchedOrders, startDate, endDate, orderStatuses);
 
             return
                 from a in matchedOrders
@@ -4190,6 +4177,43 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                 };
         }
 
+        private static List<int> ParseOrderStatuses(string orderStatus)
+        {
+            if (string.IsNullOrWhiteSpace(orderStatus))
+                return null;
+
+            var parts = orderStatus.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length == 0)
+                return null;
+
+            var result = new List<int>(parts.Length);
+            foreach (var part in parts)
+            {
+                if (!int.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out var status))
+                    throw new BusinessException("单据状态格式不正确，多个状态请用英文逗号分隔");
+                if (!result.Contains(status))
+                    result.Add(status);
+            }
+            return result;
+        }
+
+        private static IQueryable<InspOrder> ApplyInspOrderDateStatus(IQueryable<InspOrder> orders, DateOnly? startDate, DateOnly? endDate, List<int> orderStatuses)
+        {
+            if (startDate != null)
+            {
+                var start = startDate.Value;
+                orders = orders.Where(a => a.InspOrderDate >= start);
+            }
+            if (endDate != null)
+            {
+                var end = endDate.Value;
+                orders = orders.Where(a => a.InspOrderDate <= end);
+            }
+            if (orderStatuses != null && orderStatuses.Count > 0)
+                orders = orders.Where(a => orderStatuses.Contains(a.InspOrderStatus));
+            return orders;
+        }
+
         private static IQueryable<InspOrderListItemDto> ApplyInspOrderListFilters(IQueryable<InspOrderListItemDto> query, InspOrderPageQueryDto condition)
         {
             if (condition.InspResult != null)
@@ -4214,7 +4238,9 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             if (list.Count == 0)
                 return;
 
-            var inventoryIds = list.Select(x => x.InventoryId).Distinct().ToList();
+            var inventoryIds = list.Where(x => x.InspOrderStatus == (int)InspOrderStatus.Wait).Select(x => x.InventoryId).Distinct().ToList();
+            if (inventoryIds.Count == 0)
+                return;
             var sips = _DbContext.Sip.AsNoTracking()
                 .Where(s => inventoryIds.Contains(s.InventoryId)
                     && s.SipType == sipType
@@ -4230,6 +4256,8 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
             foreach (var item in list)
             {
+                if (item.InspOrderStatus != (int)InspOrderStatus.Wait)
+                    continue;
                 if (!latestByInventory.TryGetValue(item.InventoryId, out var sip))
                     continue;
                 item.SipId = sip.SipId;

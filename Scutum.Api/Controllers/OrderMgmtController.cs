@@ -393,12 +393,32 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
+        /// 取消关闭
+        /// </summary>
+        [HttpGet]
+        public ExecResult UnCloseWorkOrder(int id, int userId, string memo = "")
+        {
+            _Service.UnCloseWorkOrder(id, userId, memo);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
         /// 工单完工
         /// </summary>
         [HttpGet]
         public ExecResult CpltWorkOrder(int id, int userId, string memo = "")
         {
             _Service.CpltWorkOrder(id, userId, memo);
+            return ExecResult.Success();
+        }
+
+        /// <summary>
+        /// 取消完工
+        /// </summary>
+        [HttpGet]
+        public ExecResult UnCpltWorkOrder(int id, int userId, string memo = "")
+        {
+            _Service.UnCpltWorkOrder(id, userId, memo);
             return ExecResult.Success();
         }
 

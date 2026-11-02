@@ -1884,6 +1884,32 @@ namespace Scutum.Service
             }
         }
 
+        public void UnCloseWorkOrder(int id, int userId, string memo = "")
+        {
+            try
+            {
+                var model = _DbContext.WorkOrder.Find(id);
+                if (model == null)
+                    throw new BusinessException($"当前工单不存在");
+
+                if (model.WorkOrderStatus != WorkOrderStatus.Closed.ToInt32())
+                    throw new BusinessException($"当前工单为非关闭状态，无需取消关闭");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    model.ClosedBy = null;
+                    model.ClosedAt = null;
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Start, userId, memo);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
         public void CpltWorkOrder(int id, int userId, string memo = "")
         {
             try
@@ -1901,6 +1927,30 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Complete, userId, memo);
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public void UnCpltWorkOrder(int id, int userId, string memo = "")
+        {
+            try
+            {
+                var model = _DbContext.WorkOrder.Find(id);
+                if (model == null)
+                    throw new BusinessException($"当前工单不存在");
+
+                if (model.WorkOrderStatus != WorkOrderStatus.Completed.ToInt32())
+                    throw new BusinessException($"当前工单为非完成状态，无需取消完成");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    ApplyWorkOrderOp(_DbContext, model, WorkOrderOpType.Start, userId, memo);
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }

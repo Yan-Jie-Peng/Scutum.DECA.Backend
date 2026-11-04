@@ -799,6 +799,8 @@ namespace Scutum.Service
             try
             {
                 using var ts = _DbContext.Database.BeginTransaction();
+                _DbContext.ToolingCurrentStock.RemoveRange(_DbContext.ToolingCurrentStock.Where(m => m.ToolingId == entity.ToolingId));
+                _DbContext.SaveChanges();
                 ApplyToolingStockMovement(entity, ToolingStockBizType.Inbound);
                 ts.Commit();
             }

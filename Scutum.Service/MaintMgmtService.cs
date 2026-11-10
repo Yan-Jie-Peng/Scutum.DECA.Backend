@@ -367,7 +367,7 @@ namespace Scutum.Service
                         EqInspSpecCode = entity.EqInspSpecCode,
                         EqInspSpecName = entity.EqInspSpecName,
                         EqInspSpecVersion = version,
-                        InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : (int)EqMaintCycleType.Daily,
+                        InspCycleType = entity.InspCycleType,
                         CycleValue = entity.CycleValue ?? "",
                         EqInspSpecStatus = (int)EqSpecStatus.Design,
                         DesignedAt = DateTime.Now,
@@ -434,7 +434,7 @@ namespace Scutum.Service
                     spec.EqInspSpecCode = entity.EqInspSpecCode;
                     spec.EqInspSpecName = entity.EqInspSpecName;
                     spec.EqInspSpecVersion = version;
-                    spec.InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : spec.InspCycleType;
+                    spec.InspCycleType = entity.InspCycleType;
                     spec.CycleValue = entity.CycleValue ?? "";
                     spec.Memo = entity.Memo ?? "";
 
@@ -783,7 +783,7 @@ namespace Scutum.Service
                         EqMaintSpecCode = entity.EqMaintSpecCode,
                         EqMaintSpecName = entity.EqMaintSpecName,
                         EqMaintSpecVersion = version,
-                        MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : (int)EqMaintCycleType.Daily,
+                        MaintCycleType = entity.MaintCycleType,
                         CycleValue = entity.CycleValue ?? "",
                         EqMaintSpecStatus = (int)EqSpecStatus.Design,
                         DesignedAt = DateTime.Now,
@@ -846,7 +846,7 @@ namespace Scutum.Service
                     spec.EqMaintSpecCode = entity.EqMaintSpecCode;
                     spec.EqMaintSpecName = entity.EqMaintSpecName;
                     spec.EqMaintSpecVersion = version;
-                    spec.MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : spec.MaintCycleType;
+                    spec.MaintCycleType = entity.MaintCycleType;
                     spec.CycleValue = entity.CycleValue ?? "";
                     spec.Memo = entity.Memo ?? "";
 

@@ -1688,6 +1688,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.EqInspSpecCode)
                 .IsRequired()
                 .HasMaxLength(20);
+            entity.Property(e => e.CycleValue)
+    .IsRequired()
+    .HasMaxLength(200);
             entity.Property(e => e.EqInspSpecName)
                 .IsRequired()
                 .HasMaxLength(50);
@@ -1834,6 +1837,9 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.EqMaintSpecName)
                 .IsRequired()
                 .HasMaxLength(50);
+            entity.Property(e => e.CycleValue)
+.IsRequired()
+.HasMaxLength(200);
             entity.Property(e => e.EqMaintSpecVersion)
                 .IsRequired()
                 .HasMaxLength(30);

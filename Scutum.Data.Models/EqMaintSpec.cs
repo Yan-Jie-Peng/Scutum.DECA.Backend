@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Scutum.Data.Models;
@@ -22,7 +22,7 @@ public partial class EqMaintSpec
 
     public int MaintCycleType { get; set; }
 
-    public int CycleValue { get; set; }
+    public string CycleValue { get; set; }
 
     public DateTime DesignedAt { get; set; }
 

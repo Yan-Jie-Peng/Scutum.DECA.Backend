@@ -145,6 +145,12 @@ namespace Scutum.Service
                 if (_DbContext.Eq.Any(m => m.EqClassId == id))
                     throw new BusinessException("设备分类下存在设备信息，不允许删除");
 
+                if (_DbContext.EqInspSpec.Any(m => m.EqClassId == id))
+                    throw new BusinessException("该设备分类已创建点检规程，不允许删除");
+
+                if (_DbContext.EqMaintSpec.Any(m => m.EqClassId == id))
+                    throw new BusinessException("该设备分类已创建保养规程，不允许删除");
+
                 _DbContext.EqClass.Remove(entity);
                 _DbContext.SaveChanges();
             }
@@ -362,7 +368,7 @@ namespace Scutum.Service
                         EqInspSpecName = entity.EqInspSpecName,
                         EqInspSpecVersion = version,
                         InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : (int)EqMaintCycleType.Daily,
-                        CycleValue = entity.CycleValue > 0 ? entity.CycleValue : 1,
+                        CycleValue = entity.CycleValue ?? "",
                         EqInspSpecStatus = (int)EqSpecStatus.Design,
                         DesignedAt = DateTime.Now,
                         DesignedBy = entity.DesignedBy,
@@ -429,7 +435,7 @@ namespace Scutum.Service
                     spec.EqInspSpecName = entity.EqInspSpecName;
                     spec.EqInspSpecVersion = version;
                     spec.InspCycleType = entity.InspCycleType > 0 ? entity.InspCycleType : spec.InspCycleType;
-                    spec.CycleValue = entity.CycleValue > 0 ? entity.CycleValue : spec.CycleValue;
+                    spec.CycleValue = entity.CycleValue ?? "";
                     spec.Memo = entity.Memo ?? "";
 
                     foreach (var old in spec.EqInspItem.ToList())
@@ -778,7 +784,7 @@ namespace Scutum.Service
                         EqMaintSpecName = entity.EqMaintSpecName,
                         EqMaintSpecVersion = version,
                         MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : (int)EqMaintCycleType.Daily,
-                        CycleValue = entity.CycleValue > 0 ? entity.CycleValue : 1,
+                        CycleValue = entity.CycleValue ?? "",
                         EqMaintSpecStatus = (int)EqSpecStatus.Design,
                         DesignedAt = DateTime.Now,
                         DesignedBy = entity.DesignedBy,
@@ -841,7 +847,7 @@ namespace Scutum.Service
                     spec.EqMaintSpecName = entity.EqMaintSpecName;
                     spec.EqMaintSpecVersion = version;
                     spec.MaintCycleType = entity.MaintCycleType > 0 ? entity.MaintCycleType : spec.MaintCycleType;
-                    spec.CycleValue = entity.CycleValue > 0 ? entity.CycleValue : spec.CycleValue;
+                    spec.CycleValue = entity.CycleValue ?? "";
                     spec.Memo = entity.Memo ?? "";
 
                     foreach (var old in spec.EqMaintItem.ToList())

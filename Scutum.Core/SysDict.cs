@@ -660,14 +660,20 @@ namespace Scutum.Core
     /// </summary>
     public enum EqMaintCycleType
     {
-        [Display(Name = "按天")]
+        [Display(Name = "无")]
+        None = 0,
+        [Display(Name = "每日")]
         Daily = 1000,
-        [Display(Name = "按周")]
+        [Display(Name = "每周")]
         Weekly = 2000,
-        [Display(Name = "按月")]
+        [Display(Name = "每月")]
         Monthly = 3000,
-        [Display(Name = "按运行小时")]
-        RunHour = 4000
+        [Display(Name = "每季")]
+        Quarterly = 3200,
+        [Display(Name = "每年")]
+        Yearly = 3400
+        //[Display(Name = "按运行小时")]
+        //RunHour = 4000
     }
 
     /// <summary>

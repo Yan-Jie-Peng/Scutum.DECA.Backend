@@ -56,7 +56,7 @@ public class EqMaintSpecDto
     /// <summary>
     /// 周期值
     /// </summary>
-    public int CycleValue { get; set; }
+    public string CycleValue { get; set; }
 
     /// <summary>
     /// 备注

@@ -537,6 +537,7 @@ namespace Scutum.Service
                        select new EqInspSpecDto
                        {
                            EqInspSpecId = a.EqInspSpecId,
+                           EqClassParentId = c.ParentId,
                            EqClassId = a.EqClassId,
                            EqClassCode = c.EqClassCode,
                            EqClassName = c.EqClassName,
@@ -598,6 +599,7 @@ namespace Scutum.Service
                         select new EqInspSpecDto
                         {
                             EqInspSpecId = a.EqInspSpecId,
+                            EqClassParentId = c.ParentId,
                             EqClassId = a.EqClassId,
                             EqClassCode = c.EqClassCode,
                             EqClassName = c.EqClassName,
@@ -685,8 +687,8 @@ namespace Scutum.Service
                 {
                     var spec = _DbContext.EqInspSpec.Include(x => x.EqInspItem).FirstOrDefault(x => x.EqInspSpecId == id);
                     if (spec == null) throw new BusinessException("未找到记录.");
-                    if (spec.EqInspSpecStatus != (int)EqSpecStatus.Review)
-                        throw new BusinessException("只有审核状态的点检规程才能发布");
+                    if (spec.EqInspSpecStatus != (int)EqSpecStatus.Design)
+                        throw new BusinessException("只有设计状态的点检规程才能发布");
                     if (!spec.EqInspItem.Any())
                         throw new BusinessException("点检规程未维护检验项目，不能发布");
 
@@ -717,7 +719,7 @@ namespace Scutum.Service
                     if (_DbContext.EqInspOrder.Any(x => x.EqInspSpecId == id))
                         throw new BusinessException("点检规程已被点检单引用，不能取消发布");
 
-                    spec.EqInspSpecStatus = (int)EqSpecStatus.Review;
+                    spec.EqInspSpecStatus = (int)EqSpecStatus.Design;
                     spec.ReleasedAt = null;
                     spec.ReleasedBy = null;
                     _DbContext.SaveChanges();
@@ -941,6 +943,7 @@ namespace Scutum.Service
                        select new EqMaintSpecDto
                        {
                            EqMaintSpecId = a.EqMaintSpecId,
+                           EqClassParentId = c.ParentId,
                            EqClassId = a.EqClassId,
                            EqClassCode = c.EqClassCode,
                            EqClassName = c.EqClassName,
@@ -998,6 +1001,7 @@ namespace Scutum.Service
                         select new EqMaintSpecDto
                         {
                             EqMaintSpecId = a.EqMaintSpecId,
+                            EqClassParentId = c.ParentId,
                             EqClassId = a.EqClassId,
                             EqClassCode = c.EqClassCode,
                             EqClassName = c.EqClassName,
@@ -1085,8 +1089,8 @@ namespace Scutum.Service
                 {
                     var spec = _DbContext.EqMaintSpec.Include(x => x.EqMaintItem).FirstOrDefault(x => x.EqMaintSpecId == id);
                     if (spec == null) throw new BusinessException("未找到记录.");
-                    if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Review)
-                        throw new BusinessException("只有审核状态的保养规程才能发布");
+                    if (spec.EqMaintSpecStatus != (int)EqSpecStatus.Design)
+                        throw new BusinessException("只有设计状态的保养规程才能发布");
                     if (!spec.EqMaintItem.Any())
                         throw new BusinessException("保养规程未维护保养项目，不能发布");
 
@@ -1117,7 +1121,7 @@ namespace Scutum.Service
                     if (_DbContext.EqMaintOrder.Any(x => x.EqMaintSpecId == id))
                         throw new BusinessException("保养规程已被保养单引用，不能取消发布");
 
-                    spec.EqMaintSpecStatus = (int)EqSpecStatus.Review;
+                    spec.EqMaintSpecStatus = (int)EqSpecStatus.Design;
                     spec.ReleasedAt = null;
                     spec.ReleasedBy = null;
                     _DbContext.SaveChanges();

@@ -14,6 +14,11 @@ public class EqMaintSpecDto
     public int EqMaintSpecId { get; set; }
 
     /// <summary>
+    /// 设备父分类标识
+    /// </summary>
+    public int EqClassParentId { get; set; }
+
+    /// <summary>
     /// 设备分类标识
     /// </summary>
     public int EqClassId { get; set; }

@@ -14,6 +14,10 @@ public class EqInspSpecDto
     public int EqInspSpecId { get; set; }
 
     /// <summary>
+    /// 设备父分类标识
+    /// </summary>
+    public int EqClassParentId { get; set; }
+    /// <summary>
     /// 设备分类标识
     /// </summary>
     public int EqClassId { get; set; }

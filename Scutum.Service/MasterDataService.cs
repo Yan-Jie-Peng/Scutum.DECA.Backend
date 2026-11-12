@@ -232,6 +232,7 @@ namespace Scutum.Service
                         };
                         _DbContext.Inventory.Add(model);
                         _DbContext.SaveChanges();
+                        SaveInventoryProps(model.InventoryId, entity.InventoryProp);
                     }
 
                     ts.Commit();
@@ -288,6 +289,7 @@ namespace Scutum.Service
                     };
                     _DbContext.Inventory.Add(model);
                     _DbContext.SaveChanges();
+                    SaveInventoryProps(model.InventoryId, entity.InventoryProp);
 
                     ts.Commit();
                 }
@@ -342,6 +344,7 @@ namespace Scutum.Service
                     model.IsParts = entity.IsParts;
                     model.Memo = entity.Memo;
                     _DbContext.SaveChanges();
+                    SaveInventoryProps(model.InventoryId, entity.InventoryProp);
 
                     // 附件是同步修改还是单独修改？待确认后调整
 
@@ -365,6 +368,7 @@ namespace Scutum.Service
                         throw new BusinessException("当前选择的物料不存在，请检查。");
 
                     _DbContext.Attachment.RemoveRange(_DbContext.Attachment.Where(a => a.SourceType == "Inventory" && a.SourceId == model.InventoryId));
+                    _DbContext.InventoryProp.RemoveRange(_DbContext.InventoryProp.Where(a => a.InventoryId == model.InventoryId));
                     _DbContext.SaveChanges();
 
                     _DbContext.Inventory.Remove(model);
@@ -426,6 +430,18 @@ namespace Scutum.Service
                                 IsSale = a.IsSale,
                                 IsParts = a.IsParts,
                                 Memo = a.Memo,
+                                InventoryProp = (from p in _DbContext.InventoryProp.AsNoTracking()
+                                                 join prop in _DbContext.Prop.AsNoTracking() on p.PropId equals prop.PropId
+                                                 where p.InventoryId == a.InventoryId
+                                                 select new InventoryPropDto
+                                                 {
+                                                     InventoryPropId = p.InventoryPropId,
+                                                     InventoryId = p.InventoryId,
+                                                     PropId = p.PropId,
+                                                     PropCode = prop.PropCode,
+                                                     PropName = prop.PropName,
+                                                     PropValue = p.PropValue
+                                                 }).ToList()
                             };
 
                 var model = query.FirstOrDefault();
@@ -438,6 +454,31 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        private void SaveInventoryProps(int inventoryId, ICollection<InventoryPropDto> props)
+        {
+            _DbContext.InventoryProp.RemoveRange(_DbContext.InventoryProp.Where(a => a.InventoryId == inventoryId));
+            _DbContext.SaveChanges();
+
+            if (props == null || props.Count == 0)
+                return;
+
+            foreach (var item in props)
+            {
+                if (!_DbContext.Prop.Any(a => a.PropId == item.PropId))
+                    throw new BusinessException("物料属性不存在，请检查。");
+
+                _DbContext.InventoryProp.Add(new InventoryProp
+                {
+                    InventoryPropId = 0,
+                    InventoryId = inventoryId,
+                    PropId = item.PropId,
+                    PropValue = item.PropValue ?? ""
+                });
+            }
+
+            _DbContext.SaveChanges();
         }
 
         public QueryResult<InventoryDto> GetInventoryList(QueryCondition queryCondition)

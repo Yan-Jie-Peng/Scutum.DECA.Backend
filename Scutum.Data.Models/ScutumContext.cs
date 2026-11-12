@@ -169,6 +169,8 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<InventoryPackSpec> InventoryPackSpec { get; set; }
 
+    public virtual DbSet<InventoryProp> InventoryProp { get; set; }
+
     public virtual DbSet<InventoryType> InventoryType { get; set; }
 
     public virtual DbSet<LineEndRecord> LineEndRecord { get; set; }
@@ -2608,6 +2610,26 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.InventoryId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("fk_invpack_ref_inv");
+        });
+
+        modelBuilder.Entity<InventoryProp>(entity =>
+        {
+            entity.HasKey(e => e.InventoryPropId).HasName("PK_InventoryProp");
+
+            entity.Property(e => e.InventoryPropId).HasDefaultValueSql("\"nextval\"('\"InventoryProp_InventoryPropId_seq\"'::\"regclass\")");
+            entity.Property(e => e.PropValue)
+                .IsRequired()
+                .HasMaxLength(50);
+
+            entity.HasOne(d => d.Inventory).WithMany(p => p.InventoryProp)
+                .HasForeignKey(d => d.InventoryId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_invprop_ref_inv");
+
+            entity.HasOne(d => d.Prop).WithMany(p => p.InventoryProp)
+                .HasForeignKey(d => d.PropId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_invprop_ref_prop");
         });
 
         modelBuilder.Entity<InventoryType>(entity =>

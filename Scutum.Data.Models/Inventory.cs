@@ -79,6 +79,8 @@ public partial class Inventory
 
     public virtual ICollection<InventoryPackSpec> InventoryPackSpec { get; set; } = new List<InventoryPackSpec>();
 
+    public virtual ICollection<InventoryProp> InventoryProp { get; set; } = new List<InventoryProp>();
+
     public virtual InventoryType InventoryType { get; set; }
 
     public virtual Unit MainUnit { get; set; }

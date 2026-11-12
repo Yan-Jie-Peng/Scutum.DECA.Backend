@@ -187,4 +187,9 @@ public partial class InventoryDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    /// <summary>
+    /// 物料属性集合
+    /// </summary>
+    public virtual ICollection<InventoryPropDto> InventoryProp { get; set; } = new List<InventoryPropDto>();
 }

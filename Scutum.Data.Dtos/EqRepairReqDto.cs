@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
@@ -91,4 +92,6 @@ public class EqRepairReqDto
     /// 备注
     /// </summary>
     public string Memo { get; set; }
+
+    public List<EqRepairOrderDto> EqRepairOrder { get; set; } = new List<EqRepairOrderDto>();
 }

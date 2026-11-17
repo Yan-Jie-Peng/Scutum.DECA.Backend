@@ -1341,7 +1341,7 @@ namespace Scutum.Service
         public QueryResult<EqInspOrderDto> GetEqInspOrderList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.EqInspOrder.AsNoTracking()
-                        join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.EqClass) on a.EqId equals e.EqId
                         join s in _DbContext.EqInspSpec.AsNoTracking() on a.EqInspSpecId equals s.EqInspSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
@@ -1351,6 +1351,9 @@ namespace Scutum.Service
                         {
                             EqInspOrderId = a.EqInspOrderId,
                             OrderNO = a.OrderNO,
+                            EqClassId = e.EqClassId,
+                            EqClassCode = e.EqClass.EqClassCode,
+                            EqClassName = e.EqClass.EqClassName,
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
@@ -1406,8 +1409,8 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
-                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
-                        throw new BusinessException("不是执行中状态，不能完成点检.");
+                    //if (order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
+                    //    throw new BusinessException("不是执行中状态，不能完成点检.");
 
                     order.EqInspOrderStatus = (int)EqInspOrderStatus.Completed;
                     order.CompletedAt = DateTime.Now;
@@ -1633,7 +1636,7 @@ namespace Scutum.Service
         public QueryResult<EqMaintOrderDto> GetEqMaintOrderList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.EqMaintOrder.AsNoTracking()
-                        join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.EqClass) on a.EqId equals e.EqId
                         join s in _DbContext.EqMaintSpec.AsNoTracking() on a.EqMaintSpecId equals s.EqMaintSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
@@ -1643,6 +1646,9 @@ namespace Scutum.Service
                         {
                             EqMaintOrderId = a.EqMaintOrderId,
                             OrderNO = a.OrderNO,
+                            EqClassId = e.EqClassId,
+                            EqClassCode = e.EqClass.EqClassCode,
+                            EqClassName = e.EqClass.EqClassName,
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
@@ -1698,8 +1704,8 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqMaintOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到记录.");
-                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
-                        throw new BusinessException("不是执行中状态，不能完成保养");
+                    //if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
+                    //    throw new BusinessException("不是执行中状态，不能完成保养");
 
                     order.EqMaintOrderStatus = (int)EqMaintOrderStatus.Completed;
                     order.CompletedAt = DateTime.Now;
@@ -1888,7 +1894,20 @@ namespace Scutum.Service
                             ApprovedBy = a.ApprovedBy,
                             ApprovedByName = au.UserName,
                             ApprovedAt = a.ApprovedAt,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            EqRepairOrder = (from x in _DbContext.EqRepairOrder
+                                             where x.EqRepairReqId == a.EqRepairReqId
+                                             select new EqRepairOrderDto()
+                                             {
+                                                 EqRepairOrderId = x.EqRepairOrderId,
+                                                 EqRepairReqId = x.EqRepairReqId,
+                                                 CompletedAt = x.CompletedAt,
+                                                 CreatedAt = x.CreatedAt,
+                                                 CreatedBy = x.CreatedBy,
+                                                 EqRepairOrderStatus = x.EqRepairOrderStatus,
+                                                 EqRepairOrderNO = x.EqRepairOrderNO,
+                                                 StartedAt = x.StartedAt
+                                             }).ToList()
                         };
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }

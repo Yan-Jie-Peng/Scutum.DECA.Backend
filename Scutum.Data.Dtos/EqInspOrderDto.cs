@@ -19,6 +19,21 @@ public class EqInspOrderDto
     public string OrderNO { get; set; }
 
     /// <summary>
+    /// 设备分类标识
+    /// </summary>
+    public int EqClassId { get; set; }
+
+    /// <summary>
+    /// 设备分类编码
+    /// </summary>
+    public string EqClassCode { get; set; }
+
+    /// <summary>
+    /// 设备分类名称
+    /// </summary>
+    public string EqClassName { get; set; }
+
+    /// <summary>
     /// 设备标识
     /// </summary>
     public int EqId { get; set; }

@@ -1807,12 +1807,12 @@ namespace Scutum.Service
         private void ApplyEqMaintOrderData(EqMaintOrder order, EqMaintOrderDto entity)
         {
             order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
-            if (entity.StartedBy > 0)
+            if (entity.StartedBy > 0 && order.StartedBy == null)
             {
                 EnsureOpUserExists(entity.StartedBy.Value);
                 order.StartedBy = entity.StartedBy;
             }
-            if (entity.StartedAt.HasValue)
+            if (entity.StartedAt.HasValue && order.StartedAt == null)
                 order.StartedAt = entity.StartedAt;
             order.Memo = entity.Memo ?? order.Memo;
 

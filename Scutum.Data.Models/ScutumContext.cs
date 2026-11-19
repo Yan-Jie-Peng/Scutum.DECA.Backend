@@ -1526,6 +1526,11 @@ public partial class ScutumContext : DbContext
                 .IsRequired()
                 .HasMaxLength(500);
 
+            entity.HasOne(d => d.Dept).WithMany(p => p.Eq)
+                .HasForeignKey(d => d.DeptId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQ_REF_DEPT");
+
             entity.HasOne(d => d.DigitalEntity).WithMany(p => p.Eq)
                 .HasForeignKey(d => d.DigitalEntityId)
                 .OnDelete(DeleteBehavior.Restrict)
@@ -5358,6 +5363,13 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.WorkingCalendarId).HasDefaultValueSql("\"nextval\"('\"WorkingCalendar_WorkingCalendarId_seq\"'::\"regclass\")");
             entity.Property(e => e.IsLegalHoliday).HasComment("是否法定节假日");
             entity.Property(e => e.IsWorkDay).HasComment("是否工作日");
+
+            entity.HasIndex(e => new { e.SiteId, e.DeptId, e.TargetDate }, "UX_WKCALD_SITE_DEPT_DATE").IsUnique();
+
+            entity.HasOne(d => d.Dept).WithMany(p => p.WorkingCalendar)
+                .HasForeignKey(d => d.DeptId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_WKCALD_REF_DEPT");
 
             entity.HasOne(d => d.Site).WithMany(p => p.WorkingCalendar)
                 .HasForeignKey(d => d.SiteId)

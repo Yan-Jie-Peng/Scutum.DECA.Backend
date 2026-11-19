@@ -31,6 +31,10 @@ public partial class Eq
 
     public int EqStatus { get; set; }
 
+    public int? DeptId { get; set; }
+
+    public virtual Department Dept { get; set; }
+
     public virtual DigitalEntity DigitalEntity { get; set; }
 
     public virtual EqClass EqClass { get; set; }

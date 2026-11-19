@@ -772,6 +772,7 @@ namespace Scutum.Service
                         EqSpec = entity.EqSpec,
                         IsEnable = entity.IsEnable,
                         Memo = entity.Memo ?? "",
+                        DeptId = NormalizeEqDeptId(entity.DeptId),
                     };
                     _DbContext.Eq.Add(model);
                     _DbContext.SaveChanges();
@@ -860,6 +861,7 @@ namespace Scutum.Service
                     model.EqBrand = entity.EqBrand;
                     model.EqSpec = entity.EqSpec;
                     model.Memo = entity.Memo;
+                    model.DeptId = NormalizeEqDeptId(entity.DeptId);
                     _DbContext.SaveChanges();
 
                     // 修改 EqUnitAsgmt
@@ -941,6 +943,8 @@ namespace Scutum.Service
                             join c in _DbContext.EqClass.AsNoTracking() on b.EqClassId equals c.EqClassId
                             join d in _DbContext.DigitalEntity.AsNoTracking() on b.DigitalEntityId equals d.DigitalEntityId
                             join e in _DbContext.DigitalEntityType.AsNoTracking() on d.DigitalEntityTypeId equals e.DigitalEntityTypeId
+                            join dept in _DbContext.Department.AsNoTracking() on b.DeptId equals (int?)dept.DeptId into deptTemp
+                            from ds in deptTemp.DefaultIfEmpty()
                             where a.WorkUnitId == workUnitId
                             select new EqDto
                             {
@@ -960,6 +964,9 @@ namespace Scutum.Service
                                 EqBrand = b.EqBrand,
                                 IsEnable = b.IsEnable,
                                 Memo = b.Memo,
+                                DeptId = b.DeptId,
+                                DeptCode = ds == null ? "" : ds.DeptCode,
+                                DeptName = ds == null ? "" : ds.DeptName,
                                 EqImage = (from aa in _DbContext.Attachment.AsNoTracking()
                                            where aa.SourceType == "Eq" && aa.SourceId == a.EqId
                                            select new AttachmentDto
@@ -1099,6 +1106,7 @@ namespace Scutum.Service
                         EqSpec = entity.EqSpec,
                         IsEnable = entity.IsEnable,
                         Memo = entity.Memo ?? "",
+                        DeptId = NormalizeEqDeptId(entity.DeptId),
                     };
                     _DbContext.Eq.Add(model);
                     _DbContext.SaveChanges();
@@ -1164,6 +1172,7 @@ namespace Scutum.Service
                     model.EqBrand = entity.EqBrand;
                     model.EqSpec = entity.EqSpec;
                     model.Memo = entity.Memo;
+                    model.DeptId = NormalizeEqDeptId(entity.DeptId);
                     _DbContext.SaveChanges();
 
                     // 查询附件
@@ -1357,6 +1366,8 @@ namespace Scutum.Service
                             from hs in hTemp.DefaultIfEmpty()
                             join st in _DbContext.Site.AsNoTracking() on hs.SiteId equals st.SiteId into stTemp
                             from sts in stTemp.DefaultIfEmpty()
+                            join dept in _DbContext.Department.AsNoTracking() on a.DeptId equals (int?)dept.DeptId into deptTemp
+                            from ds in deptTemp.DefaultIfEmpty()
                             where a.EqId == id
                             select new EqDto
                             {
@@ -1375,6 +1386,9 @@ namespace Scutum.Service
                                 EqBrand = a.EqBrand,
                                 IsEnable = a.IsEnable,
                                 Memo = a.Memo,
+                                DeptId = a.DeptId,
+                                DeptCode = ds == null ? "" : ds.DeptCode,
+                                DeptName = ds == null ? "" : ds.DeptName,
                                 SiteId = sts == null ? 0 : sts.SiteId,
                                 SiteCode = sts == null ? "" : sts.SiteCode,
                                 SiteName = sts == null ? "" : sts.SiteName,
@@ -1429,6 +1443,8 @@ namespace Scutum.Service
                             from hs in hTemp.DefaultIfEmpty()
                             join st in _DbContext.Site.AsNoTracking() on hs.SiteId equals st.SiteId into stTemp
                             from sts in stTemp.DefaultIfEmpty()
+                            join dept in _DbContext.Department.AsNoTracking() on a.DeptId equals (int?)dept.DeptId into deptTemp
+                            from ds in deptTemp.DefaultIfEmpty()
                             select new EqDto
                             {
                                 EqId = a.EqId,
@@ -1446,6 +1462,9 @@ namespace Scutum.Service
                                 EqBrand = a.EqBrand,
                                 IsEnable = a.IsEnable,
                                 Memo = a.Memo,
+                                DeptId = a.DeptId,
+                                DeptCode = ds == null ? "" : ds.DeptCode,
+                                DeptName = ds == null ? "" : ds.DeptName,
                                 SiteId = sts == null ? 0 : sts.SiteId,
                                 SiteCode = sts == null ? "" : sts.SiteCode,
                                 SiteName = sts == null ? "" : sts.SiteName,
@@ -1479,6 +1498,17 @@ namespace Scutum.Service
             }
         }
 
+        /// <summary>
+        /// 设备部门可空。未填或小于等于 0 时存空；填写时校验部门存在。
+        /// </summary>
+        private int? NormalizeEqDeptId(int? deptId)
+        {
+            if (deptId is null || deptId <= 0)
+                return null;
+            if (!_DbContext.Department.Any(x => x.DeptId == deptId))
+                throw new BusinessException("所选部门不存在，请检查");
+            return deptId;
+        }
 
         #region EqParam
 

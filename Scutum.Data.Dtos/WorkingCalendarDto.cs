@@ -28,6 +28,21 @@ public partial class WorkingCalendarDto
     public string SiteName { get; set; }
 
     /// <summary>
+    /// 部门Id
+    /// </summary>
+    public int DeptId { get; set; }
+
+    /// <summary>
+    /// 部门编码
+    /// </summary>
+    public string DeptCode { get; set; }
+
+    /// <summary>
+    /// 部门名称
+    /// </summary>
+    public string DeptName { get; set; }
+
+    /// <summary>
     /// 目标日期
     /// </summary>
     public DateOnly TargetDate { get; set; }

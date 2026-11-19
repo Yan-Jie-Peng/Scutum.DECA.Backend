@@ -9,6 +9,8 @@ public partial class WorkingCalendar
 
     public int SiteId { get; set; }
 
+    public int DeptId { get; set; }
+
     public DateOnly TargetDate { get; set; }
 
     /// <summary>
@@ -20,6 +22,8 @@ public partial class WorkingCalendar
     /// 是否工作日
     /// </summary>
     public bool IsWorkDay { get; set; }
+
+    public virtual Department Dept { get; set; }
 
     public virtual Site Site { get; set; }
 }

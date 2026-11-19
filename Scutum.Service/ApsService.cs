@@ -716,12 +716,16 @@ namespace Scutum.Service
             {
                 var query = from a in _DbContext.WorkingCalendar.AsNoTracking()
                             join site in _DbContext.Site.AsNoTracking() on a.SiteId equals site.SiteId
+                            join dept in _DbContext.Department.AsNoTracking() on a.DeptId equals dept.DeptId
                             select new WorkingCalendarDto
                             {
                                 WorkingCalendarId = a.WorkingCalendarId,
                                 SiteId = a.SiteId,
                                 SiteCode = site.SiteCode,
                                 SiteName = site.SiteName,
+                                DeptId = a.DeptId,
+                                DeptCode = dept.DeptCode,
+                                DeptName = dept.DeptName,
                                 TargetDate = a.TargetDate,
                                 IsWorkDay = a.IsWorkDay,
                                 IsLegalHoliday = a.IsLegalHoliday
@@ -740,9 +744,12 @@ namespace Scutum.Service
             {
                 if (dto == null) throw new BusinessException("工作日历数据不能为空，请检查。");
                 if (dto.SiteId <= 0) throw new BusinessException("工厂不能为空，请检查。");
+                if (dto.DeptId <= 0) throw new BusinessException("部门不能为空，请检查。");
                 if (dto.TargetDate == default) throw new BusinessException("日期不能为空，请检查。");
                 if (!_DbContext.Site.Any(x => x.SiteId == dto.SiteId))
                     throw new BusinessException("所选工厂不存在，请检查。");
+                if (!_DbContext.Department.Any(x => x.DeptId == dto.DeptId))
+                    throw new BusinessException("所选部门不存在，请检查。");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -755,7 +762,7 @@ namespace Scutum.Service
                     else
                     {
                         calendar = _DbContext.WorkingCalendar
-                            .FirstOrDefault(x => x.SiteId == dto.SiteId && x.TargetDate == dto.TargetDate);
+                            .FirstOrDefault(x => x.SiteId == dto.SiteId && x.DeptId == dto.DeptId && x.TargetDate == dto.TargetDate);
                     }
 
                     if (calendar == null)
@@ -763,6 +770,7 @@ namespace Scutum.Service
                         calendar = new WorkingCalendar
                         {
                             SiteId = dto.SiteId,
+                            DeptId = dto.DeptId,
                             TargetDate = dto.TargetDate,
                             IsWorkDay = dto.IsWorkDay,
                             IsLegalHoliday = dto.IsLegalHoliday
@@ -771,14 +779,16 @@ namespace Scutum.Service
                     }
                     else
                     {
-                        if ((calendar.SiteId != dto.SiteId || calendar.TargetDate != dto.TargetDate) &&
+                        if ((calendar.SiteId != dto.SiteId || calendar.DeptId != dto.DeptId || calendar.TargetDate != dto.TargetDate) &&
                             _DbContext.WorkingCalendar.Any(x =>
                                 x.SiteId == dto.SiteId &&
+                                x.DeptId == dto.DeptId &&
                                 x.TargetDate == dto.TargetDate &&
                                 x.WorkingCalendarId != calendar.WorkingCalendarId))
-                            throw new BusinessException("该工厂下该日期已存在工作日历，请检查。");
+                            throw new BusinessException("该工厂该部门下该日期已存在工作日历，请检查。");
 
                         calendar.SiteId = dto.SiteId;
+                        calendar.DeptId = dto.DeptId;
                         calendar.TargetDate = dto.TargetDate;
                         calendar.IsWorkDay = dto.IsWorkDay;
                         calendar.IsLegalHoliday = dto.IsLegalHoliday;
@@ -794,15 +804,18 @@ namespace Scutum.Service
             }
         }
 
-        public void SyncCalendar(int year, int siteId)
+        public void SyncCalendar(int year, int siteId, int deptId)
         {
             try
             {
                 if (year < 2000 || year > 2100)
                     throw new BusinessException("年份无效，请检查。");
                 if (siteId <= 0) throw new BusinessException("工厂不能为空，请检查。");
+                if (deptId <= 0) throw new BusinessException("部门不能为空，请检查。");
                 if (!_DbContext.Site.Any(x => x.SiteId == siteId))
                     throw new BusinessException("所选工厂不存在，请检查。");
+                if (!_DbContext.Department.Any(x => x.DeptId == deptId))
+                    throw new BusinessException("所选部门不存在，请检查。");
 
                 Dictionary<string, TimorHolidayDay> holidayMap;
                 using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) })
@@ -822,7 +835,7 @@ namespace Scutum.Service
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var existingDates = _DbContext.WorkingCalendar
-                        .Where(m => m.SiteId == siteId && m.TargetDate >= startDate && m.TargetDate <= endDate)
+                        .Where(m => m.SiteId == siteId && m.DeptId == deptId && m.TargetDate >= startDate && m.TargetDate <= endDate)
                         .Select(m => m.TargetDate)
                         .ToHashSet();
 
@@ -848,6 +861,7 @@ namespace Scutum.Service
                         toAdd.Add(new WorkingCalendar
                         {
                             SiteId = siteId,
+                            DeptId = deptId,
                             TargetDate = date,
                             IsWorkDay = isWorkDay,
                             IsLegalHoliday = isLegalHoliday

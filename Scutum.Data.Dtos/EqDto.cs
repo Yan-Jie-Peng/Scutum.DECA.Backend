@@ -83,6 +83,21 @@ public partial class EqDto
     public string Memo { get; set; }
 
     /// <summary>
+    /// 部门Id
+    /// </summary>
+    public int? DeptId { get; set; }
+
+    /// <summary>
+    /// 部门编码
+    /// </summary>
+    public string DeptCode { get; set; }
+
+    /// <summary>
+    /// 部门名称
+    /// </summary>
+    public string DeptName { get; set; }
+
+    /// <summary>
     /// 工厂标识
     /// </summary>
     public int SiteId { get; set; }

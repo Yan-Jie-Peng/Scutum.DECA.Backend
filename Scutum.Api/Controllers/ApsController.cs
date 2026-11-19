@@ -95,18 +95,19 @@ namespace Scutum.Api.Controllers
         #region WorkingSchedule
 
         /// <summary>
-        /// 同步指定工厂的年度日历（数据来源 timor.tech 节假日 API）
+        /// 同步指定工厂、指定部门的年度日历（数据来源 timor.tech 节假日 API）
         /// </summary>
         /// <param name="year">需要同步的年份</param>
         /// <param name="siteId">工厂</param>
+        /// <param name="deptId">部门</param>
         /// <returns></returns>
         [HttpPost]
         [AllowAnonymous]
-        public ExecResult SyncCalendar(int year, int siteId)
+        public ExecResult SyncCalendar(int year, int siteId, int deptId)
         {
             if (year < DateTime.Now.Year)
                 throw new Exception("不可同步过去的年份日历");
-            _Service.SyncCalendar(year, siteId);
+            _Service.SyncCalendar(year, siteId, deptId);
             return ExecResult.Success();
         }
 

@@ -1177,11 +1177,12 @@ namespace Scutum.Service
                 EqInspSpecName = order.EqInspSpec?.EqInspSpecName,
                 PlanDate = order.PlanDate,
                 EqInspOrderStatus = order.EqInspOrderStatus,
-                OperatorId = order.OperatorId,
-                OperatorName = order.Operator?.UserName,
+                StartedBy = order.StartedBy,
+                StartedByName = order.StartedByNavigation?.UserName,
                 StartedAt = order.StartedAt,
-                CompletedAt = order.CompletedAt,
-                ClosedAt = order.ClosedAt,
+                ReviewedAt = order.ReviewedAt,
+                ReviewedBy = order.ReviewedBy,
+                ReviewedByName = order.ReviewedByNavigation?.UserName,
                 CreatedBy = order.CreatedBy,
                 CreatedByName = order.CreatedByNavigation?.UserName,
                 CreatedAt = order.CreatedAt,
@@ -1202,6 +1203,8 @@ namespace Scutum.Service
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqInspSpecId <= 0) throw new BusinessException("点检规程不能为空");
                 EnsureOpUserExists(entity.CreatedBy);
+                if (entity.StartedBy > 0)
+                    EnsureOpUserExists(entity.StartedBy.Value);
 
                 if (_DbContext.EqInspOrder.Any(x => x.OrderNO == entity.OrderNO))
                     throw new BusinessException("点检单号已存在.");
@@ -1228,8 +1231,9 @@ namespace Scutum.Service
                         EqId = entity.EqId,
                         EqInspSpecId = entity.EqInspSpecId,
                         PlanDate = entity.PlanDate != default ? entity.PlanDate : DateOnly.FromDateTime(now),
-                        EqInspOrderStatus = (int)EqInspOrderStatus.Created,
-                        OperatorId = entity.OperatorId > 0 ? entity.OperatorId : null,
+                        EqInspOrderStatus = (int)EqInspOrderStatus.Waiting,
+                        StartedBy = entity.StartedBy > 0 ? entity.StartedBy : null,
+                        StartedAt = entity.StartedAt,
                         CreatedAt = now,
                         CreatedBy = entity.CreatedBy,
                         Memo = entity.Memo ?? ""
@@ -1268,31 +1272,12 @@ namespace Scutum.Service
                 var order = _DbContext.EqInspOrder.Include(x => x.EqInspDetail)
                     .FirstOrDefault(x => x.EqInspOrderId == entity.EqInspOrderId);
                 if (order == null) throw new BusinessException("未找到任何记录.");
-                if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Created &&
-                    order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
-                    throw new BusinessException("当前状态不允许修改点检单.");
+                if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Waiting)
+                    throw new BusinessException("只有等待状态的点检单才能修改.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
-                    order.OperatorId = entity.OperatorId > 0 ? entity.OperatorId : order.OperatorId;
-                    order.Memo = entity.Memo ?? order.Memo;
-
-                    if (entity.EqInspDetail != null)
-                    {
-                        foreach (var item in entity.EqInspDetail)
-                        {
-                            if (item == null) continue;
-                            var detail = item.EqInspDetailId > 0
-                                ? order.EqInspDetail.FirstOrDefault(x => x.EqInspDetailId == item.EqInspDetailId)
-                                : null;
-                            if (detail == null) continue;
-                            detail.EqInspValue = item.EqInspValue ?? "";
-                            detail.EqInspResult = item.EqInspResult;
-                            detail.Remark = item.Remark ?? "";
-                        }
-                    }
-
+                    ApplyEqInspOrderData(order, entity);
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1311,8 +1296,8 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
-                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Created)
-                        throw new BusinessException("不在建立状态，不能删除.");
+                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Waiting)
+                        throw new BusinessException("只有等待状态的点检单才能删除.");
 
                     _DbContext.EqInspDetail.RemoveRange(_DbContext.EqInspDetail.Where(x => x.EqInspOrderId == id));
                     _DbContext.EqInspOrder.Remove(order);
@@ -1331,7 +1316,8 @@ namespace Scutum.Service
             var order = _DbContext.EqInspOrder.AsNoTracking()
                 .Include(x => x.Eq)
                 .Include(x => x.EqInspSpec)
-                .Include(x => x.Operator)
+                .Include(x => x.StartedByNavigation)
+                .Include(x => x.ReviewedByNavigation)
                 .Include(x => x.CreatedByNavigation)
                 .Include(x => x.EqInspDetail).ThenInclude(x => x.EqInspItem)
                 .FirstOrDefault(x => x.EqInspOrderId == id);
@@ -1345,8 +1331,10 @@ namespace Scutum.Service
                         join s in _DbContext.EqInspSpec.AsNoTracking() on a.EqInspSpecId equals s.EqInspSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
-                        join op in _DbContext.User.AsNoTracking() on a.OperatorId equals op.UserId into opu
+                        join op in _DbContext.User.AsNoTracking() on a.StartedBy equals op.UserId into opu
                         from op in opu.DefaultIfEmpty()
+                        join rv in _DbContext.User.AsNoTracking() on a.ReviewedBy equals rv.UserId into rvu
+                        from rv in rvu.DefaultIfEmpty()
                         select new EqInspOrderDto
                         {
                             EqInspOrderId = a.EqInspOrderId,
@@ -1362,11 +1350,12 @@ namespace Scutum.Service
                             EqInspSpecName = s.EqInspSpecName,
                             PlanDate = a.PlanDate,
                             EqInspOrderStatus = a.EqInspOrderStatus,
-                            OperatorId = a.OperatorId,
-                            OperatorName = op.UserName,
+                            StartedBy = a.StartedBy,
+                            StartedByName = op.UserName,
                             StartedAt = a.StartedAt,
-                            CompletedAt = a.CompletedAt,
-                            ClosedAt = a.ClosedAt,
+                            ReviewedAt = a.ReviewedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedByName = rv.UserName,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = u.UserName,
                             CreatedAt = a.CreatedAt,
@@ -1375,21 +1364,23 @@ namespace Scutum.Service
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
-        public void StartEqInspOrder(int id, int userId)
+        public void SubmitEqInspOrder(EqInspOrderDto entity)
         {
             try
             {
-                EnsureOpUserExists(userId);
+                if (entity == null || entity.EqInspOrderId <= 0) throw new BusinessException("数据无效");
+                var order = _DbContext.EqInspOrder.Include(x => x.EqInspDetail)
+                    .FirstOrDefault(x => x.EqInspOrderId == entity.EqInspOrderId);
+                if (order == null) throw new BusinessException("未找到任何记录.");
+                if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Waiting)
+                    throw new BusinessException("只有等待状态的点检单才能提交.");
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var order = _DbContext.EqInspOrder.Find(id);
-                    if (order == null) throw new BusinessException("未找到任何记录.");
-                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Created)
-                        throw new BusinessException("不是新建状态，不能开始点检");
-
-                    order.EqInspOrderStatus = (int)EqInspOrderStatus.InProcess;
-                    order.OperatorId = userId;
-                    order.StartedAt = DateTime.Now;
+                    ApplyEqInspOrderData(order, entity);
+                    if (order.StartedBy == null || order.StartedBy <= 0)
+                        throw new BusinessException("点检员不能为空");
+                    order.EqInspOrderStatus = (int)EqInspOrderStatus.PendingReview;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1400,7 +1391,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CompleteEqInspOrder(int id, int userId)
+        public void UnSubmitEqInspOrder(int id, int userId)
         {
             try
             {
@@ -1409,11 +1400,10 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
-                    //if (order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
-                    //    throw new BusinessException("不是执行中状态，不能完成点检.");
+                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.PendingReview)
+                        throw new BusinessException("只有待审核状态的点检单才能撤销提交.");
 
-                    order.EqInspOrderStatus = (int)EqInspOrderStatus.Completed;
-                    order.CompletedAt = DateTime.Now;
+                    order.EqInspOrderStatus = (int)EqInspOrderStatus.Waiting;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1424,7 +1414,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CloseEqInspOrder(int id, int userId)
+        public void ReviewEqInspOrder(int id, int userId)
         {
             try
             {
@@ -1433,13 +1423,12 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqInspOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
-                    if (order.EqInspOrderStatus == (int)EqInspOrderStatus.Closed)
-                        throw new BusinessException("点检单已关闭.");
-                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Completed)
-                        throw new BusinessException("只有已完成状态的点检单才能关闭.");
+                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.PendingReview)
+                        throw new BusinessException("只有待审核状态的点检单才能审核.");
 
-                    order.EqInspOrderStatus = (int)EqInspOrderStatus.Closed;
-                    order.ClosedAt = DateTime.Now;
+                    order.EqInspOrderStatus = (int)EqInspOrderStatus.Reviewed;
+                    order.ReviewedAt = DateTime.Now;
+                    order.ReviewedBy = userId;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1447,6 +1436,57 @@ namespace Scutum.Service
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        public void UnReviewEqInspOrder(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.EqInspOrder.Find(id);
+                    if (order == null) throw new BusinessException("未找到任何记录.");
+                    if (order.EqInspOrderStatus != (int)EqInspOrderStatus.Reviewed)
+                        throw new BusinessException("只有已审核状态的点检单才能撤审.");
+
+                    order.EqInspOrderStatus = (int)EqInspOrderStatus.PendingReview;
+                    order.ReviewedAt = null;
+                    order.ReviewedBy = null;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        private void ApplyEqInspOrderData(EqInspOrder order, EqInspOrderDto entity)
+        {
+            order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
+            if (entity.StartedBy > 0)
+            {
+                EnsureOpUserExists(entity.StartedBy.Value);
+                order.StartedBy = entity.StartedBy;
+            }
+            if (entity.StartedAt.HasValue)
+                order.StartedAt = entity.StartedAt;
+            order.Memo = entity.Memo ?? order.Memo;
+
+            if (entity.EqInspDetail == null) return;
+            foreach (var item in entity.EqInspDetail)
+            {
+                if (item == null) continue;
+                var detail = item.EqInspDetailId > 0
+                    ? order.EqInspDetail.FirstOrDefault(x => x.EqInspDetailId == item.EqInspDetailId)
+                    : null;
+                if (detail == null) continue;
+                detail.EqInspValue = item.EqInspValue ?? "";
+                detail.EqInspResult = item.EqInspResult;
+                detail.Remark = item.Remark ?? "";
             }
         }
 
@@ -1468,11 +1508,12 @@ namespace Scutum.Service
                 EqMaintSpecName = order.EqMaintSpec?.EqMaintSpecName,
                 PlanDate = order.PlanDate,
                 EqMaintOrderStatus = order.EqMaintOrderStatus,
-                OperatorId = order.OperatorId,
-                OperatorName = order.Operator?.UserName,
+                StartedBy = order.StartedBy,
+                StartedByName = order.StartedByNavigation?.UserName,
                 StartedAt = order.StartedAt,
-                CompletedAt = order.CompletedAt,
-                ClosedAt = order.ClosedAt,
+                ReviewedAt = order.ReviewedAt,
+                ReviewedBy = order.ReviewedBy,
+                ReviewedByName = order.ReviewedByNavigation?.UserName,
                 CreatedBy = order.CreatedBy,
                 CreatedByName = order.CreatedByNavigation?.UserName,
                 CreatedAt = order.CreatedAt,
@@ -1499,6 +1540,8 @@ namespace Scutum.Service
                 if (entity.EqId <= 0) throw new BusinessException("设备不能为空");
                 if (entity.EqMaintSpecId <= 0) throw new BusinessException("保养规程不能为空");
                 EnsureOpUserExists(entity.CreatedBy);
+                if (entity.StartedBy > 0)
+                    EnsureOpUserExists(entity.StartedBy.Value);
 
                 if (_DbContext.EqMaintOrder.Any(x => x.OrderNO == entity.OrderNO))
                     throw new BusinessException("编码已存在.");
@@ -1525,8 +1568,9 @@ namespace Scutum.Service
                         EqId = entity.EqId,
                         EqMaintSpecId = entity.EqMaintSpecId,
                         PlanDate = entity.PlanDate != default ? entity.PlanDate : DateOnly.FromDateTime(now),
-                        EqMaintOrderStatus = (int)EqMaintOrderStatus.Created,
-                        OperatorId = entity.OperatorId > 0 ? entity.OperatorId : null,
+                        EqMaintOrderStatus = (int)EqMaintOrderStatus.Waiting,
+                        StartedBy = entity.StartedBy > 0 ? entity.StartedBy : null,
+                        StartedAt = entity.StartedAt,
                         CreatedAt = now,
                         CreatedBy = entity.CreatedBy,
                         Memo = entity.Memo ?? ""
@@ -1564,30 +1608,12 @@ namespace Scutum.Service
                 var order = _DbContext.EqMaintOrder.Include(x => x.EqMaintOrderDetail)
                     .FirstOrDefault(x => x.EqMaintOrderId == entity.EqMaintOrderId);
                 if (order == null) throw new BusinessException("未找到记录.");
-                if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Created &&
-                    order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
-                    throw new BusinessException("当前状态不允许修改保养单.");
+                if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Waiting)
+                    throw new BusinessException("只有等待状态的保养单才能修改.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
-                    order.OperatorId = entity.OperatorId > 0 ? entity.OperatorId : order.OperatorId;
-                    order.Memo = entity.Memo ?? order.Memo;
-
-                    if (entity.EqMaintOrderDetail != null)
-                    {
-                        foreach (var item in entity.EqMaintOrderDetail)
-                        {
-                            if (item == null) continue;
-                            var detail = item.EqMaintOrderDetailId > 0
-                                ? order.EqMaintOrderDetail.FirstOrDefault(x => x.EqMaintOrderDetailId == item.EqMaintOrderDetailId)
-                                : null;
-                            if (detail == null) continue;
-                            detail.IsDone = item.IsDone;
-                            detail.Remark = item.Remark ?? "";
-                        }
-                    }
-
+                    ApplyEqMaintOrderData(order, entity);
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1606,8 +1632,8 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqMaintOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到记录.");
-                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Created)
-                        throw new BusinessException("不在建立状态，不能删除.");
+                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Waiting)
+                        throw new BusinessException("只有等待状态的保养单才能删除.");
 
                     _DbContext.EqMaintOrderDetail.RemoveRange(_DbContext.EqMaintOrderDetail.Where(x => x.EqMaintOrderId == id));
                     _DbContext.EqMaintOrder.Remove(order);
@@ -1626,7 +1652,8 @@ namespace Scutum.Service
             var order = _DbContext.EqMaintOrder.AsNoTracking()
                 .Include(x => x.Eq)
                 .Include(x => x.EqMaintSpec)
-                .Include(x => x.Operator)
+                .Include(x => x.StartedByNavigation)
+                .Include(x => x.ReviewedByNavigation)
                 .Include(x => x.CreatedByNavigation)
                 .Include(x => x.EqMaintOrderDetail).ThenInclude(x => x.EqMaintItem)
                 .FirstOrDefault(x => x.EqMaintOrderId == id);
@@ -1640,8 +1667,10 @@ namespace Scutum.Service
                         join s in _DbContext.EqMaintSpec.AsNoTracking() on a.EqMaintSpecId equals s.EqMaintSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
-                        join op in _DbContext.User.AsNoTracking() on a.OperatorId equals op.UserId into opu
+                        join op in _DbContext.User.AsNoTracking() on a.StartedBy equals op.UserId into opu
                         from op in opu.DefaultIfEmpty()
+                        join rv in _DbContext.User.AsNoTracking() on a.ReviewedBy equals rv.UserId into rvu
+                        from rv in rvu.DefaultIfEmpty()
                         select new EqMaintOrderDto
                         {
                             EqMaintOrderId = a.EqMaintOrderId,
@@ -1657,11 +1686,12 @@ namespace Scutum.Service
                             EqMaintSpecName = s.EqMaintSpecName,
                             PlanDate = a.PlanDate,
                             EqMaintOrderStatus = a.EqMaintOrderStatus,
-                            OperatorId = a.OperatorId,
-                            OperatorName = op.UserName,
+                            StartedBy = a.StartedBy,
+                            StartedByName = op.UserName,
                             StartedAt = a.StartedAt,
-                            CompletedAt = a.CompletedAt,
-                            ClosedAt = a.ClosedAt,
+                            ReviewedAt = a.ReviewedAt,
+                            ReviewedBy = a.ReviewedBy,
+                            ReviewedByName = rv.UserName,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = u.UserName,
                             CreatedAt = a.CreatedAt,
@@ -1670,21 +1700,23 @@ namespace Scutum.Service
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
-        public void StartEqMaintOrder(int id, int userId)
+        public void SubmitEqMaintOrder(EqMaintOrderDto entity)
         {
             try
             {
-                EnsureOpUserExists(userId);
+                if (entity == null || entity.EqMaintOrderId <= 0) throw new BusinessException("数据无效");
+                var order = _DbContext.EqMaintOrder.Include(x => x.EqMaintOrderDetail)
+                    .FirstOrDefault(x => x.EqMaintOrderId == entity.EqMaintOrderId);
+                if (order == null) throw new BusinessException("未找到记录.");
+                if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Waiting)
+                    throw new BusinessException("只有等待状态的保养单才能提交.");
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
-                    var order = _DbContext.EqMaintOrder.Find(id);
-                    if (order == null) throw new BusinessException("未找到记录.");
-                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Created)
-                        throw new BusinessException("不是新建状态，不能开始保养");
-
-                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.InProcess;
-                    order.OperatorId = userId;
-                    order.StartedAt = DateTime.Now;
+                    ApplyEqMaintOrderData(order, entity);
+                    if (order.StartedBy == null || order.StartedBy <= 0)
+                        throw new BusinessException("保养员不能为空");
+                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.PendingReview;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1695,7 +1727,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CompleteEqMaintOrder(int id, int userId)
+        public void UnSubmitEqMaintOrder(int id, int userId)
         {
             try
             {
@@ -1704,11 +1736,10 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqMaintOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到记录.");
-                    //if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
-                    //    throw new BusinessException("不是执行中状态，不能完成保养");
+                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.PendingReview)
+                        throw new BusinessException("只有待审核状态的保养单才能撤销提交.");
 
-                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.Completed;
-                    order.CompletedAt = DateTime.Now;
+                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.Waiting;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1719,7 +1750,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CloseEqMaintOrder(int id, int userId)
+        public void ReviewEqMaintOrder(int id, int userId)
         {
             try
             {
@@ -1728,13 +1759,12 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqMaintOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到记录.");
-                    if (order.EqMaintOrderStatus == (int)EqMaintOrderStatus.Closed)
-                        throw new BusinessException("保养单已关闭.");
-                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Completed)
-                        throw new BusinessException("只有已完成状态的保养单才能关闭.");
+                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.PendingReview)
+                        throw new BusinessException("只有待审核状态的保养单才能审核.");
 
-                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.Closed;
-                    order.ClosedAt = DateTime.Now;
+                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.Reviewed;
+                    order.ReviewedAt = DateTime.Now;
+                    order.ReviewedBy = userId;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }
@@ -1742,6 +1772,56 @@ namespace Scutum.Service
             catch (Exception)
             {
                 throw;
+            }
+        }
+
+        public void UnReviewEqMaintOrder(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.EqMaintOrder.Find(id);
+                    if (order == null) throw new BusinessException("未找到记录.");
+                    if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.Reviewed)
+                        throw new BusinessException("只有已审核状态的保养单才能撤审.");
+
+                    order.EqMaintOrderStatus = (int)EqMaintOrderStatus.PendingReview;
+                    order.ReviewedAt = null;
+                    order.ReviewedBy = null;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        private void ApplyEqMaintOrderData(EqMaintOrder order, EqMaintOrderDto entity)
+        {
+            order.PlanDate = entity.PlanDate != default ? entity.PlanDate : order.PlanDate;
+            if (entity.StartedBy > 0)
+            {
+                EnsureOpUserExists(entity.StartedBy.Value);
+                order.StartedBy = entity.StartedBy;
+            }
+            if (entity.StartedAt.HasValue)
+                order.StartedAt = entity.StartedAt;
+            order.Memo = entity.Memo ?? order.Memo;
+
+            if (entity.EqMaintOrderDetail == null) return;
+            foreach (var item in entity.EqMaintOrderDetail)
+            {
+                if (item == null) continue;
+                var detail = item.EqMaintOrderDetailId > 0
+                    ? order.EqMaintOrderDetail.FirstOrDefault(x => x.EqMaintOrderDetailId == item.EqMaintOrderDetailId)
+                    : null;
+                if (detail == null) continue;
+                detail.IsDone = item.IsDone;
+                detail.Remark = item.Remark ?? "";
             }
         }
 

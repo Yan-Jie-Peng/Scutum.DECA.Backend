@@ -24,13 +24,22 @@ public partial class EqInspOrder
 
     public int CreatedBy { get; set; }
 
-    public int? OperatorId { get; set; }
+    /// <summary>
+    /// 点检员
+    /// </summary>
+    public int? StartedBy { get; set; }
 
     public DateTime? StartedAt { get; set; }
 
-    public DateTime? CompletedAt { get; set; }
+    /// <summary>
+    /// 审核时间
+    /// </summary>
+    public DateTime? ReviewedAt { get; set; }
 
-    public DateTime? ClosedAt { get; set; }
+    /// <summary>
+    /// 审核员
+    /// </summary>
+    public int? ReviewedBy { get; set; }
 
     public string Memo { get; set; }
 
@@ -42,5 +51,7 @@ public partial class EqInspOrder
 
     public virtual EqInspSpec EqInspSpec { get; set; }
 
-    public virtual User Operator { get; set; }
+    public virtual User ReviewedByNavigation { get; set; }
+
+    public virtual User StartedByNavigation { get; set; }
 }

@@ -115,17 +115,19 @@ namespace Scutum.IService
 
         void UpdateEqInspOrder(EqInspOrderDto entity);
 
+        void SubmitEqInspOrder(EqInspOrderDto entity);
+
+        void UnSubmitEqInspOrder(int id, int userId);
+
+        void ReviewEqInspOrder(int id, int userId);
+
+        void UnReviewEqInspOrder(int id, int userId);
+
         void DeleteEqInspOrderById(int id);
 
         EqInspOrderDto GetEqInspOrderById(int id);
 
         QueryResult<EqInspOrderDto> GetEqInspOrderList(QueryCondition queryCondition);
-
-        void StartEqInspOrder(int id, int userId);
-
-        void CompleteEqInspOrder(int id, int userId);
-
-        void CloseEqInspOrder(int id, int userId);
 
         #endregion
 
@@ -135,17 +137,19 @@ namespace Scutum.IService
 
         void UpdateEqMaintOrder(EqMaintOrderDto entity);
 
+        void SubmitEqMaintOrder(EqMaintOrderDto entity);
+
+        void UnSubmitEqMaintOrder(int id, int userId);
+
+        void ReviewEqMaintOrder(int id, int userId);
+
+        void UnReviewEqMaintOrder(int id, int userId);
+
         void DeleteEqMaintOrderById(int id);
 
         EqMaintOrderDto GetEqMaintOrderById(int id);
 
         QueryResult<EqMaintOrderDto> GetEqMaintOrderList(QueryCondition queryCondition);
-
-        void StartEqMaintOrder(int id, int userId);
-
-        void CompleteEqMaintOrder(int id, int userId);
-
-        void CloseEqMaintOrder(int id, int userId);
 
         #endregion
 

@@ -263,6 +263,34 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        [HttpPost]
+        public ExecResult SubmitEqInspOrder(EqInspOrderDto entity)
+        {
+            _Service.SubmitEqInspOrder(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UnSubmitEqInspOrder(int id, int userId)
+        {
+            _Service.UnSubmitEqInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult ReviewEqInspOrder(int id, int userId)
+        {
+            _Service.ReviewEqInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UnReviewEqInspOrder(int id, int userId)
+        {
+            _Service.UnReviewEqInspOrder(id, userId);
+            return ExecResult.Success();
+        }
+
         [HttpGet]
         public ExecResult DeleteEqInspOrderById(int id)
         {
@@ -276,27 +304,6 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<QueryResult<EqInspOrderDto>> GetEqInspOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqInspOrderList(queryCondition));
-
-        [HttpPost]
-        public ExecResult StartEqInspOrder(int id, int userId)
-        {
-            _Service.StartEqInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpPost]
-        public ExecResult CompleteEqInspOrder(int id, int userId)
-        {
-            _Service.CompleteEqInspOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpPost]
-        public ExecResult CloseEqInspOrder(int id, int userId)
-        {
-            _Service.CloseEqInspOrder(id, userId);
-            return ExecResult.Success();
-        }
 
         #endregion
 
@@ -313,6 +320,34 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        [HttpPost]
+        public ExecResult SubmitEqMaintOrder(EqMaintOrderDto entity)
+        {
+            _Service.SubmitEqMaintOrder(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UnSubmitEqMaintOrder(int id, int userId)
+        {
+            _Service.UnSubmitEqMaintOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult ReviewEqMaintOrder(int id, int userId)
+        {
+            _Service.ReviewEqMaintOrder(id, userId);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult UnReviewEqMaintOrder(int id, int userId)
+        {
+            _Service.UnReviewEqMaintOrder(id, userId);
+            return ExecResult.Success();
+        }
+
         [HttpGet]
         public ExecResult DeleteEqMaintOrderById(int id)
         {
@@ -326,27 +361,6 @@ namespace Scutum.Api.Controllers
         [HttpPost]
         public ExecResult<QueryResult<EqMaintOrderDto>> GetEqMaintOrderList(QueryCondition queryCondition) =>
             ExecResult.Success(_Service.GetEqMaintOrderList(queryCondition));
-
-        [HttpPost]
-        public ExecResult StartEqMaintOrder(int id, int userId)
-        {
-            _Service.StartEqMaintOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpPost]
-        public ExecResult CompleteEqMaintOrder(int id, int userId)
-        {
-            _Service.CompleteEqMaintOrder(id, userId);
-            return ExecResult.Success();
-        }
-
-        [HttpPost]
-        public ExecResult CloseEqMaintOrder(int id, int userId)
-        {
-            _Service.CloseEqMaintOrder(id, userId);
-            return ExecResult.Success();
-        }
 
         #endregion
 

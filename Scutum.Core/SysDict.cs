@@ -602,14 +602,12 @@ namespace Scutum.Core
     /// </summary>
     public enum EqInspOrderStatus
     {
-        [Display(Name = "建立")]
-        Created = 100,
-        [Display(Name = "执行中")]
-        InProcess = 200,
-        [Display(Name = "已完成")]
-        Completed = 300,
-        [Display(Name = "已关闭")]
-        Closed = 400
+        [Display(Name = "等待")]
+        Waiting = 100,
+        [Display(Name = "待审核")]
+        PendingReview = 200,
+        [Display(Name = "已审核")]
+        Reviewed = 300
     }
 
     /// <summary>
@@ -617,14 +615,12 @@ namespace Scutum.Core
     /// </summary>
     public enum EqMaintOrderStatus
     {
-        [Display(Name = "建立")]
-        Created = 100,
-        [Display(Name = "执行中")]
-        InProcess = 200,
-        [Display(Name = "已完成")]
-        Completed = 300,
-        [Display(Name = "已关闭")]
-        Closed = 400
+        [Display(Name = "等待")]
+        Waiting = 100,
+        [Display(Name = "待审核")]
+        PendingReview = 200,
+        [Display(Name = "已审核")]
+        Reviewed = 300
     }
 
     /// <summary>

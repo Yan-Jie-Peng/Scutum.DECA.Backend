@@ -1652,8 +1652,6 @@ public partial class ScutumContext : DbContext
             entity.ToTable(tb => tb.HasComment("设备点检单"));
 
             entity.Property(e => e.EqInspOrderId).HasDefaultValueSql("\"nextval\"('\"EqInspOrder_EqInspOrderId_seq1\"'::\"regclass\")");
-            entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.CompletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
@@ -1661,7 +1659,12 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.OrderNO)
                 .IsRequired()
                 .HasMaxLength(20);
+            entity.Property(e => e.ReviewedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasComment("审核时间");
+            entity.Property(e => e.ReviewedBy).HasComment("审核员");
             entity.Property(e => e.StartedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.StartedBy).HasComment("点检员");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqInspOrderCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1678,10 +1681,15 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_EQIO_REF_EQIS");
 
-            entity.HasOne(d => d.Operator).WithMany(p => p.EqInspOrderOperator)
-                .HasForeignKey(d => d.OperatorId)
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.EqInspOrderReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQIO_REF_OPUSER");
+                .HasConstraintName("FK_EQIO_REF_RVUSER");
+
+            entity.HasOne(d => d.StartedByNavigation).WithMany(p => p.EqInspOrderStartedByNavigation)
+                .HasForeignKey(d => d.StartedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQIO_REF_SUSER");
         });
 
         modelBuilder.Entity<EqInspSpec>(entity =>
@@ -1777,8 +1785,6 @@ public partial class ScutumContext : DbContext
             entity.HasIndex(e => e.EqMaintSpecId, "IX_EqMaintOrder_EqMaintSpecId");
 
             entity.Property(e => e.EqMaintOrderId).HasDefaultValueSql("\"nextval\"('\"EqMaintOrder_EqMaintOrderId_seq1\"'::\"regclass\")");
-            entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
-            entity.Property(e => e.CompletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.Memo)
                 .IsRequired()
@@ -1786,7 +1792,12 @@ public partial class ScutumContext : DbContext
             entity.Property(e => e.OrderNO)
                 .IsRequired()
                 .HasMaxLength(20);
+            entity.Property(e => e.ReviewedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasComment("审核时间");
+            entity.Property(e => e.ReviewedBy).HasComment("审核员");
             entity.Property(e => e.StartedAt).HasColumnType("timestamp without time zone");
+            entity.Property(e => e.StartedBy).HasComment("保养员");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqMaintOrderCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
@@ -1803,10 +1814,15 @@ public partial class ScutumContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_EQMO_REF_EQMS");
 
-            entity.HasOne(d => d.Operator).WithMany(p => p.EqMaintOrderOperator)
-                .HasForeignKey(d => d.OperatorId)
+            entity.HasOne(d => d.ReviewedByNavigation).WithMany(p => p.EqMaintOrderReviewedByNavigation)
+                .HasForeignKey(d => d.ReviewedBy)
                 .OnDelete(DeleteBehavior.Restrict)
-                .HasConstraintName("FK_EQMO_REF_OPUSER");
+                .HasConstraintName("FK_EQMO_REF_RVUSER");
+
+            entity.HasOne(d => d.StartedByNavigation).WithMany(p => p.EqMaintOrderStartedByNavigation)
+                .HasForeignKey(d => d.StartedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQMO_REF_SUSER");
         });
 
         modelBuilder.Entity<EqMaintOrderDetail>(entity =>

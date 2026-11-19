@@ -73,14 +73,14 @@ public class EqMaintOrderDto
     public int EqMaintOrderStatus { get; set; }
 
     /// <summary>
-    /// 操作人标识
+    /// 保养员标识
     /// </summary>
-    public int? OperatorId { get; set; }
+    public int? StartedBy { get; set; }
 
     /// <summary>
-    /// 操作人姓名
+    /// 保养员姓名
     /// </summary>
-    public string OperatorName { get; set; }
+    public string StartedByName { get; set; }
 
     /// <summary>
     /// 开始时间
@@ -88,14 +88,19 @@ public class EqMaintOrderDto
     public DateTime? StartedAt { get; set; }
 
     /// <summary>
-    /// 完成时间
+    /// 审核时间
     /// </summary>
-    public DateTime? CompletedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
 
     /// <summary>
-    /// 关闭时间
+    /// 审核员标识
     /// </summary>
-    public DateTime? ClosedAt { get; set; }
+    public int? ReviewedBy { get; set; }
+
+    /// <summary>
+    /// 审核员姓名
+    /// </summary>
+    public string ReviewedByName { get; set; }
 
     /// <summary>
     /// 创建人标识

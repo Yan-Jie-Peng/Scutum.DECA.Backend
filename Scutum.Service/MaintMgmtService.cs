@@ -1328,7 +1328,7 @@ namespace Scutum.Service
         public QueryResult<EqInspOrderDto> GetEqInspOrderList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.EqInspOrder.AsNoTracking()
-                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.EqClass) on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.EqClass).Include(m => m.Dept) on a.EqId equals e.EqId
                         join s in _DbContext.EqInspSpec.AsNoTracking() on a.EqInspSpecId equals s.EqInspSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
@@ -1360,7 +1360,10 @@ namespace Scutum.Service
                             CreatedBy = a.CreatedBy,
                             CreatedByName = u.UserName,
                             CreatedAt = a.CreatedAt,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            EqDeptId = e.DeptId,
+                            EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                            EqDeptName = e.Dept == null ? "" : e.Dept.DeptName
                         };
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
@@ -1373,8 +1376,6 @@ namespace Scutum.Service
                 var order = _DbContext.EqInspOrder.Include(x => x.EqInspDetail)
                     .FirstOrDefault(x => x.EqInspOrderId == entity.EqInspOrderId);
                 if (order == null) throw new BusinessException("未找到任何记录.");
-                if (order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
-                    throw new BusinessException("只有作业中的点检单才能提交.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -1655,6 +1656,7 @@ namespace Scutum.Service
         {
             var order = _DbContext.EqMaintOrder.AsNoTracking()
                 .Include(x => x.Eq)
+                .Include(x => x.Eq.Dept)
                 .Include(x => x.EqMaintSpec)
                 .Include(x => x.StartedByNavigation)
                 .Include(x => x.ReviewedByNavigation)
@@ -1667,7 +1669,7 @@ namespace Scutum.Service
         public QueryResult<EqMaintOrderDto> GetEqMaintOrderList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.EqMaintOrder.AsNoTracking()
-                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.EqClass) on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.EqClass).Include(m => m.Dept) on a.EqId equals e.EqId
                         join s in _DbContext.EqMaintSpec.AsNoTracking() on a.EqMaintSpecId equals s.EqMaintSpecId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
@@ -1699,7 +1701,10 @@ namespace Scutum.Service
                             CreatedBy = a.CreatedBy,
                             CreatedByName = u.UserName,
                             CreatedAt = a.CreatedAt,
-                            Memo = a.Memo
+                            Memo = a.Memo,
+                            EqDeptId = e.DeptId,
+                            EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                            EqDeptName = e.Dept == null ? "" : e.Dept.DeptName
                         };
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
@@ -1712,8 +1717,6 @@ namespace Scutum.Service
                 var order = _DbContext.EqMaintOrder.Include(x => x.EqMaintOrderDetail)
                     .FirstOrDefault(x => x.EqMaintOrderId == entity.EqMaintOrderId);
                 if (order == null) throw new BusinessException("未找到记录.");
-                if (order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
-                    throw new BusinessException("只有作业中的保养单才能提交.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {

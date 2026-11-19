@@ -18,6 +18,20 @@ public class EqMaintOrderDto
     /// </summary>
     public string OrderNO { get; set; }
     /// <summary>
+    /// 设备部门标识
+    /// </summary>
+    public int? EqDeptId { get; set; }
+
+    /// <summary>
+    /// 设备部门编码
+    /// </summary>
+    public string EqDeptCode { get; set; }
+
+    /// <summary>
+    /// 设备部门名称
+    /// </summary>
+    public string EqDeptName { get; set; }
+    /// <summary>
     /// 设备分类标识
     /// </summary>
     public int EqClassId { get; set; }

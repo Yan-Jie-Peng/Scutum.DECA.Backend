@@ -1,5 +1,5 @@
 -- 设备点检单、设备保养单：去掉操作人/完成时间/关闭时间，增加执行人与审核信息。
--- 状态含义改为：100 等待，200 待审核，300 已审核。已不再使用 400。
+-- 状态：100 创建待作业，200 作业中，300 提交待审核，400 已审核。
 
 ALTER TABLE "EqInspOrder" DROP CONSTRAINT IF EXISTS "FK_EQIO_REF_OPUSER";
 ALTER TABLE "EqInspOrder" DROP COLUMN IF EXISTS "OperatorId";

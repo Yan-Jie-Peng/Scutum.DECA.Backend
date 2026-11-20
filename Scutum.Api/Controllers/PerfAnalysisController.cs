@@ -153,9 +153,28 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
+        /// <summary>
+        /// 清空并重算指定日期范围内的设备状态段，以及 FactEq。
+        /// </summary>
+        [HttpPost]
+        public ExecResult RebuildEqStatusAndFact(DateTime fromDate, DateTime toDate)
+        {
+            _Service.RebuildEqStatusAndFact(DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
+            return ExecResult.Success();
+        }
+
         #endregion
 
         #region Fact
+
+        /// <summary>
+        /// 按设备与时间范围查询状态段。查询起点落在某段中间时，该段开始时间改为查询起点；超出查询终点的结束时间改为查询终点。
+        /// </summary>
+        [HttpGet]
+        public ExecResult<List<EqStatusConcatDto>> GetEqStatusConcatList(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            return ExecResult.Success(_Service.GetEqStatusConcatList(eqId, beginDateTime, endDateTime));
+        }
 
         [HttpPost]
         public ExecResult<QueryResult<FactEqDto>> GetFactEqList(QueryCondition queryCondition)

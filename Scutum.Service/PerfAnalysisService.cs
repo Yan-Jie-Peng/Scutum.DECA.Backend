@@ -16,11 +16,13 @@ namespace Scutum.Service
     {
         private readonly ScutumContext _DbContext;
         private readonly IHttpContextAccessor _HttpContext;
+        private readonly IEqStatusTimelineService _EqStatusTimeline;
 
-        public PerfAnalysisService(ScutumContext context, IHttpContextAccessor httpContext)
+        public PerfAnalysisService(ScutumContext context, IHttpContextAccessor httpContext, IEqStatusTimelineService eqStatusTimeline)
         {
             _DbContext = context;
             _HttpContext = httpContext;
+            _EqStatusTimeline = eqStatusTimeline;
         }
 
         #region Indicator
@@ -423,6 +425,25 @@ namespace Scutum.Service
 
         public void RebuildWorkCenterAgg(DateOnly fromDate, DateOnly toDate) => AggregateWorkCenterAgg(fromDate, toDate);
 
+        public void RebuildEqStatusAndFact(DateOnly fromDate, DateOnly toDate)
+        {
+            if (toDate < fromDate)
+                throw new BusinessException("结束日期不能早于开始日期。");
+
+            using var tx = _DbContext.Database.BeginTransaction();
+            try
+            {
+                _EqStatusTimeline.RebuildRange(fromDate, toDate);
+                AggregateFactEq(fromDate, toDate);
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
+        }
+
         public void AggregateFacts(DateOnly fromDate, DateOnly toDate)
         {
             if (toDate < fromDate)
@@ -432,6 +453,9 @@ namespace Scutum.Service
             using var tx = _DbContext.Database.BeginTransaction();
             try
             {
+                var today = DateOnly.FromDateTime(DateTime.Now);
+                if (fromDate <= today)
+                    _EqStatusTimeline.RebuildRange(fromDate, toDate);
                 AggregateFactEq(fromDate, toDate);
                 AggregateFactProd(fromDate, toDate);
                 AggregateFactLabor(fromDate, toDate);
@@ -656,9 +680,19 @@ namespace Scutum.Service
             if (shifts.Count == 0)
                 return;
 
-            // 与 FactProd 一致：仅主单元，避免一机多单元时状态工时被放大
+            // 每个工作单元一台设备：优先主机，否则取 EqUnitAsgmt.Id 最小的一台
+            var pickedAsgmtIds = _DbContext.EqUnitAsgmt.AsNoTracking()
+                .ToList()
+                .GroupBy(a => a.WorkUnitId)
+                .Select(g => EqStatusTimelineService.PickByHostThenId(g.ToList(), a => a.Id, a => a.IsHost))
+                .Where(a => a != null)
+                .Select(a => a.Id)
+                .ToList();
+            if (pickedAsgmtIds.Count == 0)
+                return;
+
             var eqSpaces = (from asgmt in _DbContext.EqUnitAsgmt.AsNoTracking()
-                            where asgmt.IsHost
+                            where pickedAsgmtIds.Contains(asgmt.Id)
                             join wu in _DbContext.WorkUnit.AsNoTracking() on asgmt.WorkUnitId equals wu.WorkUnitId
                             join wc in _DbContext.WorkCenter.AsNoTracking() on wu.WorkCenterId equals wc.WorkCenterId
                             join area in _DbContext.Area.AsNoTracking() on wc.AreaId equals area.AreaId
@@ -746,17 +780,6 @@ namespace Scutum.Service
                                     other += hours;
                                     break;
                             }
-                        }
-
-                        // 仅对「已过去」的班次区间补空洞，避免进行中班次把未来时段算成 NonScheduled
-                        var elapsedEnd = we <= nowLocal ? we : nowLocal;
-                        if (elapsedEnd > ws)
-                        {
-                            var expectedHours = (decimal)(elapsedEnd - ws).TotalHours;
-                            var covered = run + fail + idle + setup + planDt + other;
-                            var gap = expectedHours - covered;
-                            if (gap > 0.0000005m)
-                                other += gap;
                         }
 
                         rows.Add(new FactEq
@@ -2118,6 +2141,28 @@ namespace Scutum.Service
         #endregion
 
         #region Fact
+        public List<EqStatusConcatDto> GetEqStatusConcatList(int eqId, DateTime beginDateTime, DateTime endDateTime)
+        {
+            if (eqId <= 0)
+                throw new BusinessException("设备无效。");
+            if (endDateTime <= beginDateTime)
+                throw new BusinessException("结束时间必须晚于开始时间。");
+
+            return _DbContext.EqStatusConcat.AsNoTracking()
+                .Where(a => a.EqId == eqId && a.PeriodBeginDt < endDateTime && a.PeriodEndDt > beginDateTime)
+                .OrderBy(a => a.PeriodBeginDt)
+                .Select(a => new EqStatusConcatDto
+                {
+                    Id = a.Id,
+                    EqId = a.EqId,
+                    StatsDate = a.StatsDate,
+                    EqStatus = a.EqStatus,
+                    PeriodBeginDt = a.PeriodBeginDt < beginDateTime ? beginDateTime : a.PeriodBeginDt,
+                    PeriodEndDt = a.PeriodEndDt > endDateTime ? endDateTime : a.PeriodEndDt
+                })
+                .ToList();
+        }
+
         public QueryResult<FactEqDto> GetFactEqList(QueryCondition queryCondition)
         {
             try

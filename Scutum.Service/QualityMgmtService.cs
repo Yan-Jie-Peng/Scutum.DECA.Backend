@@ -3844,8 +3844,6 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
 
             var pageIndex = query.PageIndex < 1 ? 1 : query.PageIndex;
             var pageSize = query.PageSize <= 0 ? 20 : query.PageSize;
-            if (pageSize > 100)
-                throw new BusinessException("每页条数不能超过100");
 
             int controlPlanStage;
             bool fromWorkOrder;

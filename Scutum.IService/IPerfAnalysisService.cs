@@ -75,7 +75,14 @@ namespace Scutum.IService
 
         void RebuildWorkCenterAgg(DateOnly fromDate, DateOnly toDate);
 
+        /// <summary>
+        /// 按四层优先级重写设备状态段，并重算该日期范围的 FactEq。
+        /// </summary>
+        void RebuildEqStatusAndFact(DateOnly fromDate, DateOnly toDate);
+
         #endregion
+
+        List<EqStatusConcatDto> GetEqStatusConcatList(int eqId, DateTime beginDateTime, DateTime endDateTime);
 
         QueryResult<FactEqDto> GetFactEqList(QueryCondition queryCondition);
         QueryResult<FactLaborDto> GetFactLaborList(QueryCondition queryCondition);

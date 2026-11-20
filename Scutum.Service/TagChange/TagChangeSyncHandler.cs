@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 using Scutum.Data.Models;
 using Scutum.IIoT.Events;
+using Scutum.IService;
 
 namespace Scutum.Service.TagChange
 {
@@ -17,12 +16,12 @@ namespace Scutum.Service.TagChange
     public sealed class TagChangeSyncHandler : ITagChangeHandler
     {
         private readonly ScutumContext _dbContext;
-        private readonly ILogger<TagChangeSyncHandler> _logger;
+        private readonly IEqStatusTimelineService _eqStatusTimeline;
 
-        public TagChangeSyncHandler(ScutumContext dbContext, ILogger<TagChangeSyncHandler> logger)
+        public TagChangeSyncHandler(ScutumContext dbContext, IEqStatusTimelineService eqStatusTimeline)
         {
             _dbContext = dbContext;
-            _logger = logger;
+            _eqStatusTimeline = eqStatusTimeline;
         }
 
         public async Task HandleAsync(IReadOnlyList<TagChangedEvent> changes, CancellationToken ct)
@@ -59,8 +58,8 @@ namespace Scutum.Service.TagChange
                 .GroupBy(e => e.DigitalEntityId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
-            var dirty = false;
-            foreach (var change in changes)
+            var updates = new List<(int EqId, string RawValue)>();
+            foreach (var change in changes.OrderBy(c => c.Timestamp))
             {
                 if (!tagIdToDigitalEntityId.TryGetValue(change.TagId, out var digitalEntityId))
                     continue;
@@ -68,36 +67,15 @@ namespace Scutum.Service.TagChange
                 if (!eqsByDigitalEntityId.TryGetValue(digitalEntityId, out var matchedEqs))
                     continue;
 
-                if (!TryParseStatus(change.NewValue, out var newStatus))
-                {
-                    _logger.LogWarning(
-                        "TagChangeSyncHandler skip TagId={TagId}: invalid NewValue '{NewValue}'",
-                        change.TagId,
-                        change.NewValue);
-                    continue;
-                }
-
                 foreach (var eq in matchedEqs)
-                {
-                    if (eq.EqStatus == newStatus)
-                        continue;
-
-                    eq.EqStatus = newStatus;
-                    dirty = true;
-                }
+                    updates.Add((eq.EqId, change.NewValue));
             }
 
-            if (dirty)
-                await _dbContext.SaveChangesAsync(ct);
-        }
+            if (updates.Count == 0)
+                return;
 
-        private static bool TryParseStatus(string? value, out int status)
-        {
-            status = 0;
-            if (string.IsNullOrWhiteSpace(value))
-                return false;
-
-            return int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out status);
+            _eqStatusTimeline.ApplyLiveTagValues(updates);
+            await _dbContext.SaveChangesAsync(ct);
         }
     }
 }

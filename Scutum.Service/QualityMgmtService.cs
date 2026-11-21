@@ -2865,9 +2865,11 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
         {
             CleanupStalePatrolInspOrders();
 
-            const int intervalHours = 2;
             var now = DateTime.Now;
             RefreshWaitPatrolGeneratedAtForCurrentShift(now);
+            if (PatrolInspSchedule.IsMealBreak(now))
+                return 0;
+
             var pushed = 0;
 
             var runningWorkOrders = _DbContext.WorkOrder.AsNoTracking()
@@ -2936,9 +2938,10 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                     if (stats.HasWait)
                         continue;
 
-                    // 首张：判定时间 + 2h；后续：上一张推送时间 + 2h
+                    // 首张：判定时间 + 2 小时工作时间；后续：上一张计划推送时间 + 2 小时工作时间。
+                    // 吃饭时段不计入。补推时记计划节拍，避免完成时间把后续档期往后拖。
                     var anchor = stats.LastGeneratedAt ?? firstArticle.JudgedAt.Value;
-                    var nextDue = anchor.AddHours(intervalHours);
+                    var nextDue = PatrolInspSchedule.NextDue(anchor);
                     if (now < nextDue)
                         continue;
 
@@ -2957,14 +2960,14 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
                         QualifiedQty = 0,
                         BatchNo = "",
                         Memo = "系统定时推送",
-                        GeneratedAt = now,
+                        GeneratedAt = nextDue,
                         GeneratedBy = Convert.ToInt32(opUserId),
                         MachineNo = machineNo ?? "",
                         Technician = "",
                         InspOrderDetail = new List<InspOrderDetailDto>()
                     });
                     pushed++;
-                    patrolStats[wo.WorkOrderId] = (stats.Count + 1, true, now);
+                    patrolStats[wo.WorkOrderId] = (stats.Count + 1, true, nextDue);
                 }
                 catch (Exception ex)
                 {

@@ -12,6 +12,7 @@ namespace Scutum.Service
 {
     /// <summary>
     /// 按优先级生成设备状态段：故障 &gt; 计划内停机 &gt; 调试 &gt; 采集点（3010/3020/3040 同一层）。
+    /// 故障、计划内停机、调试在同一设备上时间重叠时，只保留开始时间最新的一条。
     /// </summary>
     public class EqStatusTimelineService : IEqStatusTimelineService
     {
@@ -57,20 +58,7 @@ namespace Scutum.Service
             if (to > now)
                 to = now;
 
-            var ownTx = _DbContext.Database.CurrentTransaction == null;
-            using var tx = ownTx ? _DbContext.Database.BeginTransaction() : null;
-            try
-            {
-                RebuildCore(from, to, updateCurrent);
-                if (ownTx)
-                    tx!.Commit();
-            }
-            catch
-            {
-                if (ownTx)
-                    tx!.Rollback();
-                throw;
-            }
+            RebuildCore(from, to, updateCurrent);
         }
 
         public void ApplyLiveTagValues(IReadOnlyList<(int EqId, string RawValue)> ordered)
@@ -101,86 +89,120 @@ namespace Scutum.Service
 
         private void RebuildCore(DateTime from, DateTime to, bool updateCurrent)
         {
-            var eqs = _DbContext.Eq.ToList();
-            if (eqs.Count == 0)
-                return;
-
-            var picks = LoadPicks();
-            var tagByEq = LoadTagByEq(eqs);
-            var tagIds = tagByEq.Values.Distinct().ToList();
-            var samplesByTag = LoadSamples(tagIds, from, to);
-
-            var eqIdSet = eqs.Select(e => e.EqId).ToHashSet();
-            var faults = LoadFaults(eqIdSet, from, to);
-            var scheduled = LoadScheduled(picks.CenterEq, eqIdSet, from, to);
-            var engineering = LoadEngineering(picks.UnitEq, eqIdSet, from, to);
-
-            var old = _DbContext.EqStatusConcat
-                .Where(s => s.PeriodBeginDt < to && s.PeriodEndDt > from)
-                .ToList();
-            if (updateCurrent)
+            var previousTimeout = _DbContext.Database.GetCommandTimeout();
+            _DbContext.Database.SetCommandTimeout(600);
+            try
             {
-                var future = _DbContext.EqStatusConcat.Where(s => s.PeriodBeginDt >= to).ToList();
-                old.AddRange(future.Where(s => old.All(x => x.Id != s.Id)));
-            }
+                var eqs = _DbContext.Eq.AsNoTracking()
+                    .Select(e => new EqRef { EqId = e.EqId, DigitalEntityId = e.DigitalEntityId })
+                    .ToList();
+                if (eqs.Count == 0)
+                    return;
 
-            var prefix = new Dictionary<int, Piece>();
-            var suffix = new Dictionary<int, Piece>();
-            foreach (var seg in old)
-            {
-                if (seg.PeriodBeginDt < from && seg.PeriodEndDt > from)
-                {
-                    if (!prefix.TryGetValue(seg.EqId, out var exist) || seg.PeriodBeginDt > exist.Begin)
-                        prefix[seg.EqId] = new Piece(seg.EqStatus, seg.PeriodBeginDt, from);
-                }
-                if (!updateCurrent && seg.PeriodBeginDt < to && seg.PeriodEndDt > to)
-                {
-                    if (!suffix.TryGetValue(seg.EqId, out var exist) || seg.PeriodBeginDt > exist.Begin)
-                        suffix[seg.EqId] = new Piece(seg.EqStatus, to, seg.PeriodEndDt);
-                }
-            }
+                var picks = LoadPicks();
+                var tagByEq = LoadTagByEq(eqs);
+                var tagIds = tagByEq.Values.Distinct().ToList();
+                var samplesByTag = LoadSamples(tagIds, from, to);
 
-            if (old.Count > 0)
-                _DbContext.EqStatusConcat.RemoveRange(old);
+                var eqIdSet = eqs.Select(e => e.EqId).ToHashSet();
+                var faults = LoadFaults(eqIdSet, from, to);
+                var scheduled = LoadScheduled(picks.CenterEq, eqIdSet, from, to);
+                var engineering = LoadEngineering(picks.UnitEq, eqIdSet, from, to);
 
-            var rows = new List<EqStatusConcat>();
-            var currentStatus = new Dictionary<int, int>();
-            foreach (var eq in eqs)
-            {
-                tagByEq.TryGetValue(eq.EqId, out var tagId);
-                samplesByTag.TryGetValue(tagId, out var samples);
-                var pieces = BuildPieces(
-                    from,
-                    to,
-                    faults.TryGetValue(eq.EqId, out var faultRows) ? faultRows : null,
-                    scheduled.TryGetValue(eq.EqId, out var schedRows) ? schedRows : null,
-                    engineering.TryGetValue(eq.EqId, out var engRows) ? engRows : null,
-                    samples);
-                if (prefix.TryGetValue(eq.EqId, out var pre))
-                    MergeEdge(pieces, pre, isPrefix: true, from);
-                if (suffix.TryGetValue(eq.EqId, out var suf))
-                    MergeEdge(pieces, suf, isPrefix: false, to);
-
-                foreach (var piece in pieces)
-                    Emit(eq.EqId, piece, rows);
-
-                if (updateCurrent)
-                {
-                    var hit = pieces.LastOrDefault(p => p.Begin <= to && p.End >= to);
-                    currentStatus[eq.EqId] = hit?.Status ?? 0;
-                }
-            }
-
-            if (rows.Count > 0)
-                _DbContext.EqStatusConcat.AddRange(rows);
-
-            if (updateCurrent)
-            {
+                var piecesByEq = new Dictionary<int, List<Piece>>();
                 foreach (var eq in eqs)
-                    eq.EqStatus = currentStatus.TryGetValue(eq.EqId, out var status) ? status : 0;
-            }
+                {
+                    tagByEq.TryGetValue(eq.EqId, out var tagId);
+                    samplesByTag.TryGetValue(tagId, out var samples);
+                    piecesByEq[eq.EqId] = BuildPieces(
+                        from,
+                        to,
+                        faults.TryGetValue(eq.EqId, out var faultRows) ? faultRows : null,
+                        scheduled.TryGetValue(eq.EqId, out var schedRows) ? schedRows : null,
+                        engineering.TryGetValue(eq.EqId, out var engRows) ? engRows : null,
+                        samples);
+                }
 
-            _DbContext.SaveChanges();
+                var ownTx = _DbContext.Database.CurrentTransaction == null;
+                using var tx = ownTx ? _DbContext.Database.BeginTransaction() : null;
+                try
+                {
+                    // 只在写入时互斥，避免读原始点期间占住锁，把定时任务和采集写入拖超时。
+                    _DbContext.Database.ExecuteSqlRaw("SELECT pg_advisory_xact_lock(740021::bigint)");
+
+                    var old = _DbContext.EqStatusConcat.AsNoTracking()
+                        .Where(s => s.PeriodBeginDt < to && s.PeriodEndDt > from)
+                        .Select(s => new { s.EqId, s.EqStatus, s.PeriodBeginDt, s.PeriodEndDt })
+                        .ToList();
+
+                    var prefix = new Dictionary<int, Piece>();
+                    var suffix = new Dictionary<int, Piece>();
+                    foreach (var seg in old)
+                    {
+                        if (seg.PeriodBeginDt < from && seg.PeriodEndDt > from)
+                        {
+                            if (!prefix.TryGetValue(seg.EqId, out var exist) || seg.PeriodBeginDt > exist.Begin)
+                                prefix[seg.EqId] = new Piece(seg.EqStatus, seg.PeriodBeginDt, from);
+                        }
+                        if (!updateCurrent && seg.PeriodBeginDt < to && seg.PeriodEndDt > to)
+                        {
+                            if (!suffix.TryGetValue(seg.EqId, out var exist) || seg.PeriodBeginDt > exist.Begin)
+                                suffix[seg.EqId] = new Piece(seg.EqStatus, to, seg.PeriodEndDt);
+                        }
+                    }
+
+                    _DbContext.EqStatusConcat.Where(s => s.PeriodBeginDt < to && s.PeriodEndDt > from).ExecuteDelete();
+                    if (updateCurrent)
+                        _DbContext.EqStatusConcat.Where(s => s.PeriodBeginDt >= to).ExecuteDelete();
+
+                    var rows = new List<EqStatusConcat>();
+                    var currentStatus = new Dictionary<int, int>();
+                    foreach (var eq in eqs)
+                    {
+                        var pieces = piecesByEq[eq.EqId];
+                        if (prefix.TryGetValue(eq.EqId, out var pre))
+                            MergeEdge(pieces, pre, isPrefix: true, from);
+                        if (suffix.TryGetValue(eq.EqId, out var suf))
+                            MergeEdge(pieces, suf, isPrefix: false, to);
+
+                        foreach (var piece in pieces)
+                            Emit(eq.EqId, piece, rows);
+
+                        if (updateCurrent)
+                        {
+                            var hit = pieces.LastOrDefault(p => p.Begin <= to && p.End >= to);
+                            currentStatus[eq.EqId] = hit?.Status ?? 0;
+                        }
+                    }
+
+                    if (rows.Count > 0)
+                        _DbContext.EqStatusConcat.AddRange(rows);
+
+                    if (updateCurrent)
+                    {
+                        foreach (var eq in eqs)
+                        {
+                            var status = currentStatus.TryGetValue(eq.EqId, out var value) ? value : 0;
+                            _DbContext.Eq.Where(e => e.EqId == eq.EqId)
+                                .ExecuteUpdate(s => s.SetProperty(e => e.EqStatus, status));
+                        }
+                    }
+
+                    _DbContext.SaveChanges();
+                    if (ownTx)
+                        tx!.Commit();
+                }
+                catch
+                {
+                    if (ownTx)
+                        tx!.Rollback();
+                    throw;
+                }
+            }
+            finally
+            {
+                _DbContext.Database.SetCommandTimeout(previousTimeout);
+            }
         }
 
         private static List<Piece> BuildPieces(
@@ -288,6 +310,7 @@ namespace Scutum.Service
                     continue;
                 AddInterval(map, row.EqId, start, end);
             }
+            KeepLatestByStart(map);
             return map;
         }
 
@@ -310,6 +333,7 @@ namespace Scutum.Service
                     continue;
                 AddInterval(map, eqId, start, end);
             }
+            KeepLatestByStart(map);
             return map;
         }
 
@@ -333,6 +357,7 @@ namespace Scutum.Service
                     continue;
                 AddInterval(map, eqId, start, end);
             }
+            KeepLatestByStart(map);
             return map;
         }
 
@@ -372,7 +397,7 @@ namespace Scutum.Service
             return (unitEq, centerEq);
         }
 
-        private Dictionary<int, int> LoadTagByEq(List<Eq> eqs)
+        private Dictionary<int, int> LoadTagByEq(List<EqRef> eqs)
         {
             var entityIds = eqs.Select(e => e.DigitalEntityId).Distinct().ToList();
             var items = _DbContext.DigitalEntityParamItem.AsNoTracking()
@@ -400,15 +425,28 @@ namespace Scutum.Service
 
             var fromUtc = ToUtcInstant(from);
             var toUtc = ToUtcInstant(to);
-            var inWindow = _DbContext.ts_tag_orig.AsNoTracking()
-                .Where(a => tagIds.Contains(a.tagid) && a.timestamp >= fromUtc && a.timestamp < toUtc)
-                .Select(a => new { a.tagid, a.timestamp, a.tagvalue })
-                .ToList();
+            // 连续相同的采集值对状态段没有影响，只取变化点，避免整段原始点拉回内存把请求拖过网关超时。
+            var inWindow = _DbContext.Database.SqlQueryRaw<EqStatusTagSample>(
+                """
+                SELECT s.tagid AS "TagId", s."timestamp" AS "Ts", s.tagvalue AS "TagValue"
+                FROM (
+                    SELECT tagid, "timestamp", tagvalue,
+                           lag(tagvalue) OVER (PARTITION BY tagid ORDER BY "timestamp") AS prev
+                    FROM ts_tag_orig
+                    WHERE tagid = ANY({0})
+                      AND "timestamp" >= {1}
+                      AND "timestamp" < {2}
+                ) s
+                WHERE s.prev IS DISTINCT FROM s.tagvalue
+                """,
+                tagIds.ToArray(),
+                fromUtc,
+                toUtc).ToList();
             foreach (var row in inWindow)
             {
-                if (!map.TryGetValue(row.tagid, out var list))
+                if (!map.TryGetValue(row.TagId, out var list))
                     continue;
-                list.Add(ToPoint(row.timestamp, row.tagvalue));
+                list.Add(ToPoint(row.Ts, row.TagValue));
             }
 
             var prior = _DbContext.Database.SqlQueryRaw<EqStatusTagSample>(
@@ -476,6 +514,65 @@ namespace Scutum.Service
                     return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// 同一设备上，时间重叠的记录只留开始时间最新的一条，并使用该条自己的起止时间。
+        /// 彼此不重叠的记录都保留。
+        /// </summary>
+        private static void KeepLatestByStart(Dictionary<int, List<Interval>> map)
+        {
+            foreach (var pair in map.ToList())
+                map[pair.Key] = KeepLatestByStart(pair.Value);
+        }
+
+        private static List<Interval> KeepLatestByStart(List<Interval> intervals)
+        {
+            if (intervals == null || intervals.Count <= 1)
+                return intervals ?? new List<Interval>();
+
+            var ordered = intervals.OrderBy(a => a.Start).ThenBy(a => a.End).ToList();
+            var result = new List<Interval>();
+            var cluster = new List<Interval>();
+            var clusterEnd = DateTime.MinValue;
+
+            void Flush()
+            {
+                if (cluster.Count == 0)
+                    return;
+                var latest = cluster
+                    .OrderByDescending(a => a.Start)
+                    .ThenByDescending(a => a.End)
+                    .First();
+                result.Add(latest);
+                cluster.Clear();
+            }
+
+            foreach (var interval in ordered)
+            {
+                if (cluster.Count == 0)
+                {
+                    cluster.Add(interval);
+                    clusterEnd = interval.End;
+                    continue;
+                }
+
+                if (interval.Start < clusterEnd)
+                {
+                    cluster.Add(interval);
+                    if (interval.End > clusterEnd)
+                        clusterEnd = interval.End;
+                }
+                else
+                {
+                    Flush();
+                    cluster.Add(interval);
+                    clusterEnd = interval.End;
+                }
+            }
+
+            Flush();
+            return result;
         }
 
         private static void AddInterval(Dictionary<int, List<Interval>> map, int eqId, DateTime start, DateTime end)
@@ -628,6 +725,12 @@ namespace Scutum.Service
             public int Status { get; }
         }
 
+        private sealed class EqRef
+        {
+            public int EqId { get; set; }
+            public int DigitalEntityId { get; set; }
+        }
+
         private sealed class Piece
         {
             public Piece(int status, DateTime begin, DateTime end)
@@ -657,10 +760,13 @@ namespace Scutum.Service
         }
     }
 
-    internal sealed class EqStatusTagSample
+    /// <summary>
+    /// SqlQueryRaw 的结果类型。上下文启用了 LazyLoadingProxies，EF 会为它生成代理，因此必须 public、非 sealed，属性为 virtual。
+    /// </summary>
+    public class EqStatusTagSample
     {
-        public int TagId { get; set; }
-        public DateTime Ts { get; set; }
-        public string TagValue { get; set; }
+        public virtual int TagId { get; set; }
+        public virtual DateTime Ts { get; set; }
+        public virtual string TagValue { get; set; }
     }
 }

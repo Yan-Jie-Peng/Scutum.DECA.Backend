@@ -693,6 +693,15 @@ namespace Scutum.Service
                 if (!Enum.IsDefined(typeof(ToolingSetupType), entity.ToolingSetupType))
                     throw new BusinessException("上下模类型无效");
 
+                if (_DbContext.ToolingSetupRecord.Any(a =>
+                        a.WorkUnitId == entity.WorkUnitId
+                        && a.ToolingSetupType == entity.ToolingSetupType
+                        && a.EndAt == null))
+                {
+                    var actionName = entity.ToolingSetupType == (int)ToolingSetupType.Setup ? "上模" : "下模";
+                    throw new BusinessException($"该作业单元存在未结束的{actionName}记录，不能新建");
+                }
+
                 var model = new ToolingSetupRecord
                 {
                     ToolingId = entity.ToolingId,

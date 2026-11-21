@@ -430,10 +430,10 @@ namespace Scutum.Service
             if (toDate < fromDate)
                 throw new BusinessException("结束日期不能早于开始日期。");
 
+            _EqStatusTimeline.RebuildRange(fromDate, toDate);
             using var tx = _DbContext.Database.BeginTransaction();
             try
             {
-                _EqStatusTimeline.RebuildRange(fromDate, toDate);
                 AggregateFactEq(fromDate, toDate);
                 tx.Commit();
             }

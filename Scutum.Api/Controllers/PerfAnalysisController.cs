@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Scutum.Core;
 using Scutum.Data.Dtos;
+using Scutum.Exceptions;
 using Scutum.IService;
 
 namespace Scutum.Api.Controllers
@@ -15,11 +20,20 @@ namespace Scutum.Api.Controllers
     [ApiExplorerSettings(GroupName = "PerfAnalysis")]
     public class PerfAnalysisController : ControllerBase
     {
-        private readonly IPerfAnalysisService _Service;
+        private static readonly SemaphoreSlim RebuildGate = new(1, 1);
 
-        public PerfAnalysisController(IPerfAnalysisService service)
+        private readonly IPerfAnalysisService _Service;
+        private readonly IServiceScopeFactory _ScopeFactory;
+        private readonly ILogger<PerfAnalysisController> _Logger;
+
+        public PerfAnalysisController(
+            IPerfAnalysisService service,
+            IServiceScopeFactory scopeFactory,
+            ILogger<PerfAnalysisController> logger)
         {
             _Service = service;
+            _ScopeFactory = scopeFactory;
+            _Logger = logger;
         }
 
         #region Indicator
@@ -155,12 +169,38 @@ namespace Scutum.Api.Controllers
 
         /// <summary>
         /// 清空并重算指定日期范围内的设备状态段，以及 FactEq。
+        /// 重算可能超过网关等待时间，因此立即返回，在后台执行。
         /// </summary>
         [HttpPost]
         public ExecResult RebuildEqStatusAndFact(DateTime fromDate, DateTime toDate)
         {
-            _Service.RebuildEqStatusAndFact(DateOnly.FromDateTime(fromDate), DateOnly.FromDateTime(toDate));
-            return ExecResult.Success();
+            var from = DateOnly.FromDateTime(fromDate);
+            var to = DateOnly.FromDateTime(toDate);
+            if (to < from)
+                throw new BusinessException("结束日期不能早于开始日期。");
+            if (!RebuildGate.Wait(0))
+                throw new BusinessException("已有重算在进行，请稍后再试。");
+
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    using var scope = _ScopeFactory.CreateScope();
+                    var service = scope.ServiceProvider.GetRequiredService<IPerfAnalysisService>();
+                    service.RebuildEqStatusAndFact(from, to);
+                    _Logger.LogWarning("RebuildEqStatusAndFact 完成 {From} 至 {To}", from, to);
+                }
+                catch (Exception ex)
+                {
+                    _Logger.LogError(ex, "RebuildEqStatusAndFact 失败 {From} 至 {To}", from, to);
+                }
+                finally
+                {
+                    RebuildGate.Release();
+                }
+            });
+
+            return ExecResult.Success((object)"已开始重算，请稍后查询结果，不要重复提交。");
         }
 
         #endregion

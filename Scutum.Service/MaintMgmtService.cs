@@ -2067,6 +2067,13 @@ namespace Scutum.Service
                     throw new BusinessException("维修申请已生成维修单");
                 if (_DbContext.EqRepairOrder.Any(x => x.EqRepairOrderNO == entity.EqRepairOrderNO))
                     throw new BusinessException("维修单号已存在");
+                var openOrder = (
+                    from order in _DbContext.EqRepairOrder
+                    join repairReq in _DbContext.EqRepairReq on order.EqRepairReqId equals repairReq.EqRepairReqId
+                    where repairReq.EqId == req.EqId && order.CompletedAt == null
+                    select new { order.EqRepairOrderNO }).FirstOrDefault();
+                if (openOrder != null)
+                    throw new BusinessException($"该设备存在未结束的维修单【{openOrder.EqRepairOrderNO}】，不能建立新的维修单");
 
                 if (entity.AssignTo.HasValue && entity.AssignTo > 0 &&
                     !_DbContext.User.Any(x => x.UserId == entity.AssignTo))

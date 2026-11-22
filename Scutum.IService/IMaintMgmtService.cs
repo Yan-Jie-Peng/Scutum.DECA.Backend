@@ -194,5 +194,14 @@ namespace Scutum.IService
         void ConfirmEqRepairOrder(int id, int userId, bool? repairResult);
 
         #endregion
+
+        #region 周期任务
+
+        /// <summary>
+        /// 按已发布规程的当前分钟时间点，为已维护部门且该部门当日工作的启用设备生成创建待作业的点检单和保养单。
+        /// </summary>
+        int PushEqCycleOrders();
+
+        #endregion
     }
 }

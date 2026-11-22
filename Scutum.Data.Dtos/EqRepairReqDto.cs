@@ -34,6 +34,21 @@ public class EqRepairReqDto
     public string EqName { get; set; }
 
     /// <summary>
+    /// 设备维保部门标识
+    /// </summary>
+    public int? EqDeptId { get; set; }
+
+    /// <summary>
+    /// 设备维保部门编码
+    /// </summary>
+    public string EqDeptCode { get; set; }
+
+    /// <summary>
+    /// 设备维保部门名称
+    /// </summary>
+    public string EqDeptName { get; set; }
+
+    /// <summary>
     /// 故障类型标识
     /// </summary>
     public int EqFailureId { get; set; }

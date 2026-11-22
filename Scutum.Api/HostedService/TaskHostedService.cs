@@ -141,6 +141,21 @@ namespace Scutum.Api.HostedService
                 await _scheduler.ScheduleJob(job, trigger, cancellationToken);
             }
 
+            string sEqCycleOrderPushTaskExp = _configuration["ScheduledTask:EqCycleOrderPushTask"]?? "0 */1 * * * ?";
+            if (!string.IsNullOrEmpty(sEqCycleOrderPushTaskExp))
+            {
+                var job = JobBuilder
+                    .Create(typeof(EqCycleOrderPushTask))
+                    .WithIdentity("EqCycleOrderPushTask")
+                    .Build();
+                var trigger = TriggerBuilder
+                    .Create()
+                    .WithIdentity("EqCycleOrderPushTask.Trigger")
+                    .WithCronSchedule(sEqCycleOrderPushTaskExp)
+                    .Build();
+                await _scheduler.ScheduleJob(job, trigger, cancellationToken);
+            }
+
             if (AdapterDbServiceCollectionExtensions.IsAdapterDbEnabled(_configuration))
             {
                 await ScheduleAdapterJob<AdapterRxSyncJob>("AdapterRxSyncJob", _configuration["ScheduledTask:AdapterRxSyncJob"] ?? "0/30 * * * * ?", cancellationToken);

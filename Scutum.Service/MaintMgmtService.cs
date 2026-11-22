@@ -4,6 +4,7 @@ using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Scutum.Core;
 using Scutum.Data.Dtos;
 using Scutum.Data.Models;
@@ -14,13 +15,20 @@ namespace Scutum.Service
 {
     public class MaintMgmtService : IMaintMgmtService
     {
+        private const string SystemUserCode = "admin";
+        private const string SystemGeneratedMemo = "系统定时生成";
+
         private readonly ScutumContext _DbContext;
         private readonly IHttpContextAccessor _HttpContext;
+        private readonly ISystemMgmtService _SystemMgmtService;
+        private readonly ILogger<MaintMgmtService> _Logger;
 
-        public MaintMgmtService(ScutumContext context, IHttpContextAccessor httpContext)
+        public MaintMgmtService(ScutumContext context, IHttpContextAccessor httpContext, ISystemMgmtService systemMgmtService, ILogger<MaintMgmtService> logger)
         {
             _DbContext = context;
             _HttpContext = httpContext;
+            _SystemMgmtService = systemMgmtService;
+            _Logger = logger;
         }
 
         private void EnsureOpUserExists(int userId)
@@ -1924,7 +1932,7 @@ namespace Scutum.Service
         public EqRepairReqDto GetEqRepairReqById(int id)
         {
             var query = from a in _DbContext.EqRepairReq.AsNoTracking()
-                        join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.Dept) on a.EqId equals e.EqId
                         join f in _DbContext.EqFailure.AsNoTracking() on a.EqFailureId equals f.EqFailureId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuu
                         from cu in cuu.DefaultIfEmpty()
@@ -1938,6 +1946,9 @@ namespace Scutum.Service
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
+                            EqDeptId = e.DeptId,
+                            EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                            EqDeptName = e.Dept == null ? "" : e.Dept.DeptName,
                             EqFailureId = a.EqFailureId,
                             EqFailureCode = f.EqFailureCode,
                             EqFailureName = f.EqFailureName,
@@ -1957,7 +1968,7 @@ namespace Scutum.Service
         public QueryResult<EqRepairReqDto> GetEqRepairReqList(QueryCondition queryCondition)
         {
             var query = from a in _DbContext.EqRepairReq.AsNoTracking()
-                        join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.Dept) on a.EqId equals e.EqId
                         join f in _DbContext.EqFailure.AsNoTracking() on a.EqFailureId equals f.EqFailureId
                         join cu in _DbContext.User.AsNoTracking() on a.CreatedBy equals cu.UserId into cuu
                         from cu in cuu.DefaultIfEmpty()
@@ -1974,6 +1985,9 @@ namespace Scutum.Service
                             EqId = a.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
+                            EqDeptId = e.DeptId,
+                            EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                            EqDeptName = e.Dept == null ? "" : e.Dept.DeptName,
                             EqFailureId = a.EqFailureId,
                             EqFailureCode = f.EqFailureCode,
                             EqFailureName = f.EqFailureName,
@@ -2004,6 +2018,12 @@ namespace Scutum.Service
                                              {
                                                  EqRepairOrderId = x.EqRepairOrderId,
                                                  EqRepairReqId = x.EqRepairReqId,
+                                                 EqId = e.EqId,
+                                                 EqCode = e.EqCode,
+                                                 EqName = e.EqName,
+                                                 EqDeptId = e.DeptId,
+                                                 EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                                                 EqDeptName = e.Dept == null ? "" : e.Dept.DeptName,
                                                  AssignTo = x.AssignTo,
                                                  RootCause = x.RootCause,
                                                  Solution = x.Solution,
@@ -2182,7 +2202,7 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqRepairOrder.AsNoTracking()
                         join r in _DbContext.EqRepairReq.AsNoTracking() on a.EqRepairReqId equals r.EqRepairReqId
-                        join e in _DbContext.Eq.AsNoTracking() on r.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.Dept) on r.EqId equals e.EqId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
                         join at in _DbContext.User.AsNoTracking() on a.AssignTo equals at.UserId into atu
@@ -2201,6 +2221,9 @@ namespace Scutum.Service
                             EqId = r.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
+                            EqDeptId = e.DeptId,
+                            EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                            EqDeptName = e.Dept == null ? "" : e.Dept.DeptName,
                             AssignTo = a.AssignTo,
                             AssignToName = at.UserName,
                             RootCause = a.RootCause,
@@ -2227,7 +2250,7 @@ namespace Scutum.Service
         {
             var query = from a in _DbContext.EqRepairOrder.AsNoTracking()
                         join r in _DbContext.EqRepairReq.AsNoTracking() on a.EqRepairReqId equals r.EqRepairReqId
-                        join e in _DbContext.Eq.AsNoTracking() on r.EqId equals e.EqId
+                        join e in _DbContext.Eq.AsNoTracking().Include(m => m.Dept) on r.EqId equals e.EqId
                         join u in _DbContext.User.AsNoTracking() on a.CreatedBy equals u.UserId into cu
                         from u in cu.DefaultIfEmpty()
                         join at in _DbContext.User.AsNoTracking() on a.AssignTo equals at.UserId into atu
@@ -2245,6 +2268,9 @@ namespace Scutum.Service
                             EqId = r.EqId,
                             EqCode = e.EqCode,
                             EqName = e.EqName,
+                            EqDeptId = e.DeptId,
+                            EqDeptCode = e.Dept == null ? "" : e.Dept.DeptCode,
+                            EqDeptName = e.Dept == null ? "" : e.Dept.DeptName,
                             AssignTo = a.AssignTo,
                             AssignToName = at.UserName,
                             RootCause = a.RootCause,
@@ -2397,6 +2423,164 @@ namespace Scutum.Service
             {
                 throw;
             }
+        }
+
+        #endregion
+
+        #region 周期任务
+
+        public int PushEqCycleOrders()
+        {
+            var now = DateTime.Now;
+            var admin = _DbContext.User.AsNoTracking()
+                .FirstOrDefault(u => u.UserCode == SystemUserCode && u.IsDelete == false);
+            if (admin == null)
+            {
+                _Logger.LogError("未找到系统内部账号 {UserCode}，未生成设备点检单和保养单", SystemUserCode);
+                return 0;
+            }
+
+            var planDate = DateOnly.FromDateTime(now);
+            var workingDeptIds = _DbContext.WorkingCalendar.AsNoTracking()
+                .Where(c => c.TargetDate == planDate && c.IsWorkDay)
+                .Select(c => c.DeptId)
+                .Distinct()
+                .ToList();
+            if (workingDeptIds.Count == 0)
+                return 0;
+
+            var repairingEqIds = (
+                from order in _DbContext.EqRepairOrder.AsNoTracking()
+                join req in _DbContext.EqRepairReq.AsNoTracking() on order.EqRepairReqId equals req.EqRepairReqId
+                where order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Completed
+                select req.EqId)
+                .Distinct()
+                .ToList();
+
+            return PushDueInspOrders(now, admin.UserId, workingDeptIds, repairingEqIds)
+                + PushDueMaintOrders(now, admin.UserId, workingDeptIds, repairingEqIds);
+        }
+
+        private int PushDueInspOrders(DateTime now, int createdBy, List<int> workingDeptIds, List<int> repairingEqIds)
+        {
+            var released = (int)EqSpecStatus.Release;
+            var none = (int)EqMaintCycleType.None;
+            var specs = _DbContext.EqInspSpec.AsNoTracking()
+                .Where(s => s.EqInspSpecStatus == released && s.InspCycleType != none)
+                .Select(s => new { s.EqInspSpecId, s.EqClassId, s.InspCycleType, s.CycleValue })
+                .ToList()
+                .Where(s => EqMaintCycleSchedule.IsDue(s.InspCycleType, s.CycleValue, now))
+                .ToList();
+            if (specs.Count == 0)
+                return 0;
+
+            var minuteStart = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+            var minuteEnd = minuteStart.AddMinutes(1);
+            var planDate = DateOnly.FromDateTime(now);
+            var created = 0;
+
+            foreach (var spec in specs)
+            {
+                if (!_DbContext.EqInspItem.Any(i => i.EqInspSpecId == spec.EqInspSpecId))
+                    continue;
+
+                var eqIds = _DbContext.Eq.AsNoTracking()
+                    .Where(e => e.EqClassId == spec.EqClassId && e.IsEnable && e.DeptId != null && workingDeptIds.Contains(e.DeptId.Value) && !repairingEqIds.Contains(e.EqId))
+                    .Select(e => e.EqId)
+                    .ToList();
+                foreach (var eqId in eqIds)
+                {
+                    try
+                    {
+                        var exists = _DbContext.EqInspOrder.Any(o =>
+                            o.EqId == eqId
+                            && o.EqInspSpecId == spec.EqInspSpecId
+                            && o.PlanDate == planDate
+                            && o.CreatedAt >= minuteStart
+                            && o.CreatedAt < minuteEnd);
+                        if (exists)
+                            continue;
+
+                        CreateEqInspOrder(new EqInspOrderDto
+                        {
+                            OrderNO = _SystemMgmtService.GetOrderNo((int)OrderType.EqInspOrder),
+                            EqId = eqId,
+                            EqInspSpecId = spec.EqInspSpecId,
+                            PlanDate = planDate,
+                            CreatedBy = createdBy,
+                            Memo = SystemGeneratedMemo
+                        });
+                        created++;
+                    }
+                    catch (Exception ex)
+                    {
+                        _Logger.LogError(ex, "定时生成点检单失败 EqId={EqId} EqInspSpecId={EqInspSpecId}", eqId, spec.EqInspSpecId);
+                    }
+                }
+            }
+
+            return created;
+        }
+
+        private int PushDueMaintOrders(DateTime now, int createdBy, List<int> workingDeptIds, List<int> repairingEqIds)
+        {
+            var released = (int)EqSpecStatus.Release;
+            var none = (int)EqMaintCycleType.None;
+            var specs = _DbContext.EqMaintSpec.AsNoTracking()
+                .Where(s => s.EqMaintSpecStatus == released && s.MaintCycleType != none)
+                .Select(s => new { s.EqMaintSpecId, s.EqClassId, s.MaintCycleType, s.CycleValue })
+                .ToList()
+                .Where(s => EqMaintCycleSchedule.IsDue(s.MaintCycleType, s.CycleValue, now))
+                .ToList();
+            if (specs.Count == 0)
+                return 0;
+
+            var minuteStart = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
+            var minuteEnd = minuteStart.AddMinutes(1);
+            var planDate = DateOnly.FromDateTime(now);
+            var created = 0;
+
+            foreach (var spec in specs)
+            {
+                if (!_DbContext.EqMaintItem.Any(i => i.EqMaintSpecId == spec.EqMaintSpecId))
+                    continue;
+
+                var eqIds = _DbContext.Eq.AsNoTracking()
+                    .Where(e => e.EqClassId == spec.EqClassId && e.IsEnable && e.DeptId != null && workingDeptIds.Contains(e.DeptId.Value) && !repairingEqIds.Contains(e.EqId))
+                    .Select(e => e.EqId)
+                    .ToList();
+                foreach (var eqId in eqIds)
+                {
+                    try
+                    {
+                        var exists = _DbContext.EqMaintOrder.Any(o =>
+                            o.EqId == eqId
+                            && o.EqMaintSpecId == spec.EqMaintSpecId
+                            && o.PlanDate == planDate
+                            && o.CreatedAt >= minuteStart
+                            && o.CreatedAt < minuteEnd);
+                        if (exists)
+                            continue;
+
+                        CreateEqMaintOrder(new EqMaintOrderDto
+                        {
+                            OrderNO = _SystemMgmtService.GetOrderNo((int)OrderType.EqMaintOrder),
+                            EqId = eqId,
+                            EqMaintSpecId = spec.EqMaintSpecId,
+                            PlanDate = planDate,
+                            CreatedBy = createdBy,
+                            Memo = SystemGeneratedMemo
+                        });
+                        created++;
+                    }
+                    catch (Exception ex)
+                    {
+                        _Logger.LogError(ex, "定时生成保养单失败 EqId={EqId} EqMaintSpecId={EqMaintSpecId}", eqId, spec.EqMaintSpecId);
+                    }
+                }
+            }
+
+            return created;
         }
 
         #endregion

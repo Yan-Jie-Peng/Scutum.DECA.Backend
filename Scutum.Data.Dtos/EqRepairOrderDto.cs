@@ -78,9 +78,39 @@ public class EqRepairOrderDto
     public DateTime? CompletedAt { get; set; }
 
     /// <summary>
-    /// 关闭时间
+    /// 确认时间
     /// </summary>
     public DateTime? ClosedAt { get; set; }
+
+    /// <summary>
+    /// 审核人标识
+    /// </summary>
+    public int? ApprovedBy { get; set; }
+
+    /// <summary>
+    /// 审核人姓名
+    /// </summary>
+    public string ApprovedByName { get; set; }
+
+    /// <summary>
+    /// 审核时间
+    /// </summary>
+    public DateTime? ApprovedAt { get; set; }
+
+    /// <summary>
+    /// 确认人标识
+    /// </summary>
+    public int? ClosedBy { get; set; }
+
+    /// <summary>
+    /// 确认人姓名
+    /// </summary>
+    public string ClosedByName { get; set; }
+
+    /// <summary>
+    /// 维修结果：true 成功，false 失败；确认前为空
+    /// </summary>
+    public bool? RepairResult { get; set; }
 
     /// <summary>
     /// 创建人标识

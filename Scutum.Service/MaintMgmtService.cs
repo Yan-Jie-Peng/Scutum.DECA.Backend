@@ -1963,6 +1963,10 @@ namespace Scutum.Service
                         from cu in cuu.DefaultIfEmpty()
                         join au in _DbContext.User.AsNoTracking() on a.ApprovedBy equals au.UserId into auu
                         from au in auu.DefaultIfEmpty()
+                        let orderStatus = _DbContext.EqRepairOrder
+                            .Where(x => x.EqRepairReqId == a.EqRepairReqId)
+                            .Select(x => (int?)x.EqRepairOrderStatus)
+                            .FirstOrDefault()
                         select new EqRepairReqDto
                         {
                             EqRepairReqId = a.EqRepairReqId,
@@ -1974,7 +1978,19 @@ namespace Scutum.Service
                             EqFailureCode = f.EqFailureCode,
                             EqFailureName = f.EqFailureName,
                             EqFailureDesc = a.EqFailureDesc,
-                            EqRepairReqStatus = a.EqRepairReqStatus,
+                            EqRepairReqStatus = (a.EqRepairReqStatus == (int)EqRepairReqStatus.Approved
+                                                || a.EqRepairReqStatus == (int)EqRepairReqStatus.Closed)
+                                                && orderStatus != null
+                                ? (orderStatus == (int)EqRepairOrderStatus.PendingAudit
+                                   || orderStatus == (int)EqRepairOrderStatus.Approved
+                                   || orderStatus == (int)EqRepairOrderStatus.InRepair
+                                    ? (int)EqRepairReqStatus.Working
+                                    : orderStatus == (int)EqRepairOrderStatus.PendingConfirm
+                                        ? (int)EqRepairReqStatus.Confirm
+                                        : orderStatus == (int)EqRepairOrderStatus.Completed
+                                            ? (int)EqRepairReqStatus.Closed
+                                            : a.EqRepairReqStatus)
+                                : a.EqRepairReqStatus,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = cu.UserName,
                             CreatedAt = a.CreatedAt,
@@ -1988,12 +2004,21 @@ namespace Scutum.Service
                                              {
                                                  EqRepairOrderId = x.EqRepairOrderId,
                                                  EqRepairReqId = x.EqRepairReqId,
+                                                 AssignTo = x.AssignTo,
+                                                 RootCause = x.RootCause,
+                                                 Solution = x.Solution,
                                                  CompletedAt = x.CompletedAt,
+                                                 ClosedAt = x.ClosedAt,
+                                                 ApprovedBy = x.ApprovedBy,
+                                                 ApprovedAt = x.ApprovedAt,
+                                                 ClosedBy = x.ClosedBy,
+                                                 RepairResult = x.RepairResult,
                                                  CreatedAt = x.CreatedAt,
                                                  CreatedBy = x.CreatedBy,
                                                  EqRepairOrderStatus = x.EqRepairOrderStatus,
                                                  EqRepairOrderNO = x.EqRepairOrderNO,
-                                                 StartedAt = x.StartedAt
+                                                 StartedAt = x.StartedAt,
+                                                 Memo = x.Memo
                                              }).ToList()
                         };
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
@@ -2051,12 +2076,17 @@ namespace Scutum.Service
             }
         }
 
-        public int CreateEqRepairOrderFromReq(int eqRepairReqId, EqRepairOrderDto entity)
+        #endregion
+
+        #region EqRepairOrder
+
+        public int CreateEqRepairOrder(int eqRepairReqId, EqRepairOrderDto entity)
         {
             try
             {
                 if (entity == null) throw new BusinessException("维修单数据不能为空");
                 if (string.IsNullOrWhiteSpace(entity.EqRepairOrderNO)) throw new BusinessException("维修单号不能为空");
+                if (string.IsNullOrWhiteSpace(entity.Solution)) throw new BusinessException("解决方案不能为空");
                 EnsureOpUserExists(entity.CreatedBy);
 
                 var req = _DbContext.EqRepairReq.Find(eqRepairReqId);
@@ -2070,14 +2100,10 @@ namespace Scutum.Service
                 var openOrder = (
                     from order in _DbContext.EqRepairOrder
                     join repairReq in _DbContext.EqRepairReq on order.EqRepairReqId equals repairReq.EqRepairReqId
-                    where repairReq.EqId == req.EqId && order.CompletedAt == null
+                    where repairReq.EqId == req.EqId && order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Completed
                     select new { order.EqRepairOrderNO }).FirstOrDefault();
                 if (openOrder != null)
                     throw new BusinessException($"该设备存在未结束的维修单【{openOrder.EqRepairOrderNO}】，不能建立新的维修单");
-
-                if (entity.AssignTo.HasValue && entity.AssignTo > 0 &&
-                    !_DbContext.User.Any(x => x.UserId == entity.AssignTo))
-                    throw new BusinessException("未找到审核人.");
 
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
@@ -2086,17 +2112,14 @@ namespace Scutum.Service
                     {
                         EqRepairOrderNO = entity.EqRepairOrderNO,
                         EqRepairReqId = eqRepairReqId,
-                        AssignTo = entity.AssignTo > 0 ? entity.AssignTo : null,
-                        RootCause = entity.RootCause ?? "",
-                        Solution = entity.Solution ?? "",
-                        EqRepairOrderStatus = (int)EqRepairOrderStatus.Created,
+                        RootCause = "",
+                        Solution = entity.Solution,
+                        EqRepairOrderStatus = (int)EqRepairOrderStatus.PendingAudit,
                         CreatedAt = now,
                         CreatedBy = entity.CreatedBy,
                         Memo = entity.Memo ?? ""
                     };
                     _DbContext.EqRepairOrder.Add(order);
-
-                    req.EqRepairReqStatus = (int)EqRepairReqStatus.Closed;
                     _DbContext.SaveChanges();
                     ts.Commit();
                     return order.EqRepairOrderId;
@@ -2108,30 +2131,46 @@ namespace Scutum.Service
             }
         }
 
-        #endregion
-
-        #region EqRepairOrder
-
         public void UpdateEqRepairOrder(EqRepairOrderDto entity)
         {
             try
             {
                 if (entity == null || entity.EqRepairOrderId <= 0) throw new BusinessException("数据无效");
+                if (string.IsNullOrWhiteSpace(entity.Solution)) throw new BusinessException("解决方案不能为空");
                 var order = _DbContext.EqRepairOrder.Find(entity.EqRepairOrderId);
                 if (order == null) throw new BusinessException("未找到任何记录.");
-                if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Created &&
-                    order.EqRepairOrderStatus != (int)EqRepairOrderStatus.InRepair)
-                    throw new BusinessException("当前状态不允许修改维修单.");
+                if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.PendingAudit)
+                    throw new BusinessException("不是待审核状态，不能修改");
 
-                if (entity.AssignTo.HasValue && entity.AssignTo > 0 &&
-                    !_DbContext.User.Any(x => x.UserId == entity.AssignTo))
-                    throw new BusinessException("未找到审核人.");
-
-                order.AssignTo = entity.AssignTo > 0 ? entity.AssignTo : order.AssignTo;
-                order.RootCause = entity.RootCause ?? order.RootCause;
-                order.Solution = entity.Solution ?? order.Solution;
-                order.Memo = entity.Memo ?? order.Memo;
+                order.Solution = entity.Solution;
+                order.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public void DeleteEqRepairOrderById(int id)
+        {
+            try
+            {
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.EqRepairOrder.Find(id);
+                    if (order == null) throw new BusinessException("未找到任何记录.");
+                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.PendingAudit)
+                        throw new BusinessException("不是待审核状态，不能删除");
+
+                    var req = _DbContext.EqRepairReq.Find(order.EqRepairReqId);
+                    _DbContext.EqRepairOrder.Remove(order);
+                    if (req != null && req.EqRepairReqStatus == (int)EqRepairReqStatus.Closed)
+                        req.EqRepairReqStatus = (int)EqRepairReqStatus.Approved;
+
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
             }
             catch (Exception)
             {
@@ -2148,6 +2187,10 @@ namespace Scutum.Service
                         from u in cu.DefaultIfEmpty()
                         join at in _DbContext.User.AsNoTracking() on a.AssignTo equals at.UserId into atu
                         from at in atu.DefaultIfEmpty()
+                        join ap in _DbContext.User.AsNoTracking() on a.ApprovedBy equals ap.UserId into apu
+                        from ap in apu.DefaultIfEmpty()
+                        join cb in _DbContext.User.AsNoTracking() on a.ClosedBy equals cb.UserId into cbu
+                        from cb in cbu.DefaultIfEmpty()
                         where a.EqRepairOrderId == id
                         select new EqRepairOrderDto
                         {
@@ -2166,6 +2209,12 @@ namespace Scutum.Service
                             StartedAt = a.StartedAt,
                             CompletedAt = a.CompletedAt,
                             ClosedAt = a.ClosedAt,
+                            ApprovedBy = a.ApprovedBy,
+                            ApprovedByName = ap.UserName,
+                            ApprovedAt = a.ApprovedAt,
+                            ClosedBy = a.ClosedBy,
+                            ClosedByName = cb.UserName,
+                            RepairResult = a.RepairResult,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = u.UserName,
                             CreatedAt = a.CreatedAt,
@@ -2183,6 +2232,10 @@ namespace Scutum.Service
                         from u in cu.DefaultIfEmpty()
                         join at in _DbContext.User.AsNoTracking() on a.AssignTo equals at.UserId into atu
                         from at in atu.DefaultIfEmpty()
+                        join ap in _DbContext.User.AsNoTracking() on a.ApprovedBy equals ap.UserId into apu
+                        from ap in apu.DefaultIfEmpty()
+                        join cb in _DbContext.User.AsNoTracking() on a.ClosedBy equals cb.UserId into cbu
+                        from cb in cbu.DefaultIfEmpty()
                         select new EqRepairOrderDto
                         {
                             EqRepairOrderId = a.EqRepairOrderId,
@@ -2200,6 +2253,12 @@ namespace Scutum.Service
                             StartedAt = a.StartedAt,
                             CompletedAt = a.CompletedAt,
                             ClosedAt = a.ClosedAt,
+                            ApprovedBy = a.ApprovedBy,
+                            ApprovedByName = ap.UserName,
+                            ApprovedAt = a.ApprovedAt,
+                            ClosedBy = a.ClosedBy,
+                            ClosedByName = cb.UserName,
+                            RepairResult = a.RepairResult,
                             CreatedBy = a.CreatedBy,
                             CreatedByName = u.UserName,
                             CreatedAt = a.CreatedAt,
@@ -2208,7 +2267,7 @@ namespace Scutum.Service
             return query.ToQueryResultByCondition(queryCondition ?? new QueryCondition());
         }
 
-        public void StartEqRepairOrder(int id, int userId)
+        public void ApproveEqRepairOrder(int id, int userId)
         {
             try
             {
@@ -2217,11 +2276,65 @@ namespace Scutum.Service
                 {
                     var order = _DbContext.EqRepairOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
-                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Created)
-                        throw new BusinessException("不是新建状态，不能开始维修");
+                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.PendingAudit)
+                        throw new BusinessException("不是待审核状态，不能审核");
+
+                    order.EqRepairOrderStatus = (int)EqRepairOrderStatus.Approved;
+                    order.ApprovedBy = userId;
+                    order.ApprovedAt = DateTime.Now;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public void UnApproveEqRepairOrder(int id, int userId)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.EqRepairOrder.Find(id);
+                    if (order == null) throw new BusinessException("未找到任何记录.");
+                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Approved)
+                        throw new BusinessException("不是已审核状态，不能撤审");
+
+                    order.EqRepairOrderStatus = (int)EqRepairOrderStatus.PendingAudit;
+                    order.ApprovedBy = null;
+                    order.ApprovedAt = null;
+                    _DbContext.SaveChanges();
+                    ts.Commit();
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        public void StartEqRepairOrder(int id, int userId, int assignTo = 0)
+        {
+            try
+            {
+                EnsureOpUserExists(userId);
+                var repairUserId = assignTo > 0 ? assignTo : userId;
+                if (!_DbContext.User.Any(x => x.UserId == repairUserId))
+                    throw new BusinessException("未找到维修员.");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    var order = _DbContext.EqRepairOrder.Find(id);
+                    if (order == null) throw new BusinessException("未找到任何记录.");
+                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Approved)
+                        throw new BusinessException("不是已审核状态，不能开始维修");
 
                     order.EqRepairOrderStatus = (int)EqRepairOrderStatus.InRepair;
-                    order.AssignTo = order.AssignTo ?? userId;
+                    order.AssignTo = repairUserId;
                     order.StartedAt = DateTime.Now;
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -2233,7 +2346,7 @@ namespace Scutum.Service
             }
         }
 
-        public void CompleteEqRepairOrder(int id, int userId)
+        public void CompleteEqRepairOrder(int id, int userId, string rootCause)
         {
             try
             {
@@ -2243,9 +2356,10 @@ namespace Scutum.Service
                     var order = _DbContext.EqRepairOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
                     if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.InRepair)
-                        throw new BusinessException("不是维修中状态，不能完成维修.");
+                        throw new BusinessException("不是维修中状态，不能结束维修");
 
-                    order.EqRepairOrderStatus = (int)EqRepairOrderStatus.Completed;
+                    order.RootCause = rootCause ?? "";
+                    order.EqRepairOrderStatus = (int)EqRepairOrderStatus.PendingConfirm;
                     order.CompletedAt = DateTime.Now;
                     _DbContext.SaveChanges();
                     ts.Commit();
@@ -2257,22 +2371,24 @@ namespace Scutum.Service
             }
         }
 
-        public void CloseEqRepairOrder(int id, int userId)
+        public void ConfirmEqRepairOrder(int id, int userId, bool? repairResult)
         {
             try
             {
                 EnsureOpUserExists(userId);
+                if (!repairResult.HasValue) throw new BusinessException("请填写维修结果");
+
                 using (var ts = _DbContext.Database.BeginTransaction())
                 {
                     var order = _DbContext.EqRepairOrder.Find(id);
                     if (order == null) throw new BusinessException("未找到任何记录.");
-                    if (order.EqRepairOrderStatus == (int)EqRepairOrderStatus.Closed)
-                        throw new BusinessException("维修单已关闭");
-                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.Completed)
-                        throw new BusinessException("只有已完成状态的维修单才能关闭");
+                    if (order.EqRepairOrderStatus != (int)EqRepairOrderStatus.PendingConfirm)
+                        throw new BusinessException("不是待确认状态，不能确认维修");
 
-                    order.EqRepairOrderStatus = (int)EqRepairOrderStatus.Closed;
+                    order.RepairResult = repairResult.Value;
+                    order.ClosedBy = userId;
                     order.ClosedAt = DateTime.Now;
+                    order.EqRepairOrderStatus = (int)EqRepairOrderStatus.Completed;
                     _DbContext.SaveChanges();
                     ts.Commit();
                 }

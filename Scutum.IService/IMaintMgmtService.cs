@@ -169,23 +169,29 @@ namespace Scutum.IService
 
         void UnApproveEqRepairReq(int id, int userId);
 
-        int CreateEqRepairOrderFromReq(int eqRepairReqId, EqRepairOrderDto entity);
-
         #endregion
 
         #region EqRepairOrder
 
+        int CreateEqRepairOrder(int eqRepairReqId, EqRepairOrderDto entity);
+
         void UpdateEqRepairOrder(EqRepairOrderDto entity);
+
+        void DeleteEqRepairOrderById(int id);
 
         EqRepairOrderDto GetEqRepairOrderById(int id);
 
         QueryResult<EqRepairOrderDto> GetEqRepairOrderList(QueryCondition queryCondition);
 
-        void StartEqRepairOrder(int id, int userId);
+        void ApproveEqRepairOrder(int id, int userId);
 
-        void CompleteEqRepairOrder(int id, int userId);
+        void UnApproveEqRepairOrder(int id, int userId);
 
-        void CloseEqRepairOrder(int id, int userId);
+        void StartEqRepairOrder(int id, int userId, int assignTo = 0);
+
+        void CompleteEqRepairOrder(int id, int userId, string rootCause);
+
+        void ConfirmEqRepairOrder(int id, int userId, bool? repairResult);
 
         #endregion
     }

@@ -405,18 +405,24 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success();
         }
 
-        [HttpPost]
-        public ExecResult<int> CreateEqRepairOrderFromReq(int eqRepairReqId, EqRepairOrderDto entity) =>
-            ExecResult.Success(_Service.CreateEqRepairOrderFromReq(eqRepairReqId, entity));
-
         #endregion
 
         #region EqRepairOrder
+        [HttpPost]
+        public ExecResult<int> CreateEqRepairOrder(int eqRepairReqId, EqRepairOrderDto entity) =>
+            ExecResult.Success(_Service.CreateEqRepairOrder(eqRepairReqId, entity));
 
         [HttpPost]
         public ExecResult UpdateEqRepairOrder(EqRepairOrderDto entity)
         {
             _Service.UpdateEqRepairOrder(entity);
+            return ExecResult.Success();
+        }
+
+        [HttpGet]
+        public ExecResult DeleteEqRepairOrderById(int id)
+        {
+            _Service.DeleteEqRepairOrderById(id);
             return ExecResult.Success();
         }
 
@@ -428,23 +434,37 @@ namespace Scutum.Api.Controllers
             ExecResult.Success(_Service.GetEqRepairOrderList(queryCondition));
 
         [HttpPost]
-        public ExecResult StartEqRepairOrder(int id, int userId)
+        public ExecResult ApproveEqRepairOrder(int id, int userId)
         {
-            _Service.StartEqRepairOrder(id, userId);
+            _Service.ApproveEqRepairOrder(id, userId);
             return ExecResult.Success();
         }
 
         [HttpPost]
-        public ExecResult CompleteEqRepairOrder(int id, int userId)
+        public ExecResult UnApproveEqRepairOrder(int id, int userId)
         {
-            _Service.CompleteEqRepairOrder(id, userId);
+            _Service.UnApproveEqRepairOrder(id, userId);
             return ExecResult.Success();
         }
 
         [HttpPost]
-        public ExecResult CloseEqRepairOrder(int id, int userId)
+        public ExecResult StartEqRepairOrder(int id, int userId, int assignTo = 0)
         {
-            _Service.CloseEqRepairOrder(id, userId);
+            _Service.StartEqRepairOrder(id, userId, assignTo);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult CompleteEqRepairOrder(int id, int userId, string rootCause)
+        {
+            _Service.CompleteEqRepairOrder(id, userId, rootCause);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
+        public ExecResult ConfirmEqRepairOrder(int id, int userId, bool? repairResult)
+        {
+            _Service.ConfirmEqRepairOrder(id, userId, repairResult);
             return ExecResult.Success();
         }
 

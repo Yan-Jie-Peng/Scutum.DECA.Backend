@@ -632,27 +632,34 @@ namespace Scutum.Core
     /// </summary>
     public enum EqRepairReqStatus
     {
-        [Display(Name = "建立")]
+        [Display(Name = "待审核")]
         Created = 100,
         [Display(Name = "已审核")]
         Approved = 200,
-        [Display(Name = "已关闭")]
+        [Display(Name = "维修中")]
+        Working = 210,
+        [Display(Name = "待确认")]
+        Confirm = 220,
+        [Display(Name = "已结案")]
         Closed = 300
     }
 
     /// <summary>
-    /// 设备维修单状态
+    /// 设备维修单状态。
+    /// 100 待审核，150 已审核，200 维修中，300 待确认，400 已完成。
     /// </summary>
     public enum EqRepairOrderStatus
     {
-        [Display(Name = "建立")]
-        Created = 100,
+        [Display(Name = "待审核")]
+        PendingAudit = 100,
+        [Display(Name = "已审核")]
+        Approved = 150,
         [Display(Name = "维修中")]
         InRepair = 200,
+        [Display(Name = "待确认")]
+        PendingConfirm = 300,
         [Display(Name = "已完成")]
-        Completed = 300,
-        [Display(Name = "已关闭")]
-        Closed = 400
+        Completed = 400
     }
 
     /// <summary>

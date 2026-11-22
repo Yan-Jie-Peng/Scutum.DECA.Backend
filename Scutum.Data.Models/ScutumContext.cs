@@ -1904,6 +1904,7 @@ public partial class ScutumContext : DbContext
             entity.HasKey(e => e.EqRepairOrderId).HasName("PK_EQREPAIRORDER");
 
             entity.Property(e => e.EqRepairOrderId).HasDefaultValueSql("\"nextval\"('\"EqRepairOrder_EqRepairOrderId_seq1\"'::\"regclass\")");
+            entity.Property(e => e.ApprovedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.ClosedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CompletedAt).HasColumnType("timestamp without time zone");
             entity.Property(e => e.CreatedAt).HasColumnType("timestamp without time zone");
@@ -1921,10 +1922,20 @@ public partial class ScutumContext : DbContext
                 .HasMaxLength(500);
             entity.Property(e => e.StartedAt).HasColumnType("timestamp without time zone");
 
+            entity.HasOne(d => d.ApprovedByNavigation).WithMany(p => p.EqRepairOrderApprovedByNavigation)
+                .HasForeignKey(d => d.ApprovedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQRO_REF_APUSER");
+
             entity.HasOne(d => d.AssignToNavigation).WithMany(p => p.EqRepairOrderAssignToNavigation)
                 .HasForeignKey(d => d.AssignTo)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_EQRO_REF_ASUSER");
+
+            entity.HasOne(d => d.ClosedByNavigation).WithMany(p => p.EqRepairOrderClosedByNavigation)
+                .HasForeignKey(d => d.ClosedBy)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_EQRO_REF_CLUSER");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.EqRepairOrderCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)

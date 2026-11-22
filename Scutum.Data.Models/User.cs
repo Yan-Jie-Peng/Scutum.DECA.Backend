@@ -80,7 +80,11 @@ public partial class User
 
     public virtual ICollection<EqMaintSpec> EqMaintSpecReviewedByNavigation { get; set; } = new List<EqMaintSpec>();
 
+    public virtual ICollection<EqRepairOrder> EqRepairOrderApprovedByNavigation { get; set; } = new List<EqRepairOrder>();
+
     public virtual ICollection<EqRepairOrder> EqRepairOrderAssignToNavigation { get; set; } = new List<EqRepairOrder>();
+
+    public virtual ICollection<EqRepairOrder> EqRepairOrderClosedByNavigation { get; set; } = new List<EqRepairOrder>();
 
     public virtual ICollection<EqRepairOrder> EqRepairOrderCreatedByNavigation { get; set; } = new List<EqRepairOrder>();
 

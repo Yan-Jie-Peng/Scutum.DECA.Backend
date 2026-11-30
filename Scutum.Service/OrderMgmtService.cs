@@ -2842,6 +2842,20 @@ namespace Scutum.Service
                 }
 
                 var orderIds = pageResult.Collection.Select(o => o.MfgOrderId).ToList();
+                var activeAsgmtStatus = (int)RcdStatus.Active;
+
+                var workCenterNameByOrder = (
+                    from wo in _DbContext.WorkOrder.AsNoTracking()
+                    join asgmt in _DbContext.WorkOrderCenterAsgmt.AsNoTracking() on wo.WorkOrderId equals asgmt.WorkOrderId
+                    join wc in _DbContext.WorkCenter.AsNoTracking() on asgmt.WorkCenterId equals wc.WorkCenterId
+                    where orderIds.Contains(wo.MfgOrderId) && asgmt.RcdStatus == activeAsgmtStatus
+                    select new { wo.MfgOrderId, wc.WorkCenterName }
+                ).ToList()
+                .GroupBy(x => x.MfgOrderId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => string.Join(",", g.Select(x => x.WorkCenterName).Where(n => !string.IsNullOrEmpty(n)).Distinct())
+                );
 
                 var actualQtyByOrder = (
                     from wco in _DbContext.WorkCpltOrder.AsNoTracking()
@@ -2864,6 +2878,10 @@ namespace Scutum.Service
 
                 foreach (var item in pageResult.Collection)
                 {
+                    item.WorkCenterName = workCenterNameByOrder.TryGetValue(item.MfgOrderId, out var workCenterName)
+                        ? workCenterName
+                        : "";
+
                     item.ActualQty = actualQtyByOrder.TryGetValue(item.MfgOrderId, out var actualQty) ? actualQty : 0m;
                     item.AttainmentRate = item.PlanQty > 0
                         ? Math.Round(item.ActualQty / item.PlanQty * 100m, 2)

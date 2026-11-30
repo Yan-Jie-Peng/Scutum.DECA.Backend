@@ -48,6 +48,11 @@ public class MfgOrderRateReportDto
     public string ProductName { get; set; }
 
     /// <summary>
+    /// 生产中心名称（订单下有效工单中心，多个用逗号分隔）
+    /// </summary>
+    public string WorkCenterName { get; set; }
+
+    /// <summary>
     /// 区域 ID
     /// </summary>
     public int AreaId { get; set; }

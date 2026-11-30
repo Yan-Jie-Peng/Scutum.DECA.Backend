@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Linq.Dynamic.Core;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +18,10 @@ namespace Scutum.Service
     {
         private const string SystemUserCode = "admin";
         private const string SystemGeneratedMemo = "系统定时生成";
+        private const string AttachmentSourceEqInspOrder = "EqInspOrder";
+        private const string AttachmentSourceEqMaintOrder = "EqMaintOrder";
+        private const string AttachmentSourceEqRepairReq = "EqRepairReq";
+        private const string AttachmentSourceEqRepairOrder = "EqRepairOrder";
 
         private readonly ScutumContext _DbContext;
         private readonly IHttpContextAccessor _HttpContext;
@@ -1198,7 +1203,8 @@ namespace Scutum.Service
                 EqInspDetail = order.EqInspDetail
                     .OrderBy(x => x.EqInspItem?.EqInspItemSn ?? 0)
                     .Select(ToEqInspDetailDto)
-                    .ToList()
+                    .ToList(),
+                Attachment = GetAttachments(AttachmentSourceEqInspOrder, order.EqInspOrderId)
             };
         }
 
@@ -1260,6 +1266,7 @@ namespace Scutum.Service
                     }
 
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqInspOrder, order.EqInspOrderId, entity.Attachment);
                     ts.Commit();
                     return order.EqInspOrderId;
                 }
@@ -1287,6 +1294,7 @@ namespace Scutum.Service
                     ApplyEqInspOrderData(order, entity);
                     order.EqInspOrderStatus = (int)EqInspOrderStatus.InProcess;
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqInspOrder, order.EqInspOrderId, entity.Attachment);
                     ts.Commit();
                 }
             }
@@ -1308,6 +1316,7 @@ namespace Scutum.Service
                         order.EqInspOrderStatus != (int)EqInspOrderStatus.InProcess)
                         throw new BusinessException("只有创建待作业或作业中的点检单才能删除.");
 
+                    DeleteAttachments(AttachmentSourceEqInspOrder, id);
                     _DbContext.EqInspDetail.RemoveRange(_DbContext.EqInspDetail.Where(x => x.EqInspOrderId == id));
                     _DbContext.EqInspOrder.Remove(order);
                     _DbContext.SaveChanges();
@@ -1392,6 +1401,7 @@ namespace Scutum.Service
                         throw new BusinessException("点检员不能为空");
                     order.EqInspOrderStatus = (int)EqInspOrderStatus.PendingReview;
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqInspOrder, order.EqInspOrderId, entity.Attachment);
                     ts.Commit();
                 }
             }
@@ -1537,7 +1547,8 @@ namespace Scutum.Service
                     EqMaintItemName = d.EqMaintItem?.EqMaintItemName,
                     IsDone = d.IsDone,
                     Remark = d.Remark
-                }).ToList()
+                }).ToList(),
+                Attachment = GetAttachments(AttachmentSourceEqMaintOrder, order.EqMaintOrderId)
             };
         }
 
@@ -1600,6 +1611,7 @@ namespace Scutum.Service
                     }
 
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqMaintOrder, order.EqMaintOrderId, entity.Attachment);
                     ts.Commit();
                     return order.EqMaintOrderId;
                 }
@@ -1627,6 +1639,7 @@ namespace Scutum.Service
                     ApplyEqMaintOrderData(order, entity);
                     order.EqMaintOrderStatus = (int)EqMaintOrderStatus.InProcess;
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqMaintOrder, order.EqMaintOrderId, entity.Attachment);
                     ts.Commit();
                 }
             }
@@ -1648,6 +1661,7 @@ namespace Scutum.Service
                         order.EqMaintOrderStatus != (int)EqMaintOrderStatus.InProcess)
                         throw new BusinessException("只有创建待作业或作业中的保养单才能删除.");
 
+                    DeleteAttachments(AttachmentSourceEqMaintOrder, id);
                     _DbContext.EqMaintOrderDetail.RemoveRange(_DbContext.EqMaintOrderDetail.Where(x => x.EqMaintOrderId == id));
                     _DbContext.EqMaintOrder.Remove(order);
                     _DbContext.SaveChanges();
@@ -1733,6 +1747,7 @@ namespace Scutum.Service
                         throw new BusinessException("保养员不能为空");
                     order.EqMaintOrderStatus = (int)EqMaintOrderStatus.PendingReview;
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqMaintOrder, order.EqMaintOrderId, entity.Attachment);
                     ts.Commit();
                 }
             }
@@ -1876,6 +1891,7 @@ namespace Scutum.Service
                 };
                 _DbContext.EqRepairReq.Add(model);
                 _DbContext.SaveChanges();
+                SaveAttachments(AttachmentSourceEqRepairReq, model.EqRepairReqId, entity.Attachment);
                 return model.EqRepairReqId;
             }
             catch (Exception)
@@ -1902,6 +1918,7 @@ namespace Scutum.Service
                 model.EqFailureDesc = entity.EqFailureDesc ?? "";
                 model.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
+                SaveAttachments(AttachmentSourceEqRepairReq, model.EqRepairReqId, entity.Attachment);
             }
             catch (Exception)
             {
@@ -1920,6 +1937,7 @@ namespace Scutum.Service
                 if (_DbContext.EqRepairOrder.Any(x => x.EqRepairReqId == id))
                     throw new BusinessException("维修申请已生成维修单.");
 
+                DeleteAttachments(AttachmentSourceEqRepairReq, id);
                 _DbContext.EqRepairReq.Remove(model);
                 _DbContext.SaveChanges();
             }
@@ -1962,7 +1980,10 @@ namespace Scutum.Service
                             ApprovedAt = a.ApprovedAt,
                             Memo = a.Memo
                         };
-            return query.FirstOrDefault();
+            var dto = query.FirstOrDefault();
+            if (dto != null)
+                dto.Attachment = GetAttachments(AttachmentSourceEqRepairReq, dto.EqRepairReqId);
+            return dto;
         }
 
         public QueryResult<EqRepairReqDto> GetEqRepairReqList(QueryCondition queryCondition)
@@ -2141,6 +2162,7 @@ namespace Scutum.Service
                     };
                     _DbContext.EqRepairOrder.Add(order);
                     _DbContext.SaveChanges();
+                    SaveAttachments(AttachmentSourceEqRepairOrder, order.EqRepairOrderId, entity.Attachment);
                     ts.Commit();
                     return order.EqRepairOrderId;
                 }
@@ -2165,6 +2187,7 @@ namespace Scutum.Service
                 order.Solution = entity.Solution;
                 order.Memo = entity.Memo ?? "";
                 _DbContext.SaveChanges();
+                SaveAttachments(AttachmentSourceEqRepairOrder, order.EqRepairOrderId, entity.Attachment);
             }
             catch (Exception)
             {
@@ -2184,6 +2207,7 @@ namespace Scutum.Service
                         throw new BusinessException("不是待审核状态，不能删除");
 
                     var req = _DbContext.EqRepairReq.Find(order.EqRepairReqId);
+                    DeleteAttachments(AttachmentSourceEqRepairOrder, id);
                     _DbContext.EqRepairOrder.Remove(order);
                     if (req != null && req.EqRepairReqStatus == (int)EqRepairReqStatus.Closed)
                         req.EqRepairReqStatus = (int)EqRepairReqStatus.Approved;
@@ -2243,7 +2267,10 @@ namespace Scutum.Service
                             CreatedAt = a.CreatedAt,
                             Memo = a.Memo
                         };
-            return query.FirstOrDefault();
+            var dto = query.FirstOrDefault();
+            if (dto != null)
+                dto.Attachment = GetAttachments(AttachmentSourceEqRepairOrder, dto.EqRepairOrderId);
+            return dto;
         }
 
         public QueryResult<EqRepairOrderDto> GetEqRepairOrderList(QueryCondition queryCondition)
@@ -2581,6 +2608,79 @@ namespace Scutum.Service
             }
 
             return created;
+        }
+
+        #endregion
+
+        #region Attachment
+
+        private List<AttachmentDto> GetAttachments(string sourceType, int sourceId)
+        {
+            if (sourceId <= 0) return new List<AttachmentDto>();
+            return (from aa in _DbContext.Attachment.AsNoTracking()
+                    where aa.SourceType == sourceType && aa.SourceId == sourceId
+                    orderby aa.AttachmentId
+                    select new AttachmentDto
+                    {
+                        AttachmentId = aa.AttachmentId,
+                        SourceType = aa.SourceType,
+                        SourceId = aa.SourceId,
+                        ServerPath = aa.ServerPath,
+                        FileType = aa.FileType,
+                        FileName = aa.FileName,
+                        FileMD5 = aa.FileMD5,
+                        ServerFileName = aa.ServerFileName,
+                        UploadDateTime = aa.UploadDateTime,
+                        Memo = aa.Memo
+                    }).ToList();
+        }
+
+        private void SaveAttachments(string sourceType, int sourceId, IList<AttachmentDto> attachments)
+        {
+            if (sourceId <= 0 || string.IsNullOrWhiteSpace(sourceType)) return;
+
+            _DbContext.Attachment.RemoveRange(
+                _DbContext.Attachment.Where(m => m.SourceType == sourceType && m.SourceId == sourceId));
+            _DbContext.SaveChanges();
+
+            if (attachments == null || attachments.Count == 0) return;
+
+            foreach (var item in attachments)
+            {
+                if (item == null || string.IsNullOrEmpty(item.ServerPath)) continue;
+                var fileName = !string.IsNullOrWhiteSpace(item.FileName)
+                    ? item.FileName
+                    : Path.GetFileNameWithoutExtension(item.ServerPath);
+                var fileType = !string.IsNullOrWhiteSpace(item.FileType)
+                    ? item.FileType
+                    : Path.GetExtension(item.ServerPath);
+                var serverFileName = !string.IsNullOrWhiteSpace(item.ServerFileName)
+                    ? item.ServerFileName
+                    : Path.GetFileNameWithoutExtension(item.ServerPath);
+
+                _DbContext.Attachment.Add(new Attachment
+                {
+                    AttachmentId = 0,
+                    SourceType = sourceType,
+                    SourceId = sourceId,
+                    ServerPath = item.ServerPath,
+                    FileType = fileType ?? "",
+                    FileName = fileName ?? "",
+                    FileMD5 = item.FileMD5 ?? "",
+                    ServerFileName = serverFileName ?? "",
+                    UploadDateTime = item.UploadDateTime != default ? item.UploadDateTime : DateTime.Now,
+                    Memo = item.Memo ?? "",
+                });
+            }
+            _DbContext.SaveChanges();
+        }
+
+        private void DeleteAttachments(string sourceType, int sourceId)
+        {
+            if (sourceId <= 0 || string.IsNullOrWhiteSpace(sourceType)) return;
+            _DbContext.Attachment.RemoveRange(
+                _DbContext.Attachment.Where(m => m.SourceType == sourceType && m.SourceId == sourceId));
+            _DbContext.SaveChanges();
         }
 
         #endregion

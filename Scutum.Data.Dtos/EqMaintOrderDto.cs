@@ -140,4 +140,9 @@ public class EqMaintOrderDto
     /// 保养明细列表
     /// </summary>
     public List<EqMaintOrderDetailDto> EqMaintOrderDetail { get; set; } = new List<EqMaintOrderDetailDto>();
+
+    /// <summary>
+    /// 图样资料
+    /// </summary>
+    public List<AttachmentDto> Attachment { get; set; } = new List<AttachmentDto>();
 }

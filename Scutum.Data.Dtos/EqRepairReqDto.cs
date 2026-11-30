@@ -109,4 +109,9 @@ public class EqRepairReqDto
     public string Memo { get; set; }
 
     public List<EqRepairOrderDto> EqRepairOrder { get; set; } = new List<EqRepairOrderDto>();
+
+    /// <summary>
+    /// 图样资料
+    /// </summary>
+    public List<AttachmentDto> Attachment { get; set; } = new List<AttachmentDto>();
 }

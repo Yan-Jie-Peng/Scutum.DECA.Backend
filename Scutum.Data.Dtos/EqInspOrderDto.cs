@@ -142,4 +142,9 @@ public class EqInspOrderDto
     /// 点检明细列表
     /// </summary>
     public List<EqInspDetailDto> EqInspDetail { get; set; } = new List<EqInspDetailDto>();
+
+    /// <summary>
+    /// 图样资料
+    /// </summary>
+    public List<AttachmentDto> Attachment { get; set; } = new List<AttachmentDto>();
 }

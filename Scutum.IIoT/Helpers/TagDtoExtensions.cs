@@ -22,11 +22,12 @@ namespace Scutum.IIoT.Helpers
         }
 
         /// <summary>
-        /// 创建 Bad 状态副本（RealtimeValue = null, Status = "Bad"）。
+        /// 创建 Bad 状态副本。状态保持 Bad；若配置了非空 DefaultValue，则将该默认值写入点位值。
         /// </summary>
         public static TagDto CloneAsBad(this TagDto template)
         {
-            return template.CloneForData(null, "Bad");
+            var value = string.IsNullOrWhiteSpace(template.DefaultValue) ? null : template.DefaultValue;
+            return template.CloneForData(value, "Bad");
         }
     }
 }

@@ -104,6 +104,10 @@ namespace Scutum.IIoT
                                 if (tagNewest.RealtimeValue == null || tagNewest.RealtimeValue != tagBuffer.RealtimeValue)
                                 {
                                     var oldValue = tagNewest.RealtimeValue;
+                                    // IO 点状态为 Bad 时不刷新最后更新时间
+                                    if (tagNewest.TagType == (int)TagType.IO
+                                        && string.Equals(tagBuffer.Status, "Bad", StringComparison.OrdinalIgnoreCase))
+                                        tagBuffer.LastUpdateTime = tagNewest.LastUpdateTime;
                                     //更新Newest
                                     tagNewest.RealtimeValue = tagBuffer.RealtimeValue;
                                     tagNewest.LastUpdateTime = tagBuffer.LastUpdateTime;
@@ -122,6 +126,10 @@ namespace Scutum.IIoT
                                 {
                                     var oldValue = tagNewest.RealtimeValue;
                                     var valueChanged = oldValue != tagBuffer.RealtimeValue;
+                                    // IO 点状态为 Bad 时不刷新最后更新时间
+                                    if (tagNewest.TagType == (int)TagType.IO
+                                        && string.Equals(tagBuffer.Status, "Bad", StringComparison.OrdinalIgnoreCase))
+                                        tagBuffer.LastUpdateTime = tagNewest.LastUpdateTime;
                                     //更新Newest
                                     tagNewest.RealtimeValue = tagBuffer.RealtimeValue;
                                     tagNewest.LastUpdateTime = tagBuffer.LastUpdateTime;
@@ -155,13 +163,17 @@ namespace Scutum.IIoT
             {
                 if (tagNewest != null && tagNewest.TagType != (int)TagType.Calculation) continue;
                 var tagOldValue = tagNewest.RealtimeValue;
+                var tagOldLastUpdateTime = tagNewest.LastUpdateTime;
                 //计算Tag
                 CalculateTag(tagNewest);
                 var valueChanged = tagOldValue == null || tagOldValue != tagNewest.RealtimeValue;
                 //变化上传处理
                 if (tagNewest.UploadMethod == (int)Core.UploadMethod.OnChange)
                 {
-                    if (valueChanged)
+                    // 与 IO 点一致：仅值变化时更新 LastUpdateTime
+                    if (!valueChanged)
+                        tagNewest.LastUpdateTime = tagOldLastUpdateTime;
+                    else
                     {
                         TagDto tagObject_0 = tagNewest.Clone() as TagDto;
                         if (tagObject_0 != null)
@@ -211,7 +223,11 @@ namespace Scutum.IIoT
                 //    或简写 ageSeconds([A.LastUpdateTime]) 表示「当前时间 − 点上次更新时间」的秒数
                 // 6) 路径可省略前缀，缺省继承当前计算点的 Channel/Device/TagTopic：
                 //    [Tag] / [Device.Tag] / [Channel.Device.Tag] / [Channel.Device.Topic.Tag]
-                //    末段为 RealtimeValue|LastUpdateTime 时视为属性，否则默认 RealtimeValue
+                //    末段为 RealtimeValue|LastUpdateTime|Status 时视为属性，否则默认 RealtimeValue
+                //    状态按字符串比较，如 if([CycleCount.Status]=='Bad',3040,3010)
+                // 7) 质量传播：仅读取 RealtimeValue 时，源点 Status 非 Good，或值为 null/空白，
+                //    则本计算点标 Bad。读 .Status / .LastUpdateTime 不做质量门禁，
+                //    以便 if([x.Status]=='Bad',…) / 超时判断 这类诊断表达式仍可求值。
                 if (!string.IsNullOrEmpty(tagItem.CalcExpression))
                 {
                     // 表达式是否错误
@@ -280,6 +296,27 @@ namespace Scutum.IIoT
                         string propertyName = variableInfo.PropertyName;
 
                         _tagByFullName.TryGetValue(fullTagName, out var realTag);
+                        if (realTag == null)
+                        {
+                            hasError = true;
+                            args.Result = 0;
+                            DataAcqLogger.Logger.Debug(
+                                $"计算点依赖未找到: calc={tagItem.TagFullName}, dep={fullTagName}, prop={propertyName}");
+                            return;
+                        }
+
+                        // 仅 RealtimeValue 做质量传播；Status/LastUpdateTime 供诊断表达式使用
+                        if (string.Equals(propertyName, "RealtimeValue", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(realTag.Status, "Good", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasError = true;
+                            args.Result = 0;
+                            var rv = realTag.RealtimeValue;
+                            DataAcqLogger.Logger.Debug(
+                                $"计算点依赖质量非 Good: calc={tagItem.TagFullName}, dep={fullTagName}, prop={propertyName}, " +
+                                $"Status={realTag.Status ?? "null"}, RealtimeValue={(rv == null ? "null" : $"len={rv.Length}")}");
+                            return;
+                        }
 
                         // 获取属性值（数字可走算术；非数字字符串可走 NCalc 的字符串比较，如 [点.RealtimeValue]=='Run'）
                         object propertyValue = GetTagPropertyValue(realTag, propertyName, out var paramError);
@@ -287,7 +324,10 @@ namespace Scutum.IIoT
                         {
                             hasError = true;
                             args.Result = 0;
-                            DataAcqLogger.Logger.Debug($"属性不存在或获取失败: {propertyName}，点: {fullTagName}");
+                            var rv = realTag.RealtimeValue;
+                            DataAcqLogger.Logger.Debug(
+                                $"计算点依赖取值失败: calc={tagItem.TagFullName}, dep={fullTagName}, prop={propertyName}, " +
+                                $"Status={realTag.Status ?? "null"}, RealtimeValue={(rv == null ? "null" : (rv.Length == 0 ? "empty" : $"len={rv.Length}"))}");
                             return;
                         }
 
@@ -326,8 +366,8 @@ namespace Scutum.IIoT
 
                     if (hasError)
                     {
-                        tagItem.RealtimeValue = "";
                         tagItem.Status = "Bad";
+                        tagItem.RealtimeValue = string.IsNullOrWhiteSpace(tagItem.DefaultValue) ? "" : tagItem.DefaultValue;
                         tagItem.LastUpdateTime = dtTimestamp;
                     }
                 }
@@ -408,7 +448,8 @@ namespace Scutum.IIoT
         private static bool IsKnownTagProperty(string name)
         {
             return string.Equals(name, "RealtimeValue", StringComparison.OrdinalIgnoreCase)
-                   || string.Equals(name, "LastUpdateTime", StringComparison.OrdinalIgnoreCase);
+                   || string.Equals(name, "LastUpdateTime", StringComparison.OrdinalIgnoreCase)
+                   || string.Equals(name, "Status", StringComparison.OrdinalIgnoreCase);
         }
 
         // 统一的获取属性值方法
@@ -427,24 +468,14 @@ namespace Scutum.IIoT
                 switch (propertyName.ToLower())
                 {
                     case "realtimevalue":
-                        // RealtimeValue 为 null/空，或点位 Status 为 Bad 时，回退 DefaultValue；默认值也没有则失败
-                        var isBad = string.Equals(tag.Status, "Bad", StringComparison.OrdinalIgnoreCase);
                         var realtime = tag.RealtimeValue;
-                        var needDefault = isBad
-                            || realtime == null
-                            || realtime.Trim().Length == 0;
-                        var valueSource = needDefault ? tag.DefaultValue : realtime;
-                        if (valueSource == null)
+                        // null 或空白均视为无效值，驱动计算点 Bad
+                        if (string.IsNullOrWhiteSpace(realtime))
                         {
                             hasError = true;
                             return 0;
                         }
-                        var raw = valueSource.Trim();
-                        // 默认值也为全空：仍可作为空字符串参与比较，例如 if([X.RealtimeValue]=='',1,0)
-                        if (raw.Length == 0)
-                        {
-                            return string.Empty;
-                        }
+                        var raw = realtime.Trim();
                         // 字符型：始终按字符串交给 NCalc（如 'AAA'、'123' 均不转为数字）
                         if (tag.ValueType == (int)Scutum.Core.ValueType.String)
                         {
@@ -469,6 +500,14 @@ namespace Scutum.IIoT
                             return 0;
                         }
                         return new DateTimeOffset(tag.LastUpdateTime).ToUnixTimeMilliseconds();
+                    case "status":
+                        // 状态始终按字符串参与比较，如 if([CycleCount.Status]=='Bad',3040,3010)
+                        if (tag.Status == null)
+                        {
+                            hasError = true;
+                            return 0;
+                        }
+                        return tag.Status.Trim();
                     default:
                         hasError = true;
                         return 0;

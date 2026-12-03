@@ -11,8 +11,8 @@ using Scutum.IService;
 namespace Scutum.Service
 {
     /// <summary>
-    /// 按优先级生成设备状态段：故障 &gt; 计划内停机 &gt; 调试 &gt; 采集点（3010/3020/3040 同一层）。
-    /// 故障、计划内停机、调试在同一设备上时间重叠时，只保留开始时间最新的一条。
+    /// 按采集点生成设备状态段，只保留 3010/3020/3040 的变化。
+    /// 故障 3030、计划内停机 3060、调试 3050 暂不写入 EqStatusConcat。
     /// </summary>
     public class EqStatusTimelineService : IEqStatusTimelineService
     {
@@ -99,15 +99,16 @@ namespace Scutum.Service
                 if (eqs.Count == 0)
                     return;
 
-                var picks = LoadPicks();
                 var tagByEq = LoadTagByEq(eqs);
                 var tagIds = tagByEq.Values.Distinct().ToList();
                 var samplesByTag = LoadSamples(tagIds, from, to);
 
-                var eqIdSet = eqs.Select(e => e.EqId).ToHashSet();
-                var faults = LoadFaults(eqIdSet, from, to);
-                var scheduled = LoadScheduled(picks.CenterEq, eqIdSet, from, to);
-                var engineering = LoadEngineering(picks.UnitEq, eqIdSet, from, to);
+                // 故障 3030、计划内停机 3060、调试 3050 暂不进入 EqStatusConcat，只保留采集点 3010/3020/3040。
+                // var picks = LoadPicks();
+                // var eqIdSet = eqs.Select(e => e.EqId).ToHashSet();
+                // var faults = LoadFaults(eqIdSet, from, to);
+                // var scheduled = LoadScheduled(picks.CenterEq, eqIdSet, from, to);
+                // var engineering = LoadEngineering(picks.UnitEq, eqIdSet, from, to);
 
                 var piecesByEq = new Dictionary<int, List<Piece>>();
                 foreach (var eq in eqs)
@@ -117,9 +118,9 @@ namespace Scutum.Service
                     piecesByEq[eq.EqId] = BuildPieces(
                         from,
                         to,
-                        faults.TryGetValue(eq.EqId, out var faultRows) ? faultRows : null,
-                        scheduled.TryGetValue(eq.EqId, out var schedRows) ? schedRows : null,
-                        engineering.TryGetValue(eq.EqId, out var engRows) ? engRows : null,
+                        null,
+                        null,
+                        null,
                         samples);
                 }
 
@@ -139,12 +140,12 @@ namespace Scutum.Service
                     var suffix = new Dictionary<int, Piece>();
                     foreach (var seg in old)
                     {
-                        if (seg.PeriodBeginDt < from && seg.PeriodEndDt > from)
+                        if (IsCollectedStatus(seg.EqStatus) && seg.PeriodBeginDt < from && seg.PeriodEndDt > from)
                         {
                             if (!prefix.TryGetValue(seg.EqId, out var exist) || seg.PeriodBeginDt > exist.Begin)
                                 prefix[seg.EqId] = new Piece(seg.EqStatus, seg.PeriodBeginDt, from);
                         }
-                        if (!updateCurrent && seg.PeriodBeginDt < to && seg.PeriodEndDt > to)
+                        if (!updateCurrent && IsCollectedStatus(seg.EqStatus) && seg.PeriodBeginDt < to && seg.PeriodEndDt > to)
                         {
                             if (!suffix.TryGetValue(seg.EqId, out var exist) || seg.PeriodBeginDt > exist.Begin)
                                 suffix[seg.EqId] = new Piece(seg.EqStatus, to, seg.PeriodEndDt);
@@ -242,12 +243,13 @@ namespace Scutum.Service
 
         private static int? Resolve(DateTime t, List<Interval> faults, List<Interval> scheduled, List<Interval> engineering, List<Piece> tags)
         {
-            if (Covers(faults, t))
-                return Fault;
-            if (Covers(scheduled, t))
-                return Scheduled;
-            if (Covers(engineering, t))
-                return Engineering;
+            // 故障 3030、计划内停机 3060、调试 3050 暂不覆盖采集状态。
+            // if (Covers(faults, t))
+            //     return Fault;
+            // if (Covers(scheduled, t))
+            //     return Scheduled;
+            // if (Covers(engineering, t))
+            //     return Engineering;
             var tag = tags?.LastOrDefault(p => p.Begin <= t && p.End > t);
             return tag?.Status;
         }
@@ -423,8 +425,10 @@ namespace Scutum.Service
             if (tagIds.Count == 0)
                 return map;
 
-            var fromUtc = ToUtcInstant(from);
-            var toUtc = ToUtcInstant(to);
+            // 驱动把 DateTime 按不带时区的时间送出，数据库再按上海时区理解。
+            // 这里传本地时间；若先转成 UTC，查询窗口会提前 8 小时，3010/3020/3040 进不了状态段。
+            var fromUtc = from;
+            var toUtc = to;
             // 连续相同的采集值对状态段没有影响，只取变化点，避免整段原始点拉回内存把请求拖过网关超时。
             var inWindow = _DbContext.Database.SqlQueryRaw<EqStatusTagSample>(
                 """
@@ -694,12 +698,6 @@ namespace Scutum.Service
                 DateTimeKind.Utc => dt.ToLocalTime(),
                 _ => DateTime.SpecifyKind(dt, DateTimeKind.Local)
             };
-        }
-
-        private static DateTime ToUtcInstant(DateTime dt)
-        {
-            var local = AsLocal(dt);
-            return DateTime.SpecifyKind(local.ToUniversalTime(), DateTimeKind.Utc);
         }
 
         private sealed class AsgmtRow

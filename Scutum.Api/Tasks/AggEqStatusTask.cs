@@ -7,7 +7,7 @@ using Scutum.IService;
 namespace Scutum.Api.Tasks
 {
     /// <summary>
-    /// 设备状态聚合：按四层优先级重写近两日的 EqStatusConcat，并刷新当前状态。
+    /// 设备状态聚合：按采集点 3010/3020/3040 重写近两日的 EqStatusConcat，并刷新当前状态。
     /// </summary>
     [DisallowConcurrentExecution]
     public class AggEqStatusTask : IJob

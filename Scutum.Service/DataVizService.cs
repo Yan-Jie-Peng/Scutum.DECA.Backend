@@ -98,27 +98,47 @@ namespace Scutum.Service
                     .Select(g => new { g.Key.WorkOrderId, g.Key.ProductId, CpltQty = g.Sum(x => x.Qty) })
                     .ToDictionary(a => (a.WorkOrderId, a.ProductId), a => a.CpltQty);
 
-            var hostEqs = (from asgmt in _DbContext.EqUnitAsgmt.AsNoTracking()
-                           where asgmt.IsHost
-                           join wu in _DbContext.WorkUnit.AsNoTracking() on asgmt.WorkUnitId equals wu.WorkUnitId
-                           where wcIds.Contains(wu.WorkCenterId)
-                           join eq in _DbContext.Eq.AsNoTracking() on asgmt.EqId equals eq.EqId
-                           where eq.IsEnable
-                           select new
-                           {
-                               wu.WorkCenterId,
-                               eq.EqId,
-                               eq.EqCode,
-                               eq.EqName,
-                               eq.EqStatus
-                           }).ToList();
-
-            // 每个 WorkCenter 仅取一台主设备
-            var hostEqByWc = hostEqs
-                .GroupBy(a => a.WorkCenterId)
+            // 主机：工作单元编码最大 → 优先 IsHost（与开动率/FactEq 口径一致）
+            var wuByWc = _DbContext.WorkUnit.AsNoTracking()
+                .Where(u => wcIds.Contains(u.WorkCenterId))
+                .AsEnumerable()
+                .GroupBy(u => u.WorkCenterId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(u => u.WorkUnitCode).First());
+            var selectedWuIds = wuByWc.Values.Select(u => u.WorkUnitId).ToList();
+            var asgmtRows = selectedWuIds.Count == 0
+                ? new List<EqUnitAsgmt>()
+                : _DbContext.EqUnitAsgmt.AsNoTracking()
+                    .Where(a => selectedWuIds.Contains(a.WorkUnitId))
+                    .ToList();
+            var pickedAsgmtByWu = asgmtRows
+                .GroupBy(a => a.WorkUnitId)
                 .ToDictionary(
                     g => g.Key,
-                    g => g.OrderBy(x => x.EqCode).First());
+                    g => EqStatusTimelineService.PickByHostThenId(g.ToList(), a => a.Id, a => a.IsHost));
+            var hostEqIds = pickedAsgmtByWu.Values.Where(a => a != null).Select(a => a.EqId).Distinct().ToList();
+            var hostEqEntities = hostEqIds.Count == 0
+                ? new List<Eq>()
+                : _DbContext.Eq.AsNoTracking().Where(e => hostEqIds.Contains(e.EqId) && e.IsEnable).ToList();
+            var eqById = hostEqEntities.ToDictionary(e => e.EqId);
+            var hostEqByWc = new Dictionary<int, Eq>();
+            foreach (var kv in wuByWc)
+            {
+                if (!pickedAsgmtByWu.TryGetValue(kv.Value.WorkUnitId, out var asgmt) || asgmt == null)
+                    continue;
+                if (eqById.TryGetValue(asgmt.EqId, out var eq))
+                    hostEqByWc[kv.Key] = eq;
+            }
+
+            var imageByEqId = hostEqIds.Count == 0
+                ? new Dictionary<int, string>()
+                : _DbContext.Attachment.AsNoTracking()
+                    .Where(a => a.SourceType == "Eq" && hostEqIds.Contains(a.SourceId))
+                    .AsEnumerable()
+                    .GroupBy(a => a.SourceId)
+                    .ToDictionary(g => g.Key, g => g.First().ServerPath ?? "");
+
+            var digitalEntityIds = hostEqEntities.Select(e => e.DigitalEntityId).Distinct().ToList();
+            var alarmRowsByEqId = BuildActiveAlarmIndex(hostEqIds, digitalEntityIds);
 
             var kpiCodes = new HashSet<string>(StringComparer.Ordinal)
             {
@@ -185,7 +205,17 @@ namespace Scutum.Service
                     wc.EqId = eq.EqId;
                     wc.EqCode = eq.EqCode;
                     wc.EqName = eq.EqName;
+                    wc.EqSpec = eq.EqSpec ?? "";
                     wc.EqStatus = eq.EqStatus;
+                    if (imageByEqId.TryGetValue(eq.EqId, out var img))
+                        wc.WorkCenterImage = img;
+                    if (alarmRowsByEqId != null && alarmRowsByEqId.TryGetValue(eq.EqId, out var alarms))
+                        wc.ActiveAlarms = alarms;
+                }
+                else
+                {
+                    // 无主机：按未联网展示
+                    wc.EqStatus = 0;
                 }
 
                 if (kpiByWc.TryGetValue(wc.WorkCenterId, out var kpis))
@@ -218,6 +248,90 @@ namespace Scutum.Service
             }
 
             return workCenters;
+        }
+
+        /// <summary>
+        /// 主机 Alarming 参数中实时值为真的项。
+        /// </summary>
+        private Dictionary<int, List<WorkCenterActiveAlarmDto>> BuildActiveAlarmIndex(
+            List<int> hostEqIds,
+            List<int> digitalEntityIds)
+        {
+            var result = new Dictionary<int, List<WorkCenterActiveAlarmDto>>();
+            if (hostEqIds == null || hostEqIds.Count == 0 || digitalEntityIds == null || digitalEntityIds.Count == 0)
+                return result;
+
+            var alarmRows = (
+                from a in _DbContext.DigitalEntityParamItem.AsNoTracking()
+                join b in _DbContext.DigitalEntityParamTmpl.AsNoTracking() on a.ParamId equals b.ParamId
+                join t in _DbContext.DigitalEntityParamType.AsNoTracking() on b.DigitalEntityParamTypeId equals t.DigitalEntityParamTypeId
+                join p in _DbContext.Param.AsNoTracking() on a.ParamId equals p.ParamId
+                join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
+                join c in _DbContext.DigitalEntityParamClass.AsNoTracking() on b.DigitalEntityParamClassId equals c.DigitalEntityParamClassId
+                where hostEqIds.Contains(d.EqId)
+                      && t.DigitalEntityParamTypeCode == "Alarming"
+                      && a.TagId > 0
+                select new
+                {
+                    d.EqId,
+                    a.TagId,
+                    p.ParamCode,
+                    p.ParamName,
+                    c.DigitalEntityParamClassCode
+                }
+            ).ToList();
+            if (alarmRows.Count == 0)
+                return result;
+
+            var newestList = IIoT.DataPool.Instance.NewestTagList;
+            if (newestList == null || newestList.Count == 0)
+                return result;
+
+            var newestByTagId = newestList
+                .GroupBy(a => a.TagId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var row in alarmRows)
+            {
+                if (!newestByTagId.TryGetValue(row.TagId, out var tag) || tag == null)
+                    continue;
+                if (!IsActiveAlarmValue(tag.RealtimeValue))
+                    continue;
+
+                if (!result.TryGetValue(row.EqId, out var list))
+                {
+                    list = new List<WorkCenterActiveAlarmDto>();
+                    result[row.EqId] = list;
+                }
+
+                list.Add(new WorkCenterActiveAlarmDto
+                {
+                    ParamCode = row.ParamCode,
+                    ParamName = row.ParamName,
+                    ParamClassCode = row.DigitalEntityParamClassCode,
+                    TagId = row.TagId,
+                    RealtimeValue = tag.RealtimeValue
+                });
+            }
+
+            return result;
+        }
+
+        private static bool IsActiveAlarmValue(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            var text = value.Trim();
+            if (text.Equals("true", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (text.Equals("false", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (decimal.TryParse(text, System.Globalization.NumberStyles.Number,
+                    System.Globalization.CultureInfo.InvariantCulture, out var number))
+                return number != 0m;
+
+            return false;
         }
 
         public QueryResult<WorkOrderOverviewDto> GetAreaWorkOrderOverview(string areaIds, QueryCondition queryCondition)

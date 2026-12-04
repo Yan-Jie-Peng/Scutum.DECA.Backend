@@ -2025,6 +2025,531 @@ namespace Scutum.Service
             }
         }
 
+        /// <summary>
+        /// 参数变更记录分页列表：按车间/设备/参数可选筛选，时间窗内 ts_tag_orig 连续值变化记一条。
+        /// </summary>
+        public QueryResult<EqParamItemDto> GetEqParamChangeRecordList(QueryCondition queryCondition)
+        {
+            try
+            {
+                var filters = queryCondition?.FilterConditions ?? new List<QueryFilter>();
+                var areaId = TryGetFilterInt(filters, "AreaId");
+                var eqId = TryGetFilterInt(filters, "EqId");
+                var paramId = TryGetFilterInt(filters, "ParamId");
+
+                if (!TryGetFilterDateTime(filters, "BeginDateTime", out var beginDateTime)
+                    || !TryGetFilterDateTime(filters, "EndDateTime", out var endDateTime))
+                {
+                    throw new BusinessException("请选择开始时间和结束时间");
+                }
+                if (endDateTime < beginDateTime)
+                    (beginDateTime, endDateTime) = (endDateTime, beginDateTime);
+
+                // 设备范围：启用设备，可选按 EqId / AreaId（经工作单元→生产中心→区域）
+                var eqRows = (
+                    from eq in _DbContext.Eq.AsNoTracking()
+                    join asgmt in _DbContext.EqUnitAsgmt.AsNoTracking() on eq.EqId equals asgmt.EqId into asgmtTemp
+                    from asgmt in asgmtTemp.DefaultIfEmpty()
+                    join wu in _DbContext.WorkUnit.AsNoTracking() on asgmt.WorkUnitId equals wu.WorkUnitId into wuTemp
+                    from wu in wuTemp.DefaultIfEmpty()
+                    join wc in _DbContext.WorkCenter.AsNoTracking() on wu.WorkCenterId equals wc.WorkCenterId into wcTemp
+                    from wc in wcTemp.DefaultIfEmpty()
+                    where eq.IsEnable == true
+                          && (!eqId.HasValue || eqId.Value <= 0 || eq.EqId == eqId.Value)
+                          && (!areaId.HasValue || areaId.Value <= 0 || (wc != null && wc.AreaId == areaId.Value))
+                    select new { eq.EqId, eq.EqCode, eq.EqName, eq.DigitalEntityId }
+                ).ToList();
+
+                var eqMap = eqRows
+                    .GroupBy(x => x.EqId)
+                    .ToDictionary(g => g.Key, g => g.First());
+                var eqIds = eqMap.Keys.ToHashSet();
+                if (eqIds.Count == 0)
+                {
+                    return EmptyEqParamPage(queryCondition?.PageCondition);
+                }
+
+                var paramQuery =
+                    from a in _DbContext.DigitalEntityParamItem.AsNoTracking()
+                    join c in _DbContext.Param.AsNoTracking() on a.ParamId equals c.ParamId
+                    join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
+                    where eqIds.Contains(d.EqId) && a.TagId > 0
+                    select new
+                    {
+                        d.EqId,
+                        d.EqCode,
+                        d.EqName,
+                        a.ParamId,
+                        c.ParamCode,
+                        c.ParamName,
+                        a.TagId
+                    };
+                if (paramId.HasValue && paramId.Value > 0)
+                    paramQuery = paramQuery.Where(a => a.ParamId == paramId.Value);
+
+                var paramItems = paramQuery.ToList();
+                if (paramItems.Count == 0)
+                    return EmptyEqParamPage(queryCondition?.PageCondition);
+
+                var tagIds = paramItems.Select(a => a.TagId).Distinct().ToList();
+                var utcBegin = beginDateTime.ToUniversalTime();
+                var utcEnd = endDateTime.ToUniversalTime();
+
+                var tagRows = _DbContext.ts_tag_orig
+                    .AsNoTracking()
+                    .Where(a => tagIds.Contains(a.tagid) && a.timestamp >= utcBegin && a.timestamp <= utcEnd)
+                    .OrderBy(a => a.timestamp)
+                    .Select(a => new { a.tagid, a.tagvalue, a.timestamp })
+                    .ToList();
+
+                var paramByTag = paramItems.ToLookup(p => p.TagId);
+                var allRows = new List<EqParamItemDto>();
+                var lastValueByKey = new Dictionary<(int EqId, int TagId), string>();
+
+                foreach (var row in tagRows)
+                {
+                    foreach (var param in paramByTag[row.tagid])
+                    {
+                        if (!eqIds.Contains(param.EqId))
+                            continue;
+
+                        var key = (param.EqId, row.tagid);
+                        var value = row.tagvalue ?? string.Empty;
+                        if (lastValueByKey.TryGetValue(key, out var prev) && prev == value)
+                            continue;
+                        lastValueByKey[key] = value;
+
+                        allRows.Add(new EqParamItemDto
+                        {
+                            EqId = param.EqId,
+                            EqCode = param.EqCode,
+                            EqName = param.EqName,
+                            ParamId = param.ParamId,
+                            ParamCode = param.ParamCode,
+                            ParamName = param.ParamName,
+                            TagId = param.TagId,
+                            TagName = "",
+                            TagFullName = "",
+                            TagValue = row.tagvalue,
+                            LastUpdateTime = row.timestamp.ToLocalTime(),
+                        });
+                    }
+                }
+
+                allRows = allRows
+                    .OrderByDescending(a => a.LastUpdateTime)
+                    .ThenBy(a => a.EqName)
+                    .ThenBy(a => a.ParamName)
+                    .ToList();
+
+                return PageEqParamList(allRows, queryCondition?.PageCondition);
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        private static QueryResult<EqParamItemDto> EmptyEqParamPage(QueryPager pager)
+        {
+            return new QueryResult<EqParamItemDto>
+            {
+                Collection = new List<EqParamItemDto>(),
+                TotalCount = 0,
+                PageNumber = pager != null && pager.PageIndex > 0 ? pager.PageIndex : 1,
+                PageSize = pager != null ? pager.PageSize : 0,
+                PageCount = 0
+            };
+        }
+
+        private static QueryResult<EqParamItemDto> PageEqParamList(List<EqParamItemDto> allRows, QueryPager pager)
+        {
+            var total = allRows.Count;
+            if (pager == null || pager.PageSize <= 0)
+            {
+                return new QueryResult<EqParamItemDto>
+                {
+                    Collection = allRows,
+                    TotalCount = total,
+                    PageNumber = 1,
+                    PageSize = total,
+                    PageCount = total == 0 ? 0 : 1
+                };
+            }
+
+            var pageSize = pager.PageSize;
+            var pageCount = (int)Math.Ceiling(total / (double)pageSize);
+            var pageIndex = pager.PageIndex < 1 ? 1 : pager.PageIndex;
+            if (pageCount > 0 && pageIndex > pageCount)
+                pageIndex = pageCount;
+
+            var pageRows = allRows.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+            return new QueryResult<EqParamItemDto>
+            {
+                Collection = pageRows,
+                TotalCount = total,
+                PageNumber = pageIndex,
+                PageSize = pageSize,
+                PageCount = pageCount
+            };
+        }
+
+        /// <summary>
+        /// 设备报警分析汇总：按日趋势、设备次数 TOP10、报警类型 TOP8。
+        /// </summary>
+        public EqAlarmAnalysisDto GetEqAlarmAnalysis(QueryCondition queryCondition)
+        {
+            try
+            {
+                if (!TryParseEqAlarmFilters(queryCondition, out var beginDateTime, out var endDateTime, out var areaId, out var workCenterId))
+                    throw new BusinessException("请选择开始时间和结束时间");
+
+                var events = BuildEqAlarmEvents(beginDateTime, endDateTime, areaId, workCenterId);
+                var analysis = new EqAlarmAnalysisDto { TotalCount = events.Count };
+
+                var beginDay = beginDateTime.Date;
+                var endDay = endDateTime.Date;
+                var countByDay = events
+                    .GroupBy(a => a.Timestamp.Date)
+                    .ToDictionary(g => g.Key, g => g.Count());
+                for (var day = beginDay; day <= endDay; day = day.AddDays(1))
+                {
+                    countByDay.TryGetValue(day, out var cnt);
+                    analysis.Trend.Add(new EqAlarmTrendPointDto
+                    {
+                        Date = day.ToString("yyyy-MM-dd"),
+                        Label = day.ToString("MM/dd"),
+                        Count = cnt
+                    });
+                }
+
+                analysis.EqRankTop10 = events
+                    .GroupBy(a => a.EqId)
+                    .Select(g =>
+                    {
+                        var first = g.First();
+                        return new EqAlarmRankItemDto
+                        {
+                            EqId = g.Key,
+                            EqCode = first.EqCode,
+                            EqName = first.EqName,
+                            Count = g.Count()
+                        };
+                    })
+                    .OrderByDescending(a => a.Count)
+                    .ThenBy(a => a.EqCode)
+                    .Take(10)
+                    .ToList();
+
+                var total = events.Count;
+                analysis.TypeTop8 = events
+                    .GroupBy(a => string.IsNullOrWhiteSpace(a.ParamName) ? (a.ParamCode ?? "") : a.ParamName)
+                    .Select(g => new EqAlarmTypeItemDto
+                    {
+                        ParamName = string.IsNullOrWhiteSpace(g.Key) ? "-" : g.Key,
+                        Count = g.Count(),
+                        Percent = total <= 0
+                            ? 0
+                            : Math.Round((decimal)g.Count() * 1000m / total) / 10m
+                    })
+                    .OrderByDescending(a => a.Count)
+                    .ThenBy(a => a.ParamName)
+                    .Take(8)
+                    .ToList();
+
+                return analysis;
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// 设备报警明细分页（时间倒序）。
+        /// </summary>
+        public QueryResult<EqAlarmDto> GetEqAlarmDetailList(QueryCondition queryCondition)
+        {
+            try
+            {
+                if (!TryParseEqAlarmFilters(queryCondition, out var beginDateTime, out var endDateTime, out var areaId, out var workCenterId))
+                    throw new BusinessException("请选择开始时间和结束时间");
+
+                var events = BuildEqAlarmEvents(beginDateTime, endDateTime, areaId, workCenterId)
+                    .OrderByDescending(a => a.Timestamp)
+                    .ThenBy(a => a.EqCode)
+                    .ThenBy(a => a.ParamName)
+                    .ToList();
+
+                return PageEqAlarmList(events, queryCondition?.PageCondition);
+            }
+            catch (Exception)
+            {
+                throw;
+            }
+        }
+
+        private bool TryParseEqAlarmFilters(
+            QueryCondition queryCondition,
+            out DateTime beginDateTime,
+            out DateTime endDateTime,
+            out int? areaId,
+            out int? workCenterId)
+        {
+            beginDateTime = default;
+            endDateTime = default;
+            areaId = null;
+            workCenterId = null;
+
+            var filters = queryCondition?.FilterConditions ?? new List<QueryFilter>();
+            if (!TryGetFilterDateTime(filters, "BeginDateTime", out beginDateTime)
+                || !TryGetFilterDateTime(filters, "EndDateTime", out endDateTime))
+            {
+                return false;
+            }
+
+            if (endDateTime < beginDateTime)
+                (beginDateTime, endDateTime) = (endDateTime, beginDateTime);
+
+            areaId = TryGetFilterInt(filters, "AreaId");
+            workCenterId = TryGetFilterInt(filters, "WorkCenterId");
+            return true;
+        }
+
+        /// <summary>
+        /// 报警参数在区间内每次由未报警变为报警的时间点。
+        /// 参数类型按 DigitalEntityParamTypeCode = Alarming 识别（不写死类型 Id）。
+        /// WorkCenterId 优先于 AreaId；都未传则取全部启用设备。
+        /// </summary>
+        private List<EqAlarmDto> BuildEqAlarmEvents(DateTime beginDateTime, DateTime endDateTime, int? areaId, int? workCenterId)
+        {
+            List<int> eqIds;
+            if (workCenterId.HasValue && workCenterId.Value > 0)
+            {
+                eqIds = (
+                    from a in _DbContext.EqUnitAsgmt.AsNoTracking()
+                    join b in _DbContext.WorkUnit.AsNoTracking() on a.WorkUnitId equals b.WorkUnitId
+                    join c in _DbContext.Eq.AsNoTracking() on a.EqId equals c.EqId
+                    where b.WorkCenterId == workCenterId.Value && c.IsEnable == true
+                    select c.EqId
+                ).Distinct().ToList();
+            }
+            else if (areaId.HasValue && areaId.Value > 0)
+            {
+                eqIds = (
+                    from a in _DbContext.EqUnitAsgmt.AsNoTracking()
+                    join b in _DbContext.WorkUnit.AsNoTracking() on a.WorkUnitId equals b.WorkUnitId
+                    join wc in _DbContext.WorkCenter.AsNoTracking() on b.WorkCenterId equals wc.WorkCenterId
+                    join c in _DbContext.Eq.AsNoTracking() on a.EqId equals c.EqId
+                    where wc.AreaId == areaId.Value && c.IsEnable == true
+                    select c.EqId
+                ).Distinct().ToList();
+            }
+            else
+            {
+                eqIds = _DbContext.Eq.AsNoTracking()
+                    .Where(a => a.IsEnable == true)
+                    .Select(a => a.EqId)
+                    .ToList();
+            }
+
+            if (eqIds.Count == 0)
+                return new List<EqAlarmDto>();
+
+            var paramItems = (
+                from a in _DbContext.DigitalEntityParamItem.AsNoTracking()
+                join b in _DbContext.DigitalEntityParamTmpl.AsNoTracking() on a.ParamId equals b.ParamId
+                join t in _DbContext.DigitalEntityParamType.AsNoTracking() on b.DigitalEntityParamTypeId equals t.DigitalEntityParamTypeId
+                join c in _DbContext.Param.AsNoTracking() on a.ParamId equals c.ParamId
+                join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
+                where eqIds.Contains(d.EqId)
+                      && t.DigitalEntityParamTypeCode == "Alarming"
+                      && d.IsEnable == true
+                      && a.TagId > 0
+                select new
+                {
+                    d.EqId,
+                    d.EqCode,
+                    d.EqName,
+                    a.ParamId,
+                    c.ParamCode,
+                    c.ParamName,
+                    a.TagId
+                }
+            ).ToList();
+
+            paramItems = paramItems
+                .GroupBy(a => (a.EqId, a.ParamId))
+                .Select(g => g.First())
+                .ToList();
+            if (paramItems.Count == 0)
+                return new List<EqAlarmDto>();
+
+            var beginUtc = beginDateTime.ToUniversalTime();
+            var endUtc = endDateTime.ToUniversalTime();
+            var tagIds = paramItems.Select(a => a.TagId).Distinct().ToList();
+            var priorByTag = ReadAlarmValueBefore(tagIds, beginUtc);
+
+            var samples = _DbContext.ts_tag_orig.AsNoTracking()
+                .Where(a => tagIds.Contains(a.tagid) && a.timestamp >= beginUtc && a.timestamp <= endUtc)
+                .OrderBy(a => a.timestamp)
+                .Select(a => new { a.tagid, a.tagvalue, a.timestamp })
+                .ToList()
+                .GroupBy(a => a.tagid)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var result = new List<EqAlarmDto>();
+            foreach (var param in paramItems)
+            {
+                if (!samples.TryGetValue(param.TagId, out var series) || series.Count == 0)
+                    continue;
+
+                priorByTag.TryGetValue(param.TagId, out var previous);
+                foreach (var point in series)
+                {
+                    if (IsAlarmActive(point.tagvalue) && !IsAlarmActive(previous))
+                    {
+                        result.Add(new EqAlarmDto
+                        {
+                            EqId = param.EqId,
+                            EqCode = param.EqCode,
+                            EqName = param.EqName,
+                            TagId = param.TagId,
+                            ParamId = param.ParamId,
+                            ParamCode = param.ParamCode,
+                            ParamName = param.ParamName,
+                            TagValue = ReadAlarmNumber(point.tagvalue),
+                            Timestamp = point.timestamp.ToLocalTime()
+                        });
+                    }
+
+                    previous = point.tagvalue;
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 每个 Tag 在开始时间之前的最后一条值，用来判断区间内第一条是不是新发生的报警。
+        /// </summary>
+        private Dictionary<int, string> ReadAlarmValueBefore(List<int> tagIds, DateTime beginUtc)
+        {
+            if (tagIds == null || tagIds.Count == 0)
+                return new Dictionary<int, string>();
+
+            var queryInputs = tagIds.Select(tagId => new { TargetTagId = tagId }).ToList();
+            var jsonInput = System.Text.Json.JsonSerializer.Serialize(queryInputs);
+            const string sql = @"
+                            SELECT
+                                input.""TargetTagId"" AS ""TagId"",
+                                data.tagvalue AS ""TagValue""
+                            FROM jsonb_to_recordset(@p0::jsonb) AS input(""TargetTagId"" int)
+                            LEFT JOIN LATERAL (
+                                SELECT tagvalue
+                                FROM ts_tag_orig
+                                WHERE tagid = input.""TargetTagId""
+                                    AND timestamp < @p1
+                                ORDER BY timestamp DESC
+                                LIMIT 1
+                            ) data ON true;";
+
+            var rows = _DbContext.Database.SqlQueryRaw<EqAlarmPriorValue>(sql, jsonInput, beginUtc).ToList();
+            var priorByTag = new Dictionary<int, string>();
+            foreach (var row in rows)
+            {
+                if (string.IsNullOrEmpty(row.TagValue) || priorByTag.ContainsKey(row.TagId))
+                    continue;
+                priorByTag[row.TagId] = row.TagValue;
+            }
+
+            return priorByTag;
+        }
+
+        private static bool IsAlarmActive(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return false;
+
+            var text = value.Trim();
+            if (text.Equals("true", StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (text.Equals("false", StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var number))
+                return number != 0;
+
+            return false;
+        }
+
+        private static decimal ReadAlarmNumber(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return 0;
+
+            var text = value.Trim();
+            if (text.Equals("true", StringComparison.OrdinalIgnoreCase))
+                return 1;
+            if (decimal.TryParse(text, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var number))
+                return number;
+
+            return 1;
+        }
+
+        private static QueryResult<EqAlarmDto> PageEqAlarmList(List<EqAlarmDto> allRows, QueryPager pager)
+        {
+            var total = allRows.Count;
+            if (pager == null || pager.PageSize <= 0)
+            {
+                return new QueryResult<EqAlarmDto>
+                {
+                    Collection = allRows,
+                    TotalCount = total,
+                    PageNumber = 1,
+                    PageSize = total,
+                    PageCount = total == 0 ? 0 : 1
+                };
+            }
+
+            var pageSize = pager.PageSize;
+            var pageCount = (int)Math.Ceiling(total / (double)pageSize);
+            var pageIndex = pager.PageIndex < 1 ? 1 : pager.PageIndex;
+            if (pageCount > 0 && pageIndex > pageCount)
+                pageIndex = pageCount;
+
+            var pageRows = allRows.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+            return new QueryResult<EqAlarmDto>
+            {
+                Collection = pageRows,
+                TotalCount = total,
+                PageNumber = pageIndex,
+                PageSize = pageSize,
+                PageCount = pageCount
+            };
+        }
+
+        private static string TryGetFilterString(List<QueryFilter> filters, string fieldName)
+        {
+            var f = filters?.FirstOrDefault(x =>
+                x != null && string.Equals(x.FieldName, fieldName, StringComparison.OrdinalIgnoreCase));
+            return f?.FieldValues?.FirstOrDefault();
+        }
+
+        private static int? TryGetFilterInt(List<QueryFilter> filters, string fieldName)
+        {
+            var raw = TryGetFilterString(filters, fieldName);
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            return int.TryParse(raw, out var v) ? v : null;
+        }
+
+        private static bool TryGetFilterDateTime(List<QueryFilter> filters, string fieldName, out DateTime value)
+        {
+            value = default;
+            var raw = TryGetFilterString(filters, fieldName);
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+            return DateTime.TryParse(raw, out value);
+        }
+
         #endregion
 
         #endregion
@@ -2507,5 +3032,15 @@ namespace Scutum.Service
         }
 
         #endregion
+    }
+
+    /// <summary>
+    /// SqlQueryRaw 结果类型。LazyLoadingProxies 要求 public、非 sealed，属性 virtual。
+    /// </summary>
+    public class EqAlarmPriorValue
+    {
+        public virtual int TagId { get; set; }
+
+        public virtual string TagValue { get; set; }
     }
 }

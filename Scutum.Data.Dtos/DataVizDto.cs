@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
@@ -64,9 +65,24 @@ public class WorkCenterOverviewDto
     public string EqName { get; set; }
 
     /// <summary>
-    /// 主设备当前状态
+    /// 主机规格（Eq.EqSpec）
+    /// </summary>
+    public string EqSpec { get; set; }
+
+    /// <summary>
+    /// 主设备图片（Attachment.ServerPath）
+    /// </summary>
+    public string WorkCenterImage { get; set; }
+
+    /// <summary>
+    /// 主设备当前状态（Eq.EqStatus，由状态时间轴维护）
     /// </summary>
     public int EqStatus { get; set; }
+
+    /// <summary>
+    /// 主机当前报警（Alarming 参数实时值为真）
+    /// </summary>
+    public List<WorkCenterActiveAlarmDto> ActiveAlarms { get; set; } = new();
 
     /// <summary>
     /// 节拍时间（IndicatorCode = CycleTime）
@@ -244,4 +260,20 @@ public class WorkOrderOverviewDto
     /// 预计完成时间（进行中：优先按剩余量/Uph，否则按标准工时剩余比例）
     /// </summary>
     public DateTime? EstCompleteAt { get; set; }
+}
+
+/// <summary>
+/// 主机台当前报警项（设备监控用）
+/// </summary>
+public class WorkCenterActiveAlarmDto
+{
+    public string ParamCode { get; set; }
+
+    public string ParamName { get; set; }
+
+    public string ParamClassCode { get; set; }
+
+    public int TagId { get; set; }
+
+    public string RealtimeValue { get; set; }
 }

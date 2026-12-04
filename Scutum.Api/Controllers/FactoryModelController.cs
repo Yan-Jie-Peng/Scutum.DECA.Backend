@@ -585,6 +585,39 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(result);
         }
 
+        /// <summary>
+        /// 参数变更记录分页列表（设备报表用）。
+        /// filterConditions：BeginDateTime、EndDateTime、AreaId、EqId、ParamId；pageCondition 分页。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<EqParamItemDto>> GetEqParamChangeRecordList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetEqParamChangeRecordList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 设备报警分析汇总（趋势 / 设备 TOP10 / 类型 TOP8）。
+        /// filterConditions：BeginDateTime、EndDateTime、AreaId、WorkCenterId（后两者可选）。不要传 pageCondition。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<EqAlarmAnalysisDto> GetEqAlarmAnalysis(QueryCondition queryCondition)
+        {
+            var result = _Service.GetEqAlarmAnalysis(queryCondition);
+            return ExecResult.Success(result);
+        }
+
+        /// <summary>
+        /// 设备报警明细分页列表（最新在前）。
+        /// filterConditions：BeginDateTime、EndDateTime、AreaId、WorkCenterId（后两者可选）；pageCondition 分页。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<EqAlarmDto>> GetEqAlarmDetailList(QueryCondition queryCondition)
+        {
+            var result = _Service.GetEqAlarmDetailList(queryCondition);
+            return ExecResult.Success(result);
+        }
+
         #endregion
 
         #endregion

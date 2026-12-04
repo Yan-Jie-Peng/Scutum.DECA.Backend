@@ -2219,6 +2219,417 @@ namespace Scutum.Service
         {
             throw new NotImplementedException();
         }
+
+        /// <summary>
+        /// 开动率分析：查询日汇总 + 趋势（服务端聚合，避免 Lite 式全量日明细下发）。
+        /// </summary>
+        public OperatingRateAnalysisDto GetOperatingRateAnalysis(QueryCondition queryCondition)
+        {
+            if (!TryParseOperatingRateFilters(queryCondition, out var queryDate, out var areaId, out var workCenterId, out var trendType))
+                throw new BusinessException("请选择日期");
+
+            var (trendFrom, trendTo) = ResolveOperatingTrendRange(queryDate, trendType);
+            var dailyRows = BuildWorkCenterDailyDurations(trendFrom, trendTo, areaId, workCenterId);
+
+            var dayRows = dailyRows.Where(a => a.Day == queryDate).ToList();
+            var summary = BuildOperatingSummary(dayRows);
+
+            return new OperatingRateAnalysisDto
+            {
+                Summary = summary,
+                Trend = BuildOperatingTrend(dailyRows, queryDate, trendType)
+            };
+        }
+
+        /// <summary>
+        /// 开动率明细分页（查询日、按生产中心，开动率降序）。
+        /// </summary>
+        public QueryResult<OperatingRateDetailDto> GetOperatingRateDetailList(QueryCondition queryCondition)
+        {
+            if (!TryParseOperatingRateFilters(queryCondition, out var queryDate, out var areaId, out var workCenterId, out _))
+                throw new BusinessException("请选择日期");
+
+            var dayRows = BuildWorkCenterDailyDurations(queryDate, queryDate, areaId, workCenterId);
+            var details = dayRows
+                .Where(a => a.Production + a.Standby + a.Fault + a.Downtime > 0)
+                .Select(a =>
+                {
+                    var rate = CalcOperatingRate(a.Production, a.Standby, a.Fault);
+                    return new OperatingRateDetailDto
+                    {
+                        WorkCenterId = a.WorkCenterId,
+                        WorkCenterCode = a.WorkCenterCode,
+                        WorkCenterName = a.WorkCenterName,
+                        ProductionDuration = a.Production,
+                        StandbyDuration = a.Standby,
+                        FaultDuration = a.Fault,
+                        DowntimeDuration = a.Downtime,
+                        Rate = rate
+                    };
+                })
+                .OrderByDescending(a => a.Rate)
+                .ThenBy(a => a.WorkCenterCode)
+                .ToList();
+
+            return PageOperatingRateDetails(details, queryCondition?.PageCondition);
+        }
+
+        private bool TryParseOperatingRateFilters(
+            QueryCondition queryCondition,
+            out DateOnly queryDate,
+            out int? areaId,
+            out int? workCenterId,
+            out string trendType)
+        {
+            queryDate = default;
+            areaId = null;
+            workCenterId = null;
+            trendType = "day";
+
+            var filters = queryCondition?.FilterConditions ?? new List<QueryFilter>();
+            var dateRaw = TryGetFilterString(filters, "QueryDate");
+            if (string.IsNullOrWhiteSpace(dateRaw) || !DateTime.TryParse(dateRaw, out var dt))
+                return false;
+
+            queryDate = DateOnly.FromDateTime(dt);
+            areaId = TryGetFilterInt(filters, "AreaId");
+            workCenterId = TryGetFilterInt(filters, "WorkCenterId");
+            var tt = TryGetFilterString(filters, "TrendType");
+            if (!string.IsNullOrWhiteSpace(tt))
+                trendType = tt.Trim().ToLowerInvariant();
+            return true;
+        }
+
+        private static (DateOnly From, DateOnly To) ResolveOperatingTrendRange(DateOnly queryDate, string trendType)
+        {
+            if (trendType == "week")
+            {
+                // 含查询日所在周，向前共 7 个 ISO 周
+                var weekEnd = queryDate;
+                while (weekEnd.DayOfWeek != DayOfWeek.Sunday)
+                    weekEnd = weekEnd.AddDays(1);
+                // ISO: Monday start — 用周一为起点
+                var thisMonday = queryDate.AddDays(-(int)(queryDate.DayOfWeek == DayOfWeek.Sunday ? 6 : (int)queryDate.DayOfWeek - 1));
+                var from = thisMonday.AddDays(-6 * 7);
+                return (from, queryDate);
+            }
+
+            if (trendType == "month")
+            {
+                var monthStart = new DateOnly(queryDate.Year, queryDate.Month, 1);
+                var from = monthStart.AddMonths(-6);
+                return (from, queryDate);
+            }
+
+            return (queryDate.AddDays(-6), queryDate);
+        }
+
+        private OperatingRateSummaryDto BuildOperatingSummary(List<WcDayDuration> dayRows)
+        {
+            double prod = 0, standby = 0, fault = 0, down = 0;
+            var machineCount = 0;
+            foreach (var r in dayRows)
+            {
+                if (r.Production + r.Standby + r.Fault + r.Downtime <= 0)
+                    continue;
+                prod += r.Production;
+                standby += r.Standby;
+                fault += r.Fault;
+                down += r.Downtime;
+                if (r.Production > 0)
+                    machineCount++;
+            }
+
+            return new OperatingRateSummaryDto
+            {
+                MachineCount = machineCount,
+                Rate = CalcOperatingRate(prod, standby, fault),
+                ProductionDuration = prod,
+                StandbyDuration = standby,
+                FaultDuration = fault,
+                DowntimeDuration = down,
+                ActiveDuration = prod + standby + fault
+            };
+        }
+
+        private List<OperatingRateTrendPointDto> BuildOperatingTrend(
+            List<WcDayDuration> dailyRows,
+            DateOnly queryDate,
+            string trendType)
+        {
+            var points = new List<OperatingRateTrendPointDto>();
+            if (trendType == "week")
+            {
+                for (var i = 6; i >= 0; i--)
+                {
+                    var monday = queryDate.AddDays(-(int)(queryDate.DayOfWeek == DayOfWeek.Sunday ? 6 : (int)queryDate.DayOfWeek - 1))
+                        .AddDays(-i * 7);
+                    var sunday = monday.AddDays(6);
+                    var end = sunday > queryDate ? queryDate : sunday;
+                    AggregateDuration(dailyRows, monday, end, out var p, out var s, out var f);
+                    points.Add(new OperatingRateTrendPointDto
+                    {
+                        Label = monday.ToString("MM-dd"),
+                        Rate = CalcOperatingRate(p, s, f)
+                    });
+                }
+            }
+            else if (trendType == "month")
+            {
+                for (var i = 6; i >= 0; i--)
+                {
+                    var monthStart = new DateOnly(queryDate.Year, queryDate.Month, 1).AddMonths(-i);
+                    var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+                    var end = monthEnd > queryDate ? queryDate : monthEnd;
+                    AggregateDuration(dailyRows, monthStart, end, out var p, out var s, out var f);
+                    points.Add(new OperatingRateTrendPointDto
+                    {
+                        Label = monthStart.ToString("yyyy-MM"),
+                        Rate = CalcOperatingRate(p, s, f)
+                    });
+                }
+            }
+            else
+            {
+                for (var i = 6; i >= 0; i--)
+                {
+                    var day = queryDate.AddDays(-i);
+                    AggregateDuration(dailyRows, day, day, out var p, out var s, out var f);
+                    points.Add(new OperatingRateTrendPointDto
+                    {
+                        Label = day.ToString("MM-dd"),
+                        Rate = CalcOperatingRate(p, s, f)
+                    });
+                }
+            }
+
+            return points;
+        }
+
+        private static void AggregateDuration(
+            List<WcDayDuration> rows,
+            DateOnly from,
+            DateOnly to,
+            out double prod,
+            out double standby,
+            out double fault)
+        {
+            prod = 0;
+            standby = 0;
+            fault = 0;
+            foreach (var r in rows)
+            {
+                if (r.Day < from || r.Day > to)
+                    continue;
+                prod += r.Production;
+                standby += r.Standby;
+                fault += r.Fault;
+            }
+        }
+
+        /// <summary>
+        /// 工作中心按日四态时长（秒）。主机设备口径与 FactEq 一致：工作单元上优先主机。
+        /// 生产=Productive，待机=Standby，故障=UnscheduledDowntime，停机=NonScheduledTime。
+        /// </summary>
+        private List<WcDayDuration> BuildWorkCenterDailyDurations(
+            DateOnly dayFrom,
+            DateOnly dayTo,
+            int? areaId,
+            int? workCenterId)
+        {
+            if (dayTo < dayFrom)
+                return new List<WcDayDuration>();
+
+            var centerQuery = _DbContext.WorkCenter.AsNoTracking().AsQueryable();
+            if (workCenterId.HasValue && workCenterId.Value > 0)
+                centerQuery = centerQuery.Where(w => w.WorkCenterId == workCenterId.Value);
+            else if (areaId.HasValue && areaId.Value > 0)
+                centerQuery = centerQuery.Where(w => w.AreaId == areaId.Value);
+
+            var centers = centerQuery
+                .OrderBy(w => w.WorkCenterCode)
+                .ThenBy(w => w.WorkCenterId)
+                .ToList();
+            if (centers.Count == 0)
+                return new List<WcDayDuration>();
+
+            var hostEqByWc = ResolveHostEqIdByWorkCenter(centers);
+            var eqIds = hostEqByWc.Values.Distinct().ToList();
+            var statusByEqDay = new Dictionary<(int EqId, DateOnly Day), (double Standby, double Production, double Fault, double Downtime)>();
+
+            if (eqIds.Count > 0)
+            {
+                var productive = (int)EqStatus.Productive;
+                var standby = (int)EqStatus.Standby;
+                var fault = (int)EqStatus.UnscheduledDowntime;
+                var downtime = (int)EqStatus.NonScheduledTime;
+
+                var rows = _DbContext.EqStatusConcat.AsNoTracking()
+                    .Where(a => eqIds.Contains(a.EqId) && a.StatsDate >= dayFrom && a.StatsDate <= dayTo)
+                    .ToList();
+
+                foreach (var row in rows)
+                {
+                    var seconds = (row.PeriodEndDt - row.PeriodBeginDt).TotalSeconds;
+                    if (seconds <= 0)
+                        continue;
+
+                    var key = (row.EqId, row.StatsDate);
+                    statusByEqDay.TryGetValue(key, out var acc);
+                    if (row.EqStatus == standby)
+                        acc.Standby += seconds;
+                    else if (row.EqStatus == productive)
+                        acc.Production += seconds;
+                    else if (row.EqStatus == fault)
+                        acc.Fault += seconds;
+                    else if (row.EqStatus == downtime)
+                        acc.Downtime += seconds;
+                    statusByEqDay[key] = acc;
+                }
+            }
+
+            var result = new List<WcDayDuration>();
+            foreach (var center in centers)
+            {
+                var hasHost = hostEqByWc.TryGetValue(center.WorkCenterId, out var eqId);
+                for (var day = dayFrom; day <= dayTo; day = day.AddDays(1))
+                {
+                    var acc = default((double Standby, double Production, double Fault, double Downtime));
+                    if (hasHost)
+                        statusByEqDay.TryGetValue((eqId, day), out acc);
+
+                    result.Add(new WcDayDuration
+                    {
+                        WorkCenterId = center.WorkCenterId,
+                        WorkCenterCode = center.WorkCenterCode,
+                        WorkCenterName = center.WorkCenterName,
+                        Day = day,
+                        Standby = acc.Standby,
+                        Production = acc.Production,
+                        Fault = acc.Fault,
+                        Downtime = acc.Downtime
+                    });
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 每个工作中心：取工作单元编码最大的单元，再优先主机设备（与 Lite OEE / FactEq 主机口径对齐）。
+        /// </summary>
+        private Dictionary<int, int> ResolveHostEqIdByWorkCenter(IReadOnlyList<WorkCenter> workCenters)
+        {
+            var result = new Dictionary<int, int>();
+            if (workCenters == null || workCenters.Count == 0)
+                return result;
+
+            var workCenterIds = workCenters.Select(w => w.WorkCenterId).ToList();
+            var hostUnitByWc = _DbContext.WorkUnit.AsNoTracking()
+                .Where(u => workCenterIds.Contains(u.WorkCenterId))
+                .AsEnumerable()
+                .GroupBy(u => u.WorkCenterId)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(u => u.WorkUnitCode).First());
+
+            var unitIds = hostUnitByWc.Values.Select(u => u.WorkUnitId).ToList();
+            if (unitIds.Count == 0)
+                return result;
+
+            var asgmts = _DbContext.EqUnitAsgmt.AsNoTracking()
+                .Where(a => unitIds.Contains(a.WorkUnitId))
+                .ToList();
+
+            var hostEqByUnit = asgmts
+                .GroupBy(a => a.WorkUnitId)
+                .ToDictionary(
+                    g => g.Key,
+                    g =>
+                    {
+                        var picked = EqStatusTimelineService.PickByHostThenId(g.ToList(), a => a.Id, a => a.IsHost);
+                        return picked?.EqId ?? 0;
+                    });
+
+            foreach (var center in workCenters)
+            {
+                if (hostUnitByWc.TryGetValue(center.WorkCenterId, out var unit)
+                    && hostEqByUnit.TryGetValue(unit.WorkUnitId, out var eqId)
+                    && eqId > 0)
+                {
+                    result[center.WorkCenterId] = eqId;
+                }
+            }
+
+            return result;
+        }
+
+        private static decimal CalcOperatingRate(double prod, double standby, double fault)
+        {
+            var den = prod + standby + fault;
+            if (den <= 0)
+                return 0;
+            return Math.Round((decimal)(prod / den * 100), 1);
+        }
+
+        private static QueryResult<OperatingRateDetailDto> PageOperatingRateDetails(
+            List<OperatingRateDetailDto> allRows,
+            QueryPager pager)
+        {
+            var total = allRows.Count;
+            if (pager == null || pager.PageSize <= 0)
+            {
+                return new QueryResult<OperatingRateDetailDto>
+                {
+                    Collection = allRows,
+                    TotalCount = total,
+                    PageNumber = 1,
+                    PageSize = total,
+                    PageCount = total == 0 ? 0 : 1
+                };
+            }
+
+            var pageSize = pager.PageSize;
+            var pageCount = (int)Math.Ceiling(total / (double)pageSize);
+            var pageIndex = pager.PageIndex < 1 ? 1 : pager.PageIndex;
+            if (pageCount > 0 && pageIndex > pageCount)
+                pageIndex = pageCount;
+
+            var pageRows = allRows.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList();
+            return new QueryResult<OperatingRateDetailDto>
+            {
+                Collection = pageRows,
+                TotalCount = total,
+                PageNumber = pageIndex,
+                PageSize = pageSize,
+                PageCount = pageCount
+            };
+        }
+
+        private static string TryGetFilterString(List<QueryFilter> filters, string fieldName)
+        {
+            var f = filters?.FirstOrDefault(x =>
+                x != null && string.Equals(x.FieldName, fieldName, StringComparison.OrdinalIgnoreCase));
+            return f?.FieldValues?.FirstOrDefault();
+        }
+
+        private static int? TryGetFilterInt(List<QueryFilter> filters, string fieldName)
+        {
+            var raw = TryGetFilterString(filters, fieldName);
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            return int.TryParse(raw, out var v) ? v : null;
+        }
+
+        private sealed class WcDayDuration
+        {
+            public int WorkCenterId { get; set; }
+            public string WorkCenterCode { get; set; }
+            public string WorkCenterName { get; set; }
+            public DateOnly Day { get; set; }
+            public double Standby { get; set; }
+            public double Production { get; set; }
+            public double Fault { get; set; }
+            public double Downtime { get; set; }
+        }
+
         #endregion
     }
 }

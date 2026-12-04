@@ -180,6 +180,25 @@ namespace Scutum.IService
 
         List<EqParamItemDto> GetEqParamsChangedData(int eqId, int eqParamTypeId, DateTime beginDateTime, DateTime endDateTime);
 
+        /// <summary>
+        /// 参数变更记录分页列表（设备报表）。
+        /// 筛选：BeginDateTime/EndDateTime（必填）、AreaId、EqId、ParamId（均可选，0/不传表示不限）。
+        /// </summary>
+        QueryResult<EqParamItemDto> GetEqParamChangeRecordList(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 设备报警分析汇总：趋势、设备 TOP10、类型 TOP8。
+        /// 筛选：BeginDateTime/EndDateTime（必填）、AreaId、WorkCenterId（均可选，0/不传表示不限）。
+        /// 勿传 pageCondition。
+        /// </summary>
+        EqAlarmAnalysisDto GetEqAlarmAnalysis(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 设备报警明细分页列表（最新在前）。
+        /// 筛选：BeginDateTime/EndDateTime（必填）、AreaId、WorkCenterId（可选）；pageCondition 分页。
+        /// </summary>
+        QueryResult<EqAlarmDto> GetEqAlarmDetailList(QueryCondition queryCondition);
+
         #endregion
 
         #endregion

@@ -88,5 +88,18 @@ namespace Scutum.IService
         QueryResult<FactLaborDto> GetFactLaborList(QueryCondition queryCondition);
         QueryResult<FactProdDto> GetFactProdList(QueryCondition queryCondition);
         QueryResult<FactQualityDto> GetFactQualityList(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 开动率分析：查询日汇总 + 日/周/月趋势。
+        /// 筛选：QueryDate（必填）、AreaId、WorkCenterId、TrendType（day/week/month，默认 day）。
+        /// 勿传 pageCondition。
+        /// </summary>
+        OperatingRateAnalysisDto GetOperatingRateAnalysis(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 开动率明细分页（按生产中心，查询日）。
+        /// 筛选：QueryDate（必填）、AreaId、WorkCenterId；pageCondition 分页。
+        /// </summary>
+        QueryResult<OperatingRateDetailDto> GetOperatingRateDetailList(QueryCondition queryCondition);
     }
 }

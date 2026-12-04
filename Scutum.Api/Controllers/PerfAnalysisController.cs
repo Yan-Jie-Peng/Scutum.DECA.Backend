@@ -240,6 +240,26 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(_Service.GetFactProdList(queryCondition));
         }
 
+        /// <summary>
+        /// 开动率分析（汇总 + 趋势）。
+        /// filterConditions：QueryDate、AreaId、WorkCenterId、TrendType；不要传 pageCondition。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<OperatingRateAnalysisDto> GetOperatingRateAnalysis(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetOperatingRateAnalysis(queryCondition));
+        }
+
+        /// <summary>
+        /// 开动率明细分页（按生产中心）。
+        /// filterConditions：QueryDate、AreaId、WorkCenterId；pageCondition 分页。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<QueryResult<OperatingRateDetailDto>> GetOperatingRateDetailList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetOperatingRateDetailList(queryCondition));
+        }
+
         #endregion
     }
 }

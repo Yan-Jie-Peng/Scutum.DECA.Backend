@@ -22,6 +22,8 @@ public partial class Area
 
     public virtual ICollection<DeptArea> DeptArea { get; set; } = new List<DeptArea>();
 
+    public virtual ICollection<IndicatorArea> IndicatorArea { get; set; } = new List<IndicatorArea>();
+
     public virtual ICollection<LineEndRecord> LineEndRecord { get; set; } = new List<LineEndRecord>();
 
     public virtual ICollection<LineShiftSchedule> LineShiftSchedule { get; set; } = new List<LineShiftSchedule>();

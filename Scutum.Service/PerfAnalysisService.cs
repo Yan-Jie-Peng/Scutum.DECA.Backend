@@ -89,6 +89,7 @@ namespace Scutum.Service
             var dto = QueryIndicator().Where(a => a.IndicatorId == id).FirstOrDefault()
                 ?? throw new BusinessException("当前指标不存在，请检查。");
             FillIndicatorTypeNames(new[] { dto });
+            FillIndicatorScope(new[] { dto });
             return dto;
         }
 
@@ -96,6 +97,7 @@ namespace Scutum.Service
         {
             var result = QueryIndicator().ToQueryResultByCondition(queryCondition);
             FillIndicatorTypeNames(result?.Collection);
+            FillIndicatorScope(result?.Collection);
             return result;
         }
 
@@ -133,6 +135,145 @@ namespace Scutum.Service
             }
         }
 
+        private void FillIndicatorScope(IEnumerable<IndicatorDto> list)
+        {
+            if (list == null)
+                return;
+            var items = list.Where(a => a != null).ToList();
+            if (items.Count == 0)
+                return;
+
+            var ids = items.Select(a => a.IndicatorId).Distinct().ToList();
+            var timeMap = _DbContext.IndicatorTimeGranularity.AsNoTracking()
+                .Where(a => ids.Contains(a.IndicatorId))
+                .ToList()
+                .GroupBy(a => a.IndicatorId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.TimeGranularity).Distinct().OrderBy(x => x).ToList());
+            var areaRows = (from ia in _DbContext.IndicatorArea.AsNoTracking()
+                            join ar in _DbContext.Area.AsNoTracking() on ia.AreaId equals ar.AreaId
+                            where ids.Contains(ia.IndicatorId)
+                            select new { ia.IndicatorId, ia.AreaId, ar.AreaName }).ToList();
+            var areaMap = areaRows
+                .GroupBy(a => a.IndicatorId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderBy(x => x.AreaId).Select(x => (x.AreaId, x.AreaName)).ToList());
+
+            foreach (var item in items)
+            {
+                item.TimeGranularities = timeMap.TryGetValue(item.IndicatorId, out var tgs)
+                    ? tgs
+                    : new List<int>();
+                item.TimeGranularityNames = string.Join(",", item.TimeGranularities
+                    .Where(v => Enum.IsDefined(typeof(TimeGranularity), v))
+                    .Select(v => ((TimeGranularity)v).ToString()));
+                if (areaMap.TryGetValue(item.IndicatorId, out var areas))
+                {
+                    item.AreaIds = areas.Select(a => a.AreaId).ToList();
+                    item.AreaCount = areas.Count;
+                    item.AreaNames = string.Join(",", areas.Select(a => a.AreaName));
+                }
+                else
+                {
+                    item.AreaIds = new List<int>();
+                    item.AreaCount = 0;
+                    item.AreaNames = string.Empty;
+                }
+            }
+        }
+
+        private void FillIndicatorDefScope(IEnumerable<IndicatorDefDto> list)
+        {
+            if (list == null)
+                return;
+            var items = list.Where(a => a != null).ToList();
+            if (items.Count == 0)
+                return;
+
+            var ids = items.Select(a => a.IndicatorId).Distinct().ToList();
+            var timeMap = _DbContext.IndicatorTimeGranularity.AsNoTracking()
+                .Where(a => ids.Contains(a.IndicatorId))
+                .ToList()
+                .GroupBy(a => a.IndicatorId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.TimeGranularity).Distinct().OrderBy(x => x).ToList());
+            var areaRows = (from ia in _DbContext.IndicatorArea.AsNoTracking()
+                            join ar in _DbContext.Area.AsNoTracking() on ia.AreaId equals ar.AreaId
+                            where ids.Contains(ia.IndicatorId)
+                            select new { ia.IndicatorId, ia.AreaId, ar.AreaName }).ToList();
+            var areaMap = areaRows
+                .GroupBy(a => a.IndicatorId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderBy(x => x.AreaId).Select(x => (x.AreaId, x.AreaName)).ToList());
+
+            foreach (var item in items)
+            {
+                item.TimeGranularities = timeMap.TryGetValue(item.IndicatorId, out var tgs)
+                    ? tgs
+                    : new List<int>();
+                item.TimeGranularityNames = string.Join(",", item.TimeGranularities
+                    .Where(v => Enum.IsDefined(typeof(TimeGranularity), v))
+                    .Select(v => ((TimeGranularity)v).ToString()));
+                if (areaMap.TryGetValue(item.IndicatorId, out var areas))
+                {
+                    item.AreaIds = areas.Select(a => a.AreaId).ToList();
+                    item.AreaCount = areas.Count;
+                    item.AreaNames = string.Join(",", areas.Select(a => a.AreaName));
+                }
+                else
+                {
+                    item.AreaIds = new List<int>();
+                    item.AreaCount = 0;
+                    item.AreaNames = string.Empty;
+                }
+            }
+        }
+
+        private void ReplaceIndicatorScope(int indicatorId, List<int> timeGranularities, List<int> areaIds)
+        {
+            var times = (timeGranularities ?? new List<int>()).Distinct().ToList();
+            var areas = (areaIds ?? new List<int>()).Distinct().ToList();
+
+            foreach (var tg in times)
+            {
+                if (!Enum.IsDefined(typeof(TimeGranularity), tg))
+                    throw new BusinessException("时间粒度无效，请检查。");
+            }
+
+            if (areas.Count > 0)
+            {
+                var existCount = _DbContext.Area.Count(a => areas.Contains(a.AreaId));
+                if (existCount != areas.Count)
+                    throw new BusinessException("适用区域不存在，请检查。");
+            }
+
+            var oldTimes = _DbContext.IndicatorTimeGranularity.Where(a => a.IndicatorId == indicatorId).ToList();
+            if (oldTimes.Count > 0)
+                _DbContext.IndicatorTimeGranularity.RemoveRange(oldTimes);
+
+            var oldAreas = _DbContext.IndicatorArea.Where(a => a.IndicatorId == indicatorId).ToList();
+            if (oldAreas.Count > 0)
+                _DbContext.IndicatorArea.RemoveRange(oldAreas);
+
+            foreach (var tg in times)
+            {
+                _DbContext.IndicatorTimeGranularity.Add(new IndicatorTimeGranularity
+                {
+                    IndicatorId = indicatorId,
+                    TimeGranularity = tg
+                });
+            }
+
+            foreach (var areaId in areas)
+            {
+                _DbContext.IndicatorArea.Add(new IndicatorArea
+                {
+                    IndicatorId = indicatorId,
+                    AreaId = areaId
+                });
+            }
+        }
+
         #endregion
 
         #region IndicatorDef
@@ -140,6 +281,7 @@ namespace Scutum.Service
         public void CreateIndicatorDef(IndicatorDefDto entity)
         {
             ValidateIndicatorDef(entity, null);
+            ReplaceIndicatorScope(entity.IndicatorId, entity.TimeGranularities, entity.AreaIds);
 
             _DbContext.IndicatorDef.Add(new IndicatorDef
             {
@@ -167,6 +309,7 @@ namespace Scutum.Service
                 ?? throw new BusinessException("当前指标定义不存在，请检查。");
 
             ValidateIndicatorDef(entity, entity.Id);
+            ReplaceIndicatorScope(entity.IndicatorId, entity.TimeGranularities, entity.AreaIds);
 
             model.IndicatorId = entity.IndicatorId;
             model.IndicatorExpr = entity.IndicatorExpr.Trim();
@@ -193,13 +336,17 @@ namespace Scutum.Service
 
         public IndicatorDefDto GetIndicatorDefByID(int id)
         {
-            return QueryIndicatorDef().Where(a => a.Id == id).FirstOrDefault()
+            var dto = QueryIndicatorDef().Where(a => a.Id == id).FirstOrDefault()
                 ?? throw new BusinessException("当前指标定义不存在，请检查。");
+            FillIndicatorDefScope(new[] { dto });
+            return dto;
         }
 
         public QueryResult<IndicatorDefDto> GetIndicatorDefList(QueryCondition queryCondition)
         {
-            return QueryIndicatorDef().ToQueryResultByCondition(queryCondition);
+            var result = QueryIndicatorDef().ToQueryResultByCondition(queryCondition);
+            FillIndicatorDefScope(result?.Collection);
+            return result;
         }
 
         private void ValidateIndicatorDef(IndicatorDefDto entity, int? excludeId)
@@ -528,6 +675,17 @@ namespace Scutum.Service
             };
 
             var indicatorIds = defs.Select(a => a.Def.IndicatorId).Distinct().ToList();
+            var enabledTimeMap = _DbContext.IndicatorTimeGranularity.AsNoTracking()
+                .Where(a => indicatorIds.Contains(a.IndicatorId))
+                .ToList()
+                .GroupBy(a => a.IndicatorId)
+                .ToDictionary(g => g.Key, g => g.Select(x => (TimeGranularity)x.TimeGranularity).ToHashSet());
+            var enabledAreaMap = _DbContext.IndicatorArea.AsNoTracking()
+                .Where(a => indicatorIds.Contains(a.IndicatorId))
+                .ToList()
+                .GroupBy(a => a.IndicatorId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.AreaId).ToHashSet());
+
             var oldCubes = _DbContext.IndicatorCube
                 .Where(a => indicatorIds.Contains(a.IndicatorId)
                             && a.DimDay != null
@@ -564,10 +722,18 @@ namespace Scutum.Service
                 bool NeedEq,
                 bool NeedLabor,
                 bool NeedQuality,
-                bool NeedOrderEvents)>();
+                bool NeedOrderEvents,
+                HashSet<TimeGranularity> EnabledTimes,
+                HashSet<int> EnabledAreas,
+                string AreaCacheKey)>();
             var anyOrderEvents = false;
             foreach (var item in defs)
             {
+                if (!enabledTimeMap.TryGetValue(item.Def.IndicatorId, out var enabledTimes) || enabledTimes.Count == 0)
+                    continue;
+                if (!enabledAreaMap.TryGetValue(item.Def.IndicatorId, out var enabledAreas) || enabledAreas.Count == 0)
+                    continue;
+
                 HashSet<string> fields;
                 try
                 {
@@ -585,7 +751,8 @@ namespace Scutum.Service
                 var needOrderEvents = fields.Contains("FactProd.OrderCount") || fields.Contains("FactProd.ClosedOrderCount");
                 if (needOrderEvents)
                     anyOrderEvents = true;
-                parsedDefs.Add((item.Def, item.Ind.IndicatorType, fields, needProd, needEq, needLabor, needQuality, needOrderEvents));
+                var areaCacheKey = string.Join(",", enabledAreas.OrderBy(x => x));
+                parsedDefs.Add((item.Def, item.Ind.IndicatorType, fields, needProd, needEq, needLabor, needQuality, needOrderEvents, enabledTimes, enabledAreas, areaCacheKey));
             }
 
             var prodOrderEvents = new List<ProdOrderEvent>();
@@ -596,13 +763,24 @@ namespace Scutum.Service
                     prodOrderEvents = BuildProdOrderEvents(LoadFactProdContext(factFrom, factTo), shiftsForEvents, factFrom, factTo);
             }
 
-            // 相同 Fact 组合 + 粒度只建一次分组，避免 指标×时间×空间 重复扫事件
-            var groupCache = new Dictionary<(bool NeedProd, bool NeedEq, bool NeedLabor, bool NeedQuality, bool NeedOrderEvents, TimeGranularity Time, SpaceGranularity Space, int IndicatorType), List<CubeGroup>>();
+            // 相同 Fact 组合 + 粒度 + Area 白名单只建一次分组
+            var groupCache = new Dictionary<(bool NeedProd, bool NeedEq, bool NeedLabor, bool NeedQuality, bool NeedOrderEvents, TimeGranularity Time, SpaceGranularity Space, int IndicatorType, string AreaKey), List<CubeGroup>>();
 
             foreach (var parsed in parsedDefs)
             {
+                var scopedProds = factProds.Where(a => parsed.EnabledAreas.Contains(a.AreaId)).ToList();
+                var scopedEqs = factEqs.Where(a => parsed.EnabledAreas.Contains(a.AreaId)).ToList();
+                var scopedLabors = factLabors.Where(a => parsed.EnabledAreas.Contains(a.AreaId)).ToList();
+                var scopedQualities = factQualities.Where(a => parsed.EnabledAreas.Contains(a.AreaId)).ToList();
+                var scopedEvents = parsed.NeedOrderEvents
+                    ? prodOrderEvents.Where(a => parsed.EnabledAreas.Contains(a.AreaId)).ToList()
+                    : new List<ProdOrderEvent>();
+
                 foreach (var timeGran in timeGrans)
                 {
+                    if (!parsed.EnabledTimes.Contains(timeGran))
+                        continue;
+
                     foreach (var spaceGran in spaceGrans)
                     {
                         // Labor 事实无 WorkCenter 细粒度，跳过
@@ -610,12 +788,12 @@ namespace Scutum.Service
                             && spaceGran == SpaceGranularity.WorkCenter)
                             continue;
 
-                        var cacheKey = (parsed.NeedProd, parsed.NeedEq, parsed.NeedLabor, parsed.NeedQuality, parsed.NeedOrderEvents, timeGran, spaceGran, parsed.IndicatorType);
+                        var cacheKey = (parsed.NeedProd, parsed.NeedEq, parsed.NeedLabor, parsed.NeedQuality, parsed.NeedOrderEvents, timeGran, spaceGran, parsed.IndicatorType, parsed.AreaCacheKey);
                         if (!groupCache.TryGetValue(cacheKey, out var groups))
                         {
                             groups = BuildFactGroups(
-                                factProds, factEqs, factLabors, factQualities,
-                                parsed.NeedOrderEvents ? prodOrderEvents : new List<ProdOrderEvent>(),
+                                scopedProds, scopedEqs, scopedLabors, scopedQualities,
+                                scopedEvents,
                                 parsed.NeedProd, parsed.NeedEq, parsed.NeedLabor, parsed.NeedQuality,
                                 timeGran, spaceGran,
                                 parsed.IndicatorType);
@@ -625,6 +803,12 @@ namespace Scutum.Service
                         foreach (var g in groups)
                         {
                             if (!ShouldWriteCubeGroup(timeGran, g, fromDate, toDate, weekKeys, monthKeys, yearKeys))
+                                continue;
+
+                            // WorkCenter/Area 再保险；Site 已在事实过滤后汇总
+                            if (spaceGran != SpaceGranularity.Site
+                                && g.DimArea.HasValue
+                                && !parsed.EnabledAreas.Contains(g.DimArea.Value))
                                 continue;
 
                             var values = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);

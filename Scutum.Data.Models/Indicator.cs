@@ -31,7 +31,11 @@ public partial class Indicator
 
     public string Memo { get; set; }
 
+    public virtual ICollection<IndicatorArea> IndicatorArea { get; set; } = new List<IndicatorArea>();
+
     public virtual ICollection<IndicatorCube> IndicatorCube { get; set; } = new List<IndicatorCube>();
 
     public virtual ICollection<IndicatorDef> IndicatorDef { get; set; } = new List<IndicatorDef>();
+
+    public virtual ICollection<IndicatorTimeGranularity> IndicatorTimeGranularity { get; set; } = new List<IndicatorTimeGranularity>();
 }

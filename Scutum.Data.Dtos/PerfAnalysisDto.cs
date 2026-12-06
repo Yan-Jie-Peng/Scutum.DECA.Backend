@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Scutum.Data.Dtos;
 
@@ -23,6 +24,22 @@ public partial class IndicatorDto
     public bool IsKpi { get; set; }
 
     public string Memo { get; set; }
+
+    /// <summary>
+    /// 启用的时间粒度（TimeGranularity 枚举值列表）
+    /// </summary>
+    public List<int> TimeGranularities { get; set; }
+
+    /// <summary>
+    /// 适用 AreaId 列表
+    /// </summary>
+    public List<int> AreaIds { get; set; }
+
+    public string TimeGranularityNames { get; set; }
+
+    public int AreaCount { get; set; }
+
+    public string AreaNames { get; set; }
 }
 
 /// <summary>
@@ -78,6 +95,22 @@ public partial class IndicatorDefDto
     public string CreatedByName { get; set; }
     public string Memo { get; set; }
     public string Description { get; set; }
+
+    /// <summary>
+    /// 所属 Indicator 启用的时间粒度（保存 Def 时一并维护）
+    /// </summary>
+    public List<int> TimeGranularities { get; set; }
+
+    /// <summary>
+    /// 所属 Indicator 适用 AreaId 列表
+    /// </summary>
+    public List<int> AreaIds { get; set; }
+
+    public string TimeGranularityNames { get; set; }
+
+    public int AreaCount { get; set; }
+
+    public string AreaNames { get; set; }
 }
 
 /// <summary>

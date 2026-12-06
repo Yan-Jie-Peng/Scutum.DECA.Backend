@@ -148,9 +148,13 @@ public partial class ScutumContext : DbContext
 
     public virtual DbSet<Indicator> Indicator { get; set; }
 
+    public virtual DbSet<IndicatorArea> IndicatorArea { get; set; }
+
     public virtual DbSet<IndicatorCube> IndicatorCube { get; set; }
 
     public virtual DbSet<IndicatorDef> IndicatorDef { get; set; }
+
+    public virtual DbSet<IndicatorTimeGranularity> IndicatorTimeGranularity { get; set; }
 
     public virtual DbSet<InjectionMold> InjectionMold { get; set; }
 
@@ -2329,6 +2333,50 @@ public partial class ScutumContext : DbContext
                 .HasForeignKey(d => d.IndicatorId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("FK_INDDEF_REF_IND");
+        });
+
+        modelBuilder.Entity<IndicatorTimeGranularity>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_INDICATORTIMEGRAN");
+
+            entity.ToTable(tb => tb.HasComment("指标启用的时间粒度"));
+
+            entity.HasIndex(e => e.IndicatorId, "IX_INDTIMEGRAN_IND");
+
+            entity.HasIndex(e => new { e.IndicatorId, e.TimeGranularity }, "UX_INDTIMEGRAN_IND_TG").IsUnique();
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"IndicatorTimeGranularity_Id_seq\"'::\"regclass\")");
+            entity.Property(e => e.TimeGranularity).HasComment("时间粒度：YEAR / MONTH / WEEK / DAY / WORKSHIFT");
+
+            entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorTimeGranularity)
+                .HasForeignKey(d => d.IndicatorId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_INDTIMEGRAN_REF_IND");
+        });
+
+        modelBuilder.Entity<IndicatorArea>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("PK_INDICATORAREA");
+
+            entity.ToTable(tb => tb.HasComment("指标适用区域"));
+
+            entity.HasIndex(e => e.AreaId, "IX_INDAREA_AREA");
+
+            entity.HasIndex(e => e.IndicatorId, "IX_INDAREA_IND");
+
+            entity.HasIndex(e => new { e.IndicatorId, e.AreaId }, "UX_INDAREA_IND_AREA").IsUnique();
+
+            entity.Property(e => e.Id).HasDefaultValueSql("\"nextval\"('\"IndicatorArea_Id_seq\"'::\"regclass\")");
+
+            entity.HasOne(d => d.Area).WithMany(p => p.IndicatorArea)
+                .HasForeignKey(d => d.AreaId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("FK_INDAREA_REF_AREA");
+
+            entity.HasOne(d => d.Indicator).WithMany(p => p.IndicatorArea)
+                .HasForeignKey(d => d.IndicatorId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_INDAREA_REF_IND");
         });
 
         modelBuilder.Entity<InjectionMold>(entity =>

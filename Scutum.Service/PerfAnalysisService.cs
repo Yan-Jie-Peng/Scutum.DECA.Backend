@@ -2458,6 +2458,471 @@ namespace Scutum.Service
             return PageOperatingRateDetails(details, queryCondition?.PageCondition);
         }
 
+        /// <summary>
+        /// 维保统计 KPI（点检/保养完成率、维修及时率 24h、故障次数、Mtbf、Mttr）。
+        /// </summary>
+        public MaintStatsSummaryDto GetMaintStatsSummary(QueryCondition queryCondition)
+        {
+            if (!TryParseMaintStatsFilters(queryCondition, out var begin, out var end, out var areaId, out var eqClassId, out var eqId))
+                throw new BusinessException("请选择开始日期和结束日期");
+
+            var eqIds = ResolveMaintStatsEqIds(areaId, eqClassId, eqId);
+            var dto = new MaintStatsSummaryDto();
+            if (eqIds.Count == 0)
+                return dto;
+
+            var beginDate = DateOnly.FromDateTime(begin);
+            var endDate = DateOnly.FromDateTime(end);
+
+            var inspOrders = _DbContext.EqInspOrder.AsNoTracking()
+                .Where(a => eqIds.Contains(a.EqId) && a.PlanDate >= beginDate && a.PlanDate <= endDate)
+                .Select(a => new { a.EqInspOrderId, a.EqInspOrderStatus })
+                .ToList();
+            dto.InspPlannedCount = inspOrders.Count;
+            dto.InspCompletedCount = inspOrders.Count(a => a.EqInspOrderStatus == (int)EqInspOrderStatus.Reviewed);
+            dto.InspCompletionRate = CalcPercent(dto.InspCompletedCount, dto.InspPlannedCount);
+
+            var maintOrders = _DbContext.EqMaintOrder.AsNoTracking()
+                .Where(a => eqIds.Contains(a.EqId) && a.PlanDate >= beginDate && a.PlanDate <= endDate)
+                .Select(a => new { a.EqMaintOrderStatus })
+                .ToList();
+            dto.MaintPlannedCount = maintOrders.Count;
+            dto.MaintCompletedCount = maintOrders.Count(a => a.EqMaintOrderStatus == (int)EqMaintOrderStatus.Reviewed);
+            dto.MaintCompletionRate = CalcPercent(dto.MaintCompletedCount, dto.MaintPlannedCount);
+
+            var closedReqs = (
+                from r in _DbContext.EqRepairReq.AsNoTracking()
+                where eqIds.Contains(r.EqId)
+                      && r.EqRepairReqStatus == (int)EqRepairReqStatus.Closed
+                      && r.CreatedAt >= begin
+                      && r.CreatedAt <= end
+                select new { r.EqRepairReqId, r.CreatedAt }
+            ).ToList();
+
+            var closedReqIds = closedReqs.Select(a => a.EqRepairReqId).ToList();
+            var completedOrders = closedReqIds.Count == 0
+                ? new Dictionary<int, DateTime>()
+                : _DbContext.EqRepairOrder.AsNoTracking()
+                    .Where(o => o.CompletedAt != null && closedReqIds.Contains(o.EqRepairReqId))
+                    .Select(o => new { o.EqRepairReqId, o.CompletedAt })
+                    .ToList()
+                    .GroupBy(o => o.EqRepairReqId)
+                    .ToDictionary(g => g.Key, g => g.Max(x => x.CompletedAt!.Value));
+
+            var timely = 0;
+            var sample = 0;
+            foreach (var req in closedReqs)
+            {
+                if (!completedOrders.TryGetValue(req.EqRepairReqId, out var completedAt))
+                    continue;
+                sample++;
+                if ((completedAt - req.CreatedAt).TotalHours <= 24)
+                    timely++;
+            }
+            dto.RepairSampleCount = sample;
+            dto.RepairTimelyCount = timely;
+            dto.RepairTimelyRate = CalcPercent(timely, sample);
+
+            dto.FailureCount = _DbContext.EqRepairReq.AsNoTracking()
+                .Count(r => eqIds.Contains(r.EqId) && r.CreatedAt >= begin && r.CreatedAt <= end);
+
+            var fromStats = ToStatsDate(beginDate);
+            var toStats = ToStatsDate(endDate);
+            var factAgg = _DbContext.FactEq.AsNoTracking()
+                .Where(a => a.StatsDate >= fromStats && a.StatsDate <= toStats && eqIds.Contains(a.EqId))
+                .GroupBy(_ => 1)
+                .Select(g => new
+                {
+                    ProductiveHours = g.Sum(x => x.ProductiveHours),
+                    FailureCount = g.Sum(x => x.FailureCount),
+                    UnscheduledDowntimeHours = g.Sum(x => x.UnscheduledDowntimeHours),
+                    RepairCount = g.Sum(x => x.RepairCount)
+                })
+                .FirstOrDefault();
+
+            if (factAgg != null)
+            {
+                dto.Mtbf = factAgg.FailureCount > 0
+                    ? Math.Round(factAgg.ProductiveHours / factAgg.FailureCount, 1, MidpointRounding.AwayFromZero)
+                    : 0m;
+                dto.Mttr = factAgg.RepairCount > 0
+                    ? Math.Round(factAgg.UnscheduledDowntimeHours / factAgg.RepairCount, 1, MidpointRounding.AwayFromZero)
+                    : 0m;
+            }
+
+            return dto;
+        }
+
+        /// <summary>
+        /// 点检日趋势：次数 + 合格率。
+        /// </summary>
+        public List<InspTrendPointDto> GetInspTrend(QueryCondition queryCondition)
+        {
+            if (!TryParseMaintStatsFilters(queryCondition, out var begin, out var end, out var areaId, out var eqClassId, out var eqId))
+                throw new BusinessException("请选择开始日期和结束日期");
+
+            var eqIds = ResolveMaintStatsEqIds(areaId, eqClassId, eqId);
+            var points = new List<InspTrendPointDto>();
+            var beginDate = DateOnly.FromDateTime(begin);
+            var endDate = DateOnly.FromDateTime(end);
+
+            for (var d = beginDate; d <= endDate; d = d.AddDays(1))
+            {
+                points.Add(new InspTrendPointDto
+                {
+                    Date = d.ToString("yyyy-MM-dd"),
+                    Label = d.ToString("MM/dd"),
+                    Count = 0,
+                    PassRate = 0
+                });
+            }
+            if (eqIds.Count == 0)
+                return points;
+
+            var completed = _DbContext.EqInspOrder.AsNoTracking()
+                .Where(a => eqIds.Contains(a.EqId) && a.EqInspOrderStatus == (int)EqInspOrderStatus.Reviewed)
+                .Select(a => new { a.EqInspOrderId, a.PlanDate, a.ReviewedAt })
+                .ToList()
+                .Select(a =>
+                {
+                    var day = a.ReviewedAt.HasValue
+                        ? DateOnly.FromDateTime(a.ReviewedAt.Value)
+                        : a.PlanDate;
+                    return new { a.EqInspOrderId, Day = day };
+                })
+                .Where(a => a.Day >= beginDate && a.Day <= endDate)
+                .ToList();
+
+            var passIds = CountPassedInspOrderIdSet(completed.Select(a => a.EqInspOrderId).ToList());
+            var byDay = completed.GroupBy(a => a.Day).ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var p in points)
+            {
+                var day = DateOnly.Parse(p.Date);
+                if (!byDay.TryGetValue(day, out var list))
+                    continue;
+                p.Count = list.Count;
+                var pass = list.Count(a => passIds.Contains(a.EqInspOrderId));
+                p.PassRate = CalcPercent(pass, list.Count);
+            }
+
+            return points;
+        }
+
+        /// <summary>
+        /// 故障类型分布（甜甜圈）。
+        /// </summary>
+        public List<FailureTypeShareDto> GetFailureTypeShareList(QueryCondition queryCondition)
+        {
+            if (!TryParseMaintStatsFilters(queryCondition, out var begin, out var end, out var areaId, out var eqClassId, out var eqId))
+                throw new BusinessException("请选择开始日期和结束日期");
+
+            var eqIds = ResolveMaintStatsEqIds(areaId, eqClassId, eqId);
+            if (eqIds.Count == 0)
+                return new List<FailureTypeShareDto>();
+
+            var rows = (
+                from r in _DbContext.EqRepairReq.AsNoTracking()
+                join f in _DbContext.EqFailure.AsNoTracking() on r.EqFailureId equals f.EqFailureId
+                where eqIds.Contains(r.EqId) && r.CreatedAt >= begin && r.CreatedAt <= end
+                select new { r.EqFailureId, FailureName = f.EqFailureName }
+            ).ToList();
+
+            if (rows.Count == 0)
+                return new List<FailureTypeShareDto>();
+
+            var total = rows.Count;
+            return rows
+                .GroupBy(a => new { a.EqFailureId, a.FailureName })
+                .Select(g => new FailureTypeShareDto
+                {
+                    EqFailureId = g.Key.EqFailureId,
+                    FailureName = string.IsNullOrWhiteSpace(g.Key.FailureName) ? "-" : g.Key.FailureName,
+                    Count = g.Count(),
+                    Percent = CalcPercent(g.Count(), total)
+                })
+                .OrderByDescending(a => a.Count)
+                .ThenBy(a => a.FailureName)
+                .ToList();
+        }
+
+        /// <summary>
+        /// 同类故障再报修率（按故障类型）。
+        /// </summary>
+        public List<FailureRerepairRowDto> GetFailureRerepairList(QueryCondition queryCondition)
+        {
+            if (!TryParseMaintStatsFilters(queryCondition, out var begin, out var end, out var areaId, out var eqClassId, out var eqId))
+                throw new BusinessException("请选择开始日期和结束日期");
+
+            var eqIds = ResolveMaintStatsEqIds(areaId, eqClassId, eqId);
+            if (eqIds.Count == 0)
+                return new List<FailureRerepairRowDto>();
+
+            var reqs = (
+                from r in _DbContext.EqRepairReq.AsNoTracking()
+                join f in _DbContext.EqFailure.AsNoTracking() on r.EqFailureId equals f.EqFailureId
+                where eqIds.Contains(r.EqId) && r.CreatedAt >= begin && r.CreatedAt <= end
+                select new
+                {
+                    r.EqRepairReqId,
+                    r.EqId,
+                    r.EqFailureId,
+                    FailureName = f.EqFailureName,
+                    r.EqRepairReqStatus,
+                    r.CreatedAt,
+                    r.ApprovedAt
+                }
+            ).ToList();
+
+            if (reqs.Count == 0)
+                return new List<FailureRerepairRowDto>();
+
+            var reqIds = reqs.Select(a => a.EqRepairReqId).ToList();
+            var orderCloseByReq = new Dictionary<int, DateTime>();
+            var orderRows = _DbContext.EqRepairOrder.AsNoTracking()
+                .Where(o => reqIds.Contains(o.EqRepairReqId))
+                .Select(o => new { o.EqRepairReqId, o.ClosedAt, o.CompletedAt })
+                .ToList();
+            foreach (var g in orderRows.GroupBy(o => o.EqRepairReqId))
+            {
+                DateTime? closed = null;
+                foreach (var x in g)
+                {
+                    if (x.ClosedAt.HasValue && (!closed.HasValue || x.ClosedAt.Value > closed.Value))
+                        closed = x.ClosedAt;
+                }
+                if (!closed.HasValue)
+                {
+                    foreach (var x in g)
+                    {
+                        if (x.CompletedAt.HasValue && (!closed.HasValue || x.CompletedAt.Value > closed.Value))
+                            closed = x.CompletedAt;
+                    }
+                }
+                if (closed.HasValue)
+                    orderCloseByReq[g.Key] = closed.Value;
+            }
+
+            var rows = new List<FailureRerepairRowDto>();
+            foreach (var g in reqs.GroupBy(a => new { a.EqFailureId, a.FailureName }))
+            {
+                var list = g.OrderBy(a => a.CreatedAt).ThenBy(a => a.EqRepairReqId).ToList();
+                var failureCount = list.Count;
+                var rerepair = 0;
+
+                // 按设备维度判再报：同 EqId+EqFailureId，前一次结案后的新申请
+                foreach (var byEq in list.GroupBy(a => a.EqId))
+                {
+                    var chain = byEq.OrderBy(a => a.CreatedAt).ThenBy(a => a.EqRepairReqId).ToList();
+                    DateTime? lastClosed = null;
+                    foreach (var item in chain)
+                    {
+                        if (lastClosed.HasValue && item.CreatedAt > lastClosed.Value)
+                            rerepair++;
+
+                        if (item.EqRepairReqStatus == (int)EqRepairReqStatus.Closed)
+                        {
+                            if (orderCloseByReq.TryGetValue(item.EqRepairReqId, out var ot))
+                                lastClosed = ot;
+                            else
+                                lastClosed = item.ApprovedAt ?? item.CreatedAt;
+                        }
+                    }
+                }
+
+                rows.Add(new FailureRerepairRowDto
+                {
+                    EqFailureId = g.Key.EqFailureId,
+                    FailureName = string.IsNullOrWhiteSpace(g.Key.FailureName) ? "-" : g.Key.FailureName,
+                    FailureCount = failureCount,
+                    RerepairCount = rerepair,
+                    RerepairRate = CalcPercent(rerepair, failureCount)
+                });
+            }
+
+            return rows
+                .OrderByDescending(a => a.FailureCount)
+                .ThenBy(a => a.FailureName)
+                .ToList();
+        }
+
+        /// <summary>
+        /// 机台故障排行 TOP10。
+        /// </summary>
+        public List<EqFailureRankRowDto> GetEqFailureRankList(QueryCondition queryCondition)
+        {
+            if (!TryParseMaintStatsFilters(queryCondition, out var begin, out var end, out var areaId, out var eqClassId, out var eqId))
+                throw new BusinessException("请选择开始日期和结束日期");
+
+            var eqIds = ResolveMaintStatsEqIds(areaId, eqClassId, eqId);
+            if (eqIds.Count == 0)
+                return new List<EqFailureRankRowDto>();
+
+            var calendarHours = Math.Max(1.0, (end.Date.AddDays(1) - begin.Date).TotalHours);
+
+            var reqs = _DbContext.EqRepairReq.AsNoTracking()
+                .Where(r => eqIds.Contains(r.EqId) && r.CreatedAt >= begin && r.CreatedAt <= end)
+                .Select(r => new { r.EqRepairReqId, r.EqId })
+                .ToList();
+
+            var eqNameMap = _DbContext.Eq.AsNoTracking()
+                .Where(e => eqIds.Contains(e.EqId))
+                .Select(e => new { e.EqId, e.EqName })
+                .ToList()
+                .ToDictionary(a => a.EqId, a => a.EqName);
+
+            var reqIds = reqs.Select(a => a.EqRepairReqId).ToList();
+            var downtimes = _DbContext.EqRepairOrder.AsNoTracking()
+                .Where(o => reqIds.Contains(o.EqRepairReqId) && o.StartedAt != null && o.CompletedAt != null)
+                .Select(o => new { o.EqRepairReqId, o.StartedAt, o.CompletedAt })
+                .ToList();
+
+            var reqEq = reqs.ToDictionary(a => a.EqRepairReqId, a => a.EqId);
+            var downtimeByEq = new Dictionary<int, double>();
+            foreach (var o in downtimes)
+            {
+                if (!reqEq.TryGetValue(o.EqRepairReqId, out var eid))
+                    continue;
+                var hours = (o.CompletedAt!.Value - o.StartedAt!.Value).TotalHours;
+                if (hours < 0) continue;
+                if (!downtimeByEq.ContainsKey(eid)) downtimeByEq[eid] = 0;
+                downtimeByEq[eid] += hours;
+            }
+
+            var ranked = reqs
+                .GroupBy(a => a.EqId)
+                .Select(g =>
+                {
+                    var count = g.Count();
+                    downtimeByEq.TryGetValue(g.Key, out var hours);
+                    var rate = calendarHours > 0 ? (decimal)Math.Round(hours / calendarHours * 100, 1) : 0m;
+                    return new EqFailureRankRowDto
+                    {
+                        EqId = g.Key,
+                        EqName = eqNameMap.TryGetValue(g.Key, out var n) ? n : "-",
+                        FailureCount = count,
+                        DowntimeHours = (decimal)Math.Round(hours, 1),
+                        FailureRate = rate
+                    };
+                })
+                .OrderByDescending(a => a.FailureCount)
+                .ThenByDescending(a => a.DowntimeHours)
+                .Take(10)
+                .ToList();
+
+            for (var i = 0; i < ranked.Count; i++)
+                ranked[i].Rank = i + 1;
+
+            return ranked;
+        }
+
+        private bool TryParseMaintStatsFilters(
+            QueryCondition queryCondition,
+            out DateTime begin,
+            out DateTime end,
+            out int? areaId,
+            out int? eqClassId,
+            out int? eqId)
+        {
+            begin = default;
+            end = default;
+            areaId = null;
+            eqClassId = null;
+            eqId = null;
+
+            var filters = queryCondition?.FilterConditions ?? new List<QueryFilter>();
+            var beginRaw = TryGetFilterString(filters, "BeginDate")
+                           ?? TryGetFilterString(filters, "BeginDateTime");
+            var endRaw = TryGetFilterString(filters, "EndDate")
+                         ?? TryGetFilterString(filters, "EndDateTime");
+            if (string.IsNullOrWhiteSpace(beginRaw) || string.IsNullOrWhiteSpace(endRaw))
+                return false;
+            if (!DateTime.TryParse(beginRaw, out begin) || !DateTime.TryParse(endRaw, out end))
+                return false;
+
+            // 日期到日：开始 00:00:00，结束 23:59:59
+            begin = begin.Date;
+            end = end.Date.AddDays(1).AddTicks(-1);
+            if (end < begin)
+                (begin, end) = (end.Date, begin.Date.AddDays(1).AddTicks(-1));
+
+            areaId = TryGetFilterInt(filters, "AreaId");
+            eqClassId = TryGetFilterInt(filters, "EqClassId");
+            eqId = TryGetFilterInt(filters, "EqId");
+            return true;
+        }
+
+        private HashSet<int> ResolveMaintStatsEqIds(int? areaId, int? eqClassId, int? eqId)
+        {
+            if (eqId.HasValue && eqId.Value > 0)
+            {
+                var one = _DbContext.Eq.AsNoTracking()
+                    .Where(e => e.EqId == eqId.Value && e.IsEnable == true)
+                    .Select(e => e.EqId)
+                    .ToList();
+                return one.ToHashSet();
+            }
+
+            IQueryable<int> q;
+            if (areaId.HasValue && areaId.Value > 0)
+            {
+                q =
+                    from a in _DbContext.EqUnitAsgmt.AsNoTracking()
+                    join b in _DbContext.WorkUnit.AsNoTracking() on a.WorkUnitId equals b.WorkUnitId
+                    join wc in _DbContext.WorkCenter.AsNoTracking() on b.WorkCenterId equals wc.WorkCenterId
+                    join e in _DbContext.Eq.AsNoTracking() on a.EqId equals e.EqId
+                    where wc.AreaId == areaId.Value && e.IsEnable == true
+                    select e.EqId;
+            }
+            else
+            {
+                q = _DbContext.Eq.AsNoTracking().Where(e => e.IsEnable == true).Select(e => e.EqId);
+            }
+
+            var ids = q.Distinct().ToList();
+            if (eqClassId.HasValue && eqClassId.Value > 0)
+            {
+                var classSet = _DbContext.Eq.AsNoTracking()
+                    .Where(e => e.EqClassId == eqClassId.Value && e.IsEnable == true)
+                    .Select(e => e.EqId)
+                    .ToHashSet();
+                ids = ids.Where(id => classSet.Contains(id)).ToList();
+            }
+
+            return ids.ToHashSet();
+        }
+
+        private HashSet<int> CountPassedInspOrderIdSet(List<int> orderIds)
+        {
+            var result = new HashSet<int>();
+            if (orderIds == null || orderIds.Count == 0)
+                return result;
+
+            var details = _DbContext.EqInspDetail.AsNoTracking()
+                .Where(d => orderIds.Contains(d.EqInspOrderId))
+                .Select(d => new { d.EqInspOrderId, d.EqInspResult })
+                .ToList();
+
+            var byOrder = details.GroupBy(d => d.EqInspOrderId);
+            var withDetail = new HashSet<int>();
+            foreach (var g in byOrder)
+            {
+                withDetail.Add(g.Key);
+                // 有明细且全部为 1，无 -1
+                if (g.All(x => x.EqInspResult == 1))
+                    result.Add(g.Key);
+            }
+
+            // 无明细的完成单不计入合格
+            return result;
+        }
+
+        private static decimal CalcPercent(int numerator, int denominator)
+        {
+            if (denominator <= 0) return 0m;
+            return Math.Round((decimal)numerator * 100m / denominator, 1);
+        }
+
         private bool TryParseOperatingRateFilters(
             QueryCondition queryCondition,
             out DateOnly queryDate,

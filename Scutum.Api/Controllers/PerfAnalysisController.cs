@@ -260,6 +260,43 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(_Service.GetOperatingRateDetailList(queryCondition));
         }
 
+        /// <summary>
+        /// 维保统计 KPI。filterConditions：BeginDate、EndDate、AreaId、EqClassId、EqId；不要传 pageCondition。
+        /// </summary>
+        [HttpPost]
+        public ExecResult<MaintStatsSummaryDto> GetMaintStatsSummary(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetMaintStatsSummary(queryCondition));
+        }
+
+        /// <summary>点检日趋势。filterConditions 同上；不要传 pageCondition。</summary>
+        [HttpPost]
+        public ExecResult<List<InspTrendPointDto>> GetInspTrend(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetInspTrend(queryCondition));
+        }
+
+        /// <summary>故障类型分布。filterConditions 同上；不要传 pageCondition。</summary>
+        [HttpPost]
+        public ExecResult<List<FailureTypeShareDto>> GetFailureTypeShareList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetFailureTypeShareList(queryCondition));
+        }
+
+        /// <summary>同类故障再报修率。filterConditions 同上；不要传 pageCondition。</summary>
+        [HttpPost]
+        public ExecResult<List<FailureRerepairRowDto>> GetFailureRerepairList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetFailureRerepairList(queryCondition));
+        }
+
+        /// <summary>机台故障排行 TOP10。filterConditions 同上；不要传 pageCondition。</summary>
+        [HttpPost]
+        public ExecResult<List<EqFailureRankRowDto>> GetEqFailureRankList(QueryCondition queryCondition)
+        {
+            return ExecResult.Success(_Service.GetEqFailureRankList(queryCondition));
+        }
+
         #endregion
     }
 }

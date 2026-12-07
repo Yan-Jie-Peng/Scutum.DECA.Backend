@@ -101,5 +101,22 @@ namespace Scutum.IService
         /// 筛选：QueryDate（必填）、AreaId、WorkCenterId；pageCondition 分页。
         /// </summary>
         QueryResult<OperatingRateDetailDto> GetOperatingRateDetailList(QueryCondition queryCondition);
+
+        /// <summary>
+        /// 维保统计 KPI。筛选：BeginDate、EndDate（必填）、AreaId、EqClassId、EqId。勿传 pageCondition。
+        /// </summary>
+        MaintStatsSummaryDto GetMaintStatsSummary(QueryCondition queryCondition);
+
+        /// <summary>点检日趋势（次数 + 合格率）。筛选同上。勿传 pageCondition。</summary>
+        List<InspTrendPointDto> GetInspTrend(QueryCondition queryCondition);
+
+        /// <summary>故障类型分布。筛选同上。勿传 pageCondition。</summary>
+        List<FailureTypeShareDto> GetFailureTypeShareList(QueryCondition queryCondition);
+
+        /// <summary>同类故障再报修率。筛选同上。勿传 pageCondition。</summary>
+        List<FailureRerepairRowDto> GetFailureRerepairList(QueryCondition queryCondition);
+
+        /// <summary>机台故障排行 TOP10。筛选同上。勿传 pageCondition。</summary>
+        List<EqFailureRankRowDto> GetEqFailureRankList(QueryCondition queryCondition);
     }
 }

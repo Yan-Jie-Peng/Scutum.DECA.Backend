@@ -2069,11 +2069,16 @@ namespace Scutum.Service
                     return EmptyEqParamPage(queryCondition?.PageCondition);
                 }
 
+                // 仅设定参数（DigitalEntityParamTypeCode = Setting），与报警页按 Code 识别一致
                 var paramQuery =
                     from a in _DbContext.DigitalEntityParamItem.AsNoTracking()
+                    join b in _DbContext.DigitalEntityParamTmpl.AsNoTracking() on a.ParamId equals b.ParamId
+                    join t in _DbContext.DigitalEntityParamType.AsNoTracking() on b.DigitalEntityParamTypeId equals t.DigitalEntityParamTypeId
                     join c in _DbContext.Param.AsNoTracking() on a.ParamId equals c.ParamId
                     join d in _DbContext.Eq.AsNoTracking() on a.DigitalEntityId equals d.DigitalEntityId
-                    where eqIds.Contains(d.EqId) && a.TagId > 0
+                    where eqIds.Contains(d.EqId)
+                          && a.TagId > 0
+                          && t.DigitalEntityParamTypeCode == "Setting"
                     select new
                     {
                         d.EqId,
@@ -2087,7 +2092,11 @@ namespace Scutum.Service
                 if (paramId.HasValue && paramId.Value > 0)
                     paramQuery = paramQuery.Where(a => a.ParamId == paramId.Value);
 
-                var paramItems = paramQuery.ToList();
+                var paramItems = paramQuery
+                    .ToList()
+                    .GroupBy(a => (a.EqId, a.ParamId, a.TagId))
+                    .Select(g => g.First())
+                    .ToList();
                 if (paramItems.Count == 0)
                     return EmptyEqParamPage(queryCondition?.PageCondition);
 
@@ -2136,9 +2145,10 @@ namespace Scutum.Service
                     }
                 }
 
+                // 先设备编码升序，再变更时间降序（内存排序，不走 queryCondition.SortConditions）
                 allRows = allRows
-                    .OrderByDescending(a => a.LastUpdateTime)
-                    .ThenBy(a => a.EqName)
+                    .OrderBy(a => a.EqCode)
+                    .ThenByDescending(a => a.LastUpdateTime)
                     .ThenBy(a => a.ParamName)
                     .ToList();
 

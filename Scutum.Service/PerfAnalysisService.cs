@@ -2490,20 +2490,23 @@ namespace Scutum.Service
             dto.MaintCompletedCount = maintOrders.Count(a => a.EqMaintOrderStatus == (int)EqMaintOrderStatus.Reviewed);
             dto.MaintCompletionRate = CalcPercent(dto.MaintCompletedCount, dto.MaintPlannedCount);
 
-            var closedReqs = (
+            // 业务上申请表很少写到 Closed=300，列表是靠维修单 Completed 虚拟成「已结案」。
+            // 及时率样本：区间内申请 + 已有 CompletedAt 的维修单（以维修完成视为结案）。
+            var repairReqs = (
                 from r in _DbContext.EqRepairReq.AsNoTracking()
                 where eqIds.Contains(r.EqId)
-                      && r.EqRepairReqStatus == (int)EqRepairReqStatus.Closed
                       && r.CreatedAt >= begin
                       && r.CreatedAt <= end
                 select new { r.EqRepairReqId, r.CreatedAt }
             ).ToList();
 
-            var closedReqIds = closedReqs.Select(a => a.EqRepairReqId).ToList();
-            var completedOrders = closedReqIds.Count == 0
+            var repairReqIds = repairReqs.Select(a => a.EqRepairReqId).ToList();
+            var completedOrders = repairReqIds.Count == 0
                 ? new Dictionary<int, DateTime>()
                 : _DbContext.EqRepairOrder.AsNoTracking()
-                    .Where(o => o.CompletedAt != null && closedReqIds.Contains(o.EqRepairReqId))
+                    .Where(o => o.CompletedAt != null
+                                && o.EqRepairOrderStatus == (int)EqRepairOrderStatus.Completed
+                                && repairReqIds.Contains(o.EqRepairReqId))
                     .Select(o => new { o.EqRepairReqId, o.CompletedAt })
                     .ToList()
                     .GroupBy(o => o.EqRepairReqId)
@@ -2511,7 +2514,7 @@ namespace Scutum.Service
 
             var timely = 0;
             var sample = 0;
-            foreach (var req in closedReqs)
+            foreach (var req in repairReqs)
             {
                 if (!completedOrders.TryGetValue(req.EqRepairReqId, out var completedAt))
                     continue;

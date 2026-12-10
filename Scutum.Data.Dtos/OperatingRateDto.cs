@@ -59,6 +59,9 @@ public partial class OperatingRateDetailDto
 
     public string WorkCenterName { get; set; }
 
+    /// <summary>生产中心主机设备 Id，用于状态时段明细；无主机时为 0</summary>
+    public int HostEqId { get; set; }
+
     public double ProductionDuration { get; set; }
 
     public double StandbyDuration { get; set; }

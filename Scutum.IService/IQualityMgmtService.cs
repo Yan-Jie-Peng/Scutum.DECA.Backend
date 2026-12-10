@@ -52,6 +52,8 @@ namespace Scutum.IService
 
         void CreateDefect(DefectDto entity);
 
+        void CreateDefectList(List<DefectDto> entities);
+
         void UpdateDefect(DefectDto entity);
 
         void DeleteDefectById(int id);

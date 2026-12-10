@@ -112,6 +112,13 @@ namespace Scutum.Api.Controllers
         }
 
         [HttpPost]
+        public ExecResult CreateDefectList(List<DefectDto> entities)
+        {
+            _Service.CreateDefectList(entities);
+            return ExecResult.Success();
+        }
+
+        [HttpPost]
         public ExecResult UpdateDefect(DefectDto entity)
         {
             _Service.UpdateDefect(entity);

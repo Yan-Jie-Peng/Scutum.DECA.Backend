@@ -157,6 +157,51 @@ EnumHelper.ConvertEnumToEntryList<InspItemResult, int>();
             }
         }
 
+        public void CreateDefectList(List<DefectDto> entities)
+        {
+            try
+            {
+                if (entities == null || entities.Count == 0)
+                    throw new BusinessException("缺陷数据不能为空");
+
+                using (var ts = _DbContext.Database.BeginTransaction())
+                {
+                    foreach (var entity in entities)
+                    {
+                        if (entity == null) throw new BusinessException("缺陷数据不能为空");
+                        if (string.IsNullOrWhiteSpace(entity.DefectClass)) throw new BusinessException("缺陷分类不能为空");
+                        if (string.IsNullOrWhiteSpace(entity.DefectCode)) throw new BusinessException("缺陷编码不能为空");
+                        if (string.IsNullOrWhiteSpace(entity.DefectName)) throw new BusinessException("缺陷名称不能为空");
+                        if (_DbContext.Defect.Any(x => x.DefectCode == entity.DefectCode))
+                            throw new BusinessException("缺陷编码不能重复");
+
+                        // Excel 填分类名称，按名称校验后落库为字典编码
+                        var dict = _DbContext.Dictionary.Include(m => m.DictionaryIndex)
+                            .FirstOrDefault(x => x.DictionaryIndex.DictionaryIndexCode == "DefectClass"
+                                && x.DictionaryName == entity.DefectClass);
+                        if (dict == null)
+                            throw new BusinessException("缺陷分类不存在");
+
+                        var model = new Defect
+                        {
+                            DefectCode = entity.DefectCode,
+                            DefectClass = dict.DictionaryCode,
+                            DefectName = entity.DefectName,
+                            Memo = entity.Memo
+                        };
+                        _DbContext.Defect.Add(model);
+                        _DbContext.SaveChanges();
+                    }
+
+                    ts.Commit();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw ex;
+            }
+        }
+
         public void UpdateDefect(DefectDto entity)
         {
             try

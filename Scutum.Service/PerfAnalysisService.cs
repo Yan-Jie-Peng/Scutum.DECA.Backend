@@ -2426,7 +2426,7 @@ namespace Scutum.Service
         }
 
         /// <summary>
-        /// 开动率明细分页（查询日、按生产中心，开动率降序）。
+        /// 开动率明细分页（查询日、按生产中心编码升序）。
         /// </summary>
         public QueryResult<OperatingRateDetailDto> GetOperatingRateDetailList(QueryCondition queryCondition)
         {
@@ -2444,6 +2444,7 @@ namespace Scutum.Service
                         WorkCenterId = a.WorkCenterId,
                         WorkCenterCode = a.WorkCenterCode,
                         WorkCenterName = a.WorkCenterName,
+                        HostEqId = a.HostEqId,
                         ProductionDuration = a.Production,
                         StandbyDuration = a.Standby,
                         FaultDuration = a.Fault,
@@ -2451,8 +2452,8 @@ namespace Scutum.Service
                         Rate = rate
                     };
                 })
-                .OrderByDescending(a => a.Rate)
-                .ThenBy(a => a.WorkCenterCode)
+                .OrderBy(a => a.WorkCenterCode)
+                .ThenBy(a => a.WorkCenterId)
                 .ToList();
 
             return PageOperatingRateDetails(details, queryCondition?.PageCondition);
@@ -3155,6 +3156,7 @@ namespace Scutum.Service
                         WorkCenterId = center.WorkCenterId,
                         WorkCenterCode = center.WorkCenterCode,
                         WorkCenterName = center.WorkCenterName,
+                        HostEqId = hasHost ? eqId : 0,
                         Day = day,
                         Standby = acc.Standby,
                         Production = acc.Production,
@@ -3275,6 +3277,7 @@ namespace Scutum.Service
             public int WorkCenterId { get; set; }
             public string WorkCenterCode { get; set; }
             public string WorkCenterName { get; set; }
+            public int HostEqId { get; set; }
             public DateOnly Day { get; set; }
             public double Standby { get; set; }
             public double Production { get; set; }

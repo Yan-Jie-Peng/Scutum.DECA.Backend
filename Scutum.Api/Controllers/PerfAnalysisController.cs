@@ -216,6 +216,15 @@ namespace Scutum.Api.Controllers
             return ExecResult.Success(_Service.GetEqStatusConcatList(eqId, beginDateTime, endDateTime));
         }
 
+        /// <summary>
+        /// 按设备与统计日查询状态段（开动率明细弹框与列表 StatsDate 汇总对齐）。
+        /// </summary>
+        [HttpGet]
+        public ExecResult<List<EqStatusConcatDto>> GetEqStatusConcatListByStatsDate(int eqId, DateOnly statsDate)
+        {
+            return ExecResult.Success(_Service.GetEqStatusConcatListByStatsDate(eqId, statsDate));
+        }
+
         [HttpPost]
         public ExecResult<QueryResult<FactEqDto>> GetFactEqList(QueryCondition queryCondition)
         {

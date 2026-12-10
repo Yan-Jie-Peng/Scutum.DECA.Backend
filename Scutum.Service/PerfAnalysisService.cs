@@ -2347,6 +2347,26 @@ namespace Scutum.Service
                 .ToList();
         }
 
+        public List<EqStatusConcatDto> GetEqStatusConcatListByStatsDate(int eqId, DateOnly statsDate)
+        {
+            if (eqId <= 0)
+                throw new BusinessException("设备无效。");
+
+            return _DbContext.EqStatusConcat.AsNoTracking()
+                .Where(a => a.EqId == eqId && a.StatsDate == statsDate)
+                .OrderBy(a => a.PeriodBeginDt)
+                .Select(a => new EqStatusConcatDto
+                {
+                    Id = a.Id,
+                    EqId = a.EqId,
+                    StatsDate = a.StatsDate,
+                    EqStatus = a.EqStatus,
+                    PeriodBeginDt = a.PeriodBeginDt,
+                    PeriodEndDt = a.PeriodEndDt
+                })
+                .ToList();
+        }
+
         public QueryResult<FactEqDto> GetFactEqList(QueryCondition queryCondition)
         {
             try

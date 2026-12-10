@@ -217,12 +217,12 @@ namespace Scutum.Api.Controllers
         }
 
         /// <summary>
-        /// 按设备与统计日查询状态段（开动率明细弹框与列表 StatsDate 汇总对齐）。
+        /// 开动率弹框：生产中心 + 查询日，四态汇总与状态段同源。
         /// </summary>
         [HttpGet]
-        public ExecResult<List<EqStatusConcatDto>> GetEqStatusConcatListByStatsDate(int eqId, DateOnly statsDate)
+        public ExecResult<OperatingRateDayStatusDto> GetOperatingRateDayStatus(int workCenterId, DateOnly queryDate)
         {
-            return ExecResult.Success(_Service.GetEqStatusConcatListByStatsDate(eqId, statsDate));
+            return ExecResult.Success(_Service.GetOperatingRateDayStatus(workCenterId, queryDate));
         }
 
         [HttpPost]

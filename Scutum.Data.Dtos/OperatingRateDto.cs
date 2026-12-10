@@ -59,9 +59,6 @@ public partial class OperatingRateDetailDto
 
     public string WorkCenterName { get; set; }
 
-    /// <summary>生产中心主机设备 Id，用于状态时段明细；无主机时为 0</summary>
-    public int HostEqId { get; set; }
-
     public double ProductionDuration { get; set; }
 
     public double StandbyDuration { get; set; }
@@ -72,4 +69,30 @@ public partial class OperatingRateDetailDto
 
     /// <summary>开动率 0~100</summary>
     public decimal Rate { get; set; }
+}
+
+/// <summary>
+/// 开动率单日状态明细（与列表同行汇总同源）
+/// </summary>
+public partial class OperatingRateDayStatusDto
+{
+    public int WorkCenterId { get; set; }
+
+    public string WorkCenterCode { get; set; }
+
+    public string WorkCenterName { get; set; }
+
+    public int HostEqId { get; set; }
+
+    public double ProductionDuration { get; set; }
+
+    public double StandbyDuration { get; set; }
+
+    public double FaultDuration { get; set; }
+
+    public double DowntimeDuration { get; set; }
+
+    public decimal Rate { get; set; }
+
+    public List<EqStatusConcatDto> Segments { get; set; } = new();
 }

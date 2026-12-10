@@ -85,9 +85,9 @@ namespace Scutum.IService
         List<EqStatusConcatDto> GetEqStatusConcatList(int eqId, DateTime beginDateTime, DateTime endDateTime);
 
         /// <summary>
-        /// 按设备与统计日查询状态段（与开动率按 StatsDate 汇总口径一致）。
+        /// 开动率弹框：按生产中心 + 查询日返回与列表同源的四态汇总及状态段。
         /// </summary>
-        List<EqStatusConcatDto> GetEqStatusConcatListByStatsDate(int eqId, DateOnly statsDate);
+        OperatingRateDayStatusDto GetOperatingRateDayStatus(int workCenterId, DateOnly queryDate);
 
         QueryResult<FactEqDto> GetFactEqList(QueryCondition queryCondition);
         QueryResult<FactLaborDto> GetFactLaborList(QueryCondition queryCondition);

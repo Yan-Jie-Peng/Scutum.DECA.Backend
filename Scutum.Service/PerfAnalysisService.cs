@@ -2347,11 +2347,38 @@ namespace Scutum.Service
                 .ToList();
         }
 
-        public List<EqStatusConcatDto> GetEqStatusConcatListByStatsDate(int eqId, DateOnly statsDate)
+        public OperatingRateDayStatusDto GetOperatingRateDayStatus(int workCenterId, DateOnly queryDate)
         {
-            if (eqId <= 0)
-                throw new BusinessException("设备无效。");
+            if (workCenterId <= 0)
+                throw new BusinessException("生产中心无效。");
 
+            var dayRows = BuildWorkCenterDailyDurations(queryDate, queryDate, null, workCenterId);
+            var row = dayRows.FirstOrDefault(a => a.WorkCenterId == workCenterId)
+                      ?? dayRows.FirstOrDefault();
+            if (row == null)
+                throw new BusinessException("未找到生产中心数据。");
+
+            var segments = row.HostEqId > 0
+                ? LoadEqStatusConcatByStatsDate(row.HostEqId, queryDate)
+                : new List<EqStatusConcatDto>();
+
+            return new OperatingRateDayStatusDto
+            {
+                WorkCenterId = row.WorkCenterId,
+                WorkCenterCode = row.WorkCenterCode,
+                WorkCenterName = row.WorkCenterName,
+                HostEqId = row.HostEqId,
+                ProductionDuration = row.Production,
+                StandbyDuration = row.Standby,
+                FaultDuration = row.Fault,
+                DowntimeDuration = row.Downtime,
+                Rate = CalcOperatingRate(row.Production, row.Standby, row.Fault),
+                Segments = segments
+            };
+        }
+
+        private List<EqStatusConcatDto> LoadEqStatusConcatByStatsDate(int eqId, DateOnly statsDate)
+        {
             return _DbContext.EqStatusConcat.AsNoTracking()
                 .Where(a => a.EqId == eqId && a.StatsDate == statsDate)
                 .OrderBy(a => a.PeriodBeginDt)
@@ -2464,7 +2491,6 @@ namespace Scutum.Service
                         WorkCenterId = a.WorkCenterId,
                         WorkCenterCode = a.WorkCenterCode,
                         WorkCenterName = a.WorkCenterName,
-                        HostEqId = a.HostEqId,
                         ProductionDuration = a.Production,
                         StandbyDuration = a.Standby,
                         FaultDuration = a.Fault,
